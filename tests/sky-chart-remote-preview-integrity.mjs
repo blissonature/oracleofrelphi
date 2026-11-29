@@ -150,6 +150,9 @@ try{
    assert.equal(new Set(tuning.map(notes=>notes[0].frequency)).size,12);
    assert.ok(tuning.every(notes=>notes.length===12&&Math.abs(notes[1].frequency/notes[0].frequency-2**(7/12))<1e-12));
    await sound.click();await page.waitForFunction(()=>window.RelphiSkyCoreTones.enabled);
+   await page.waitForFunction(()=>window.__testedToneFrequencies.length===1);
+   await page.waitForTimeout(200);
+   await page.evaluate(()=>window.__testedToneFrequencies.length=0);
    if(viewport.width<600)await houseRows.first().tap();else await houseRows.first().hover();
    await page.waitForFunction(()=>window.__testedToneFrequencies.length>=12);
    const heard=await page.evaluate(()=>window.__testedToneFrequencies.slice(0,12));
@@ -158,9 +161,11 @@ try{
    if(viewport.width<600)await houseRows.first().click(); // restore unlocked state after the tap test
    console.log('CORE TONES PASS',viewport.width,JSON.stringify(heard));
    await houseRows.first().click();
-   await core.locator('[data-core-content]:not([hidden]) [data-core-title] [data-relphi-house-glyph] svg').waitFor({state:'visible'});
-   const titleGlyph=await core.locator('[data-core-title] .sky-card-house-detail-glyph').evaluate(el=>({width:el.getBoundingClientRect().width,svg:el.querySelector('svg').getBoundingClientRect().width}));
-   assert.ok(Math.abs(titleGlyph.width-(viewport.width<=520?31:32))<1&&Math.abs(titleGlyph.width-titleGlyph.svg)<1,'Expanded Core uses the full-card detail glyph size');
+   await core.locator('.sky-core-house-card > [data-core-content]:not([hidden])').waitFor({state:'visible'});
+   const integratedTile=await houseRows.first().evaluate(row=>{const card=row.parentElement,detail=card.querySelector('[data-core-content]');return {sameCard:!!detail&&!detail.hidden,signs:card.querySelectorAll('[data-relphi-house-glyph]').length,medallions:card.querySelectorAll('.relphi-house-medallion').length,names:card.querySelectorAll('.sky-foundation-row-name').length,titleHidden:detail.querySelector('[data-core-title]').hidden,art:!!detail.querySelector('[data-core-card] img[src]'),fits:card.scrollWidth<=card.clientWidth+1}});
+   assert.deepEqual(integratedTile,{sameCard:true,signs:1,medallions:1,names:1,titleHidden:true,art:true,fits:true});
+   console.log('INTEGRATED CORE TILE PASS',viewport.width,JSON.stringify(integratedTile));
+   await page.screenshot({path:'sky-remote-core-expanded-'+viewport.width+'.png'});
    await houseRows.first().click();
    await core.getByRole('tab',{name:'Signs',exact:true}).click();
    assert.ok(await core.locator('.sky-core-house-tile').evaluateAll(rows=>rows.every(row=>row.querySelector('.sky-card-house-toggle-glyph').getBoundingClientRect().right<=row.querySelector('.sky-foundation-row-name').getBoundingClientRect().left)),'Signs retains its glyph-first order');
