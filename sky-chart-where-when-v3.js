@@ -15,6 +15,7 @@ const WEEK_PATH=['sun','moon','mars','mercury','jupiter','venus','saturn','sun']
 const WEEKDAY_RULERS={1:'moon',2:'mars',3:'mercury',4:'jupiter',5:'venus',6:'saturn',7:'sun'};
 const PLANETS={saturn:{color:'#8c7a42'},jupiter:{color:'#41752f'},mars:{color:'#c9211e'},sun:{color:'#d08a00'},venus:{color:'#b23b79'},mercury:{color:'#277390'},moon:{color:'#58628a'}};
 const INFERENCE_MARKER='Inferred from pasted placements';
+const MAX_HERE_ACCURACY_METERS=5000;
 const cardState={A:{selected:null,busy:false,summarySignature:'',rendering:false,rerender:false},B:{selected:null,busy:false,summarySignature:'',rendering:false,rerender:false}};
 const transactionState={editing:new Set(),committed:new Set()};
 
@@ -199,6 +200,7 @@ async function checkHere(slot){
   const form=formFor(slot),here=form?.querySelector('[data-ww-field="here"]');
   if(!form||!here?.checked)return;
   const request={};cardState[slot].hereRequest=request;
+  form.querySelector('button[type="submit"]').disabled=true;
   const active=()=>form.isConnected&&here.checked&&cardState[slot].hereRequest===request;
   status(slot,'Finding your current browser location…');
   try{
@@ -206,10 +208,11 @@ async function checkHere(slot){
     if(!active())return;
     if(!selectLocation(slot,packet))throw new Error('Current location could not be applied.');
     syncModes(slot);
-    status(slot,'');
+    status(slot,locationAccuracyMessage(packet));
   }catch(error){
     if(!active())return;
-    here.checked=false;syncModes(slot);
+    cardState[slot].hereRequest=null;here.checked=false;syncModes(slot);
+    form.querySelector('button[type="submit"]').disabled=!cardState[slot].selected;
     status(slot,error?.code===1?'Location permission was denied.':error?.message||'Current location could not be resolved.',true);
   }
 }
@@ -217,7 +220,7 @@ function updateMode(slot,kind,checked){
   const form=formFor(slot);if(!form)return;
   if(kind==='here'){
     if(checked){syncModes(slot);void checkHere(slot)}
-    else{cardState[slot].hereRequest=null;syncModes(slot);status(slot,'Search for a location, or keep the selected location.')}
+    else{cardState[slot].hereRequest=null;form.querySelector('button[type="submit"]').disabled=!cardState[slot].selected;syncModes(slot);status(slot,'Search for a location, or keep the selected location.')}
     return;
   }
   if(kind!=='now')return;
@@ -444,8 +447,14 @@ async function reversePacket(latitude,longitude){
 // Explicit Here requests require a fresh browser position, not a cached city.
 function currentPosition(){return new Promise((resolve,reject)=>{if(!navigator.geolocation)return reject(new Error('Current location is unavailable in this browser.'));navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:12000,maximumAge:0})})}
 async function currentLocationPacket(){
-  const position=await currentPosition(),latitude=Number(position.coords.latitude),longitude=Number(position.coords.longitude),resolved=await reversePacket(latitude,longitude);
-  return{source:'current-location',query:'My current location',canonical:resolved.canonical||`${displayCoordinate(latitude)}, ${displayCoordinate(longitude)}`,latitude,longitude,timezone:resolved.timezone,timeZoneSource:resolved.timeZoneSource};
+  const position=await currentPosition(),latitude=Number(position.coords.latitude),longitude=Number(position.coords.longitude),accuracy=Number(position.coords.accuracy);
+  if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||Math.abs(latitude)>90||Math.abs(longitude)>180)throw new Error('The browser returned invalid coordinates. Search for your location instead.');
+  if(!Number.isFinite(accuracy)||accuracy<0||accuracy>MAX_HERE_ACCURACY_METERS)throw new Error('Browser location is too approximate'+(Number.isFinite(accuracy)?' (±'+Math.round(accuracy/1000)+' km)':'')+'. Search for your location instead.');
+  const resolved=await reversePacket(latitude,longitude);
+  return{source:'current-location',query:'My current location',canonical:resolved.canonical||`${displayCoordinate(latitude)}, ${displayCoordinate(longitude)}`,latitude,longitude,accuracy,timezone:resolved.timezone,timeZoneSource:resolved.timeZoneSource};
+}
+function locationAccuracyMessage(packet){
+  return 'Browser coordinates: '+displayCoordinate(packet.latitude)+', '+displayCoordinate(packet.longitude)+' · reported accuracy ±'+Math.round(packet.accuracy)+' m. If this is not your location, uncheck Here and search.';
 }
 function finishCommitted(slot,detail={}){
   clearEditor(slot);
@@ -458,6 +467,7 @@ function finishCommitted(slot,detail={}){
 async function submitCalculated(slot,form,options={}){
   const selected=cardState[slot].selected; if(modeValue(form,'now'))updateNowFields(slot);
   const date=form.querySelector('[data-ww-field="date"]')?.value||'',time=form.querySelector('[data-ww-field="time"]')?.value||'',timeUnknown=!modeValue(form,'now')&&form.querySelector('[data-ww-field="time-unknown"]')?.checked===true;
+  if(cardState[slot].hereRequest)return status(slot,'Wait for the browser location or uncheck Here.',true);
   if(!selected)return status(slot,'Choose a canonical location first.',true);
   if(!date||(!timeUnknown&&!time))return status(slot,timeUnknown?'Enter the local date.':'Enter both the local date and local time.',true);
   setBusy(slot,true);status(slot,'Calculating placements and Planetary Hours…');
@@ -466,6 +476,8 @@ async function submitCalculated(slot,form,options={}){
     const effectiveOptions=isNow?{...options,timeUnknown:false,liveOrigin:'',instant:form.dataset.nowInstant,snapshotNow:true}:{...options,timeUnknown};
     const nextPayload=calculateSky(slot,selected,date,time,effectiveOptions);
     if(selected.timeZoneSource)nextPayload.calcProfile.timeZoneSource=selected.timeZoneSource;
+    if(selected.source==='current-location'&&Number.isFinite(selected.accuracy))nextPayload.calcProfile.locationAccuracyMeters=selected.accuracy;
+    else delete nextPayload.calcProfile.locationAccuracyMeters;
     // Chiron is optional when the local ephemeris cannot cover this date.
     status(slot,'Calculating Chiron…');
     if(window.RelphiChironEphemeris)await window.RelphiChironEphemeris.completePayload(nextPayload);
@@ -515,7 +527,7 @@ async function hereAndNow(slot){
     syncModes(slot);
     setBusy(slot,false);
     await submitForm(slot,form,{snapshotNow:true,instant:form.dataset.nowInstant});
-  }catch(error){setBusy(slot,false);status(slot,error?.code===1?'Location permission was denied.':error?.message||'Here and Now could not be resolved.',true)}
+  }catch(error){if(!form.isConnected)return;setBusy(slot,false);form.querySelector('button[type="submit"]').disabled=!cardState[slot].selected;status(slot,error?.code===1?'Location permission was denied.':error?.message||'Here and Now could not be resolved.',true)}
 }
 
 function weekdayRuler(instant,timeZone){return WEEKDAY_RULERS[window.luxon.DateTime.fromJSDate(instant).setZone(timeZone).weekday]||'sun'}
