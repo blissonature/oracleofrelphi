@@ -350,27 +350,58 @@ function normalizePacket(packet){
   if(inferred){next.source='placement-inference';next.query=''}else if(!next.source)next.source='search';
   return next;
 }
+async function locationJson(url){
+  const response=await fetch(url.toString(),{headers:{Accept:'application/json'},signal:AbortSignal.timeout(6500)});
+  if(!response.ok)throw new Error('Location service returned '+response.status+'.');
+  return response.json();
+}
 async function searchLocation(slot){
-  const card=panel(slot),input=card?.querySelector('[data-ww-field="location-query"]'),resultsNode=card?.querySelector('.sky-location-results'),query=input?.value.trim()||'';
+  const form=formFor(slot),input=form?.querySelector('[data-ww-field="location-query"]'),resultsNode=form?.querySelector('.sky-location-results'),query=input?.value.trim()||'';
   if(!query){status(slot,'Type a location first.',true);input?.focus();return}
-  status(slot,`Searching for ${query}…`);resultsNode?.replaceChildren();
+  const request={};cardState[slot].searchRequest=request;
+  const active=()=>form.isConnected&&cardState[slot].searchRequest===request&&input.value.trim()===query&&!modeValue(form,'here');
+  status(slot,'Searching for '+query+'…');resultsNode.replaceChildren();
+  const valid=p=>Number.isFinite(p.latitude)&&Number.isFinite(p.longitude)&&window.luxon?.IANAZone?.isValidZone(p.timezone);
   try{
-    const url=new URL('https://geocoding-api.open-meteo.com/v1/search');url.searchParams.set('name',query);url.searchParams.set('count','7');url.searchParams.set('language','en');url.searchParams.set('format','json');
-    const response=await fetch(url.toString(),{headers:{Accept:'application/json'}});if(!response.ok)throw new Error(`Location search returned ${response.status}.`);
-    const data=await response.json(),results=Array.isArray(data.results)?data.results:[];if(!results.length)throw new Error('No matching location was found. Try a city plus state, region, or country.');
-    const fragment=document.createDocumentFragment();
-    results.forEach((result,index)=>{
-      const canonical=[result.name,result.admin1,result.country].map(v=>String(v||'').trim()).filter((v,i,list)=>v&&list.indexOf(v)===i).join(','+' '),button=document.createElement('button');
-      button.type='button';button.className='sky-location-result';button.dataset.wwAction='select-location';button.dataset.locationIndex=String(index);button.innerHTML=`<strong>${escapeHtml(canonical)}</strong><span>${displayCoordinate(result.latitude)}, ${displayCoordinate(result.longitude)} · ${escapeHtml(result.timezone||'Time zone unavailable')}</span>`;
-      button.__locationPacket={source:'search',query,canonical,latitude:Number(result.latitude),longitude:Number(result.longitude),timezone:String(result.timezone||'')};fragment.appendChild(button);
-    });
-    resultsNode.appendChild(fragment);status(slot,'Choose the canonical location that matches what you meant.');
-  }catch(error){status(slot,error.message||'Location search failed.',true)}
+    const cityUrl=new URL('https://geocoding-api.open-meteo.com/v1/search');
+    cityUrl.searchParams.set('name',query);cityUrl.searchParams.set('count','7');cityUrl.searchParams.set('language','en');cityUrl.searchParams.set('format','json');
+    const placeUrl=new URL('https://nominatim.openstreetmap.org/search');
+    placeUrl.searchParams.set('q',query);placeUrl.searchParams.set('format','jsonv2');placeUrl.searchParams.set('addressdetails','1');placeUrl.searchParams.set('limit','7');placeUrl.searchParams.set('accept-language','en');
+    const citySearch=locationJson(cityUrl).then(data=>(data.results||[]).map(result=>({source:'search',query,canonical:[result.name,result.admin1,result.country].filter(Boolean).join(', '),latitude:Number(result.latitude),longitude:Number(result.longitude),timezone:String(result.timezone||'')}))).catch(()=>[]);
+    const preciseSearch=locationJson(placeUrl).then(async results=>{
+      const settled=await Promise.allSettled((Array.isArray(results)?results:[]).map(async result=>{
+        const latitude=Number(result.lat),longitude=Number(result.lon);
+        const zoneUrl=new URL('https://api.open-meteo.com/v1/forecast');
+        zoneUrl.searchParams.set('latitude',String(latitude));zoneUrl.searchParams.set('longitude',String(longitude));zoneUrl.searchParams.set('timezone','auto');zoneUrl.searchParams.set('forecast_days','1');
+        const zone=await locationJson(zoneUrl);
+        return {source:'search',query,canonical:String(result.display_name||result.name||''),latitude,longitude,timezone:String(zone.timezone||'')};
+      }));
+      return settled.filter(r=>r.status==='fulfilled').map(r=>r.value);
+    }).catch(()=>[]);
+    function render(packets){
+      if(!active())return;
+      const fragment=document.createDocumentFragment();
+      packets.filter(valid).forEach((packet,index)=>{
+        const button=document.createElement('button');
+        button.type='button';button.className='sky-location-result';button.dataset.wwAction='select-location';button.dataset.locationIndex=String(index);
+        button.innerHTML='<strong>'+escapeHtml(packet.canonical)+'</strong><span>'+displayCoordinate(packet.latitude)+', '+displayCoordinate(packet.longitude)+' · '+escapeHtml(packet.timezone)+'</span>';
+        button.__locationPacket=packet;fragment.appendChild(button);
+      });
+      resultsNode.replaceChildren(fragment);
+      status(slot,resultsNode.childNodes.length?'Choose the canonical location that matches what you meant.':'No complete location results were available. Try again or use a city name.',!resultsNode.childNodes.length);
+    }
+    const cities=(await citySearch).filter(valid);
+    if(cities.length)render(cities);
+    const precise=(await preciseSearch).filter(valid);
+    if(!active())return;
+    const combined=[...cities,...precise.filter(p=>!cities.some(c=>Math.abs(c.latitude-p.latitude)<0.02&&Math.abs(c.longitude-p.longitude)<0.02))];
+    render(combined);
+  }catch(error){if(active())status(slot,error.message||'Location search failed.',true)}
 }
 function selectLocation(slot,source){
   const packet=normalizePacket(source?.__locationPacket||source);
   if(!packet||!Number.isFinite(Number(packet.latitude))||!Number.isFinite(Number(packet.longitude))||!packet.timezone){status(slot,'That result did not include a complete coordinate and time-zone packet.',true);return false}
-  packet.latitude=Number(packet.latitude);packet.longitude=Number(packet.longitude);cardState[slot].selected=packet;
+  packet.latitude=Number(packet.latitude);packet.longitude=Number(packet.longitude);cardState[slot].searchRequest=null;cardState[slot].selected=packet;
   const card=panel(slot),queryInput=card?.querySelector('[data-ww-field="location-query"]');if(queryInput){queryInput.value=packet.source==='current-location'?'':packet.query||'';queryInput.classList.toggle('is-current-location',packet.source==='current-location')}
   card?.querySelector('.sky-location-results')?.replaceChildren();
   const confirmation=card?.querySelector('.sky-location-confirmation');
@@ -391,7 +422,7 @@ async function reversePacket(latitude,longitude){
   // a short deadline. The current position and device time zone are available
   // without either external lookup.
   const[reverseResult,zoneResult]=await Promise.allSettled([
-    fetch(reverseUrl.toString(),{headers:{Accept:'application/json'},signal:AbortSignal.timeout(400)}).then(response=>{if(!response.ok)throw new Error('Place-name lookup failed.');return response.json()}),
+    fetch(reverseUrl.toString(),{headers:{Accept:'application/json'},signal:AbortSignal.timeout(2500)}).then(response=>{if(!response.ok)throw new Error('Place-name lookup failed.');return response.json()}),
     fetch(zoneUrl.toString(),{headers:{Accept:'application/json'},signal:AbortSignal.timeout(1500)}).then(response=>{if(!response.ok)throw new Error('Time-zone lookup failed.');return response.json()})
   ]);
   // When Open-Meteo is unreachable, the device's IANA time zone can be used
@@ -405,9 +436,8 @@ async function reversePacket(latitude,longitude){
   const canonical=[reverse.locality||reverse.city,reverse.principalSubdivision,reverse.countryName].map(v=>String(v||'').trim()).filter((v,i,list)=>v&&list.indexOf(v)===i).join(', ')||`${displayCoordinate(latitude)}, ${displayCoordinate(longitude)}`;
   return{canonical,timezone,timeZoneSource:timezone===remoteZone?'coordinate-service':'browser-fallback'};
 }
-// Let the browser reuse a location fix up to five minutes old. Obtaining a
-// new device location is slower than the ephemeris calculation on many phones.
-function currentPosition(){return new Promise((resolve,reject)=>{if(!navigator.geolocation)return reject(new Error('Current location is unavailable in this browser.'));navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:false,timeout:6000,maximumAge:300000})})}
+// Explicit Here requests require a fresh browser position, not a cached city.
+function currentPosition(){return new Promise((resolve,reject)=>{if(!navigator.geolocation)return reject(new Error('Current location is unavailable in this browser.'));navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:12000,maximumAge:0})})}
 async function currentLocationPacket(){
   const shared=window.RelphiSkyLocationSearch?.currentLocationPacket;
   if(typeof shared==='function'){const packet=await shared();return{...packet,source:'current-location'}}
@@ -570,7 +600,8 @@ window.RelphiSkyWhereWhen=Object.freeze({
   status,
   setBusy,
   profile:profileFor,
-  shareText
+  shareText,
+  currentLocationPacket
 });
 
 document.addEventListener('click',event=>{
