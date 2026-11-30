@@ -402,7 +402,7 @@ async function reversePacket(latitude,longitude){
   const timezone=validZone(remoteZone)?remoteZone:validZone(deviceZone)?deviceZone:'';
   if(!timezone)throw new Error('Neither the geographic time-zone lookup nor the browser time zone could be resolved.');
   const reverse=reverseResult.status==='fulfilled'?reverseResult.value:{};
-  const canonical=[reverse.locality||reverse.city,reverse.principalSubdivision,reverse.countryName].map(v=>String(v||'').trim()).filter((v,i,list)=>v&&list.indexOf(v)===i).join(', ')||`${displayCoordinate(latitude)}, ${displayCoordinate(longitude)}`;
+  const canonical=[String(reverse.city||'').trim()||reverse.locality,reverse.principalSubdivision,reverse.countryName].map(v=>String(v||'').trim()).filter((v,i,list)=>v&&list.indexOf(v)===i).join(', ')||`${displayCoordinate(latitude)}, ${displayCoordinate(longitude)}`;
   return{canonical,timezone,timeZoneSource:timezone===remoteZone?'coordinate-service':'browser-fallback'};
 }
 // Let the browser reuse a location fix up to five minutes old. Obtaining a
