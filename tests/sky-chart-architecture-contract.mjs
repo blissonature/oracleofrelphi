@@ -11,6 +11,7 @@ const viewport=read('sky-chart-where-when-viewport-v3.js');
 const stability=read('sky-chart-render-stability-v2.js');
 const foundation=read('sky-chart-foundation-v2.js');
 const finalBehavior=read('sky-chart-final-behavior-v2.js');
+const finalPass=read('sky-chart-final-pass-v2.js');
 const quickCopy=read('sky-chart-quick-copy-v2.js');
 const identity=read('sky-chart-sky-identity-affordance-v1.js');
 const savedSkies=read('sky-chart-saved-skies-v1.js');
@@ -21,6 +22,7 @@ const retired=[
   'sky-chart-quick-copy-v1.js',
   'sky-chart-render-stability-v1.js',
   'sky-chart-where-when-v2.js',
+  'sky-chart-location-search-v2.js',
   'sky-chart-where-when-draft-heptagram-v3.js',
   'sky-chart-where-when-paste-inference-v1.js',
   'sky-chart-where-when-viewport-v2.js',
@@ -108,3 +110,7 @@ console.log('Sky Chart architecture contract passed.');
 assert.match(extraPoints,/placement\('Anti-Vertex',Number\(resolvedVertex\.longitude\)\+180,'vertex-opposition'\)/,'Anti-Vertex must be derived exactly opposite Vertex during state preparation');
 assert.match(foundation,/anti-vertex\|vertex/,'The foundation must omit the constitutive Vertex–Anti-Vertex opposition from intrasky aspects');
 assert.match(foundation,/vertex','anti-vertex','mc'/,'Anti-Vertex must be a first-class ordered wheel placement beside Vertex');
+
+assert.doesNotMatch(finalPass,/currentLocationPacket|selectCurrentLocation|addEditorControls|addHeaderActions|data-final-now/,'Final pass must not own location or time controls');
+assert.doesNotMatch(whereWhen,/RelphiSkyLocationSearch|function useHere\(|function currentLocalTime\(/,'No competing location delegation or obsolete controls');
+assert.equal((whereWhen.match(/navigator\.geolocation\.getCurrentPosition\(/g)||[]).length,1,'Exactly one browser location request implementation');
