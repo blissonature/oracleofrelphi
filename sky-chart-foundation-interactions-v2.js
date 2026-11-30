@@ -772,6 +772,8 @@
       const row=event.target.closest?.('.sky-foundation-relationship-row[data-relation-index]');
       if(row)return;
       if(lockedState)return;
+      const mount=event.target.closest?.('#skyFoundationWheelMount');
+      if(mount&&!mount.contains(event.relatedTarget)){if(hoverState){hoverState=null;applyState()}return}
       const node=interactive(event);if(!node||node.contains(event.relatedTarget))return;hoverState=null;applyState()
     });
     root.addEventListener('focusin',event=>{
