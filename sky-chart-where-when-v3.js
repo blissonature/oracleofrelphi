@@ -272,7 +272,7 @@ function openEditor(slot,focus=false){
   window.dispatchEvent(new CustomEvent('relphi:sky-where-when-editor-ready',{detail:{slot,form:formFor(slot)}}));
   if(focus)requestAnimationFrame(()=>formFor(slot)?.querySelector('[data-ww-field="location-query"]')?.focus());
 }
-function clearEditor(slot){const refs=shell(slot);if(!refs)return;restoreHeptagram(slot);window.RelphiSkyCardShell.setEditorExpanded(slot,false);refs.editor.replaceChildren();cardState[slot].busy=false}
+function clearEditor(slot){const refs=shell(slot);if(!refs)return;cardState[slot].hereRequest=null;cardState[slot].searchRequest=null;restoreHeptagram(slot);window.RelphiSkyCardShell.setEditorExpanded(slot,false);refs.editor.replaceChildren();cardState[slot].busy=false}
 function closeEditor(slot){if(!transactionState.editing.has(slot))return;clearEditor(slot);finishWhereWhen(slot,false)}
 
 function localDateTimeToInstant(date,time,timeZone){
@@ -440,7 +440,15 @@ async function reversePacket(latitude,longitude){
   const validZone=value=>!!value&&window.luxon?.IANAZone?.isValidZone?.(value)===true;
   const timezone=validZone(remoteZone)?remoteZone:validZone(deviceZone)?deviceZone:'';
   if(!timezone)throw new Error('Neither the geographic time-zone lookup nor the browser time zone could be resolved.');
-  const reverse=reverseResult.status==='fulfilled'?reverseResult.value:{};
+  const place=reverseResult.status==='fulfilled'?reverseResult.value:{};
+  // A reverse lookup may return an IP-derived place if the service did not honor
+  // the coordinates. Never label a coordinate pair with a distant echoed fix.
+  const echoedLatitude=Number(place.latitude),echoedLongitude=Number(place.longitude);
+  const hasEcho=place.latitude!=null&&place.longitude!=null&&Number.isFinite(echoedLatitude)&&Number.isFinite(echoedLongitude);
+  const radians=value=>value*Math.PI/180;
+  const a=Math.sin(radians(echoedLatitude-latitude)/2)**2+Math.cos(radians(latitude))*Math.cos(radians(echoedLatitude))*Math.sin(radians(echoedLongitude-longitude)/2)**2;
+  const echoDistance=6371000*2*Math.asin(Math.min(1,Math.sqrt(a)));
+  const reverse=hasEcho&&echoDistance>MAX_HERE_ACCURACY_METERS?{}:place;
   const canonical=[reverse.locality||reverse.city,reverse.principalSubdivision,reverse.countryName].map(v=>String(v||'').trim()).filter((v,i,list)=>v&&list.indexOf(v)===i).join(', ')||`${displayCoordinate(latitude)}, ${displayCoordinate(longitude)}`;
   return{canonical,timezone,timeZoneSource:timezone===remoteZone?'coordinate-service':'browser-fallback'};
 }
