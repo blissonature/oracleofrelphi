@@ -160,7 +160,7 @@ if (fs.existsSync(registryPath)) {
   const angleRules = [
     ["['asc','Ascendant',['asc','ascendant','rising','ac'],null,1,0,0,'Asc','letter','700']", 'Ascendant'],
     ["['dsc','Descendant',['dsc','descendant','dc'],null,1,0,0,'Dsc','letter','700']", 'Descendant'],
-    ["['mc','Midheaven',['mc','midheaven'],null,1,0,0,'MC','letter','700']", 'Midheaven'],
+    ["['mc','Midheaven',['mc','midheaven','medium coeli','mediumcoeli'],null,1,0,0,'MC','letter','700']", 'Midheaven'],
     ["['ic','Imum Coeli',['ic','imum coeli','imumcoeli'],null,1,0,0,'IC','letter','700']", 'Imum Coeli'],
     ["['anti-vertex','Anti-Vertex',['anti-vertex','anti vertex','antivertex','avx'],'assets/planet-glyphs/anti-vertex.svg',1,0,0,'AVx','letter','700']", 'Anti-Vertex']
   ];

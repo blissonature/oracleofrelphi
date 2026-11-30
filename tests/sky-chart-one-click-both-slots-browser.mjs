@@ -20,6 +20,8 @@ try{
     await page.route('https://cdn.jsdelivr.net/npm/luxon@3/build/global/luxon.min.js',r=>r.fulfill({path:path.resolve('node_modules/luxon/build/global/luxon.min.js'),contentType:'application/javascript'}));
     await page.route('https://api.bigdatacloud.net/data/reverse-geocode-client**',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({city:'Salt Lake City',locality:'South Salt Lake',principalSubdivision:'Utah',countryName:'United States'})}));
     await page.route('https://api.open-meteo.com/v1/forecast**',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({timezone:'America/Denver'})}));
+    await page.route('https://geocoding-api.open-meteo.com/v1/search**',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({results:[{name:'Salt Lake City',admin1:'Utah',country:'United States',latitude:40.7608,longitude:-111.891,timezone:'America/Denver'}]})}));
+    await page.route('https://nominatim.openstreetmap.org/search**',r=>r.fulfill({status:503,contentType:'application/json',body:'{}'}));
     await page.addInitScript(({a,b})=>{
       localStorage.setItem('relphiSkyChartA',JSON.stringify(a));
       localStorage.setItem('relphiSkyChartB',JSON.stringify(b));
@@ -33,6 +35,13 @@ try{
       await page.locator('#skyFoundation'+slot+' [data-sky-drawer-tab="where"]').click();
       const form=page.locator('#skyFoundation'+slot+' .sky-where-when-editor');
       await form.waitFor();
+      const query=form.locator('[data-ww-field="location-query"]');
+      if(await form.locator('[data-ww-field="here"]').isChecked())await form.locator('[data-ww-field="here"]').uncheck();
+      await query.fill('Salt Lake City');
+      if(viewport.width===1280)await query.press('Enter');
+      else await form.locator('[data-ww-action="search-location"]').click();
+      await form.locator('.sky-location-result').filter({hasText:'Salt Lake City, Utah, United States'}).click();
+      assert.equal(await form.locator('[data-ww-field="longitude"]').inputValue(),'-111.89100');
       const action=form.locator('[data-ww-action="here-and-now"]');
       assert.equal(await action.count(),1);
       const reverseUrl='https://api.bigdatacloud.net/data/reverse-geocode-client**';
