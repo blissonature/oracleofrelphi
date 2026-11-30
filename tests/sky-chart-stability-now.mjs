@@ -8,7 +8,7 @@ const currentLocation = {
   latitude:40.7608,
   longitude:-111.8910,
   timezone:'America/Denver',
-  canonical:'Salt Lake City, Salt Lake County, Utah, United States'
+  canonical:'Salt Lake City, Utah, United States'
 };
 
 function placement(name, longitude) {
@@ -67,12 +67,11 @@ await page.route('https://unpkg.com/suncalc@1.9.0/suncalc.js', route => route.fu
 await page.route('https://cdn.jsdelivr.net/npm/luxon@3/build/global/luxon.min.js', route => route.fulfill({
   path:path.resolve('node_modules/luxon/build/global/luxon.min.js'), contentType:'application/javascript'
 }));
-await page.route('https://nominatim.openstreetmap.org/**', route => route.fulfill({
+await page.route('https://api.bigdatacloud.net/data/reverse-geocode-client**', route => route.fulfill({
   status:200,
   contentType:'application/json',
   body:JSON.stringify({
-    display_name:currentLocation.canonical,
-    address:{ city:'Salt Lake City', county:'Salt Lake County', state:'Utah', country:'United States' }
+    locality:'Salt Lake City', principalSubdivision:'Utah', countryName:'United States'
   })
 }));
 await page.route('https://api.open-meteo.com/**', route => route.fulfill({
@@ -160,7 +159,8 @@ const initialHeptagramsStable = await page.evaluate(async () => {
 });
 assert.deepEqual(initialHeptagramsStable, { sameA:true, sameB:true, count:2, pending:0, calculating:false }, 'Repeated ready events must not rebuild or strand the heptagrams.');
 
-await page.locator('#skyFoundationB [data-final-now="B"]').click();
+await page.locator('#skyFoundationB [data-sky-drawer-tab="where"]').click();
+await page.locator('#skyFoundationB [data-ww-action="here-and-now"]').click();
 await page.waitForFunction(({ canonical, latitude, longitude, timezone }) => {
   const value = JSON.parse(localStorage.getItem('relphiSkyChartB') || 'null');
   const profile = value?.calcProfile || {};
