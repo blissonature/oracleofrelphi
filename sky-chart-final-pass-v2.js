@@ -233,34 +233,8 @@
     actions.prepend(button);
   }
 
-  function currentPosition() {
-    return new Promise((resolve, reject) => {
-      if (!navigator.geolocation) return reject(new Error('Current location is unavailable in this browser.'));
-      navigator.geolocation.getCurrentPosition(resolve, reject, {
-        enableHighAccuracy:false, timeout:12000, maximumAge:0
-      });
-    });
-  }
-
   async function currentLocationPacket() {
-    const position = await currentPosition();
-    const latitude = Number(position.coords.latitude);
-    const longitude = Number(position.coords.longitude);
-    const [placeResponse, zoneResponse] = await Promise.all([
-      fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(latitude)}&lon=${encodeURIComponent(longitude)}&zoom=10&addressdetails=1`, { headers:{ Accept:'application/json' } }),
-      fetch(`https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(latitude)}&longitude=${encodeURIComponent(longitude)}&timezone=auto&current=temperature_2m`, { headers:{ Accept:'application/json' } })
-    ]);
-    const place = placeResponse.ok ? await placeResponse.json() : {};
-    const zone = zoneResponse.ok ? await zoneResponse.json() : {};
-    const address = place.address || {};
-    const canonical = place.display_name || [
-      address.city || address.town || address.village || address.county,
-      address.state,
-      address.country
-    ].filter(Boolean).join(', ') || `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
-    const timezone = String(zone.timezone || '');
-    if (!timezone) throw new Error('The current location did not resolve to an IANA time zone.');
-    return { query:'My current location', canonical, latitude, longitude, timezone };
+    return window.RelphiSkyWhereWhen.currentLocationPacket();
   }
 
   function selectCurrentLocation(slot, packet) {
