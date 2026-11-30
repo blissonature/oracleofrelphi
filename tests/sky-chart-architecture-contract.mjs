@@ -21,6 +21,7 @@ const retired=[
   'sky-chart-quick-copy-v1.js',
   'sky-chart-render-stability-v1.js',
   'sky-chart-where-when-v2.js',
+  'sky-chart-location-search-v2.js',
   'sky-chart-where-when-draft-heptagram-v3.js',
   'sky-chart-where-when-paste-inference-v1.js',
   'sky-chart-where-when-viewport-v2.js',
@@ -108,3 +109,8 @@ console.log('Sky Chart architecture contract passed.');
 assert.match(extraPoints,/placement\('Anti-Vertex',Number\(resolvedVertex\.longitude\)\+180,'vertex-opposition'\)/,'Anti-Vertex must be derived exactly opposite Vertex during state preparation');
 assert.match(foundation,/anti-vertex\|vertex/,'The foundation must omit the constitutive Vertex–Anti-Vertex opposition from intrasky aspects');
 assert.match(foundation,/vertex','anti-vertex','mc'/,'Anti-Vertex must be a first-class ordered wheel placement beside Vertex');
+
+assert.doesNotMatch(read('sky-chart-final-pass-v2.js'),/currentLocationPacket|selectCurrentLocation|addEditorControls|addHeaderActions/);
+assert.doesNotMatch(whereWhen,/RelphiSkyLocationSearch/);
+assert.match(foundation,/row\.dataset\.canonicalLedgerIdentity=record\.id/);
+assert.match(read('sky-chart-foundation-interactions-v2.js'),/const id=row\.dataset\.canonicalLedgerIdentity/);
