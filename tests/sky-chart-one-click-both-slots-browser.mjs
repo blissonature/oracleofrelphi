@@ -20,6 +20,8 @@ try{
     await page.route('https://cdn.jsdelivr.net/npm/luxon@3/build/global/luxon.min.js',r=>r.fulfill({path:path.resolve('node_modules/luxon/build/global/luxon.min.js'),contentType:'application/javascript'}));
     await page.route('https://api.bigdatacloud.net/data/reverse-geocode-client**',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({locality:'Salt Lake City',principalSubdivision:'Utah',countryName:'United States'})}));
     await page.route('https://api.open-meteo.com/v1/forecast**',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({timezone:'America/Denver'})}));
+    await page.route('https://geocoding-api.open-meteo.com/v1/search**',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({results:[{name:'Salt Lake City',admin1:'Utah',country:'United States',latitude:40.7608,longitude:-111.891,timezone:'America/Denver'}]})}));
+    await page.route('https://nominatim.openstreetmap.org/search**',r=>r.fulfill({status:503,contentType:'application/json',body:'{}'}));
     await page.addInitScript(({a,b})=>{
       localStorage.setItem('relphiSkyChartA',JSON.stringify(a));
       localStorage.setItem('relphiSkyChartB',JSON.stringify(b));
@@ -27,6 +29,19 @@ try{
     },{a:initialA,b:initialB});
     await page.goto('http://127.0.0.1:4173/sky-chart.html',{waitUntil:'domcontentloaded'});
     await page.waitForSelector('#skyFoundationRoot[aria-busy="false"]',{timeout:30000});
+    // A failed precise provider must not hide a valid city match; both entry methods must use the same owner.
+    await page.locator('#skyFoundationA [data-sky-drawer-tab="where"]').click();
+    const manual=page.locator('#skyFoundationA .sky-where-when-editor');
+    const query=manual.locator('[data-ww-field="location-query"]');
+    await query.fill('Salt Lake City');
+    if(viewport.width===1280)await query.press('Enter');
+    else await manual.locator('[data-ww-action="search-location"]').click();
+    const result=manual.locator('.sky-location-result').filter({hasText:'Salt Lake City, Utah, United States'});
+    await result.click();
+    assert.equal(await manual.locator('[data-ww-field="longitude"]').inputValue(),'-111.89100');
+    assert.equal(await manual.locator('[data-ww-field="timezone"]').inputValue(),'America/Denver');
+    await manual.locator('[data-ww-action="cancel"]').click();
+    console.log('PASS manual Salt Lake City with precise provider offline '+viewport.width);
     for(const slot of ['A','B']){
       const namePrompt=page.locator('#skyWhereWhenNamePrompt:not([hidden])');
       if(await namePrompt.count())await namePrompt.locator('[data-sky-name-cancel]').click();
