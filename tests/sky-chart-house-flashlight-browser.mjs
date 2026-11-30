@@ -114,6 +114,11 @@ try{
  const b=await locationFor(main,'B',12);
  console.log('B house target',JSON.stringify(b));
  assert.equal(b.house,'12','Real pointer must land in B house wedge');
+ await main.mouse.move(b.x,b.y);
+ await main.waitForFunction(()=>document.querySelector('[data-house-flashlight]')?.dataset.sky==='B');
+ await main.mouse.move(15,15);
+ await main.waitForFunction(()=>!document.querySelector('[data-house-flashlight] line'));
+ console.log('PASS B hover exit');
  await main.mouse.click(b.x,b.y);
  await main.mouse.move(15,15);
  await main.waitForTimeout(150);
@@ -175,6 +180,9 @@ try{
   const only=await flash(standalone);
   assert.equal(only.sky,'A');assert.equal(only.lines.length,4,'No invented comparison ring');
   assert.deepEqual(only.lines.filter(l=>l.edge==='0').map(l=>l.kind),['home','zodiac']);
+  await standalone.mouse.move(15,15);
+  await standalone.waitForFunction(()=>!document.querySelector('[data-house-flashlight] line'));
+  console.log('PASS standalone hover exit');
  }finally{await standalone.close()}
  const mobile=await browser.newContext({viewport:{width:390,height:850},isMobile:true,hasTouch:true});
  try{
