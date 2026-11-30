@@ -51,7 +51,7 @@
     ['anti-vertex','Anti-Vertex',['anti-vertex','anti vertex','antivertex','avx'],'assets/planet-glyphs/anti-vertex.svg',1,0,0,'AVx','letter','700'],
     ['asc','Ascendant',['asc','ascendant','rising','ac'],null,1,0,0,'Asc','letter','700'],
     ['dsc','Descendant',['dsc','descendant','dc'],null,1,0,0,'Dsc','letter','700'],
-    ['mc','Midheaven',['mc','midheaven'],null,1,0,0,'MC','letter','700'],
+    ['mc','Midheaven',['mc','midheaven','medium coeli','mediumcoeli'],null,1,0,0,'MC','letter','700'],
     ['ic','Imum Coeli',['ic','imum coeli','imumcoeli'],null,1,0,0,'IC','letter','700'],
     ['hebrew-aleph','Aleph',['aleph','alef','א'],null,1,0,0,'א','hebrew-letter','600'],
     ['hebrew-beth','Beth',['beth','bet','beit','ב'],null,1,0,0,'ב','hebrew-letter','600'],
