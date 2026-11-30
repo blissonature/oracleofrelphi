@@ -160,9 +160,8 @@
     })
   }
   function ledgerRecord(row,list){
-    const label=String(row.querySelector('.sky-foundation-row-name')?.textContent||'').trim();if(!label)return null;
-    const entry=canonical(label,{name:label});if(!entry?.id)return null;
-    return list.find(record=>record.id===entry.id)||null;
+    const id=row.dataset.canonicalLedgerIdentity;
+    return id?list.find(record=>record.id===id)||null:null;
   }
   function annotateLedger(slot,list){
     const panel=document.getElementById(slot==='A'?'skyFoundationA':'skyFoundationB');if(!panel)return;
