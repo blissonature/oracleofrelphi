@@ -361,6 +361,9 @@ async function searchLocation(slot){
   const form=formFor(slot),input=form?.querySelector('[data-ww-field="location-query"]'),resultsNode=form?.querySelector('.sky-location-results'),query=input?.value.trim()||'';
   if(!query){status(slot,'Type a location first.',true);input?.focus();return}
   const request={};cardState[slot].searchRequest=request;
+  cardState[slot].selected=null;
+  form.querySelector('button[type="submit"]').disabled=true;
+  form.querySelector('.sky-location-confirmation').hidden=true;
   const active=()=>form.isConnected&&cardState[slot].searchRequest===request&&input.value.trim()===query&&!modeValue(form,'here');
   status(slot,'Searching for '+query+'…');resultsNode.replaceChildren();
   const valid=p=>Number.isFinite(p.latitude)&&Number.isFinite(p.longitude)&&window.luxon?.IANAZone?.isValidZone(p.timezone);
@@ -490,9 +493,8 @@ async function submitForm(slot,form,options={}){
 function enableKnownTime(form){
   const unknown=form.querySelector('[data-ww-field="time-unknown"]');
   if(unknown?.checked){unknown.checked=false;unknown.dispatchEvent(new Event('change',{bubbles:true}))}
-  const time=form.querySelector('[data-ww-field="time"]'),now=form.querySelector('[data-ww-action="use-now"]');
+  const time=form.querySelector('[data-ww-field="time"]');
   if(time)time.disabled=false;
-  if(now)now.disabled=false;
 }
 async function hereAndNow(slot){
   const form=formFor(slot);if(!form)return;
@@ -598,7 +600,7 @@ document.addEventListener('change',event=>{
   window.RelphiSkyWhereWhenDraftHeptagram?.render?.(slot,0);
 });
 document.addEventListener('submit',event=>{const form=event.target.closest?.('.sky-where-when-editor');if(!form)return;event.preventDefault();void submitForm(form.dataset.slot,form)});
-document.addEventListener('input',event=>{const input=event.target.closest?.('[data-ww-field="location-query"]');if(input)input.classList.remove('is-current-location')});
+document.addEventListener('input',event=>{const input=event.target.closest?.('[data-ww-field="location-query"]');if(!input)return;const slot=eventSlot(input),form=input.closest('.sky-where-when-editor');if(!slot||!form)return;input.classList.remove('is-current-location');cardState[slot].searchRequest=null;cardState[slot].selected=null;form.querySelector('.sky-location-results')?.replaceChildren();form.querySelector('.sky-location-confirmation').hidden=true;form.querySelector('button[type="submit"]').disabled=true;status(slot,'Search for and select the intended location.');});
 document.addEventListener('keydown',event=>{if(event.key!=='Enter')return;const input=event.target.closest?.('[data-ww-field="location-query"]');if(!input)return;event.preventDefault();const slot=eventSlot(input);if(slot)void searchLocation(slot)});
 window.addEventListener('relphi:sky-drawer-preparing',event=>{const{slot,drawer}=event.detail||{};if(drawer==='where'&&SLOT_KEYS[slot])openEditor(slot,false)});
 window.addEventListener('relphi:sky-drawer-opened',event=>{const{slot,drawer}=event.detail||{};if(drawer==='where'&&SLOT_KEYS[slot]&&!transactionState.editing.has(slot))openEditor(slot,false)});
