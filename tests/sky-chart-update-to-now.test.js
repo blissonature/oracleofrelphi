@@ -1,17 +1,1 @@
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-
-const source = fs.readFileSync(path.join(__dirname, '..', 'sky-chart-final-pass-v1.js'), 'utf8');
-
-assert.match(source, /button\.addEventListener\('click',\(\)=>updateToNow\(slot,button\)\)/);
-assert.match(source, /async function currentLocationPacket\(\)/);
-assert.match(source, /navigator\.geolocation\.getCurrentPosition/);
-assert.match(source, /timezone=String\(zone\.timezone\|\|''\)/);
-assert.match(source, /const packet=await currentLocationPacket\(\)/);
-assert.match(source, /selectCurrentLocation\(slot,packet\)/);
-assert.match(source, /DateTime\?\.now\(\)\.setZone\(packet\.timezone\)/);
-assert.match(source, /sky-where-when-editor'\)\?\.requestSubmit\(\)/);
-assert.doesNotMatch(source, /if\(!profile\.location\|\|!profile\.timeZone\)/);
-
-console.log('Sky Chart Here and Now regression checks passed.');
+const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');const owner=read('sky-chart-where-when-v3.js');const final=read('sky-chart-final-pass-v2.js');assert.match(owner,/async function hereAndNow\(slot\)/);assert.match(owner,/navigator\.geolocation\.getCurrentPosition/);assert.match(owner,/submitForm\(slot,form,\{snapshotNow:true/);assert.doesNotMatch(final,/currentLocationPacket|selectCurrentLocation|addEditorControls|data-final-now/);console.log('Single-owner Here and Now source contract passed.');
