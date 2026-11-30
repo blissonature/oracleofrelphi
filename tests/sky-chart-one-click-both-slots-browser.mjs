@@ -40,7 +40,20 @@ try{
     await result.click();
     assert.equal(await manual.locator('[data-ww-field="longitude"]').inputValue(),'-111.89100');
     assert.equal(await manual.locator('[data-ww-field="timezone"]').inputValue(),'America/Denver');
+    await context.setGeolocation({latitude:39.7392,longitude:-104.9903,accuracy:300000});
+    const here=manual.locator('[data-ww-field="here"]');
+    await here.check();
+    await manual.locator('.sky-where-when-status').filter({hasText:'Browser location is too approximate'}).waitFor();
+    assert.equal(await here.isChecked(),false);
+    assert.equal(await manual.locator('[data-ww-field="longitude"]').inputValue(),'-111.89100','Coarse Denver fix must not overwrite confirmed Salt Lake City');
+    await context.setGeolocation({latitude:40.7608,longitude:-111.891,accuracy:25});
+    await here.check();
+    await manual.locator('.sky-where-when-status').filter({hasText:'reported accuracy ±25 m'}).waitFor();
+    assert.equal(await here.isChecked(),true);
+    assert.equal(await manual.locator('[data-ww-field="longitude"]').inputValue(),'-111.89100');
     await manual.locator('[data-ww-action="cancel"]').click();
+    const whereTab=page.locator('#skyFoundationA [data-sky-drawer-tab="where"]');
+    if(await whereTab.getAttribute('aria-expanded')==='true')await whereTab.click();
     console.log('PASS manual Salt Lake City with precise provider offline '+viewport.width);
     for(const slot of ['A','B']){
       const namePrompt=page.locator('#skyWhereWhenNamePrompt:not([hidden])');
