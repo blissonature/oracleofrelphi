@@ -24,13 +24,13 @@ async function toggle(){
   if(enabled){enabled=false;muted=true;stop();return false}
   muted=false;enabled=await unlock();return enabled;
 }
-async function play(root,connected,gesture=false){
-  if(muted)return false;
-  if(gesture){enabled=await unlock();if(!enabled||muted)return false}
+async function play(root,connected,gesture=false,replay=false){
+  if(!enabled||muted)return false;
+  if(gesture){if(!await unlock()||!enabled||muted)return false}
   if(!enabled||context?.state!=='running')return false;
   const notes=sequence(root,connected);if(!notes.length)return;
   const key=notes.map(note=>note.sign).join(',');
-  if(lastKey===key)return true;
+  if(lastKey===key&&!replay)return true;
   stop();lastKey=key;
   const token=generation;
   const start=context.currentTime+.012,spacing=.09,duration=.14;
@@ -44,5 +44,5 @@ async function play(root,connected,gesture=false){
   }
   return true;
 }
-window.RelphiSkyCoreTones=Object.freeze({sequence,play,stop,toggle,get enabled(){return enabled}});
+window.RelphiSkyCoreTones=Object.freeze({sequence,play,stop,toggle,playRelationship(left,right){return play(left,[right],true,true)},get enabled(){return enabled}});
 })();
