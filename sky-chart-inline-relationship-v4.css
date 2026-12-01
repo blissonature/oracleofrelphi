@@ -21,6 +21,9 @@
 .inline-rel-card b{max-width:80px;font:750 .52rem/1.05 system-ui,sans-serif;text-align:center}
 .inline-rel-card:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:0}
 .inline-rel-wheel{display:grid;justify-items:center;min-width:0}
+.inline-rel-listen{min-height:32px;padding:4px 14px;border:1px solid currentColor;border-radius:999px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.inline-rel-listen:disabled{opacity:.45;cursor:default}
+.inline-rel-listen:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .inline-rel-wheel-stage{position:relative;width:min(100%,150px);aspect-ratio:1;overflow:visible}
 .inline-rel-wheel-stage>svg{display:block;width:100%;height:100%;overflow:visible}
 .inline-rel-ring{fill:#fffdfa;stroke:rgba(45,39,34,.28);stroke-width:1}
