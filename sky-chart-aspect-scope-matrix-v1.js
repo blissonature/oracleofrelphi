@@ -22,10 +22,9 @@ const IDS=Object.freeze(ASPECTS.map(item=>item.id));
 const SIGN_ASPECTS=Object.freeze(['conjunction','semi-sextile','sextile','square','trine','quincunx','opposition']);
 const SIGN_STEPS=Object.freeze({conjunction:0,'semi-sextile':1,sextile:2,square:3,trine:4,quincunx:5,opposition:6});
 // New By Sign preferences start disabled; preserve choices only after explicit selection in this version.
-const SIGN_STORAGE='relphiSkyAspectBySignV2';
+// Sign relationships are exclusively owned by the Learn template engine.
+try{window.RelphiSkyWorkingStorage.removeItem('relphiSkyAspectBySignV2')}catch(_){}
 const signSelected=new Set();
-try{const saved=JSON.parse(window.RelphiSkyWorkingStorage.getItem(SIGN_STORAGE)||'[]');if(Array.isArray(saved))saved.filter(id=>SIGN_ASPECTS.includes(id)).forEach(id=>signSelected.add(id))}catch(_){}
-window.RelphiSkyBySign={selected:signSelected,steps:SIGN_STEPS,enabled:id=>signSelected.has(id)};
 const GROUPS=Object.freeze([
   {id:'major',label:'Major',aspects:['conjunction','opposition','trine','square','sextile']},
   {id:'minor',label:'Minor',aspects:['semi-sextile','octile','tri-octile','quincunx']},
@@ -223,14 +222,6 @@ function ensureUI(){
   renderClosedSummary(owner);if(!popover()?.querySelector('[data-aspect-list="matrix"]'))renderPopover();ensureMenuObserver();updateInputs();return true;
 }
 function handleChange(event){
-  const signInput=event.target.closest?.('[data-sky-by-sign]');
-  if(signInput){
-    const id=signInput.dataset.skyBySign;
-    const ids=id==='all'?SIGN_ASPECTS:id.startsWith('group:')?(GROUP_MAP.get(id.slice(6))?.aspects||[]).filter(value=>SIGN_ASPECTS.includes(value)):[id];
-    ids.forEach(value=>signInput.checked?signSelected.add(value):signSelected.delete(value));
-    try{window.RelphiSkyWorkingStorage.setItem(SIGN_STORAGE,JSON.stringify([...signSelected]))}catch(_){}
-    applyMatrix();window.dispatchEvent(new CustomEvent('relphi:sky-by-sign-changed',{detail:{selected:[...signSelected]}}));return;
-  }
   const input=event.target.closest?.('[data-aspect-matrix-scope][data-aspect-matrix-aspect]');if(!input)return;
   setCells(input.dataset.aspectMatrixScope,input.dataset.aspectMatrixAspect,input.checked);applyMatrix();
 }
