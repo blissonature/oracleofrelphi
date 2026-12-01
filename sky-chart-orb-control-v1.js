@@ -97,7 +97,7 @@
     const visibleIndexes=new Set(),lineVisibleKeys=new Set(),rows=[...document.querySelectorAll('.sky-foundation-relationship-row[data-relation-index]')],identity=relationshipKey,rowsByIndex=new Map(rows.map(row=>[identity(row),row]));
     let hiddenByHarmonicWindow=0;
     rows.forEach(row=>{
-      const phase=phaseFromRow(row),hiddenByOrb=row.dataset.bySignOnly!=='true'&&Number.isFinite(phase)&&phase>limit,hiddenByWheel=wheelIndexes&&!wheelIndexes.has(String(row.dataset.relationIndex));
+      const phase=phaseFromRow(row),hiddenByOrb=row.dataset.bySignOnly==='true'||!Number.isFinite(phase)||phase>limit,hiddenByWheel=wheelIndexes&&!wheelIndexes.has(String(row.dataset.relationIndex));
       const hiddenByOther=row.classList.contains('sky-chart-filter-hidden')||row.classList.contains('sky-chart-multiselect-hidden')||row.classList.contains('sky-chart-house-multiselect-hidden')||row.classList.contains('sky-chart-aspect-multiselect-hidden')||row.classList.contains('sky-chart-sign-filter-hidden')||row.classList.contains('sky-foundation-single-sky-cross-hidden');
       if(hiddenByOrb&&!hiddenByWheel&&!hiddenByOther)hiddenByHarmonicWindow+=1;
       // A wheel focus dims nonmatching aspect lines. It must never hide them:
@@ -132,7 +132,7 @@
         !['sky-chart-filter-hidden','sky-chart-multiselect-hidden','sky-chart-house-multiselect-hidden',
           'sky-chart-aspect-multiselect-hidden','sky-chart-sign-filter-hidden','sky-foundation-single-sky-cross-hidden']
           .some(name=>line.classList.contains(name)) &&
-        (line.dataset.bySignOnly==='true'||!Number.isFinite(Number(line.dataset.phaseError))||
+        (line.dataset.bySignOnly!=='true'&&Number.isFinite(Number(line.dataset.phaseError))&&
           Number(line.dataset.phaseError)<=limit);
       setSvgVisibility(line,eligible);
       const row=index?rowsByIndex.get(key):null;
