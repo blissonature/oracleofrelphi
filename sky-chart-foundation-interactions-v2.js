@@ -92,17 +92,17 @@
       core.innerHTML='<header class="sky-core-heading"><h2>Sky Card Core</h2><button type="button" class="sky-card-hits-structure-tab sky-core-sound" data-core-sound aria-label="Sky Card Core sound" aria-pressed="false" title="Enable geometry-derived tones">Enable sound</button></header><div class="sky-card-hits-structure-tabs sky-core-tabs" role="tablist" aria-label="Core views"><button type="button" class="sky-card-hits-structure-tab" data-core-tab="houses" role="tab" aria-selected="true">Houses</button><button type="button" class="sky-card-hits-structure-tab" data-core-tab="signs" role="tab" aria-selected="false">Signs</button><button type="button" class="sky-card-hits-structure-tab" data-core-tab="rulers" role="tab" aria-selected="false">Rulers</button><button type="button" class="sky-card-hits-structure-tab" data-core-tab="vocab" role="tab" aria-selected="false">Vocab</button></div><div data-core-structure class="sky-card-hits-structure"></div><div data-core-prompt>Select a sign or house on the wheel to explore its twelve house manifestations.</div><div data-core-content hidden><div class="sky-learn-core-identity"><a data-core-card><img alt=""><span></span></a><div><h3 data-core-title></h3><p data-core-qualities></p><p data-core-description></p></div></div></div>';
       mount.after(core);
     }
-    const tab=core.dataset.coreActiveTab||'houses',asc=learnAsc(),ruler=state?.kind==='ruler'?state.value:'';
-    const structure=core.querySelector('[data-core-structure]'),structureKey=[tab,asc,ruler].join('|');
+    const tab=core.dataset.coreActiveTab||'houses',asc=learnAsc(),index=learnSignForState(state),ctx=Number.isInteger(index)?learnSignContext(index):null,ruler=state?.kind==='ruler'?state.value:tab==='rulers'?(ctx?.ruler||''):'';
+    const structure=core.querySelector('[data-core-structure]'),structureKey=[tab,asc,ruler,tab==='rulers'?index:''].join('|');
     const detail=core.querySelector('[data-core-content]'),prompt=core.querySelector('[data-core-prompt]');
     if(structure.dataset.structureKey!==structureKey){
       if(structure.contains(detail))structure.after(detail);
       structure.dataset.structureKey=structureKey;
       core.querySelectorAll('button[data-core-tab]').forEach(button=>button.setAttribute('aria-selected',String(button.dataset.coreTab===tab)));
       if(tab==='vocab')window.RelphiSkyVocab?.renderTemplate?.(structure,asc);
-      else window.RelphiSkyCardHitsStructure?.renderTemplate?.(structure,asc,ruler,tab);
+      else window.RelphiSkyCardHitsStructure?.renderTemplate?.(structure,asc,ruler,tab,index);
     }
-    const index=learnSignForState(state),ctx=Number.isInteger(index)?learnSignContext(index):null;
+    if(tab==='rulers'||tab==='vocab'){detail.hidden=true;prompt.hidden=true;return}
     structure.querySelectorAll('[data-core-select-sign]').forEach(tile=>{const selected=Number(tile.dataset.coreSelectSign)===index;tile.classList.toggle('is-selected',selected);tile.setAttribute('aria-pressed',String(selected))});
     const selectedTile=(tab==='houses'||tab==='signs')&&ctx?structure.querySelector('[data-core-select-sign="'+index+'"]'):null;
     if(selectedTile){
