@@ -87,10 +87,10 @@
   function bActive(){
     try{window.RelphiSkyStartupMode?.syncRoot?.()}catch(_){}
     const html=document.documentElement;
-    return html.dataset.skyBEditing==='true'||html.dataset.skyBPresent==='true';
+    return window.RelphiSkyStartupMode.readMode()==='comparison';
   }
   function activeSlots(){return bActive()?SLOTS:['A']}
-  function activeKinds(){return bActive()?['all','a','b']:['all','a']}
+  function activeKinds(){return bActive()?['all','a','b']:['all']}
   function filterBar(){return (document.querySelector('#skyFoundationFocus .sky-chart-filter-bar')||document.querySelector('#skyFoundationRelationships .sky-chart-filter-bar'))}
   function control(){return document.querySelector('[data-placement-filter="combined"]')}
   function popover(){return document.getElementById('skyChartPlacementPopover')}
@@ -209,7 +209,7 @@
   }
   function updateChoice(button,rowLabel=rowLabelFor(button.dataset.placementScope,button.dataset.placementTarget)){
     const scope=button.dataset.placementScope,target=button.dataset.placementTarget,choice=button.dataset.placementChoice;
-    const value=logicState(scope,target,choice),scopeLabel=choice==='all'?'All skies':`Sky ${choice.toUpperCase()}`;
+    const value=logicState(scope,target,choice),scopeLabel=!bActive()?'Placement':choice==='all'?'All skies':`Sky ${choice.toUpperCase()}`;
     button.dataset.logicState=value||'neutral';
     button.textContent=value?value.toUpperCase():'';
     button.title=`${rowLabel} · ${scopeLabel} · ${value?value.toUpperCase():'Neutral'}`;
@@ -260,7 +260,7 @@
     activeKinds().forEach(kindName=>{
       const heading=document.createElement('span');
       heading.className=`sky-chart-placement-list-header-choice sky-chart-placement-list-header-choice-${kindName}`;
-      heading.textContent=kindName==='all'?'All':kindName.toUpperCase();
+      heading.textContent=!bActive()?'Focus':kindName==='all'?'All':kindName.toUpperCase();
       headerChoices.appendChild(heading);
     });
     header.append(headerLabel,headerChoices);
