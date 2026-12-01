@@ -56,7 +56,7 @@ function normalize(value){
 function bActive(){
   try{window.RelphiSkyStartupMode?.syncRoot?.()}catch(_){}
   const html=document.documentElement;
-  return html.dataset.skyBEditing==='true'||html.dataset.skyBPresent==='true';
+  return window.RelphiSkyStartupMode.compareMode();
 }
 function activeScopes(){return bActive()?SCOPES.map(scope=>scope.id):['A-A']}
 function control(){return document.querySelector('[data-aspect-filter="combined"]')}
@@ -112,7 +112,7 @@ function matrixRow(aspect,labelText,master=false,angle=null){
   }
   const name=document.createElement('span');name.className='sky-chart-aspect-name';name.textContent=labelText;label.appendChild(name);
   const choices=document.createElement('div');choices.className='sky-chart-aspect-list-choices';choices.setAttribute('role','group');choices.setAttribute('aria-label',Number.isFinite(angle)?`${labelText}, ${angle} degrees`:labelText);
-  const scopes=learn()?[]:SCOPES.filter(scope=>activeScopes().includes(scope.id));
+  const scopes=bActive()?SCOPES:[];
   choices.append(choice('all',aspect,`${labelText}: all relationship scopes`),...scopes.map(scope=>choice(scope.id,aspect,`${labelText}: ${scope.label}`)));
   row.append(label,choices);return row;
 }
@@ -129,7 +129,7 @@ function renderPopover(){
   const header=document.createElement('div');header.className='sky-chart-aspect-list-header';
   const title=document.createElement('strong');title.textContent='Aspect';
   const cols=document.createElement('div');cols.className='sky-chart-aspect-list-header-choices';
-  const labels=bActive()?['All','A↔A','B↔B','A↔B']:['All','A↔A'];
+  const labels=bActive()?['All','A↔A','B↔B','A↔B']:['Show'];
   labels.forEach(text=>{const span=document.createElement('span');span.textContent=text;cols.appendChild(span)});
   const signHeader=document.createElement('span');signHeader.className='sky-chart-by-sign-heading';signHeader.textContent='By Sign';
   header.append(title,signHeader,cols);list.append(header,matrixRow('all','All aspects',true));
@@ -156,7 +156,8 @@ function renderClosedSummary(owner){
     summary=document.createElement('div');summary.className='sky-chart-aspect-summary-choices';summary.setAttribute('role','group');summary.setAttribute('aria-label','All aspects by relationship scope');
     const toggle=head.querySelector('[data-aspect-filter-toggle]');head.insertBefore(summary,toggle||null);
   }
-  const scopes=learn()?[]:SCOPES.filter(scope=>activeScopes().includes(scope.id));
+  const scopes=bActive()?SCOPES:[];
+  const signature=String(bActive());if(summary.dataset.compare===signature&&summary.childElementCount)return;summary.dataset.compare=signature;
   summary.replaceChildren(choice('all','all','All aspects in all relationship scopes',true),...scopes.map(scope=>choice(scope.id,'all',`All aspects in ${scope.label}`,true)));
 }
 function updateInputs(){
