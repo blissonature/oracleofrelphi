@@ -131,18 +131,15 @@ function renderPopover(){
   const cols=document.createElement('div');cols.className='sky-chart-aspect-list-header-choices';
   const labels=bActive()?['All','A↔A','B↔B','A↔B']:['Show'];
   labels.forEach(text=>{const span=document.createElement('span');span.textContent=text;cols.appendChild(span)});
-  const signHeader=document.createElement('span');signHeader.className='sky-chart-by-sign-heading';signHeader.textContent='By Sign';
-  header.append(title,signHeader,cols);list.append(header,matrixRow('all','All aspects',true));
-  const master=list.lastElementChild;master.insertBefore(signChoice('all'),master.querySelector('.sky-chart-aspect-list-choices'));
+  header.append(title,cols);list.append(header,matrixRow('all','All aspects',true));
   GROUPS.forEach(group=>{
     const groupRow=matrixRow('group:'+group.id,group.label,true);
     groupRow.classList.add('sky-chart-aspect-category-row');
     groupRow.dataset.aspectCategory=group.id;
-    if(group.id==='major'||group.id==='minor')groupRow.insertBefore(signChoice('group:'+group.id),groupRow.querySelector('.sky-chart-aspect-list-choices'));
     list.appendChild(groupRow);
     group.aspects.forEach(id=>{
       const aspect=ASPECTS.find(item=>item.id===id);
-      if(aspect){const row=matrixRow(aspect.id,aspect.label,false,aspect.angle);if(SIGN_ASPECTS.includes(aspect.id))row.insertBefore(signChoice(aspect.id),row.querySelector('.sky-chart-aspect-list-choices'));list.appendChild(row)}
+      if(aspect){const row=matrixRow(aspect.id,aspect.label,false,aspect.angle);list.appendChild(row)}
     });
   });
   body.replaceChildren(list);
@@ -182,7 +179,7 @@ function updateCount(){
     if(count)count.textContent=`${shown}/${rows.length}`;if(empty)empty.hidden=shown!==0;
   });
 }
-function visible(node){if(learn()&&(node?.dataset?.learnRelationship==='true'||node?.dataset?.learnRelation==='true'))return state.learn.has(normalize(node.dataset.aspect));const mode=relationshipMode(node);if(!activeScopes().includes(mode))return false;const aspect=normalize(node?.dataset?.aspect||'');if(node?.dataset?.bySignOnly==='true')return signSelected.has(aspect);if(!aspect)return true;const anySelected=activeScopes().some(scope=>state[scope]?.size>0);if(!anySelected)return false;if(window.RelphiAspectConfigurations?.participates?.(node))return true;return!!state[mode]?.has(aspect)}
+function visible(node){if(learn()&&(node?.dataset?.learnRelationship==='true'||node?.dataset?.learnRelation==='true'))return state.learn.has(normalize(node.dataset.aspect));const mode=relationshipMode(node);if(!activeScopes().includes(mode))return false;const aspect=normalize(node?.dataset?.aspect||'');if(node?.dataset?.bySignOnly==='true')return false;if(!aspect)return true;const anySelected=activeScopes().some(scope=>state[scope]?.size>0);if(!anySelected)return false;if(window.RelphiAspectConfigurations?.participates?.(node))return true;return!!state[mode]?.has(aspect)}
 function applyMatrix({announce=true}={}){
   applying=true;
   document.querySelectorAll('.sky-foundation-relationship-row,[data-layer="aspects"]>.sky-foundation-aspect').forEach(node=>node.classList.toggle('sky-chart-aspect-multiselect-hidden',!visible(node)));
@@ -190,8 +187,8 @@ function applyMatrix({announce=true}={}){
   const matrix=Object.fromEntries(SCOPES.map(scope=>[scope.id,IDS.filter(id=>state[scope.id].has(id))]));
   try{window.RelphiSkyWorkingStorage.setItem(STORAGE_KEY,JSON.stringify({...matrix,learn:[...state.learn]}))}catch(_){}
   const active=new Set(activeScopes());
-  const scopes=SCOPES.filter(scope=>active.has(scope.id)&&(state[scope.id].size>0||signSelected.size>0)).map(scope=>scope.id);
-  const selected=IDS.filter(id=>signSelected.has(id)||SCOPES.some(scope=>active.has(scope.id)&&state[scope.id].has(id)));
+  const scopes=SCOPES.filter(scope=>active.has(scope.id)&&state[scope.id].size>0).map(scope=>scope.id);
+  const selected=IDS.filter(id=>SCOPES.some(scope=>active.has(scope.id)&&state[scope.id].has(id)));
   document.documentElement.dataset.skyAspectMatrix='ready';
   document.documentElement.dataset.skyAspectMultiselect='ready';
   document.documentElement.dataset.skyAspectSelection=`${selected.length}/${IDS.length}`;
