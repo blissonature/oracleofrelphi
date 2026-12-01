@@ -289,7 +289,7 @@ function openEditor(slot,focus=false){
   window.dispatchEvent(new CustomEvent('relphi:sky-where-when-editor-ready',{detail:{slot,form:formFor(slot)}}));
   if(focus)requestAnimationFrame(()=>formFor(slot)?.querySelector('[data-ww-field="location-query"]')?.focus());
 }
-function clearEditor(slot){const refs=shell(slot);if(!refs)return;restoreHeptagram(slot);window.RelphiSkyCardShell.setEditorExpanded(slot,false);refs.editor.replaceChildren();cardState[slot].busy=false}
+function clearEditor(slot){const refs=shell(slot);if(!refs)return;cardState[slot].searchRequest=null;restoreHeptagram(slot);window.RelphiSkyCardShell.setEditorExpanded(slot,false);refs.editor.replaceChildren();cardState[slot].busy=false}
 function closeEditor(slot){if(!transactionState.editing.has(slot))return;clearEditor(slot);finishWhereWhen(slot,false)}
 
 function localDateTimeToInstant(date,time,timeZone){
@@ -373,21 +373,49 @@ function normalizePacket(packet){
   return next;
 }
 async function searchLocation(slot){
-  const card=panel(slot),input=card?.querySelector('[data-ww-field="location-query"]'),resultsNode=card?.querySelector('.sky-location-results'),query=input?.value.trim()||'';
-  if(!query){status(slot,'Type a location first.',true);input?.focus();return}
-  status(slot,`Searching for ${query}…`);resultsNode?.replaceChildren();
-  try{
-    const url=new URL('https://geocoding-api.open-meteo.com/v1/search');url.searchParams.set('name',query);url.searchParams.set('count','7');url.searchParams.set('language','en');url.searchParams.set('format','json');
-    const response=await fetch(url.toString(),{headers:{Accept:'application/json'}});if(!response.ok)throw new Error(`Location search returned ${response.status}.`);
-    const data=await response.json(),results=Array.isArray(data.results)?data.results:[];if(!results.length)throw new Error('No matching location was found. Try a city plus state, region, or country.');
+  const form=formFor(slot),input=form?.querySelector('[data-ww-field="location-query"]'),resultsNode=form?.querySelector('.sky-location-results'),query=input?.value.trim()||'';
+  if(!form||!query){status(slot,'Type a location first.',true);input?.focus();return}
+  const request={};cardState[slot].searchRequest=request;
+  const active=()=>form.isConnected&&cardState[slot].searchRequest===request&&input.value.trim()===query&&!modeValue(form,'here');
+  status(slot,'Searching for '+query+'…');resultsNode.replaceChildren();
+  const json=async url=>{const response=await fetch(url.toString(),{headers:{Accept:'application/json'},signal:AbortSignal.timeout(6500)});if(!response.ok)throw new Error('Location lookup failed.');return response.json()};
+  const valid=p=>p.canonical&&Number.isFinite(p.latitude)&&Number.isFinite(p.longitude)&&window.luxon?.IANAZone?.isValidZone(p.timezone);
+  const canonical=parts=>parts.map(v=>String(v||'').trim()).filter((v,i,list)=>v&&list.indexOf(v)===i).join(', ');
+  const cityUrl=new URL('https://geocoding-api.open-meteo.com/v1/search');
+  cityUrl.searchParams.set('name',query);cityUrl.searchParams.set('count','7');cityUrl.searchParams.set('language','en');cityUrl.searchParams.set('format','json');
+  const placeUrl=new URL('https://nominatim.openstreetmap.org/search');
+  placeUrl.searchParams.set('q',query);placeUrl.searchParams.set('format','jsonv2');placeUrl.searchParams.set('addressdetails','1');placeUrl.searchParams.set('limit','7');placeUrl.searchParams.set('accept-language','en');
+  const cities=json(cityUrl).then(data=>(Array.isArray(data.results)?data.results:[]).map(result=>({source:'search',query,canonical:canonical([result.name,result.admin1,result.country]),latitude:Number(result.latitude),longitude:Number(result.longitude),timezone:String(result.timezone||'')})).filter(valid)).catch(()=>[]);
+  const precise=json(placeUrl).then(async results=>{
+    const settled=await Promise.allSettled((Array.isArray(results)?results:[]).map(async result=>{
+      const latitude=Number(result.lat),longitude=Number(result.lon);
+      if(!Number.isFinite(latitude)||!Number.isFinite(longitude))return null;
+      const zoneUrl=new URL('https://api.open-meteo.com/v1/forecast');
+      zoneUrl.searchParams.set('latitude',String(latitude));zoneUrl.searchParams.set('longitude',String(longitude));zoneUrl.searchParams.set('timezone','auto');zoneUrl.searchParams.set('forecast_days','1');
+      const zone=await json(zoneUrl);
+      return {source:'search',query,canonical:String(result.display_name||result.name||''),latitude,longitude,timezone:String(zone.timezone||'')};
+    }));
+    return settled.filter(r=>r.status==='fulfilled'&&r.value&&valid(r.value)).map(r=>r.value);
+  }).catch(()=>[]);
+  // Append independently resolved results without replacing a result beneath
+  // the pointer. A slow or failed provider cannot discard another provider's results.
+  const seen=new Set();
+  function append(packets){
+    if(!active())return;
     const fragment=document.createDocumentFragment();
-    results.forEach((result,index)=>{
-      const canonical=[result.name,result.admin1,result.country].map(v=>String(v||'').trim()).filter((v,i,list)=>v&&list.indexOf(v)===i).join(','+' '),button=document.createElement('button');
-      button.type='button';button.className='sky-location-result';button.dataset.wwAction='select-location';button.dataset.locationIndex=String(index);button.innerHTML=`<strong>${escapeHtml(canonical)}</strong><span>${displayCoordinate(result.latitude)}, ${displayCoordinate(result.longitude)} · ${escapeHtml(result.timezone||'Time zone unavailable')}</span>`;
-      button.__locationPacket={source:'search',query,canonical,latitude:Number(result.latitude),longitude:Number(result.longitude),timezone:String(result.timezone||'')};fragment.appendChild(button);
-    });
-    resultsNode.appendChild(fragment);status(slot,'Choose the canonical location that matches what you meant.');
-  }catch(error){status(slot,error.message||'Location search failed.',true)}
+    for(const packet of packets){
+      const key=packet.canonical.toLowerCase()+'|'+packet.latitude.toFixed(5)+'|'+packet.longitude.toFixed(5);
+      if(seen.has(key))continue;seen.add(key);
+      const button=document.createElement('button');
+      button.type='button';button.className='sky-location-result';button.dataset.wwAction='select-location';button.dataset.locationIndex=String(seen.size-1);
+      button.innerHTML='<strong>'+escapeHtml(packet.canonical)+'</strong><span>'+displayCoordinate(packet.latitude)+', '+displayCoordinate(packet.longitude)+' · '+escapeHtml(packet.timezone)+'</span>';
+      button.__locationPacket=packet;fragment.appendChild(button);
+    }
+    resultsNode.appendChild(fragment);
+    if(seen.size)status(slot,'Choose the canonical location that matches what you meant.');
+  }
+  await Promise.all([cities.then(append),precise.then(append)]);
+  if(active()&&!seen.size)status(slot,'No complete location results were available. Try again or use a city name.',true);
 }
 function selectLocation(slot,source){
   const packet=normalizePacket(source?.__locationPacket||source);
@@ -398,7 +426,7 @@ function selectLocation(slot,source){
     const m=window.luxon?.DateTime?.fromISO(oldDate.value+'T'+oldTime.value,{zone:oldSelected.timezone,setZone:true})?.setZone(packet.timezone);
     if(m?.isValid){oldDate.value=m.toFormat('yyyy-MM-dd');oldTime.value=m.toFormat('HH:mm');oldTime.dispatchEvent(new Event('change',{bubbles:true}))}
   }
-  packet.latitude=Number(packet.latitude);packet.longitude=Number(packet.longitude);cardState[slot].selected=packet;
+  packet.latitude=Number(packet.latitude);packet.longitude=Number(packet.longitude);cardState[slot].searchRequest=null;cardState[slot].selected=packet;
   const card=panel(slot),queryInput=card?.querySelector('[data-ww-field="location-query"]');if(queryInput){queryInput.value=packet.source==='current-location'?'':packet.query||'';queryInput.classList.toggle('is-current-location',packet.source==='current-location')}
   card?.querySelector('.sky-location-results')?.replaceChildren();
   const confirmation=card?.querySelector('.sky-location-confirmation');
@@ -429,13 +457,11 @@ async function reversePacket(latitude,longitude){
   const timezone=validZone(remoteZone)?remoteZone:validZone(deviceZone)?deviceZone:'';
   if(!timezone)throw new Error('Neither the geographic time-zone lookup nor the browser time zone could be resolved.');
   const reverse=reverseResult.status==='fulfilled'?reverseResult.value:{};
-  const canonical=[reverse.locality||reverse.city,reverse.principalSubdivision,reverse.countryName].map(v=>String(v||'').trim()).filter((v,i,list)=>v&&list.indexOf(v)===i).join(', ')||`${displayCoordinate(latitude)}, ${displayCoordinate(longitude)}`;
+  const canonical=[String(reverse.city||'').trim()||reverse.locality,reverse.principalSubdivision,reverse.countryName].map(v=>String(v||'').trim()).filter((v,i,list)=>v&&list.indexOf(v)===i).join(', ')||`${displayCoordinate(latitude)}, ${displayCoordinate(longitude)}`;
   return{canonical,timezone,timeZoneSource:timezone===remoteZone?'coordinate-service':'browser-fallback'};
 }
 function currentPosition(){return new Promise((resolve,reject)=>{if(!navigator.geolocation)return reject(new Error('Current location is unavailable in this browser.'));navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:false,timeout:12000,maximumAge:0})})}
 async function currentLocationPacket(){
-  const shared=window.RelphiSkyLocationSearch?.currentLocationPacket;
-  if(typeof shared==='function'){const packet=await shared();return{...packet,source:'current-location'}}
   const position=await currentPosition(),latitude=Number(position.coords.latitude),longitude=Number(position.coords.longitude),resolved=await reversePacket(latitude,longitude);
   return{source:'current-location',query:'My current location',canonical:resolved.canonical||`${displayCoordinate(latitude)}, ${displayCoordinate(longitude)}`,latitude,longitude,timezone:resolved.timezone,timeZoneSource:resolved.timeZoneSource};
 }
@@ -646,7 +672,7 @@ document.addEventListener('change',event=>{
   window.RelphiSkyWhereWhenDraftHeptagram?.render?.(slot,0);
 });
 document.addEventListener('submit',event=>{const form=event.target.closest?.('.sky-where-when-editor');if(!form)return;event.preventDefault();void submitForm(form.dataset.slot,form)});
-document.addEventListener('input',event=>{const input=event.target.closest?.('[data-ww-field="location-query"]');if(input)input.classList.remove('is-current-location')});
+document.addEventListener('input',event=>{const input=event.target.closest?.('[data-ww-field="location-query"]');if(input){input.classList.remove('is-current-location');const slot=eventSlot(input);if(slot){cardState[slot].searchRequest=null;formFor(slot)?.querySelector('.sky-location-results')?.replaceChildren()}}});
 document.addEventListener('keydown',event=>{if(event.key!=='Enter')return;const input=event.target.closest?.('[data-ww-field="location-query"]');if(!input)return;event.preventDefault();const slot=eventSlot(input);if(slot)void searchLocation(slot)});
 function maybeOpenEditor(slot){
   if(!SLOT_KEYS[slot]||transactionState.editing.has(slot))return;
