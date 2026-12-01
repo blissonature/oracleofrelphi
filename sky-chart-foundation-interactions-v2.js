@@ -56,26 +56,6 @@
       const distance=separation(left.value,right.value);
       ASPECTS.forEach(aspect=>{const relation=HARMONIC?.relation?.(left,right,aspect,distance,windowValue);if(relation)result.push(relation)})
     }));
-    // By-sign relationships are distinct from harmonic-degree matches.
-    // Include sign-only pairs even if their phase error exceeds the maximum window.
-    const bySign=window.RelphiSkyBySign;
-    if(bySign?.selected?.size){
-      const existing=new Set(result.map(r=>`${r.left.id}|${r.aspect.id}|${r.right.id}`));
-      listA.forEach(left=>listB.forEach(right=>{
-        const distance=separation(left.value,right.value);
-        const steps=Math.min((left.sign-right.sign+12)%12,(right.sign-left.sign+12)%12);
-        ASPECTS.forEach(aspect=>{
-          if(!bySign.enabled(aspect.id)||bySign.steps[aspect.id]!==steps)return;
-          const key=`${left.id}|${aspect.id}|${right.id}`;
-          if(existing.has(key))return;
-          const metrics=HARMONIC?.metrics?.(distance,aspect,12);
-          if(!metrics)return;
-          result.push({left,right,aspect,distance,orb:metrics.ordinaryOrb,...metrics,
-            temporal:HARMONIC.motion(metrics,left.angularVelocity,right.angularVelocity),bySignOnly:true});
-          existing.add(key);
-        });
-      }));
-    }
     return result.sort((a,b)=>a.phaseError-b.phaseError||a.harmonicOrder-b.harmonicOrder||a.orb-b.orb);
   }
   function learnAsc(){return window.RelphiSkyStartupMode?.readLearnAscendant?.()||0}
