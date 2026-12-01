@@ -182,14 +182,14 @@ function focusInformation(){
 }
 window.RelphiRelationshipExportFocus=Object.freeze({lines:focusInformation,matrix:matrixFocus});
 function relationshipsCopyHeader(){
-  return ['Relationships','Sky A: '+skyIdentity('A'),...(skyIsPresent('B')?['Sky B: '+skyIdentity('B')]:[]),'','Focus',...focusInformation()].join('\n');
+  return ['Relationships',(window.RelphiSkyStartupMode.compareMode()?'Sky A: ':'')+skyIdentity('A'),...(skyIsPresent('B')?['Sky B: '+skyIdentity('B')]:[]),'','Focus',...focusInformation()].join('\n');
 }
 function serializeDisplayOrder(rows){
   const blocks=[];let currentMode='',bucket=[];
   const flush=()=>{
     if(!bucket.length)return;
     const group=groupForMode(currentMode),family=familyForGroup(group),body=serializeSection(bucket);
-    if(body&&group&&family)blocks.push(`${family.title}\n\n${group.title}\n${body}`);
+    if(body&&group&&family)blocks.push(`${family.title}\n\n${(window.RelphiSkyStartupMode.compareMode()?group.title:'Intrasky')}\n${body}`);
     bucket=[];
   };
   for(const row of rows){const rowMode=mode(row);if(currentMode&&rowMode!==currentMode)flush();currentMode=rowMode;bucket.push(row)}
@@ -202,7 +202,7 @@ function serializeAll(){
   const families=[];
   for(const family of FAMILIES){
     const sections=[];
-    for(const group of GROUPS){if(group.family!==family.id)continue;const body=serializeSection(rows.filter(r=>mode(r)===group.mode));if(body)sections.push(`${group.title}\n${body}`)}
+    for(const group of GROUPS){if(group.family!==family.id)continue;const body=serializeSection(rows.filter(r=>mode(r)===group.mode));if(body)sections.push(`${(window.RelphiSkyStartupMode.compareMode()?group.title:'Intrasky')}\n${body}`)}
     if(sections.length)families.push(`${family.title}\n\n${sections.join('\n\n')}`);
   }
   return families.length?`${relationshipsCopyHeader()}\n\n${families.join('\n\n')}`:'';
