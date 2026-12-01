@@ -220,9 +220,7 @@ document.addEventListener('focusin',event=>{
   if(event.target?.closest?.('[data-inline-ledger]'))warmExactTarotPreview();
 },true);
 
-// Exact-preview card clicks stay in this document lifecycle. Keep the current
-// Sky visible while Tarot Ledger prepares, update the address without reloading,
-// and replace the document only once the exact Tarot HTML is ready.
+// Use actual document navigation so browser Back restores the originating Sky Chart.
 document.addEventListener('click',event=>{
   if(!previewPath||!exactPreview)return;
   const link=event.target?.closest?.('[data-inline-ledger]');
