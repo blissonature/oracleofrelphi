@@ -844,7 +844,7 @@
   function cancelTouch(event){if(touchGesture?.id===event.pointerId)touchGesture=null}
   // Sound consumes the same relationship eligibility/endpoint computation as the wheel.
   function coreToneTarget(event){return event.target.closest?.('#skyFoundationLearnCore [data-core-select-sign]')}
-  function syncCoreSound(){const sound=document.querySelector('#skyFoundationLearnCore [data-core-sound]'),enabled=!!window.RelphiSkyCoreTones?.enabled;if(sound){sound.setAttribute('aria-pressed',String(enabled));sound.textContent=enabled?'Sound on':'Enable sound';sound.title=enabled?'Mute geometry-derived tones':'Enable geometry-derived tones'}}
+  function syncCoreSound(){const sound=document.querySelector('#skyFoundationLearnCore [data-core-sound]'),enabled=!!window.RelphiSkyCoreTones?.enabled;if(sound){sound.setAttribute('aria-pressed',String(enabled));sound.textContent=enabled?'Sound on':'Enable sound';sound.title=enabled?'Mute geometry-derived tones':'Enable geometry-derived tones'}document.querySelectorAll('[data-inline-listen]').forEach(button=>{button.disabled=!enabled;button.title=enabled?'Hear this relationship':'Enable sound in Sky Card Core first'})}
   function playCoreTone(tile,gesture=false){
     if(!tile||window.RelphiSkyStartupMode?.readMode?.()!=='learn')return;
     const sign=Number(tile.dataset.coreSelectSign);
