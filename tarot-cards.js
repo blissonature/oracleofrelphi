@@ -4740,7 +4740,7 @@ window.RELPHI_TAROT_CARDS = [
         "formula_relative_to_sun_mercury": "transformation from the Sun-to-Mercury base interval",
         "transformation": "Creation becomes leisure: breakthrough becomes suspension and release."
       },
-      "dossier_note": "The Hanged Man carries Uranus into Neptune: creation stops forcing and enters suspension, dream, and spaciousness."
+      "dossier_note": "The Hanged Man carries Uranus into Neptune: creation stops forcing and enters suspension, dream, and spaciousness. Slack is what allows freedom without sacrificing collective coherence."
     }
   },
   {
