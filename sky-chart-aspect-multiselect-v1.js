@@ -153,11 +153,11 @@
     scopes.setAttribute('role', 'group');
     scopes.setAttribute('aria-label', 'Relationship scopes');
     SCOPES.forEach(scope => scopes.appendChild(scopeCheckbox(scope)));
-    body.appendChild(scopes);
+    if(window.RelphiSkyStartupMode.compareMode())body.appendChild(scopes);
 
     const list = document.createElement('div');
     list.className = 'sky-chart-aspect-list';
-    list.dataset.aspectList = 'combined';
+    list.dataset.aspectList = 'combined';list.dataset.compare=String(window.RelphiSkyStartupMode.compareMode());
 
     const header = document.createElement('div');
     header.className = 'sky-chart-aspect-list-header';
@@ -382,7 +382,7 @@
     }
     owner.querySelector('.sky-chart-aspect-filter-label').textContent=learn?'Aspects by Sign':'Aspects';
     bar.dataset.multiselectAspectFilters = 'true';
-    if (!popover()?.querySelector('[data-aspect-list]')) renderControl();
+    const list=popover()?.querySelector('[data-aspect-list]');if(!list||list.dataset.compare!==String(window.RelphiSkyStartupMode.compareMode()))renderControl();
     return true;
   }
 
