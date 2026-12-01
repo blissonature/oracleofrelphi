@@ -21,10 +21,10 @@
   function bActive() {
     try { window.RelphiSkyStartupMode?.syncRoot?.(); } catch (_) {}
     const html = document.documentElement;
-    return html.dataset.skyBEditing === 'true' || html.dataset.skyBPresent === 'true';
+    return window.RelphiSkyStartupMode.compareMode();
   }
   function activeSlots() { return learn()?['learn']:bActive() ? SLOTS : ['A']; }
-  function activeKinds() { return learn()?['all']:bActive() ? ['all','a','b'] : ['all','a']; }
+  function activeKinds() { return learn()?['all']:bActive() ? ['all','a','b'] : ['all']; }
 
   function filterBar() { return (document.querySelector('#skyFoundationFocus .sky-chart-filter-bar')||document.querySelector('#skyFoundationRelationships .sky-chart-filter-bar')); }
   function control() { return document.querySelector('[data-house-filter="combined"]'); }
@@ -77,7 +77,7 @@
     input.dataset.houseScope = scope;
     input.dataset.houseTarget = target;
     input.dataset.houseChoice = kind;
-    input.setAttribute('aria-label', `${rowLabel}: ${kind === 'all' ? 'All skies' : `Sky ${kind.toUpperCase()}`}`);
+    input.setAttribute('aria-label', `${rowLabel}: ${!bActive()?'Show':kind === 'all' ? 'All skies' : `Sky ${kind.toUpperCase()}`}`);
     const text = document.createElement('span');
     text.textContent = kind === 'all' ? 'All' : kind.toUpperCase();
     label.append(input, text);
@@ -124,7 +124,7 @@
     list.dataset.houseScopeCount = String(activeKinds().length);
     const header = document.createElement('div');
     header.className = 'sky-chart-house-list-header';
-    header.innerHTML = learn()?'<strong>House</strong><span>Show</span>':bActive() ? '<strong>House</strong><span>All</span><span>A</span><span>B</span>' : '<strong>House</strong><span>All</span><span>A</span>';
+    header.innerHTML = learn()?'<strong>House</strong><span>Show</span>':bActive() ? '<strong>House</strong><span>All</span><span>A</span><span>B</span>' : '<strong>House</strong><span>Show</span>';
     list.append(header, row('all','all','All houses','master'));
     HOUSES.forEach(house => list.appendChild(row('house', house, HOUSE_DESCRIPTIONS[house], 'house', `House ${house}: ${HOUSE_DESCRIPTIONS[house]}`)));
     body.appendChild(list);
@@ -214,7 +214,7 @@
     const style = getComputedStyle(menu);
     const borderHeight = (parseFloat(style.borderTopWidth) || 0) + (parseFloat(style.borderBottomWidth) || 0);
     const naturalHeight = Math.ceil(menu.scrollHeight + borderHeight);
-    const availableHeight = Math.max(220, window.innerHeight - margin * 2);
+    const availableHeight = Math.max(80, window.innerHeight - margin * 2 - 64);
     const needsScroll = naturalHeight > availableHeight;
     const renderedHeight = needsScroll ? availableHeight : naturalHeight;
 
