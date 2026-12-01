@@ -90,7 +90,7 @@
     return window.RelphiSkyStartupMode.readMode()==='comparison';
   }
   function activeSlots(){return bActive()?SLOTS:['A']}
-  function activeKinds(){return bActive()?['all','a','b']:['all']}
+  function activeKinds(){return bActive()?['all','a','b']:['a']}
   function filterBar(){return (document.querySelector('#skyFoundationFocus .sky-chart-filter-bar')||document.querySelector('#skyFoundationRelationships .sky-chart-filter-bar'))}
   function control(){return document.querySelector('[data-placement-filter="combined"]')}
   function popover(){return document.getElementById('skyChartPlacementPopover')}
@@ -226,7 +226,7 @@
     return out;
   }
   function ruleSummary(rule){
-    const prefix=rule.choice==='all'?'':rule.choice.toUpperCase()+' ';
+    const prefix=!bActive()||rule.choice==='all'?'':rule.choice.toUpperCase()+' ';
     return`${prefix}${rowLabelFor(rule.scope,rule.target)} ${rule.op.toUpperCase()}`;
   }
   function combinedSummary(){
@@ -398,7 +398,7 @@
     const left=Math.min(window.innerWidth-width-margin,Math.max(margin,rect.left+rect.width/2-width/2));
     const below=window.innerHeight-rect.bottom-margin;
     const above=rect.top-margin;
-    const maxHeight=Math.max(220,Math.min(560,Math.max(below,above)));
+    const maxHeight=Math.max(80,Math.min(560,window.innerHeight-88,Math.max(below,above)));
     const top=below<280&&above>below?Math.max(margin,rect.top-maxHeight-6):Math.min(window.innerHeight-maxHeight-margin,rect.bottom+6);
     Object.assign(menu.style,{width:`${width}px`,maxHeight:`${maxHeight}px`,left:`${left}px`,top:`${Math.max(margin,top)}px`});
   }
