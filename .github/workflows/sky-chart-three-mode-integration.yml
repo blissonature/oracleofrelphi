@@ -1,0 +1,22 @@
+name: Sky Chart three-mode integration
+on:
+  pull_request:
+    paths:
+      - 'sky-chart*.js'
+      - 'sky-chart.html'
+      - 'tests/sky-chart-three-mode-integration.mjs'
+      - '.github/workflows/sky-chart-three-mode-integration.yml'
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.52.0 luxon@3 suncalc@1.9.0
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 4173 >/tmp/three-mode-http.log 2>&1 &
+          node tests/sky-chart-three-mode-integration.mjs
