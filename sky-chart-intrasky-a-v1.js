@@ -36,23 +36,6 @@ function houseFor(value,houseCusps){if(!Array.isArray(houseCusps)||houseCusps.le
 function prepare(slot='A'){const payload=read(slot),list=source(payload).map(([key,item])=>{const entry=canonical(key,item),value=longitude(item);return{key,item,entry,id:entry?.id||'',value,sky:slot}}).filter(record=>record.entry&&Number.isFinite(record.value)).sort((a,b)=>{const ai=ORDER.indexOf(a.id),bi=ORDER.indexOf(b.id);return(ai<0?999:ai)-(bi<0?999:bi)||a.value-b.value}),houseCusps=cusps(payload,list);list.forEach(record=>{record.sign=Math.floor(record.value/30);record.house=houseFor(record.value,houseCusps)});return list}
 function redundantPair(left,right){return REDUNDANT.has([String(left||''),String(right||'')].sort().join('|'))}
 function relationships(list){const harmonic=window.RelphiHarmonicOrb,aspects=harmonic?.aspects||[],windowValue=Number(harmonic?.maxWindow)||12,result=[];for(let i=0;i<list.length;i+=1){for(let j=i+1;j<list.length;j+=1){const left=list[i],right=list[j];if(redundantPair(left.id,right.id))continue;const distance=separation(left.value,right.value);for(const aspect of aspects){const relation=harmonic?.relation?.(left,right,aspect,distance,windowValue);if(relation)result.push({...relation,scope:'intra-a'})}}}
- const bySign=window.RelphiSkyBySign;
- if(bySign?.selected?.size){
-  const existing=new Set(result.map(relation=>`${relation.left.id}|${relation.aspect.id}|${relation.right.id}`));
-  for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
-   const left=list[i],right=list[j];if(redundantPair(left.id,right.id))continue;
-   const ls=Math.floor(norm(left.value)/30),rs=Math.floor(norm(right.value)/30);
-   const steps=Math.min((ls-rs+12)%12,(rs-ls+12)%12),distance=separation(left.value,right.value);
-   for(const aspect of aspects){
-    if(!bySign.enabled(aspect.id)||bySign.steps[aspect.id]!==steps)continue;
-    const key=`${left.id}|${aspect.id}|${right.id}`;if(existing.has(key))continue;
-    const metrics=harmonic.metrics?.(distance,aspect,windowValue);if(!metrics)continue;
-    result.push({...metrics,left,right,aspect,distance,orb:metrics.ordinaryOrb,scope:'intra-a',bySignOnly:true,
-      temporal:harmonic.motion(metrics,left.angularVelocity,right.angularVelocity)});
-    existing.add(key);
-   }
-  }
- }
  return result.sort((a,b)=>a.phaseError-b.phaseError||a.harmonicOrder-b.harmonicOrder||a.orb-b.orb)}
 function coordinate(record){const p=window.RelphiSkyCoordinatePrecision.format(record.value);return{sign:p.signIndex,text:p.text}}
 function glyphSlot(role,label){const slot=document.createElement('span');slot.className=`sky-foundation-relationship-glyph sky-foundation-relationship-glyph--${role}`;slot.dataset.glyphRole=role;slot.setAttribute('aria-label',label);return slot}
