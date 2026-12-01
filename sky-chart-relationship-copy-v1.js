@@ -152,11 +152,11 @@
   }
   function housePhrase(slot,houses){
     if(!houses.length||houses.length===ALL_HOUSES.length)return'';
-    return houses.length===1?`Sky ${slot} · House ${houses[0]}`:`Sky ${slot} · Houses ${houses.join(', ')}`;
+    const prefix=window.RelphiSkyStartupMode.compareMode()?'Sky '+slot+' · ':'';return prefix+(houses.length===1?'House '+houses[0]:'Houses '+houses.join(', '));
   }
   function copyContext(){
     if(selectedIsolation?.kind==='house'&&selectedIsolation?.mode==='selected'&&['A','B'].includes(selectedIsolation.sky)){
-      return includeExportHouse(selectedIsolation.sky)?`Sky ${selectedIsolation.sky} · House ${selectedIsolation.value}`:'';
+      return includeExportHouse(selectedIsolation.sky)?(window.RelphiSkyStartupMode.compareMode()?'Sky '+selectedIsolation.sky+' · ':'')+'House '+selectedIsolation.value:'';
     }
     const a=normalizedHouses(houseSelections.A),b=normalizedHouses(houseSelections.B);
     return [includeExportHouse('A')?housePhrase('A',a):'',includeExportHouse('B')?housePhrase('B',b):''].filter(Boolean).join(' · ');
@@ -164,7 +164,7 @@
   function serializeBlock(rows){
     const sections=groupedRows(rows).map(({group,rows:sectionRows})=>{
       const lines=sectionRows.map(serializeRow).filter(Boolean);
-      return lines.length?`${group.title}\n${lines.join('\n')}`:'';
+      return lines.length?`${window.RelphiSkyStartupMode.scopeTitle(group.title)}\n${lines.join('\n')}`:'';
     }).filter(Boolean);
     if(!sections.length)return'';
     const context=copyContext(),heading=context?`Relationships — ${context}`:'Relationships';
