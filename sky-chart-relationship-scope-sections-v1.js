@@ -101,6 +101,7 @@ function skyIdentity(slot){
   return title||String(metadata.savedSkyName||payload?.name||payload?.displayName||payload?.skyName||payload?.title||'').trim()||'Unnamed sky';
 }
 function skyIsPresent(slot){
+  if(slot==='B'&&!window.RelphiSkyStartupMode.compareMode())return false;
   let value=null;
   try{value=JSON.parse(window.RelphiSkyWorkingStorage.getItem('relphiSkyChart'+slot)||'null')}catch(_){}
   if(!value||typeof value!=='object')return false;
@@ -141,7 +142,7 @@ function matrixFocus(){
   // By Sign can admit aspects in each active scope independently of the
   // ordinary matrix cells.
   const enabled=bySignCount?scopes:selected;
-  const scopeNames=enabled.map(scope=>scope.label).join(' · ')||'None';
+  const scopeNames=window.RelphiSkyStartupMode.compareMode()?enabled.map(scope=>scope.label).join(' · ')||'None':enabled.length?'Intrasky':'None';
   // An empty aspect matrix filters out all aspects. Only all eleven checked is All.
   // Otherwise report the actual selected names, never an unhelpful count.
   const names=ids=>ids.map(id=>id.split('-').map(word=>word[0].toUpperCase()+word.slice(1)).join('-')).join(', ');
@@ -154,7 +155,7 @@ function matrixFocus(){
     return picks.length===0?'None':picks.length===all?'All':names(picks);
   };
   const aspects=selected.length===0?'None':selected.length===1?label(selected[0]):
-    selected.map(scope=>scope.label+': '+label(scope)).join(' · ');
+    selected.map(scope=>window.RelphiSkyStartupMode.compareMode()?scope.label+': '+label(scope):label(scope)).join(' · ');
   return{aspects,scopes:scopeNames,bySignCount};
 }
 function focusInformation(){
