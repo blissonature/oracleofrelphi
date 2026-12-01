@@ -10770,7 +10770,16 @@ ${notes || ''}`;
     if (state.mode !== 'board' && !drawingBoardHasContent(storedDrawingBoardSnapshot())) { collapseCardRow(); setVisible('shortListPanel', false); const boardTrigger=$('relphiOpenDrawingBoardCurrent'); if(boardTrigger){ boardTrigger.textContent='Open Drawing Board'; boardTrigger.setAttribute('aria-expanded','false'); } }
     updateClearKeywordButtons();
     if (isDedicatedSkyChartPage()) requestAnimationFrame(restoreDedicatedSkyChartView);
-    else if (!openDateFromHash(initialHash)) updateSummary([]);
+    else {
+      const requested = cardById(new URLSearchParams(location.search).get('card'));
+      if (requested) {
+        state.selected = requested;
+        $('oracleCommand').value = requested.name;
+        runSearch(requested.name, false);
+        renderDetail(requested);
+        replaceHistory();
+      } else if (!openDateFromHash(initialHash)) updateSummary([]);
+    }
   }
   document.addEventListener('DOMContentLoaded', init);
 })();
