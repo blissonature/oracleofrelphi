@@ -209,7 +209,10 @@ function read(key){
   if(key===SKY_B_KEY&&readMode()!=='comparison'&&html.dataset.skyBEditing!=='true')return null;
   return rawGet(key);
 }
-window.RelphiSkyStartupMode=Object.freeze({read,readMode,writeMode,syncRoot,hasStoredSkyA,hasStoredSkyB,recoverTransientState,readLearnAscendant,setLearnAscendant});
+function compareMode(){return readMode()==='comparison'}
+function slotLabel(slot){return compareMode()?'Sky '+slot:'Sky'}
+function scopeTitle(title){return compareMode()?title:'Intrasky'}
+window.RelphiSkyStartupMode=Object.freeze({compareMode,slotLabel,scopeTitle,read,readMode,writeMode,syncRoot,hasStoredSkyA,hasStoredSkyB,recoverTransientState,readLearnAscendant,setLearnAscendant});
 
 // Fail closed into the ordinary single-sky view before the body can paint.
 syncRoot();
