@@ -382,7 +382,7 @@
     }
     owner.querySelector('.sky-chart-aspect-filter-label').textContent=learn?'Aspects by Sign':'Aspects';
     bar.dataset.multiselectAspectFilters = 'true';
-    const list=popover()?.querySelector('[data-aspect-list]');if(!list||list.dataset.compare!==String(window.RelphiSkyStartupMode.compareMode()))renderControl();
+    if (!popover()?.querySelector('[data-aspect-list]')) renderControl();
     return true;
   }
 
