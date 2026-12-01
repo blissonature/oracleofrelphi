@@ -549,7 +549,7 @@ html:not([data-sky-last-mode="learn"]) #skyFoundationLearnCore,#skyFoundationLea
 #skyFoundationLearnCore .sky-core-tabs{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:8px}
 #skyFoundationLearnCore [data-core-structure]{padding:0;gap:8px;margin-bottom:12px}
 #skyFoundationLearnCore .sky-core-house-tiles{gap:5px;padding:0}
-#skyFoundationLearnCore .sky-core-house-card{position:relative;min-width:0;border:1px solid rgba(31,27,24,.15);border-radius:8px;background:#fff;overflow:hidden}
+#skyFoundationLearnCore .sky-core-house-card{position:relative;min-width:0;padding-left:7px;box-sizing:border-box;border:1px solid rgba(31,27,24,.15);border-radius:8px;background:#fff;overflow:hidden}
 #skyFoundationLearnCore .sky-core-house-card:has(>.sky-core-house-tile.is-selected){background:#f4f0e9;border-color:#655d56}
 #skyFoundationLearnCore .sky-core-house-card>[data-core-content]{min-width:0;padding:6px 8px 12px;margin:0}
 #skyFoundationLearnCore .sky-core-house-tile{position:relative;display:grid;grid-template-columns:var(--sky-card-house-glyph-size) minmax(0,1fr) var(--sky-card-house-glyph-size);align-items:center;gap:8px;min-height:42px;width:100%;padding:7px 10px;border:0;border-radius:0;background:transparent;color:#332e2a;text-align:left;overflow:hidden}
@@ -558,9 +558,9 @@ html:not([data-sky-last-mode="learn"]) #skyFoundationLearnCore,#skyFoundationLea
 #skyFoundationLearnCore [data-core-view="houses"] .sky-core-house-tile{grid-template-columns:var(--sky-card-house-glyph-size) minmax(0,1fr) var(--sky-card-house-glyph-size) 5.25rem;column-gap:6px}
 #skyFoundationLearnCore .sky-core-house-description{min-width:0;overflow-wrap:break-word;font:700 .75rem/1.3 system-ui,sans-serif;white-space:normal}
 #skyFoundationLearnCore [data-core-view="houses"] .sky-core-house-tile .sky-foundation-row-name{overflow:visible;text-overflow:clip}
-#skyFoundationLearnCore .sky-core-house-card>.sky-card-ruler-rail{position:absolute;left:0;right:0;width:100%;height:3px}
-#skyFoundationLearnCore .sky-core-house-card>.sky-card-ruler-rail-sign{top:0;background:var(--ruler-sign-color)}
-#skyFoundationLearnCore .sky-core-house-card>.sky-card-ruler-rail-house{bottom:0;background:var(--ruler-house-color)}
+#skyFoundationLearnCore .sky-core-house-card>.sky-card-ruler-rail{position:absolute;top:0;bottom:0;width:3px;height:auto}
+#skyFoundationLearnCore .sky-core-house-card>.sky-card-ruler-rail-sign{left:0;background:var(--ruler-sign-color)}
+#skyFoundationLearnCore .sky-core-house-card>.sky-card-ruler-rail-house{left:4px;background:var(--ruler-house-color)}
 #skyFoundationLearnCore .sky-core-house-tile:hover,#skyFoundationLearnCore .sky-core-house-tile:focus-visible,#skyFoundationLearnCore .sky-core-house-tile.is-selected{background:#f4f0e9;border-color:#655d56}
 #skyFoundationLearnCore .sky-core-house-tile:focus-visible{outline:2px solid #655d56;outline-offset:-2px}
 #skyFoundationLearnCore [data-core-title]{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
