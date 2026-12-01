@@ -139,7 +139,7 @@
     if(!origin)return'';
     const label=cleanLabel(origin.label||origin.value);
     if(!label)return'';
-    const sky=origin.sky==='A'||origin.sky==='B'?'Sky '+origin.sky:'';
+    const sky=window.RelphiSkyStartupMode.compareMode()&&['A','B'].includes(origin.sky)?'Sky '+origin.sky:'';
     return 'Selected: '+[sky,label].filter(Boolean).join(' · ');
   }
   function wheelContextSummary(){
@@ -177,10 +177,10 @@
     box.className=`sky-export-fingerprint sky-export-fingerprint-${side}${single?' sky-export-fingerprint-single':''}`;
     box.dataset.sky=slot;
     box.dataset.exportSkyIdentifier='fingerprint';
-    box.setAttribute('aria-label',`Sky ${slot} fingerprint identifier`);
+    box.setAttribute('aria-label',window.RelphiSkyStartupMode.slotLabel(slot)+' fingerprint identifier');
     const label=document.createElement('span');
     label.className='sky-export-fingerprint-label';
-    label.textContent=`Sky ${slot}`;
+    label.textContent=single?'':window.RelphiSkyStartupMode.slotLabel(slot);
     const triptych=document.createElement('span');
     triptych.className='sky-export-fingerprint-triptych';
     triptych.append(
@@ -276,7 +276,7 @@
     const frame=document.createElement('div');frame.className='sky-relationships-export-frame';const groups=document.createElement('div');groups.className='sky-relationships-export-groups';
     groupedRelationshipRows(visibleRows).forEach(({group,rows})=>{
       const section=document.createElement('section');section.className=`sky-relationships-export-group ${group.className}`;
-      const title=document.createElement('div');title.className='sky-relationships-export-group-title';title.textContent=group.title;
+      const title=document.createElement('div');title.className='sky-relationships-export-group-title';title.textContent=window.RelphiSkyStartupMode.scopeTitle(group.title);
       const grid=document.createElement('div');grid.className='sky-relationships-export-grid';rows.forEach(row=>grid.appendChild(row.cloneNode(true)));
       section.append(title,grid);groups.appendChild(section);
     });
