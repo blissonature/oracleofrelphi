@@ -199,7 +199,7 @@ function read(key){
   if(key===SKY_B_KEY&&(!hasStoredSkyA()||(readMode()!=='comparison'&&html.dataset.skyBEditing!=='true')))return null;
   return rawGet(key);
 }
-function compareMode(){return readMode()==='comparison'}
+function compareMode(){return readMode()==='comparison'&&hasStoredSkyA()}
 function slotLabel(slot){return compareMode()?'Sky '+slot:'Sky'}
 function scopeTitle(title){return compareMode()?title:'Intrasky'}
 window.RelphiSkyStartupMode=Object.freeze({compareMode,slotLabel,scopeTitle,read,readMode,writeMode,syncRoot,hasStoredSkyA,hasStoredSkyB,recoverTransientState,readLearnAscendant,setLearnAscendant});
