@@ -17,6 +17,10 @@ function installStyles(){
     .sky-library-inline-actions{display:flex;align-items:center;gap:.2rem}
     .sky-library-inline-actions button{font-size:.7rem}
     .sky-where-library-heading button,.sky-loaded-row button,.sky-where-reference button{min-height:28px;min-width:28px;border:1px solid rgba(31,27,24,.2);border-radius:7px;background:#fffdf8;color:#241f1b;cursor:pointer}
+    .sky-library-inline-actions .sky-library-icon-button{appearance:none;display:grid;place-items:center;flex:none;width:30px;height:30px;padding:0;border:1px solid rgba(31,27,24,.2);border-radius:999px;background:#fff;color:#2d2824;box-sizing:border-box;cursor:pointer}
+    .sky-library-icon-button svg{display:block;width:19px;height:19px;flex:none}
+    .sky-library-icon-button:not(:disabled):is(:hover,:focus-visible){outline:none;border-color:#2462d0;box-shadow:0 0 0 2px rgba(36,98,208,.12)}
+    .sky-library-icon-button:disabled{opacity:.45;cursor:default}
     .sky-loaded-caption{font:750 .62rem/1.1 system-ui,sans-serif;color:#514941}
     .sky-loaded-row{display:flex;align-items:center;gap:.35rem;min-height:30px;padding:.2rem .4rem;border:1px solid rgba(31,27,24,.16);border-radius:7px}
     .sky-loaded-row output{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:750 .71rem/1.25 system-ui,sans-serif}
@@ -69,7 +73,7 @@ function markup(slot,hasProfile){
       <summary class="sky-card-drawer-summary" tabindex="-1" aria-hidden="true"><span>Where and When</span></summary>
       <div class="sky-card-drawer-body" id="skyDrawerBody${slot}Where" data-sky-drawer-mount="where">
         <div class="sky-where-library-controls">
-          <div class="sky-where-library-heading"><strong>Sky Library</strong><div class="sky-library-inline-actions"><button type="button" data-sky-library-browse data-slot="${slot}" aria-label="Browse Sky Library for Sky ${slot}" title="Browse Sky Library">⌕</button><button type="button" data-sky-card-swap title="Swap Sky A and Sky B" aria-label="Swap Sky A and Sky B">⇄</button><button type="button" class="sky-quick-copy-button" data-copy-where-when>Copy</button></div></div>
+          <div class="sky-where-library-heading"><strong>Sky Library</strong><div class="sky-library-inline-actions"><button type="button" class="sky-library-icon-button" data-sky-library-browse data-slot="${slot}" aria-label="Browse Sky Library for Sky ${slot}" title="Browse Sky Library"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="5.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m14 14 5 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button><button type="button" class="sky-library-icon-button" data-sky-card-swap title="Swap Sky A and Sky B" aria-label="Swap Sky A and Sky B"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h15m0 0-4-4m4 4-4 4M20 16H5m0 0 4-4m-4 4 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="sky-quick-copy-button" data-copy-where-when>Copy</button></div></div>
           <div class="sky-loaded-caption">Loaded</div>
           <div class="sky-loaded-row"><output data-sky-loaded-name>—</output><button type="button" data-sky-loaded-detach data-slot="${slot}" title="Detach sky without deleting it" aria-label="Detach loaded sky from Sky ${slot}" hidden>×</button></div>
           <div class="sky-where-reference" data-sky-where-reference hidden><div class="sky-where-reference-row"><div class="sky-where-reference-value" data-sky-where-reference-value></div><button type="button" data-sky-where-edit data-slot="${slot}">Edit</button></div></div>
