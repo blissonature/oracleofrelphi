@@ -204,14 +204,23 @@
       if(display&&field.previousElementSibling!==display)slot.insertBefore(field,display.nextSibling);
       return true;
     }
-    field=document.createElement('label');field.className='sky-orb-number-field';field.dataset.orbField='true';field.hidden=learn;
-    const caption=document.createElement('span');caption.textContent='Harmonic Window';
+    field=document.createElement('div');field.className='sky-orb-number-field';field.dataset.orbField='true';field.hidden=learn;
+    const caption=document.createElement('label');caption.textContent='Harmonic Window';caption.htmlFor='skyHarmonicWindowInput';
     const input=document.createElement('input'),m=model();
-    input.type='text';input.inputMode='decimal';input.autocomplete='off';input.value=String(initialWindow());
+    input.id='skyHarmonicWindowInput';input.type='text';input.inputMode='decimal';input.autocomplete='off';input.value=String(initialWindow());
     input.dataset.harmonicWindowInput='true';input.dataset.orbMode='harmonic-phase';
     input.setAttribute('role','spinbutton');input.setAttribute('aria-valuemin','0');input.setAttribute('aria-valuemax',String(m?.maxWindow??12));input.setAttribute('aria-valuenow',input.value);
     input.setAttribute('aria-label',`Master harmonic phase window in degrees, maximum ${m?.maxWindow??12}`);
-    field.append(caption,input);field.style.order='20';
+    const stepper=document.createElement('span');stepper.className='sky-harmonic-stepper';
+    const stepButton=(direction,label)=>{
+      const button=document.createElement('button');button.type='button';button.className='sky-harmonic-step-button';
+      button.setAttribute('aria-label',label);button.title=label;
+      button.innerHTML='<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" focusable="false"><path d="'+(direction>0?'M5 12l5-5 5 5':'M5 8l5 5 5-5')+'" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      button.addEventListener('click',()=>model()?.stepWindow?.(input,direction));
+      return button;
+    };
+    stepper.append(input,stepButton(1,'Increase Harmonic Window'),stepButton(-1,'Decrease Harmonic Window'));
+    field.append(caption,stepper);field.style.order='20';
     if(display)slot.insertBefore(field,display.nextSibling);
     else slot.insertBefore(field,wheelActions||null);
     input.addEventListener('input',()=>driveFromInput(input,false));
