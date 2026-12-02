@@ -247,15 +247,7 @@
     const left=String(node?.dataset?.leftSky||'').toUpperCase(),right=String(node?.dataset?.rightSky||'').toUpperCase(),mode=String(node?.dataset?.relationshipMode||'').toUpperCase();
     return{left:left==='A'||left==='B'?left:mode==='B-B'?'B':'A',right:right==='A'||right==='B'?right:mode==='A-A'?'A':'B'}
   }
-  function relationshipIdentity(node){
-    if(!node)return'';
-    const slots=relationshipSlots(node),left=String(node.dataset.leftPlacement||''),aspect=String(node.dataset.aspect||''),right=String(node.dataset.rightPlacement||'');
-    if(!left||!aspect||!right)return'';
-    // Intrasky relationships are undirected: a row may enumerate the same two
-    // points in reverse order from its rendered aspect line.
-    if(slots.left===slots.right){const [first,second]=[left,right].sort();return `${slots.left}:${first}|${aspect}|${slots.right}:${second}`;}
-    return `${slots.left}:${left}|${aspect}|${slots.right}:${right}`
-  }
+  function relationshipIdentity(node){return HARMONIC.relationshipIdentity(node)}
   function specFrom(node){const kind=node?.dataset?.interactive;if(kind==='house')return{kind,sky:node.dataset.sky,value:Number(node.dataset.house)};if(kind==='sign')return{kind,sky:null,value:Number(node.dataset.sign)};if(kind==='placement')return{kind,sky:node.dataset.sky,value:node.dataset.placement};if(kind==='aspect')return{kind,sky:null,value:relationshipIdentity(node)};return null}
   function selectionLabel(spec){
     if(!spec)return'';
@@ -1008,14 +1000,12 @@
     window.addEventListener('relphi:sky-experience-changed',()=>{window.RelphiSkyCoreTones?.stop();lockedState=null;hoverState=null;rowLockedState=null;rowHoverState=null;selectionOrigin=null;wheelOnlyExternal=false;window.RelphiInlineRelationship?.collapse?.();applyState();});
     window.addEventListener('relphi:sky-b-removed',()=>{lockedState=null;hoverState=null;rowLockedState=null;rowHoverState=null;selectionOrigin=null;wheelOnlyExternal=false;window.RelphiInlineRelationship?.collapse?.();applyState();schedule()});
     window.addEventListener('relphi:sky-orb-limit-changed',schedule);
-    window.addEventListener('relphi:sky-by-sign-changed',schedule);
     [
       'relphi:sky-aspect-multiselect-changed',
       'relphi:sky-placement-multiselect-changed',
       'relphi:sky-house-multiselect-changed',
       'relphi:sky-zodiac-filter-changed',
-      'relphi:sky-harmonic-window-visibility-changed',
-      'relphi:sky-by-sign-changed'
+      'relphi:sky-harmonic-window-visibility-changed'
     ].forEach(name=>window.addEventListener(name,reapplyInteractionState));
     if(document.getElementById('skyFoundationRoot')?.getAttribute('aria-busy')==='false')schedule()
   }
