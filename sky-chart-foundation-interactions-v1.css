@@ -149,10 +149,14 @@
   font:800 .61rem/1 system-ui,sans-serif!important;
 }
 
-.sky-focus-heading-controls .sky-orb-number-field>span {
+.sky-focus-heading-controls .sky-orb-number-field>label {
   white-space:nowrap;
 }
 
+.sky-harmonic-stepper{display:inline-flex;align-items:center;gap:3px;flex:none}
+.sky-harmonic-step-button{appearance:none;display:grid;place-items:center;box-sizing:border-box;width:29px;height:29px;min-width:29px;padding:0;border:1px solid rgba(31,27,24,.18);border-radius:9px;background:#fff;color:#332e2a;cursor:pointer}
+.sky-harmonic-step-button svg{display:block;width:16px;height:16px}
+.sky-harmonic-step-button:is(:hover,:focus-visible){border-color:#6b625a;outline:2px solid rgba(107,98,90,.25);outline-offset:-2px}
 .sky-focus-heading-controls .sky-orb-number-field input[data-harmonic-window-input] {
   width:52px!important;
   min-width:52px!important;
