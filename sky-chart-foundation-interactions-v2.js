@@ -390,7 +390,7 @@
         return !skip.some(name=>line.classList.contains(name));
       };
       document.querySelectorAll('#skyFoundationWheelMount [data-layer="aspects"] > line.sky-foundation-aspect:not(.sky-foundation-aspect-hit)').forEach(line=>{
-        if(!lineVisible(line))return;
+        if(!lineVisible(line)&&!(state.kind==='aspect'&&relationshipIdentity(line)===String(state.value)))return;
         const identity=relationshipIdentity(line),slots=relationshipSlots(line);
         const left=String(line.dataset.leftPlacement||''),right=String(line.dataset.rightPlacement||'');
         if(!left||!right||!identity)return;
@@ -482,6 +482,8 @@
         node.classList.toggle('is-hovered',!!hoverState&&matchesNode(node,hoverState)||(!filterState&&!rowLockedState&&!!rowHoverState&&rowMarksNode(node,rowHoverState)));
       });
     }
+    // Flashlight consumes the actual projected wheel focus, not list filtering.
+    window.dispatchEvent(new CustomEvent('relphi:sky-wheel-focus-projected',{detail:{state:wheelFocus?{...wheelFocus,mode:hoverState?'hover':'selected'}:null}}));
     // A ruler hover previews the wheel only; the click lock owns the expanded
     // tile and the Relationships list, including when previewing another ruler.
     if(rulerPreview||hoverState&&(lockedState||rowLockedState))return;
@@ -799,7 +801,7 @@
     wheelOnlyExternal=false;
     rowLockedState=null;rowHoverState=null;
     const next=specFrom(node);
-    if(!next)return;
+    if(!next||next.kind==='aspect'&&!next.value)return;
     if(next.kind==='sign'||next.kind==='house')playCoreTone(next);
     if(next?.kind==='aspect'&&window.RelphiSkyStartupMode?.readMode?.()==='learn')next.learnAnchor=learnSignForState(lockedState);
     if(next.kind!=='aspect'&&same(lockedState,next)){lockedState=null;selectionOrigin=null}
@@ -924,13 +926,14 @@
       const row=event.target.closest?.('.sky-foundation-relationship-row[data-relation-index]');
       if(row)return;
       const mount=event.target.closest?.('#skyFoundationWheelMount');
-      if(mount&&!mount.contains(event.relatedTarget)){if(hoverState){hoverState=null;applyState()}return}
+      if(mount&&!mount.contains(event.relatedTarget))return; // wheel mount owns the exit below
       const node=interactive(event);if(!node||node.contains(event.relatedTarget))return;hoverState=null;applyState()
     });
+    document.getElementById('skyFoundationWheelMount')?.addEventListener('pointerleave',event=>{if(event.pointerType==='touch'||event.pointerType==='pen')return;if(hoverState){hoverState=null;applyState()}});
     root.addEventListener('focusin',event=>{
       const row=event.target.closest?.('.sky-foundation-relationship-row[data-relation-index]');
       if(row)return;
-      const node=interactive(event);if(!node)return;rowHoverState=null;hoverState=specFrom(node);applyState()
+      const node=interactive(event);if(!node||!node.matches(':focus-visible'))return;rowHoverState=null;hoverState=specFrom(node);applyState()
     });
     root.addEventListener('focusout',event=>{
       const row=event.target.closest?.('.sky-foundation-relationship-row[data-relation-index]');
