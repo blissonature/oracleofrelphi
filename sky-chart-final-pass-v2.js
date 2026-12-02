@@ -268,7 +268,7 @@
       focusPanel.id = 'skyFoundationFocus';
       focusPanel.className = 'sky-foundation-focus-panel';
       focusPanel.setAttribute('aria-label', 'Focus');
-      focusPanel.innerHTML = '<header class="sky-foundation-focus-heading"><div class="sky-chart-page-brand"><div><h1>Sky <span class="red">Chart</span></h1><p>by Oracle of <span class="red">Relphi</span></p></div></div><span class="sky-focus-heading-controls" aria-label="Focus display controls"></span></header>';
+      focusPanel.innerHTML = '<header class="sky-foundation-focus-heading"><div class="sky-chart-page-brand"><div><h1>Sky <span class="red">Chart</span></h1><p>by Oracle of <span class="red">Relphi</span></p></div></div><span class="sky-focus-heading-controls" aria-label="Focus display controls"><h2 class="sky-focus-title">Focus</h2></span></header>';
     }
 
     const focusHeading = focusPanel.querySelector(':scope > .sky-foundation-focus-heading');
@@ -276,6 +276,7 @@
       const controls = document.createElement('span');
       controls.className = 'sky-focus-heading-controls';
       controls.setAttribute('aria-label', 'Focus display controls');
+      const title=document.createElement('h2');title.className='sky-focus-title';title.textContent='Focus';controls.appendChild(title);
       focusHeading.appendChild(controls);
     }
 
