@@ -3,7 +3,7 @@
    Do not draw a copy icon in CSS, replace it with a checkmark, or scale it per page. */
 :root{--relphi-icon-control-size:34px;--relphi-icon-size:20px;--relphi-copy-control-height:32px}
 body.sky-chart-page{--relphi-copy-control-height:var(--relphi-icon-control-size)}
-body.sky-chart-page button.relphi-copy-icon-button{border-radius:50%}
+body.sky-chart-page button.relphi-copy-icon-button:not([data-relphi-copy-format]){border-radius:50%}
 button.relphi-copy-icon-button{
   appearance:none;
   box-sizing:border-box!important;
