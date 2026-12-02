@@ -201,7 +201,7 @@
     const stepButton=(direction,label)=>{
       const button=document.createElement('button');button.type='button';button.className='sky-harmonic-step-button';
       button.setAttribute('aria-label',label);button.title=label;
-      button.innerHTML='<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" focusable="false"><path d="'+(direction>0?'M5 12l5-5 5 5':'M5 8l5 5 5-5')+'" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      button.innerHTML='<svg viewBox="0 0 8 6" aria-hidden="true" focusable="false"><path d="'+(direction>0?'M0 5 4 0 8 5Z':'M0 1 8 1 4 6Z')+'" fill="currentColor"/></svg>';
       button.addEventListener('click',()=>model()?.stepWindow?.(input,direction));
       return button;
     };
