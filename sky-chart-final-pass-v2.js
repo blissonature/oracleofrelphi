@@ -293,7 +293,6 @@
         const chosen = button.dataset.skyExperience;
         const startup = window.RelphiSkyStartupMode;
         if (!startup?.writeMode) return;
-        if(chosen==='comparison'&&!startup.hasStoredSkyA())return;
         const mode=startup.writeMode(chosen);
         startup.syncRoot?.();
         window.dispatchEvent(new CustomEvent('relphi:sky-experience-changed',{detail:{mode}}));
@@ -328,9 +327,8 @@
     ascendantControl.syncAscendant();
     modes.querySelectorAll('[data-sky-experience]').forEach(button => {
       const active = button.dataset.skyExperience === currentMode;
-      const unavailable=button.dataset.skyExperience==='comparison'&&!window.RelphiSkyStartupMode.hasStoredSkyA();
-      button.disabled=unavailable;
-      button.title=unavailable?'Establish Sky A in Explore before comparing.':'';
+      button.disabled=false;
+      button.title=button.dataset.skyExperience==='comparison'?'Enter Sky A, then Sky B to compare.':'';
       button.setAttribute('aria-pressed',String(active));
       button.classList.toggle('is-active',active);
     });
