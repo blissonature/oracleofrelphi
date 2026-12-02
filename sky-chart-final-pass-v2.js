@@ -19,7 +19,7 @@
     quintile:'Quintile', square:'Square', trine:'Trine', 'tri-octile':'Tri-Octile',
     'bi-quintile':'Bi-Quintile', quincunx:'Quincunx', opposition:'Opposition'
   };
-  const filters = { aspect:'all', placement:'all', houseA:'all', houseB:'all', sign:'all' };
+  const filters = { aspect:'all', placement:'all', sign:'all' };
   const baseSetItem = Storage.prototype.setItem;
   let enriching = false;
   let queued = false;
@@ -331,11 +331,11 @@
     const learn=window.RelphiSkyStartupMode?.readMode?.()==='learn';
     const enteringLearn=learn&&bar.dataset.learnFocus!=='true';
     bar.dataset.learnFocus=String(learn);
-    for(const selector of ['[data-filter="placement"]','[data-filter="houseB"]','[data-house-system-filter]']){const label=bar.querySelector(selector)?.closest('label');if(label)label.hidden=learn;}
-    for(const name of ['aspect','houseA','sign']){const label=bar.querySelector('[data-filter="'+name+'"]')?.closest('label');if(label)label.hidden=true;}
+    for(const selector of ['[data-filter="placement"]','[data-house-system-filter]']){const label=bar.querySelector(selector)?.closest('label');if(label)label.hidden=learn;}
+    for(const name of ['aspect','sign']){const label=bar.querySelector('[data-filter="'+name+'"]')?.closest('label');if(label)label.hidden=true;}
     if(enteringLearn){
-      filters.aspect='all';filters.houseA='all';filters.sign='all';
-      ['aspect','houseA','sign'].forEach(name=>{
+      filters.aspect='all';filters.sign='all';
+      ['aspect','sign'].forEach(name=>{
         const select=bar.querySelector('[data-filter="'+name+'"]');
         if(select)select.value='all';
       });
@@ -345,7 +345,6 @@
       const field=control.closest('.sky-orb-number-field')||control;
       if(learn)field.remove();else field.hidden=false;
     });
-    const names=learn?['Aspects by Sign','Placements','Houses','Sky B House','House System']:['Aspects','Placements','Sky A House','Sky B House','House System'];
     const select=bar.querySelector('[data-filter="aspect"]');
     if(select&&select.dataset.learnOptions!==String(learn)){
       const keep=select.value;
@@ -355,18 +354,16 @@
       filters.aspect=select.value;
       select.dataset.learnOptions=String(learn);
     }
-    [...bar.querySelectorAll(':scope > label')].slice(0,5).forEach((label,index)=>{
-      if(label.firstChild?.nodeType===Node.TEXT_NODE)label.firstChild.textContent=names[index];
-    });
+    const aspectLabel=select?.closest('label');
+    if(aspectLabel?.firstChild?.nodeType===Node.TEXT_NODE)aspectLabel.firstChild.textContent=learn?'Aspects by Sign':'Aspects';
     if(!learn){
       if(bar.dataset.previousExperience==='learn'){
         filters.aspect='all';const aspect=bar.querySelector('[data-filter="aspect"]');if(aspect)aspect.value='all';
       }
-      filters.sign='all';filters.houseA='all';filters.houseB='all';
+      filters.sign='all';
       const sign=bar.querySelector('[data-filter="sign"]');if(sign)sign.value='all';
-      const house=bar.querySelector('[data-filter="houseA"]');if(house)house.value='all';
     }
-    else{filters.placement='all';filters.houseB='all';const placement=bar.querySelector('[data-filter="placement"]');if(placement)placement.value='all';}
+    else{filters.placement='all';const placement=bar.querySelector('[data-filter="placement"]');if(placement)placement.value='all';}
     bar.dataset.previousExperience=learn?'learn':'natal';
   }
 
@@ -383,13 +380,11 @@
     if (bar.dataset.finalFilterOwner === 'true') {syncLearnFilters(bar);window.RelphiSkyZodiacFilter.install(bar);return;}
     bar.dataset.finalFilterOwner = 'true';
     const aspectOptions = Object.entries(ASPECT_LABELS).map(([value, label]) => `<option value="${value}">${label}</option>`).join('');
-    const houses = ['all', ...Array.from({ length:12 }, (_, index) => String(index + 1))]
-      .map(value => `<option value="${value}">${value === 'all' ? 'All' : value}</option>`).join('');
     const current = read('A')?.calcProfile?.houseSystem || read('B')?.calcProfile?.houseSystem || 'whole-sign';
     const systems = Object.entries(HOUSE_SYSTEMS)
       .map(([value, label]) => `<option value="${value}"${value === current ? ' selected' : ''}>${label}</option>`).join('');
     const signs = ['all',...SIGNS].map(value=>`<option value="${value==='all'?'all':String(SIGNS.indexOf(value))}">${value==='all'?'All':value}</option>`).join('');
-    bar.innerHTML = `<label>Aspects<select data-filter="aspect">${aspectOptions}</select></label><label>Placements<select data-filter="placement"><option value="all">All</option></select></label><label>Sky A House<select data-filter="houseA">${houses}</select></label><label>Sky B House<select data-filter="houseB">${houses}</select></label><label>House System<select data-house-system-filter>${systems}</select></label><label>Signs<select data-filter="sign">${signs}</select></label>`;
+    bar.innerHTML = `<label>Aspects<select data-filter="aspect">${aspectOptions}</select></label><label>Placements<select data-filter="placement"><option value="all">All</option></select></label><label>House System<select data-house-system-filter>${systems}</select></label><label>Signs<select data-filter="sign">${signs}</select></label>`;
     syncLearnFilters(bar);
     bar.addEventListener('change', event => {
       if (event.target.matches('[data-house-system-filter]')) return changeHouseSystem(event.target);
@@ -439,10 +434,6 @@
       const visible = window.RelphiSkyStartupMode?.readMode?.()==='learn'|| (
         (filters.aspect === 'all' || label.includes(filters.aspect)) &&
         (filters.placement === 'all' || row.dataset.leftPlacement === filters.placement || row.dataset.rightPlacement === filters.placement) &&
-        (filters.houseA === 'all' || (window.RelphiSkyStartupMode?.readMode?.()==='learn'
-          ?[row.dataset.leftSign,row.dataset.rightSign].includes(String((Number(document.documentElement.dataset.skyLearnAscendant||0)+Number(filters.houseA)-1)%12))
-          :row.dataset.leftHouse === filters.houseA)) &&
-        (filters.houseB === 'all' || row.dataset.rightHouse === filters.houseB) &&
         (filters.sign === 'all' || row.dataset.leftSign === filters.sign || row.dataset.rightSign === filters.sign));
       row.classList.toggle('sky-chart-filter-hidden', !visible);
       (linesByIndex.get(String(row.dataset.relationIndex || '')) || [])

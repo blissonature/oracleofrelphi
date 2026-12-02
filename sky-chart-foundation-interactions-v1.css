@@ -602,7 +602,6 @@ html:not([data-sky-last-mode="learn"]) #skyFoundationLearnCore,#skyFoundationLea
 #skyFoundationFocus .sky-chart-filter-bar > label:has(> [data-filter="sign"]){display:none}
 #skyFoundationFocus .sky-chart-filter-bar[data-learn-focus="true"]{grid-template-columns:repeat(3,minmax(0,1fr))}
 #skyFoundationFocus .sky-chart-filter-bar[data-learn-focus="true"] > label:has(> [data-filter="placement"]),
-#skyFoundationFocus .sky-chart-filter-bar[data-learn-focus="true"] > label:has(> [data-filter="houseB"]),
 #skyFoundationFocus .sky-chart-filter-bar[data-learn-focus="true"] > label:has(> [data-house-system-filter]){display:none}
 #skyFoundationFocus .sky-chart-filter-bar[data-learn-focus="true"] > label:has(> [data-filter="sign"]){display:none}
 @media(max-width:1049px){html[data-sky-last-mode="learn"] #skyFoundationWheelMount > svg.sky-foundation-wheel{max-height:clamp(230px,calc(100svh - 16rem),600px);width:min(100%,clamp(230px,calc(100svh - 16rem),600px));height:auto}}

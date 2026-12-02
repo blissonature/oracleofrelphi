@@ -93,6 +93,22 @@ try{
  await fixture.close();
  console.log('PASS exact-preview card handoff and browser Back',viewport.width);
  await mode('single');
+ const housesMenu=page.locator('#skyChartHousePopover');
+ const housesControl=page.locator('#skyFoundationFocus [data-house-filter="combined"]');
+ const assertHouseMenu=async(expected)=>{
+   assert.equal(await page.locator('#skyFoundationFocus [data-filter="houseA"],#skyFoundationFocus [data-filter="houseB"]').count(),0,'No legacy house selectors');
+   await housesControl.locator('[data-house-filter-toggle]').click();
+   await housesMenu.waitFor({state:'visible'});
+   await page.waitForFunction(n=>document.querySelector('#skyChartHousePopover [data-house-list]')?.dataset.houseScopeCount===String(n),expected);
+   const rows=await housesMenu.locator('.sky-chart-house-list-item').evaluateAll(rows=>rows.map(row=>{
+     const last=row.querySelector('.sky-chart-house-list-choices')?.lastElementChild;
+     return {count:row.querySelectorAll('input[type="checkbox"]').length,gap:row.getBoundingClientRect().right-last.getBoundingClientRect().right};
+   }));
+   assert.ok(rows.every(r=>r.count===expected&&Math.abs(r.gap)<2),'Every house row ends at the last real checkbox column');
+   await page.keyboard.press('Escape');
+   await housesMenu.waitFor({state:'hidden'});
+ };
+ await assertHouseMenu(1);
  await page.waitForSelector('#skyFoundationWheelMount svg[data-single-sky="A"]');
  await mode('comparison');
  await page.waitForSelector('#skyFoundationWheelMount svg[data-outer-sky="B"]');

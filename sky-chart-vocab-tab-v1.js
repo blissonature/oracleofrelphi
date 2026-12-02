@@ -1393,7 +1393,7 @@ function houseDropdownMarkup(slot){
     '</div>';
   }).join('');
   const allInput='<input type="checkbox" data-vocab-dimension-master="houses" data-vocab-slot="'+slot+'" '+(allChecked?'checked':'')+' '+(allIndeterminate?'data-indeterminate="true"':'')+' aria-label="All houses">';
-  const body='<div class="sky-chart-house-filter-body"><div class="sky-chart-house-list" data-house-list="vocab">'+
+  const body='<div class="sky-chart-house-filter-body"><div class="sky-chart-house-list" data-house-list="vocab" data-house-scope-count="1">'+
     '<div class="sky-chart-house-list-header"><strong>House</strong><span>All</span></div>'+
     '<div class="sky-chart-house-list-item sky-chart-house-list-item-master"><strong class="sky-chart-house-list-label">All houses</strong><div class="sky-chart-house-list-choices">'+relationshipChoice(allInput,'sky-chart-house-choice sky-chart-house-choice-all')+'</div></div>'+
     rows+
@@ -1646,13 +1646,11 @@ function installStyles(){
 
     /* Vocab has one sky-specific checkbox column; row visuals remain the Relationships visuals. */
     .sky-vocab-panel .sky-chart-placement-list-header,.sky-vocab-panel .sky-chart-placement-list-item{grid-template-columns:minmax(0,1fr) 40px}
-    .sky-vocab-panel .sky-chart-house-list-header,.sky-vocab-panel .sky-chart-house-list-item{grid-template-columns:minmax(0,1fr) 40px}
     .sky-vocab-panel .sky-chart-placement-list-header span,.sky-vocab-panel .sky-chart-house-list-header span{display:flex}
     .sky-vocab-panel .sky-chart-placement-choice,.sky-vocab-panel .sky-chart-house-choice{min-width:40px}
     .sky-vocab-rel-popover .sky-chart-placement-list-header,.sky-vocab-rel-popover .sky-chart-placement-list-item{grid-template-columns:minmax(0,1fr) 40px!important}
     .sky-vocab-rel-popover .sky-chart-placement-list-header-choices,.sky-vocab-rel-popover .sky-chart-placement-list-choices{grid-template-columns:40px!important}
     .sky-vocab-rel-popover .sky-chart-placement-list-header-choice,.sky-vocab-rel-popover .sky-chart-placement-choice{width:40px!important;min-width:40px!important}
-    .sky-vocab-rel-popover .sky-chart-house-list-header,.sky-vocab-rel-popover .sky-chart-house-list-item{grid-template-columns:minmax(0,1fr) 40px!important}
     .sky-vocab-rel-popover .sky-chart-placement-list-header span,.sky-vocab-rel-popover .sky-chart-house-list-header span{display:flex!important}
     .sky-vocab-rel-popover .sky-chart-placement-choice,.sky-vocab-rel-popover .sky-chart-house-choice{min-width:40px!important}
     .sky-vocab-rel-popover .sky-chart-house-menu-description{white-space:normal}

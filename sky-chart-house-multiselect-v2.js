@@ -203,7 +203,7 @@
     if (!isOpen(owner) || !menu?.classList.contains('is-portaled') || !head) return;
     const rect = head.getBoundingClientRect();
     const margin = 8;
-    const width = Math.min(430, Math.max(280, window.innerWidth - margin * 2));
+    const width = Math.min(bActive()?430:350, Math.max(0, window.innerWidth - margin * 2));
     const left = Math.min(window.innerWidth - width - margin, Math.max(margin, rect.left + rect.width / 2 - width / 2));
     menu.style.width = `${width}px`;
 
@@ -277,11 +277,6 @@
   function ensure() {
     const bar = filterBar();
     if (!bar) return false;
-    const learn=window.RelphiSkyStartupMode?.readMode?.()==='learn';
-    const houseA=bar.querySelector('[data-filter="houseA"]')?.closest('label');
-    const houseB=bar.querySelector('[data-filter="houseB"]')?.closest('label');
-    if(houseA)houseA.hidden=true;
-    if(houseB)houseB.hidden=true;
     let owner = bar.querySelector('[data-house-filter="combined"]');
     if (!owner) owner = createControl();
     if (!owner.isConnected) {
