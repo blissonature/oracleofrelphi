@@ -48,12 +48,7 @@
     const root=document.documentElement;
     root.dataset.skyBEditing='true';
     const startup=window.RelphiSkyStartupMode;
-    if(startup?.writeMode)startup.writeMode('comparison');
-    else{
-      root.dataset.skyLastMode='comparison';
-      try{window.RelphiSkyWorkingStorage.setItem('relphiSkyChartLastModeV1','comparison')}catch(_){}
-    }
-    startup?.syncRoot?.();
+    startup.writeMode('comparison');
 
     const panel=document.getElementById('skyFoundationB');
     if(panel)panel.hidden=false;
@@ -83,10 +78,7 @@
     window.dispatchEvent(new CustomEvent('relphi:sky-working-slot-cleared',{detail:{slot:'B',action:'remove'}}));
     delete document.documentElement.dataset.skyBEditing;
     const startup=window.RelphiSkyStartupMode;
-    startup?.writeMode?.('single');
-    startup?.syncRoot?.();
-    document.documentElement.dataset.skyLastMode='single';
-    document.documentElement.dataset.skyBPresent='false';
+    startup.writeMode('single');
     dispatchSkyBStorage(null);
     window.dispatchEvent(new CustomEvent('relphi:sky-b-removed'));
   }
@@ -129,18 +121,11 @@
   function dispatchSkyAStorage(raw){dispatchStorage(SKY_A_KEY,raw)}
   function dispatchSkyBStorage(raw){dispatchStorage(SKY_B_KEY,raw)}
   function restoreSkyB(raw){
-    if(!raw)return;
+    if(!raw||!window.RelphiSkyStartupMode.hasStoredSkyA())return;
     try{window.RelphiSkyWorkingStorage.setItem(SKY_B_KEY,raw)}catch(_){return}
     delete document.documentElement.dataset.skyBEditing;
     const startup=window.RelphiSkyStartupMode;
-    if(startup?.writeMode)startup.writeMode('comparison');
-    else{
-      document.documentElement.dataset.skyLastMode='comparison';
-      try{window.RelphiSkyWorkingStorage.setItem('relphiSkyChartLastModeV1','comparison')}catch(_){}
-    }
-    startup?.syncRoot?.();
-    document.documentElement.dataset.skyLastMode='comparison';
-    document.documentElement.dataset.skyBPresent='true';
+    startup.writeMode('comparison');
     dispatchSkyBStorage(raw);
     window.dispatchEvent(new CustomEvent('relphi:sky-b-restored'));
     dismissUndo();
