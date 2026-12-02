@@ -14,13 +14,12 @@ function installStyles(){
     .sky-where-library-controls{display:grid;gap:.33rem;padding:.5rem .62rem .25rem;border-bottom:1px solid rgba(31,27,24,.12)}
     .sky-where-library-heading{display:flex;align-items:center;justify-content:space-between;gap:.3rem}
     .sky-where-library-heading strong{font:850 .76rem/1.15 system-ui,sans-serif}
-    .sky-library-inline-actions{display:flex;align-items:center;gap:.2rem}
-    .sky-library-inline-actions button{font-size:.7rem}
-    .sky-where-library-heading button,.sky-loaded-row button,.sky-where-reference button{min-height:28px;min-width:28px;border:1px solid rgba(31,27,24,.2);border-radius:7px;background:#fffdf8;color:#241f1b;cursor:pointer}
-    .sky-library-inline-actions .sky-library-icon-button{appearance:none;display:grid;place-items:center;flex:none;width:var(--relphi-icon-control-size);height:var(--relphi-icon-control-size);padding:0;border:1px solid rgba(31,27,24,.2);border-radius:50%;background:#fff;color:#2d2824;box-sizing:border-box;cursor:pointer}
-    .sky-library-icon-button svg{display:block;width:var(--relphi-icon-size);height:var(--relphi-icon-size);flex:none}
+    .sky-library-inline-actions,.sky-loaded-actions,.sky-where-reference-actions{display:flex;align-items:center;gap:.25rem;flex:none}
+    .sky-library-icon-button{appearance:none;display:grid;place-items:center;flex:none;width:var(--relphi-icon-control-size);height:var(--relphi-icon-control-size);padding:0;border:1px solid rgba(31,27,24,.2);border-radius:50%;background:#fff;color:#2d2824;box-sizing:border-box;cursor:pointer}
+    .sky-library-icon-button svg{display:block;width:var(--relphi-icon-size);height:var(--relphi-icon-size)}
     .sky-library-icon-button:not(:disabled):is(:hover,:focus-visible){outline:none;border-color:#2462d0;box-shadow:0 0 0 2px rgba(36,98,208,.12)}
     .sky-library-icon-button:disabled{opacity:.45;cursor:default}
+    .sky-library-icon-button[hidden]{display:none}
     .sky-loaded-caption{font:750 .62rem/1.1 system-ui,sans-serif;color:#514941}
     .sky-loaded-row{display:flex;align-items:center;gap:.35rem;min-height:30px;padding:.2rem .4rem;border:1px solid rgba(31,27,24,.16);border-radius:7px}
     .sky-loaded-row output{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:750 .71rem/1.25 system-ui,sans-serif}
@@ -28,7 +27,6 @@ function installStyles(){
     .sky-where-reference{display:grid;gap:.25rem;font:.68rem/1.4 system-ui,sans-serif;color:#241f1b}
     .sky-where-reference-row{display:flex;align-items:start;gap:.4rem;justify-content:space-between}
     .sky-where-reference-value{overflow-wrap:anywhere;white-space:pre-line}
-    .sky-where-reference button{font-weight:750;min-width:46px}
     .sky-placement-copy-row{display:flex;justify-content:space-between;align-items:center;gap:.65rem;padding:.42rem .62rem .12rem}
     .sky-placement-copy-title{min-width:0;margin:0;color:#241f1b;font:900 .9rem/1.15 system-ui,sans-serif}
     @media(max-width:620px){.sky-placement-copy-row{gap:.5rem;padding:.38rem .56rem .08rem}.sky-placement-copy-title{font-size:.86rem}}
@@ -73,10 +71,10 @@ function markup(slot,hasProfile){
       <summary class="sky-card-drawer-summary" tabindex="-1" aria-hidden="true"><span>Where and When</span></summary>
       <div class="sky-card-drawer-body" id="skyDrawerBody${slot}Where" data-sky-drawer-mount="where">
         <div class="sky-where-library-controls">
-          <div class="sky-where-library-heading"><strong>Sky Library</strong><div class="sky-library-inline-actions"><button type="button" class="sky-library-icon-button" data-sky-library-browse data-slot="${slot}" aria-label="Browse Sky Library for Sky ${slot}" title="Browse Sky Library"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="5.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m14 14 5 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button><button type="button" class="sky-library-icon-button" data-sky-card-swap title="Swap Sky A and Sky B" aria-label="Swap Sky A and Sky B"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h15m0 0-4-4m4 4-4 4M20 16H5m0 0 4-4m-4 4 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="sky-quick-copy-button" data-copy-where-when>Copy</button></div></div>
+          <div class="sky-where-library-heading"><strong>Sky Library</strong><div class="sky-library-inline-actions"><button type="button" class="sky-library-icon-button" data-sky-library-browse data-slot="${slot}" aria-label="Browse Sky Library for Sky ${slot}" title="Browse Sky Library"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="relphi-icons.svg#relphi-browse"/></svg></button></div></div>
           <div class="sky-loaded-caption">Loaded</div>
-          <div class="sky-loaded-row"><output data-sky-loaded-name>—</output><button type="button" data-sky-loaded-detach data-slot="${slot}" title="Detach sky without deleting it" aria-label="Detach loaded sky from Sky ${slot}" hidden>×</button></div>
-          <div class="sky-where-reference" data-sky-where-reference hidden><div class="sky-where-reference-row"><div class="sky-where-reference-value" data-sky-where-reference-value></div><button type="button" data-sky-where-edit data-slot="${slot}">Edit</button></div></div>
+          <div class="sky-loaded-row"><output data-sky-loaded-name>—</output><div class="sky-loaded-actions"><button type="button" class="sky-library-icon-button" data-sky-loaded-detach data-slot="${slot}" title="Detach sky without deleting it" aria-label="Detach loaded sky from Sky ${slot}" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="relphi-icons.svg#relphi-close"/></svg></button><button type="button" class="sky-library-icon-button" data-sky-card-swap title="Swap Sky A and Sky B" aria-label="Swap Sky A and Sky B"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="relphi-icons.svg#relphi-swap"/></svg></button></div></div>
+          <div class="sky-where-reference" data-sky-where-reference hidden><div class="sky-where-reference-row"><div class="sky-where-reference-value" data-sky-where-reference-value></div><div class="sky-where-reference-actions"><button type="button" class="sky-library-icon-button" data-sky-where-edit data-slot="${slot}" aria-label="Edit Where and When" title="Edit Where and When"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="relphi-icons.svg#relphi-edit"/></svg></button><button type="button" class="sky-quick-copy-button" data-copy-where-when aria-label="Copy Where and When" title="Copy Where and When">Copy</button></div></div></div>
         </div>
         <section class="sky-where-when-summary" data-sky-where-summary="${slot}"${hasProfile?'':' hidden'}><span class="sky-ph-jump" data-sky-heptagram-frame="${slot}"><svg class="sky-ph-heptagram" data-sky-heptagram="${slot}" data-canonical-source-ready="pending" viewBox="8 8 344 344" role="img" aria-label="Planetary Hours heptagram for Sky ${slot}"></svg></span></section>
         <div class="sky-where-when-editor-mount" id="skyWhereWhenEditor${slot}" data-ww-editor-mount="${slot}" hidden></div>
