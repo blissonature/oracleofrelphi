@@ -36,6 +36,19 @@ try{
  for(const row of [asc,desc]){assert.equal(await row.locator('.sky-chart-zodiac-filter-glyph svg').count(),1);const boxes=await Promise.all([row.locator('.sky-foundation-row-name').boundingBox(),row.locator('.sky-chart-sign-list-label').boundingBox(),row.locator('.sky-chart-sign-list-figure').boundingBox()]);assert.ok(Math.max(...boxes.map(b=>b.y+b.height/2))-Math.min(...boxes.map(b=>b.y+b.height/2))<3,'Placement, sign and figure stay on one line');}
  await layout();
  console.log('PASS Learn Ascendant/Descendant placement rows and stepper alignment',viewport.width);
+ if(!mobile){
+   const core=page.locator('#skyFoundationLearnCore'),sound=core.locator('[data-core-sound]');
+   assert.equal(await core.evaluate(el=>getComputedStyle(el).overflowY),'scroll');
+   assert.equal(await core.evaluate(el=>getComputedStyle(el).scrollbarGutter),'stable');
+   const initialX=(await sound.boundingBox()).x;
+   const width=await core.evaluate(el=>el.clientWidth);
+   for(const tab of ['vocab','rulers','signs','houses']){
+     await core.locator('[data-core-tab="'+tab+'"]').click();
+     await page.waitForFunction(t=>document.querySelector('#skyFoundationLearnCore [data-core-tab="'+t+'"]')?.getAttribute('aria-selected')==='true',tab);
+     assert.equal(await core.evaluate(el=>el.clientWidth),width,'Core width is invariant across tabs');
+     assert.ok(Math.abs((await sound.boundingBox()).x-initialX)<1,'Sound control does not move');
+   }
+ }
  // Production source and exact preview share the canonical card handoff.
  // Exercise the external asset-base contract rather than a same-origin-only fixture.
  const revision='0123456789abcdef0123456789abcdef01234567';
