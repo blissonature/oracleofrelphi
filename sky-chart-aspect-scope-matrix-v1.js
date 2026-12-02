@@ -179,6 +179,7 @@ function updateCount(){
   });
 }
 function visible(node){if(learn()&&(node?.dataset?.learnRelationship==='true'||node?.dataset?.learnRelation==='true'))return state.learn.has(normalize(node.dataset.aspect));const mode=relationshipMode(node);if(!activeScopes().includes(mode))return false;const aspect=normalize(node?.dataset?.aspect||'');if(node?.dataset?.bySignOnly==='true')return false;if(!aspect)return true;const anySelected=activeScopes().some(scope=>state[scope]?.size>0);if(!anySelected)return false;if(window.RelphiAspectConfigurations?.participates?.(node))return true;return!!state[mode]?.has(aspect)}
+let lastAnnouncedMatrix='';
 function applyMatrix({announce=true}={}){
   applying=true;
   document.querySelectorAll('.sky-foundation-relationship-row,[data-layer="aspects"]>.sky-foundation-aspect').forEach(node=>node.classList.toggle('sky-chart-aspect-multiselect-hidden',!visible(node)));
@@ -193,7 +194,8 @@ function applyMatrix({announce=true}={}){
   document.documentElement.dataset.skyAspectSelection=`${selected.length}/${IDS.length}`;
   document.documentElement.dataset.skyRelationshipScopeSelection=scopes.join(',');
   updateCount();
-  if(announce)window.dispatchEvent(new CustomEvent('relphi:sky-aspect-multiselect-changed',{detail:{selected,scopes,matrix}}));
+  const signature=JSON.stringify({selected,scopes,matrix,learn:[...state.learn].sort()});
+  if(announce&&signature!==lastAnnouncedMatrix){lastAnnouncedMatrix=signature;window.dispatchEvent(new CustomEvent('relphi:sky-aspect-multiselect-changed',{detail:{selected,scopes,matrix}}));}
   window.dispatchEvent(new CustomEvent('relphi:sky-aspect-visibility-applied',{detail:{selected,scopes,matrix}}));
   applying=false;
 }
@@ -234,7 +236,7 @@ function handleLegacyAspectPass(event){
 }
 function start(){
   schedule();document.addEventListener('change',handleChange);
-  ['relphi:sky-experience-changed','relphi:sky-foundation-ready','relphi:sky-foundation-interactions-ready','relphi:sky-intrasky-relationships-ready','relphi:sky-intrasky-b-relationships-ready','relphi:sky-single-sky-aspects-rendered','relphi:sky-placement-multiselect-changed','relphi:sky-house-multiselect-changed','relphi:sky-foundation-filter-changed','relphi:sky-b-removed','relphi:sky-b-restored','relphi:sky-configuration-selection-changed','relphi:sky-configurations-detected'].forEach(name=>window.addEventListener(name,schedule));
+  ['relphi:sky-experience-changed','relphi:sky-foundation-ready','relphi:sky-foundation-interactions-ready','relphi:sky-intrasky-relationships-ready','relphi:sky-intrasky-b-relationships-ready','relphi:sky-single-sky-aspects-rendered','relphi:sky-placement-multiselect-changed','relphi:sky-house-multiselect-changed','relphi:sky-b-removed','relphi:sky-b-restored','relphi:sky-configuration-selection-changed','relphi:sky-configurations-detected'].forEach(name=>window.addEventListener(name,schedule));
   window.addEventListener('relphi:sky-aspect-multiselect-changed',handleLegacyAspectPass);
   window.addEventListener('storage',event=>{if(!event.key||event.key==='relphiSkyChartB')schedule()});
   new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['data-sky-b-present','data-sky-b-editing']});
