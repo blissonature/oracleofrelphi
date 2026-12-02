@@ -156,9 +156,10 @@
     try{if(transaction?.active?.()===false){document.documentElement.dataset.skyWhereWhenEditing='false';document.documentElement.dataset.skyWhereWhenEditingSlots=''}}catch(_){}
   }
   function loadRecord(slot,record){
+    if(slot==='B'&&!window.RelphiSkyStartupMode.hasStoredSkyA())return false;
     closeWhereWhenEditors();const previous=payload(slot),priorRaw=window.RelphiSkyWorkingStorage.getItem(SLOT_KEYS[slot]);const id=recordRef(record),active=applyNamedIdentity(record,String(record.name||'Saved sky').trim(),id);delete active.savedAt;delete active.updatedAt;
     if(!writeJson(SLOT_KEYS[slot],active))return false;
-    if(slot==='B'){try{window.RelphiSkyWorkingStorage.setItem('relphiSkyChartLastModeV1','comparison')}catch(_){}document.documentElement.dataset.skyLastMode='comparison'}
+    if(slot==='B')window.RelphiSkyStartupMode.writeMode('comparison');
     dispatchStorage(slot);window.dispatchEvent(new CustomEvent('relphi:saved-sky-loaded',{detail:{slot,id,name:String(record.name||'Saved sky').trim()}}));
     if(priorRaw&&hasPlacements(previous)&&String(previous?.metadata?.savedSkyId||'')!==id)window.RelphiSkySlotControls?.offerUndo?.(slot,priorRaw,'Sky '+slot+' loaded from Sky Library');
     return true;
@@ -298,10 +299,11 @@
     if(recoveryLoad&&openSlot){
       event.preventDefault();event.stopPropagation();
       const slot=openSlot,recoveryId=recoveryLoad.dataset.libraryLoadRecovery||recoveryLoad.dataset.librarySaveRecovery;
+      if(slot==='B'&&!window.RelphiSkyStartupMode.hasStoredSkyA())return;
       const previous=payload(slot),raw=window.RelphiSkyWorkingStorage.getItem(SLOT_KEYS[slot]),sky=window.RelphiSkyWorkingStorage?.loadRecovery?.(recoveryId);
       if(!sky)return;
       if(!writeJson(SLOT_KEYS[slot],sky))return;
-      if(slot==='B'){window.RelphiSkyStartupMode?.writeMode?.('comparison');window.RelphiSkyStartupMode?.syncRoot?.()}
+      if(slot==='B')window.RelphiSkyStartupMode.writeMode('comparison');
       dispatchStorage(slot);close();schedule();
       if(raw&&hasPlacements(previous))window.RelphiSkySlotControls?.offerUndo?.(slot,raw,'Sky '+slot+' loaded from Recovery');
       if(recoveryLoad.hasAttribute('data-library-save-recovery'))window.RelphiSkySaveNameDialog?.open?.(slot);
