@@ -102,7 +102,7 @@ function rawGet(key){
 }
 function readMode(){
   const stored=rawGet(MODE_KEY);
-  if(stored==='comparison')return hasStoredSkyA()?'comparison':'single';
+  if(stored==='comparison')return 'comparison';
   if(stored==='learn'||stored==='single')return stored;
   // First-time visitors enter the zodiac lesson; an existing sky opens Discover.
   return rawGet('relphiSkyChartA')?'single':'learn';
@@ -110,7 +110,7 @@ function readMode(){
 function readLearnAscendant(){const n=Number(html.dataset.skyLearnAscendant||0);return Number.isInteger(n)&&n>=0&&n<12?n:0}
 function setLearnAscendant(value){const n=Number(value);if(!Number.isInteger(n)||n<0||n>11)return false;if(readLearnAscendant()===n)return false;html.dataset.skyLearnAscendant=String(n);window.dispatchEvent(new CustomEvent('relphi:sky-learn-ascendant-changed',{detail:{sign:n}}));return true}
 function writeMode(mode){
-  const next=mode==='learn'?'learn':mode==='comparison'&&hasStoredSkyA()?'comparison':'single';
+  const next=mode==='learn'?'learn':mode==='comparison'?'comparison':'single';
   try{if(rawGet(MODE_KEY)!==next)window.RelphiSkyWorkingStorage.setItem(MODE_KEY,next)}catch(_){}
   if(html.dataset.skyLastMode!==next)html.dataset.skyLastMode=next;
   return next;
@@ -141,7 +141,7 @@ function syncRoot(){
     html.dataset.skyLastMode=mode;
     changed=true;
   }
-  const present=mode==='comparison'?'true':'false';
+  const present=mode==='comparison'&&hasStoredSkyA()?'true':'false';
   if(html.dataset.skyBPresent!==present){
     html.dataset.skyBPresent=present;
     changed=true;
@@ -196,7 +196,7 @@ function rewritePreviewTarotLinks(root){
 
 // Stored Sky B data is not itself permission to enter comparison mode; Learn keeps both working skies intact.
 function read(key){
-  if(key===SKY_B_KEY&&readMode()!=='comparison'&&html.dataset.skyBEditing!=='true')return null;
+  if(key===SKY_B_KEY&&(!hasStoredSkyA()||(readMode()!=='comparison'&&html.dataset.skyBEditing!=='true')))return null;
   return rawGet(key);
 }
 function compareMode(){return readMode()==='comparison'}
