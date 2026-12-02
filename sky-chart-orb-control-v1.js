@@ -43,7 +43,7 @@
     };
   }
 
-  function relationshipKey(node){const slots=relationshipSlots(node),left=String(node?.dataset?.leftPlacement||''),right=String(node?.dataset?.rightPlacement||''),aspect=String(node?.dataset?.aspect||'');if(!left||!right||!aspect)return '';const pair=slots.left===slots.right?[left,right].sort():[left,right];return `${slots.left}:${pair[0]}|${aspect}|${slots.right}:${pair[1]}`}
+  function relationshipKey(node){return model().relationshipIdentity(node)}
   function nextRevealWindow(rows,current,max){
     const candidates=rows.filter(row=>row.dataset.bySignOnly!=='true'&&!row.classList.contains('sky-chart-filter-hidden')&&!row.classList.contains('sky-chart-multiselect-hidden')&&!row.classList.contains('sky-chart-house-multiselect-hidden')&&!row.classList.contains('sky-chart-aspect-multiselect-hidden')&&!row.classList.contains('sky-chart-sign-filter-hidden')&&!row.classList.contains('sky-foundation-single-sky-cross-hidden')&&(!wheelIndexes||wheelIndexes.has(String(row.dataset.relationIndex))))
       .map(phaseFromRow).filter(phase=>Number.isFinite(phase)&&phase>current+1e-8&&phase<=max+1e-8);
