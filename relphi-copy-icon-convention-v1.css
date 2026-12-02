@@ -1,6 +1,7 @@
 /* Canonical Oracle of Relphi clipboard control.
    ALL instances reference ONE SVG <symbol>/<path> in relphi-icons.svg.
    Do not draw a copy icon in CSS, replace it with a checkmark, or scale it per page. */
+:root{--relphi-icon-control-size:34px;--relphi-icon-size:20px}
 button.relphi-copy-icon-button{
   appearance:none;
   box-sizing:border-box!important;
@@ -11,13 +12,14 @@ button.relphi-copy-icon-button{
      a gap before the icon. The icon is centered independently below. */
   gap:0!important;
   flex:0 0 auto;
-  width:34px!important;
-  min-width:34px!important;
-  max-width:34px!important;
-  height:32px!important;
-  min-height:32px!important;
-  max-height:32px!important;
+  width:var(--relphi-icon-control-size)!important;
+  min-width:var(--relphi-icon-control-size)!important;
+  max-width:var(--relphi-icon-control-size)!important;
+  height:var(--relphi-icon-control-size)!important;
+  min-height:var(--relphi-icon-control-size)!important;
+  max-height:var(--relphi-icon-control-size)!important;
   padding:0!important;
+  border-radius:50%;
   margin-left:0;
   font-size:0!important;
   line-height:0!important;
