@@ -105,8 +105,10 @@
       ascendantControl.syncAscendant=()=>{
         picker.sync();
         const sign=(learnAsc()+6)%12;
-        descendant.coordinate.textContent=SIGN_NAMES[sign];
-        descendant.row.dataset.sign=String(sign);
+        if(descendant.row.dataset.sign!==String(sign)){
+          descendant.coordinate.replaceChildren(window.RelphiSkyZodiacFilter.signPresentation(sign));
+          descendant.row.dataset.sign=String(sign);
+        }
       };
       const step=direction=>{
         const button=document.createElement('button');button.type='button';

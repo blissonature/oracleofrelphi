@@ -29,8 +29,11 @@ try{
  await page.waitForFunction(n=>Number(document.querySelector('#skyLearnAscendantSelect')?.dataset.selectedSign)===n,initial);
  await asc.click();
  await page.locator('#skyLearnAscendantMenu [data-ascendant-option="5"]').click();
- await page.waitForFunction(()=>document.querySelector('.sky-learn-descendant .sky-foundation-coordinate')?.textContent==='Pisces');
- assert.equal(await asc.locator('.sky-foundation-coordinate').textContent(),'Virgo');
+ await page.waitForFunction(()=>document.querySelector('.sky-learn-descendant .sky-chart-sign-list-label')?.textContent==='Pisces');
+ assert.equal(await asc.locator('.sky-chart-sign-list-label').textContent(),'Virgo');
+ assert.equal(await asc.locator('.sky-chart-sign-list-figure').textContent(),'Maiden');
+ assert.equal(await desc.locator('.sky-chart-sign-list-figure').textContent(),'Fishes');
+ for(const row of [asc,desc]){assert.equal(await row.locator('.sky-chart-zodiac-filter-glyph svg').count(),1);const boxes=await Promise.all([row.locator('.sky-foundation-row-name').boundingBox(),row.locator('.sky-chart-sign-list-label').boundingBox(),row.locator('.sky-chart-sign-list-figure').boundingBox()]);assert.ok(Math.max(...boxes.map(b=>b.y+b.height/2))-Math.min(...boxes.map(b=>b.y+b.height/2))<3,'Placement, sign and figure stay on one line');}
  await layout();
  console.log('PASS Learn Ascendant/Descendant placement rows and stepper alignment',viewport.width);
  // Production source and exact preview share the canonical card handoff.

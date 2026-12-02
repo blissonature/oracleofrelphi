@@ -517,8 +517,15 @@
 #skyFoundationLearnCore .sky-learn-ascendant-select{grid-area:ascendant;appearance:none;width:100%;min-width:0;box-sizing:border-box;border:var(--sky-filter-border);border-radius:var(--sky-filter-radius);background:#fff;color:inherit;text-align:left}
 #skyFoundationLearnCore .sky-learn-ascendant-select[aria-expanded="true"]{background:#fff;border-color:#655d56}
 #skyFoundationLearnCore .sky-learn-descendant{grid-area:descendant;cursor:default;background:transparent}
-#skyFoundationLearnCore .sky-learn-ascendant .sky-foundation-row{grid-template-columns:23px minmax(0,1fr) auto auto;gap:3px;padding:4px 3px;min-height:35px}
-#skyFoundationLearnCore .sky-learn-ascendant .sky-foundation-row-name{white-space:normal;overflow-wrap:anywhere}
+#skyFoundationLearnCore .sky-learn-ascendant .sky-foundation-row{grid-template-columns:23px minmax(max-content,1fr) max-content auto;gap:4px;padding:4px 3px;min-height:35px}
+#skyFoundationLearnCore .sky-learn-ascendant .sky-foundation-row-name{white-space:nowrap;overflow:visible;text-overflow:clip}
+#skyFoundationLearnCore .sky-learn-ascendant .sky-chart-zodiac-filter-name{padding:0;gap:3px;font-size:.65rem}
+#skyFoundationLearnCore .sky-learn-ascendant .sky-chart-zodiac-filter-glyph{width:21px;height:21px;flex-basis:21px}
+#skyFoundationLearnCore .sky-learn-ascendant .sky-chart-zodiac-filter-glyph>svg{width:21px;height:21px}
+#skyFoundationLearnCore .sky-learn-ascendant .sky-chart-zodiac-filter-copy{gap:3px;white-space:nowrap}
+#skyFoundationLearnCore .sky-learn-ascendant .sky-chart-sign-list-figure::before{margin-right:3px}
+#skyFoundationLearnCore .sky-learn-ascendant{overflow-x:auto}
+
 #skyFoundationLearnCore .sky-learn-ascendant-step{display:grid;place-items:center;box-sizing:border-box;width:26px;height:var(--sky-filter-height);padding:0;border:var(--sky-filter-border);border-radius:var(--sky-filter-radius);background:var(--sky-filter-surface);color:var(--sky-filter-control-color);cursor:pointer}
 #skyFoundationLearnCore .sky-learn-ascendant-step[data-ascendant-step="-1"]{grid-area:previous}
 #skyFoundationLearnCore .sky-learn-ascendant-step[data-ascendant-step="1"]{grid-area:next}

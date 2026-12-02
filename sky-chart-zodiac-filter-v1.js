@@ -202,7 +202,7 @@ function createAscendantPicker(trigger,coordinate){
   function sync(){
     const index=startup().readLearnAscendant(),[id,name,figure]=SIGNS[index];
     if(trigger.dataset.selectedSign!==String(index)){
-      trigger.dataset.selectedSign=String(index);coordinate.textContent=name;trigger.title=name+' · '+figure;
+      trigger.dataset.selectedSign=String(index);coordinate.replaceChildren(signPresentation(index));trigger.title=name+' · '+figure;
       trigger.setAttribute('aria-label','Ascendant: '+name+', '+figure);
     }
     options.forEach((option,i)=>{option.setAttribute('aria-selected',String(i===index));option.tabIndex=i===index?0:-1});
@@ -224,7 +224,7 @@ function createAscendantPicker(trigger,coordinate){
   window.addEventListener('resize',reposition,{passive:true});window.addEventListener('scroll',reposition,{passive:true,capture:true});
   sync();return {trigger,sync};
 }
-window.RelphiSkyZodiacFilter=Object.freeze({install,createAscendantPicker});
+window.RelphiSkyZodiacFilter=Object.freeze({install,createAscendantPicker,signPresentation});
 
 // Wheel sign gestures belong to the foundation interaction controller.
 // This menu only owns explicitly changed Sign filter checkboxes.
