@@ -78,7 +78,7 @@ function setFocus(state){
  if(focus?.sky===next?.sky&&focus?.house===next?.house&&focus?.mode===next?.mode)return;
  focus=next;render();
 }
-root.addEventListener('relphi:sky-foundation-filter-changed',event=>setFocus(event.detail?.state));
+root.addEventListener('relphi:sky-wheel-focus-projected',event=>setFocus(event.detail?.state));
 root.addEventListener('relphi:sky-foundation-clear-selection',()=>setFocus(null));
 root.addEventListener('relphi:sky-b-removed',()=>{if(focus?.sky==='B')setFocus(null)});
 root.addEventListener('relphi:sky-foundation-ready',()=>root.requestAnimationFrame(()=>{
