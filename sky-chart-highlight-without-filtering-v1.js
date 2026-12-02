@@ -27,23 +27,7 @@
     return side === 'left' ? 'A' : 'B';
   }
 
-  function relationshipIdentity(node) {
-    if (!node) return '';
-    const left = String(node.dataset.leftPlacement || '').trim();
-    const aspect = String(node.dataset.aspect || '').trim();
-    const right = String(node.dataset.rightPlacement || '').trim();
-    if (!left || !aspect || !right) return '';
-    const leftSky = endpointSky(node, 'left');
-    const rightSky = endpointSky(node, 'right');
-    // Intrasky endpoints are symmetric. The foundation and relationship-list owners
-    // are free to enumerate their placement records in different orders, so identity
-    // must not depend on which endpoint happened to be called "left" first.
-    if (leftSky === rightSky) {
-      const [first, second] = [left, right].sort();
-      return `${leftSky}:${first}|${aspect}|${rightSky}:${second}`;
-    }
-    return `${leftSky}:${left}|${aspect}|${rightSky}:${right}`;
-  }
+  function relationshipIdentity(node){return window.RelphiHarmonicOrb.relationshipIdentity(node)}
 
   function addMappedLine(map, key, line) {
     if (!key) return;
@@ -88,7 +72,6 @@
       line.dataset.interactive = 'aspect';
       line.dataset.focusPiece = 'aspect';
       line.classList.add('sky-foundation-interactive', 'sky-foundation-aspect');
-      line.style.removeProperty('pointer-events');
       addMappedLine(nextByIdentity, identity, line);
       addMappedLine(nextByIndex, index, line);
     });
@@ -97,27 +80,7 @@
     wheelRelatedRows.clear();
   }
 
-  function restoreVisibility() {
-    visibilityQueued = false;
-    let visible = 0;
-    rowsByIndex.forEach(row => {
-      const show = !row.classList.contains('is-wheel-selection-excluded') &&
-        !row.classList.contains('sky-chart-filter-hidden') &&
-        !row.classList.contains('sky-chart-orb-hidden') &&
-        !row.classList.contains('sky-orb-filter-hidden');
-      row.hidden = !show;
-      row.setAttribute('aria-hidden', show ? 'false' : 'true');
-      if (!show && row.classList.contains('is-wheel-related')) {
-        row.classList.remove('is-wheel-related');
-        wheelRelatedRows.delete(row);
-      }
-      if (show) visible += 1;
-    });
-    const count = document.getElementById('skyFoundationRelationshipCount');
-    if (count) count.textContent = `${visible}/${rowsByIndex.size}`;
-    const empty = document.getElementById('skyFoundationRelationshipEmpty');
-    if (empty) empty.hidden = visible !== 0;
-  }
+  function restoreVisibility(){visibilityQueued=false;}
 
   function synchronizeAllRelationships() {
     synchronizeLineIdentity();
