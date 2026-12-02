@@ -717,7 +717,7 @@
   });
   // Wheel-to-Relationships navigation uses endpoint identity rather than a
   // transient list index, so A↔A, B↔B and A↔B survive sorting and filtering.
-  function revealSelectedRelationship(spec){
+  function revealSelectedRelationship(spec,audible=false){
     if(spec?.kind!=='aspect')return;
     const target=String(spec.value||'');
     const locate=()=>[...document.querySelectorAll('#skyFoundationRelationshipList > .sky-foundation-relationship-row')]
@@ -730,7 +730,7 @@
     }
     // A focus state must not remove the very tile being navigated to.
     if(!rowEligibleForWheel(row))return;
-    window.RelphiInlineRelationship?.expand?.(row);
+    window.RelphiInlineRelationship?.expand?.(row,{audible});
     row.classList.add('is-wheel-target');
     row.setAttribute('aria-current','true');
     row.classList.add('is-selected');
@@ -784,12 +784,13 @@
     wheelOnlyExternal=false;
     rowLockedState=null;rowHoverState=null;
     const next=specFrom(node);
+    if(node.matches?.('#skyFoundationLearnCore [data-core-select-sign]'))playCoreTone(node);
     if(next?.kind==='aspect'&&window.RelphiSkyStartupMode?.readMode?.()==='learn')next.learnAnchor=learnSignForState(lockedState);
     if(same(lockedState,next)){lockedState=null;selectionOrigin=null}
     else{lockedState=next;selectionOrigin=originFromNode(node,next)}
     hoverState=null;applyState();
     showSectorDescription(node,lockedState);
-    if(lockedState?.kind==='aspect')requestAnimationFrame(()=>revealSelectedRelationship(lockedState));
+    if(lockedState?.kind==='aspect'){const selected=lockedState;requestAnimationFrame(()=>{if(lockedState===selected)revealSelectedRelationship(selected,true)})}
     else {
       clearWheelTargets();
       // Explicit selection changes close the previous tile; hover never does.
@@ -843,13 +844,12 @@
   }
   function cancelTouch(event){if(touchGesture?.id===event.pointerId)touchGesture=null}
   // Sound consumes the same relationship eligibility/endpoint computation as the wheel.
-  function coreToneTarget(event){return event.target.closest?.('#skyFoundationLearnCore [data-core-select-sign]')}
-  function syncCoreSound(){const sound=document.querySelector('#skyFoundationLearnCore [data-core-sound]'),enabled=!!window.RelphiSkyCoreTones?.enabled;if(sound){sound.setAttribute('aria-pressed',String(enabled));sound.textContent=enabled?'Sound on':'Enable sound';sound.title=enabled?'Mute geometry-derived tones':'Enable geometry-derived tones'}document.querySelectorAll('[data-inline-listen]').forEach(button=>{button.disabled=!enabled;button.title=enabled?'Hear this relationship':'Enable sound in Sky Card Core first'})}
-  function playCoreTone(tile,gesture=false){
+  function syncCoreSound(){const sound=document.querySelector('#skyFoundationLearnCore [data-core-sound]'),enabled=!!window.RelphiSkyCoreTones?.enabled;if(sound){sound.setAttribute('aria-pressed',String(enabled));sound.textContent=enabled?'Sound on':'Enable sound';sound.title=enabled?'Mute geometry-derived tones':'Enable geometry-derived tones'}}
+  function playCoreTone(tile){
     if(!tile||window.RelphiSkyStartupMode?.readMode?.()!=='learn')return;
     const sign=Number(tile.dataset.coreSelectSign);
     if(!Number.isInteger(sign)||sign<0||sign>11)return;
-    window.RelphiSkyCoreTones?.play(sign,keepSets({kind:'sign',sky:null,value:sign}).signs,gesture).then(syncCoreSound);
+    window.RelphiSkyCoreTones?.play(sign,keepSets({kind:'sign',sky:null,value:sign}).signs,true,true).then(syncCoreSound);
   }
   function bind(){
     const root=document.getElementById('skyFoundationRoot');if(!root||root.dataset.foundationInteractionsV2Bound==='true')return;root.dataset.foundationInteractionsV2Bound='true';
@@ -892,7 +892,6 @@
     root.addEventListener('pointerover',event=>{
       if(event.pointerType==='touch'||event.pointerType==='pen'||(event.pointerType==='mouse'&&performance.now()<ignoreNativeClickUntil))return;
       wheelOnlyExternal=false;
-      const toneTile=coreToneTarget(event);if(matchMedia('(hover: hover) and (pointer: fine)').matches&&toneTile&&!toneTile.contains(event.relatedTarget))playCoreTone(toneTile);
       const ruler=event.target.closest?.('#skyFoundationLearnCore button[data-core-ruler]');
       if(ruler){if(ruler.contains(event.relatedTarget))return;const next={kind:'ruler',sky:null,value:ruler.dataset.coreRuler};if(!same(hoverState,next)){hoverState=next;applyState()}return}
       const row=event.target.closest?.('.sky-foundation-relationship-row[data-relation-index]');
@@ -904,7 +903,6 @@
     root.addEventListener('pointermove',event=>{if(event.pointerType==='touch'||event.pointerType==='pen')return;if(lockedState||!event.target.closest?.('#skyFoundationWheelMount'))return;const direct=event.target.closest?.('[data-interactive]:not([data-interactive="aspect"])');if(direct)return;rowHoverState=null;const next=specFrom(nearestAspect(event));if(same(hoverState,next)||(!hoverState&&!next))return;hoverState=next;applyState()});
     root.addEventListener('pointerout',event=>{
       if(event.pointerType==='touch'||event.pointerType==='pen')return;
-      const toneTile=coreToneTarget(event);if(matchMedia('(hover: hover) and (pointer: fine)').matches&&toneTile&&!toneTile.contains(event.relatedTarget))window.RelphiSkyCoreTones?.stop();
       const ruler=event.target.closest?.('#skyFoundationLearnCore button[data-core-ruler]');
       if(ruler){if(!ruler.contains(event.relatedTarget)&&hoverState?.kind==='ruler'&&hoverState.value===ruler.dataset.coreRuler){hoverState=null;applyState()}return}
       const row=event.target.closest?.('.sky-foundation-relationship-row[data-relation-index]');
@@ -949,10 +947,10 @@
       const core=event.target.closest?.('#skyFoundationLearnCore');
       if(core){
         const sound=event.target.closest('[data-core-sound]');
-        if(sound){window.RelphiSkyCoreTones.toggle().then(enabled=>{syncCoreSound();if(enabled)window.RelphiSkyCoreTones.play(learnAsc(),[])});return}
+        if(sound){window.RelphiSkyCoreTones.toggle().then(syncCoreSound);return}
         const tab=event.target.closest('button[data-core-tab]'),ruler=event.target.closest('[data-core-ruler]'),sign=event.target.closest('[data-core-select-sign]'),clear=event.target.closest('[data-core-clear-ruler]');
         if(tab){window.RelphiSkyCoreTones?.stop();core.dataset.coreActiveTab=tab.dataset.coreTab;updateLearnCore(lockedState);return}
-        if(sign){playCoreTone(sign,true);toggleInteractiveNode(sign);return}
+        if(sign){toggleInteractiveNode(sign);return}
         if(ruler||clear){const next=clear?null:ruler?{kind:'ruler',sky:null,value:ruler.dataset.coreRuler}:{kind:'sign',sky:null,value:Number(sign.dataset.coreSelectSign)};
           lockedState=same(lockedState,next)?null:next;hoverState=null;rowLockedState=null;rowHoverState=null;selectionOrigin=lockedState?{source:'Sky Card Core',...lockedState}:null;
           clearWheelTargets();window.RelphiInlineRelationship?.collapse?.();applyState();}
