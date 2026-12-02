@@ -510,15 +510,21 @@
 #skyFoundationFocus .sky-sky-mode-selector button[aria-pressed="true"]{background:#332e2a;color:#fff;border-color:#332e2a}
 #skyFoundationFocus .sky-sky-mode-selector button:focus-visible{outline:2px solid #c9211e;outline-offset:2px}
 
-#skyFoundationLearnCore .sky-learn-ascendant{display:grid;grid-template-columns:var(--sky-filter-height) minmax(0,1fr) var(--sky-filter-height);grid-template-rows:auto var(--sky-filter-height);align-items:end;gap:var(--sky-filter-label-gap,4px) 4px;padding:0;margin:0 0 12px;color:var(--sky-filter-label-color,#4e463f);font:var(--sky-filter-label-font,750 .72rem/1.2 system-ui,sans-serif)}
-#skyFoundationLearnCore .sky-learn-ascendant>label{grid-column:1/-1;grid-row:1;align-self:end}
+/* Learn angles use the full Placement row primitive; the two steppers
+   explicitly flank the Ascendant on the same grid row at every width. */
+#skyFoundationLearnCore .sky-learn-ascendant{display:grid;grid-template-columns:26px minmax(0,1fr) 26px;grid-template-areas:"previous ascendant next" ". descendant .";align-items:center;gap:4px;padding:0;margin:0 0 12px}
 #skyFoundationLearnCore .sky-learn-ascendant[hidden]{display:none}
-#skyFoundationLearnCore .sky-learn-ascendant-select{height:var(--sky-filter-height);min-width:0;box-sizing:border-box;border:var(--sky-filter-border);border-radius:var(--sky-filter-radius);background:var(--sky-filter-surface) var(--sky-chart-filter-chevron) no-repeat right 9px center/15px 15px;color:var(--sky-filter-control-color);font:var(--sky-filter-control-font);padding:0 var(--sky-filter-chevron-width) 0 0;cursor:pointer;text-align:left}
-#skyFoundationLearnCore .sky-learn-ascendant-select .sky-chart-zodiac-filter-name{padding:2px 5px;gap:5px}
-#skyFoundationLearnCore .sky-learn-ascendant-select .sky-chart-zodiac-filter-copy{overflow:hidden;text-overflow:ellipsis}
-#skyFoundationLearnCore .sky-learn-ascendant-step{display:grid;place-items:center;box-sizing:border-box;width:var(--sky-filter-height);height:var(--sky-filter-height);padding:0;border:var(--sky-filter-border);border-radius:var(--sky-filter-radius);background:var(--sky-filter-surface);color:var(--sky-filter-control-color);cursor:pointer}
+#skyFoundationLearnCore .sky-learn-ascendant-select{grid-area:ascendant;appearance:none;width:100%;min-width:0;box-sizing:border-box;border:var(--sky-filter-border);border-radius:var(--sky-filter-radius);background:#fff;color:inherit;text-align:left}
+#skyFoundationLearnCore .sky-learn-ascendant-select[aria-expanded="true"]{background:#fff;border-color:#655d56}
+#skyFoundationLearnCore .sky-learn-descendant{grid-area:descendant;cursor:default;background:transparent}
+#skyFoundationLearnCore .sky-learn-ascendant .sky-foundation-row{grid-template-columns:23px minmax(0,1fr) auto auto;gap:3px;padding:4px 3px;min-height:35px}
+#skyFoundationLearnCore .sky-learn-ascendant .sky-foundation-row-name{white-space:normal;overflow-wrap:anywhere}
+#skyFoundationLearnCore .sky-learn-ascendant-step{display:grid;place-items:center;box-sizing:border-box;width:26px;height:var(--sky-filter-height);padding:0;border:var(--sky-filter-border);border-radius:var(--sky-filter-radius);background:var(--sky-filter-surface);color:var(--sky-filter-control-color);cursor:pointer}
+#skyFoundationLearnCore .sky-learn-ascendant-step[data-ascendant-step="-1"]{grid-area:previous}
+#skyFoundationLearnCore .sky-learn-ascendant-step[data-ascendant-step="1"]{grid-area:next}
 #skyFoundationLearnCore .sky-learn-ascendant-step svg{display:block;width:20px;height:20px;flex:none}
-#skyFoundationLearnCore .sky-learn-ascendant-step:hover,#skyFoundationLearnCore .sky-learn-ascendant-step:focus-visible{background:#f4efe8;outline:2px solid #6b625a;outline-offset:1px}
+#skyFoundationLearnCore .sky-learn-ascendant-step:hover{background:#f4efe8}
+#skyFoundationLearnCore .sky-learn-ascendant button:focus-visible{outline:2px solid #6b625a;outline-offset:1px}
 html[data-sky-last-mode="learn"] #skyFoundationA,
 html[data-sky-last-mode="learn"] #skyFoundationB,
 html[data-sky-last-mode="learn"] .sky-one-click-outer{display:none}

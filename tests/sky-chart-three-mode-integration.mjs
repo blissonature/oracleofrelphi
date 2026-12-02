@@ -15,6 +15,24 @@ try{
  await page.waitForSelector('#skyFoundationRoot[aria-busy="false"]',{timeout:30000});
  const mode=async value=>{await page.locator('[data-sky-experience="'+value+'"]').click();await page.waitForFunction(value=>window.RelphiSkyStartupMode?.readMode()===value&&document.querySelector('#skyFoundationRoot')?.getAttribute('aria-busy')==='false',value);};
  await page.waitForSelector('#skyFoundationLearnCore',{state:'visible'});
+ const asc=page.locator('#skyLearnAscendantSelect'),prev=page.locator('[data-ascendant-step="-1"]'),next=page.locator('[data-ascendant-step="1"]'),desc=page.locator('.sky-learn-descendant');
+ const layout=async()=>{const [a,l,r]=await Promise.all([asc.boundingBox(),prev.boundingBox(),next.boundingBox()]);assert.ok(l.x+l.width<=a.x&&a.x+a.width<=r.x,'Steppers flank the Ascendant');assert.ok(Math.abs(l.y+l.height/2-a.y-a.height/2)<2&&Math.abs(r.y+r.height/2-a.y-a.height/2)<2,'All three controls are on the same row');};
+ await layout();
+ assert.equal(await asc.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
+ assert.equal(await asc.locator('.sky-foundation-house').getAttribute('data-house'),'1');
+ assert.equal(await desc.locator('.sky-foundation-house').getAttribute('data-house'),'7');
+ const initial=Number(await asc.getAttribute('data-selected-sign'));
+ await next.click();
+ await page.waitForFunction(n=>Number(document.querySelector('#skyLearnAscendantSelect')?.dataset.selectedSign)===(n+1)%12,initial);
+ assert.equal(Number(await desc.getAttribute('data-sign')),(initial+7)%12);
+ await prev.click();
+ await page.waitForFunction(n=>Number(document.querySelector('#skyLearnAscendantSelect')?.dataset.selectedSign)===n,initial);
+ await asc.click();
+ await page.locator('#skyLearnAscendantMenu [data-ascendant-option="5"]').click();
+ await page.waitForFunction(()=>document.querySelector('.sky-learn-descendant .sky-foundation-coordinate')?.textContent==='Pisces');
+ assert.equal(await asc.locator('.sky-foundation-coordinate').textContent(),'Virgo');
+ await layout();
+ console.log('PASS Learn Ascendant/Descendant placement rows and stepper alignment',viewport.width);
  // Production source and exact preview share the canonical card handoff.
  // Exercise the external asset-base contract rather than a same-origin-only fixture.
  const revision='0123456789abcdef0123456789abcdef01234567';

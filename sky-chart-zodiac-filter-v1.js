@@ -189,8 +189,8 @@ function install(bar=document.querySelector('#skyFoundationFocus .sky-chart-filt
 
 // The existing Learn control owns selection; reuse the exact same sign presentation
 // and popup geometry as the zodiac filter, without a second Ascendant state.
-function createAscendantPicker(){
-  const trigger=document.createElement('button');trigger.type='button';trigger.id='skyLearnAscendantSelect';trigger.className='sky-learn-ascendant-select';
+function createAscendantPicker(trigger,coordinate){
+  trigger.id='skyLearnAscendantSelect';trigger.classList.add('sky-learn-ascendant-select');
   trigger.setAttribute('aria-haspopup','listbox');trigger.setAttribute('aria-expanded','false');trigger.setAttribute('aria-controls','skyLearnAscendantMenu');
   const popup=document.createElement('div');popup.id='skyLearnAscendantMenu';popup.className='sky-chart-zodiac-filter-menu sky-learn-ascendant-menu';popup.hidden=true;popup.setAttribute('role','listbox');popup.setAttribute('aria-label','Ascendant sign');
   const list=document.createElement('div');list.className='sky-chart-zodiac-filter-list';popup.appendChild(list);document.body.appendChild(popup);
@@ -202,7 +202,7 @@ function createAscendantPicker(){
   function sync(){
     const index=startup().readLearnAscendant(),[id,name,figure]=SIGNS[index];
     if(trigger.dataset.selectedSign!==String(index)){
-      trigger.dataset.selectedSign=String(index);trigger.replaceChildren(signPresentation(index));
+      trigger.dataset.selectedSign=String(index);coordinate.textContent=name;trigger.title=name+' · '+figure;
       trigger.setAttribute('aria-label','Ascendant: '+name+', '+figure);
     }
     options.forEach((option,i)=>{option.setAttribute('aria-selected',String(i===index));option.tabIndex=i===index?0:-1});

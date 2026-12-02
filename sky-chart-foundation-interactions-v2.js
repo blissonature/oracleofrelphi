@@ -96,9 +96,18 @@
     if (!ascendantControl) {
       ascendantControl = document.createElement('div');
       ascendantControl.className = 'sky-learn-ascendant';
-      const label=document.createElement('label');label.textContent='Ascendant';label.htmlFor='skyLearnAscendantSelect';ascendantControl.appendChild(label);
-      const picker=window.RelphiSkyZodiacFilter.createAscendantPicker();
-      ascendantControl.syncAscendant=picker.sync;
+      ascendantControl.classList.add('sky-foundation-ledger');
+      ascendantControl.setAttribute('role','group');ascendantControl.setAttribute('aria-label','Chart Angles');
+      const ascendant=window.RelphiSkyPlacementRow.create({id:'asc',name:'Ascendant',house:1,tag:'button'});
+      const descendant=window.RelphiSkyPlacementRow.create({id:'dsc',name:'Descendant',house:7});
+      descendant.row.classList.add('sky-learn-descendant');
+      const picker=window.RelphiSkyZodiacFilter.createAscendantPicker(ascendant.row,ascendant.coordinate);
+      ascendantControl.syncAscendant=()=>{
+        picker.sync();
+        const sign=(learnAsc()+6)%12;
+        descendant.coordinate.textContent=SIGN_NAMES[sign];
+        descendant.row.dataset.sign=String(sign);
+      };
       const step=direction=>{
         const button=document.createElement('button');button.type='button';
         button.className='sky-learn-ascendant-step';button.dataset.ascendantStep=String(direction);
@@ -108,11 +117,11 @@
         button.addEventListener('click',()=>{
           const startup=window.RelphiSkyStartupMode;
           const next=(startup.readLearnAscendant()+direction+12)%12;
-          startup.setLearnAscendant(next);picker.sync();
+          startup.setLearnAscendant(next);ascendantControl.syncAscendant();
         });
         return button;
       };
-      ascendantControl.append(step(-1),picker.trigger,step(1));
+      ascendantControl.append(step(-1),picker.trigger,step(1),descendant.row);
       core.querySelector('.sky-core-heading').after(ascendantControl);
     }
     ascendantControl.syncAscendant();
