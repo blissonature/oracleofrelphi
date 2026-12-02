@@ -55,7 +55,7 @@ function warmCurrentCardArt(){const paths=new Set();['A','B'].forEach(slot=>{for
 function point(v,r=48){const a=(norm(v)-180)*Math.PI/180;return{x:60+r*Math.cos(a),y:60+r*Math.sin(a)}}
 function position(rec){const p=window.RelphiSkyCoordinatePrecision.format(rec.value);return{sign:p.sign,degree:p.degree,minute:p.minute,second:p.second,label:p.text}}
 function tarotHref(cardId){const params=new URLSearchParams();params.set('card',cardId);const ref=new URLSearchParams(location.search).get('ref');if(ref)params.set('ref',ref);return`tarot.html?${params.toString()}`}
-function wheelMarkup(rel){const a=point(rel.left.value),b=point(rel.right.value),leftColor=COLORS[rel.left.sky]||COLORS.A,rightColor=COLORS[rel.right.sky]||COLORS.B;return `<div class="inline-rel-wheel"><div class="inline-rel-wheel-stage"><svg viewBox="0 0 120 120" aria-label="Isolated relationship"><circle cx="60" cy="60" r="48" class="inline-rel-ring"/><line x1="60" y1="60" x2="${a.x}" y2="${a.y}" class="inline-rel-radius" style="stroke:${leftColor}"/><line x1="60" y1="60" x2="${b.x}" y2="${b.y}" class="inline-rel-radius" style="stroke:${rightColor}"/><line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" class="inline-rel-aspect"/><g class="inline-rel-point-layer" aria-hidden="true"><circle cx="${a.x}" cy="${a.y}" r="5.4" class="inline-rel-point" style="fill:${leftColor};stroke:${leftColor}"/><circle cx="${b.x}" cy="${b.y}" r="5.4" class="inline-rel-point" style="fill:${rightColor};stroke:${rightColor}"/></g></svg></div>${rel.left.learn?`<button type="button" class="inline-rel-listen" data-inline-listen ${window.RelphiSkyCoreTones?.enabled?'':'disabled'} title="${window.RelphiSkyCoreTones?.enabled?'Hear this relationship':'Enable sound in Sky Card Core first'}">Listen</button>`:`<div class="inline-rel-orb"><span style="--orb:${Math.min(1,rel.orb)}"></span><strong>${rel.orb.toFixed(2)}°</strong></div>`}</div>`}
+function wheelMarkup(rel){const a=point(rel.left.value),b=point(rel.right.value),leftColor=COLORS[rel.left.sky]||COLORS.A,rightColor=COLORS[rel.right.sky]||COLORS.B;return `<div class="inline-rel-wheel"><div class="inline-rel-wheel-stage"><svg viewBox="0 0 120 120" aria-label="Isolated relationship"><circle cx="60" cy="60" r="48" class="inline-rel-ring"/><line x1="60" y1="60" x2="${a.x}" y2="${a.y}" class="inline-rel-radius" style="stroke:${leftColor}"/><line x1="60" y1="60" x2="${b.x}" y2="${b.y}" class="inline-rel-radius" style="stroke:${rightColor}"/><line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" class="inline-rel-aspect"/><g class="inline-rel-point-layer" aria-hidden="true"><circle cx="${a.x}" cy="${a.y}" r="5.4" class="inline-rel-point" style="fill:${leftColor};stroke:${leftColor}"/><circle cx="${b.x}" cy="${b.y}" r="5.4" class="inline-rel-point" style="fill:${rightColor};stroke:${rightColor}"/></g></svg></div>${rel.left.learn?'':`<div class="inline-rel-orb"><span style="--orb:${Math.min(1,rel.orb)}"></span><strong>${rel.orb.toFixed(2)}°</strong></div>`}</div>`}
 function cardMarkup(slot,c,label=window.RelphiSkyStartupMode?.compareMode()?'Sky '+slot:''){const href=tarotHref(c.id);return `<a class="inline-rel-card sky-${slot.toLowerCase()}" data-inline-ledger="${esc(c.id)}" href="${esc(href)}" style="text-decoration:none" aria-label="Open full ${esc(c.title)} Tarot Ledger entry"><small>${esc(label)}</small><span class="inline-rel-card-art"><img loading="lazy" decoding="async" src="${esc(c.image)}" alt="${esc(c.title)}"></span><b>${esc(c.title)}</b></a>`}
 function compatibilityMarkup(row){
   const result=window.RelphiRelationshipSort?.compatibilityBreakdown?.(row);
@@ -105,7 +105,7 @@ function serializeExpandedRelationship(row,rel){
   const detail=row.querySelector(':scope>.inline-rel-detail');
   if(detail){
     const clone=detail.cloneNode(true);
-    clone.querySelectorAll('.inline-rel-tile-copy,[data-inline-listen],[hidden]').forEach(node=>node.remove());
+    clone.querySelectorAll('.inline-rel-tile-copy,[hidden]').forEach(node=>node.remove());
     // textContent joins neighboring labels and values without separators.
     // Serialize leaf text nodes with explicit spaces, independent of visual layout.
     const parts=[],walker=document.createTreeWalker(clone,NodeFilter.SHOW_TEXT);
@@ -140,41 +140,40 @@ function bindInlineTileCopy(row,detail,rel){
   });
 }
 function close(row){clearReveal(row);const detail=row?.querySelector(':scope>.inline-rel-detail');if(detail)detail.hidden=true;row?.classList.remove('is-inline-expanded');row?.setAttribute('aria-expanded','false')}
-function open(row){if(row?.classList.contains('is-inline-expanded')){close(row);openRow=null;return}if(openRow&&openRow!==row)close(openRow);const rel=relation(row);if(!rel)return;openRow=row;row.classList.add('is-inline-expanded');row.setAttribute('aria-expanded','true');decorateTopReveal(row);const signature=`${rel.left.sky}:${rel.left.id}@${rel.left.value.toFixed(7)}|${rel.aspect}|${rel.right.sky}:${rel.right.id}@${rel.right.value.toFixed(7)}`;let detail=row.querySelector(':scope>.inline-rel-detail');if(detail&&detail.dataset.inlineRelationshipSignature===signature){detail.hidden=false;const previousScore=detail.querySelector('.sky-relationship-compatibility');if(previousScore)previousScore.outerHTML=compatibilityMarkup(row);else detail.insertAdjacentHTML('beforeend',compatibilityMarkup(row));bindInlineTileCopy(row,detail,rel);document.getElementById('skySelectedRelationship')?.setAttribute('hidden','');return}detail?.remove();detail=document.createElement('div');detail.className='inline-rel-detail';detail.dataset.inlineRelationshipSignature=signature;const ca=card(rel.left),cb=card(rel.right);warmCardArt(ca.image);warmCardArt(cb.image);detail.innerHTML=`<div class="inline-rel-top-reveal" role="status" aria-live="polite" hidden></div><div class="inline-rel-visual">${cardMarkup(rel.left.sky,ca,rel.left.learn?rel.left.entry.name:undefined)}${wheelMarkup(rel)}${cardMarkup(rel.right.sky,cb,rel.right.learn?rel.right.entry.name:undefined)}</div>${contextMarkup(rel)}${compatibilityMarkup(row)}`;row.appendChild(detail);bindInlineTileCopy(row,detail,rel);document.getElementById('skySelectedRelationship')?.setAttribute('hidden','')}
+function playRelationshipSound(rel){if(rel?.left.learn)void window.RelphiSkyCoreTones?.playRelationship(Math.floor(norm(rel.left.value)/30),Math.floor(norm(rel.right.value)/30))}
+function open(row,audible=false){if(row?.classList.contains('is-inline-expanded')){close(row);openRow=null;return}if(openRow&&openRow!==row)close(openRow);const rel=relation(row);if(!rel)return;openRow=row;row.classList.add('is-inline-expanded');row.setAttribute('aria-expanded','true');if(audible)playRelationshipSound(rel);decorateTopReveal(row);const signature=`${rel.left.sky}:${rel.left.id}@${rel.left.value.toFixed(7)}|${rel.aspect}|${rel.right.sky}:${rel.right.id}@${rel.right.value.toFixed(7)}`;let detail=row.querySelector(':scope>.inline-rel-detail');if(detail&&detail.dataset.inlineRelationshipSignature===signature){detail.hidden=false;const previousScore=detail.querySelector('.sky-relationship-compatibility');if(previousScore)previousScore.outerHTML=compatibilityMarkup(row);else detail.insertAdjacentHTML('beforeend',compatibilityMarkup(row));bindInlineTileCopy(row,detail,rel);document.getElementById('skySelectedRelationship')?.setAttribute('hidden','');return}detail?.remove();detail=document.createElement('div');detail.className='inline-rel-detail';detail.dataset.inlineRelationshipSignature=signature;const ca=card(rel.left),cb=card(rel.right);warmCardArt(ca.image);warmCardArt(cb.image);detail.innerHTML=`<div class="inline-rel-top-reveal" role="status" aria-live="polite" hidden></div><div class="inline-rel-visual">${cardMarkup(rel.left.sky,ca,rel.left.learn?rel.left.entry.name:undefined)}${wheelMarkup(rel)}${cardMarkup(rel.right.sky,cb,rel.right.learn?rel.right.entry.name:undefined)}</div>${contextMarkup(rel)}${compatibilityMarkup(row)}`;row.appendChild(detail);bindInlineTileCopy(row,detail,rel);document.getElementById('skySelectedRelationship')?.setAttribute('hidden','')}
 function rowFromTarget(target){return target?.closest?.('.sky-foundation-relationship-row[data-relation-index]')||null}
 function touchPointer(event){return event.pointerType==='touch'||event.pointerType==='pen'}
-function onPointerDown(event){if(!touchPointer(event)||event.target.closest?.('.inline-rel-tile-copy,.sky-relationship-compatibility,[data-inline-listen]'))return;const row=rowFromTarget(event.target);if(!row)return;touchGesture={id:event.pointerId,row,x:event.clientX,y:event.clientY,moved:false}}
+function onPointerDown(event){if(!touchPointer(event)||event.target.closest?.('.inline-rel-tile-copy,.sky-relationship-compatibility'))return;const row=rowFromTarget(event.target);if(!row)return;touchGesture={id:event.pointerId,row,x:event.clientX,y:event.clientY,moved:false}}
 function onPointerMove(event){if(!touchGesture||touchGesture.id!==event.pointerId)return;const dx=event.clientX-touchGesture.x,dy=event.clientY-touchGesture.y;if(Math.hypot(dx,dy)>10)touchGesture.moved=true}
 function onPointerCancel(event){if(touchGesture?.id===event.pointerId)touchGesture=null}
 function onPointerUp(event){
   if(!touchPointer(event)||!touchGesture||touchGesture.id!==event.pointerId)return;
   const gesture=touchGesture;touchGesture=null;
   if(gesture.moved||event.target.closest?.('[data-inline-ledger]'))return;
-  if(event.target.closest?.('.inline-rel-tile-copy,.sky-relationship-compatibility,[data-inline-listen]'))return;
+  if(event.target.closest?.('.inline-rel-tile-copy,.sky-relationship-compatibility'))return;
   const row=rowFromTarget(event.target);if(!row||row!==gesture.row)return;
-  open(row);suppressClickRow=row;suppressClickAt=performance.now();
+  open(row,true);suppressClickRow=row;suppressClickAt=performance.now();
 }
 function onClick(event){
-  const listen=event.target.closest?.('[data-inline-listen]');
-  if(listen){event.preventDefault();event.stopImmediatePropagation();const row=rowFromTarget(listen),rel=row&&relation(row);if(!rel?.left.learn)return;const tones=window.RelphiSkyCoreTones;if(!tones?.enabled){const enable=document.querySelector('#skyFoundationLearnCore [data-core-sound]');enable?.focus();return}void tones.playRelationship(Math.floor(norm(rel.left.value)/30),Math.floor(norm(rel.right.value)/30));return}
-  if(event.target.closest?.('.inline-rel-tile-copy,.sky-relationship-compatibility,[data-inline-listen]'))return;
+  if(event.target.closest?.('.inline-rel-tile-copy,.sky-relationship-compatibility'))return;
   const row=rowFromTarget(event.target);
   if(row&&row===suppressClickRow&&performance.now()-suppressClickAt<900){event.preventDefault();event.stopImmediatePropagation();suppressClickRow=null;return}
   suppressClickRow=null;
   const ledger=event.target.closest('[data-inline-ledger]');if(ledger){event.stopImmediatePropagation();return}
   const topGlyph=event.target.closest('[data-inline-top-reveal],.sky-foundation-relationship-glyph--left,.sky-foundation-relationship-glyph--aspect,.sky-foundation-relationship-glyph--right'),revealRow=topGlyph?.closest('.sky-foundation-relationship-row.is-inline-expanded');
   if(revealRow){const field=topGlyph.dataset.inlineTopReveal||fieldFromTopGlyph(topGlyph);if(field){event.preventDefault();event.stopImmediatePropagation();cycleReveal(revealRow,field);return}}
-  if(row)open(row)
+  if(row)open(row,true)
 }
 // Wheel selections use precisely the same tile expansion and Tarot card rendering
 // as clicking a Relationships row, but without toggling an already-open tile shut.
 window.RelphiInlineRelationship=Object.freeze({
-  expand(row){
+  expand(row,{audible=false}={}){
     if(!row?.matches?.('.sky-foundation-relationship-row[data-relation-index]'))return false;
     // A single controller owns expansion even when selection originates on the wheel.
     if(openRow&&openRow!==row)close(openRow);
-    if(!row.classList.contains('is-inline-expanded'))open(row);
-    else openRow=row;
+    if(!row.classList.contains('is-inline-expanded'))open(row,audible);
+    else {openRow=row;if(audible)playRelationshipSound(relation(row))}
     return row.classList.contains('is-inline-expanded');
   },
   collapse(){
