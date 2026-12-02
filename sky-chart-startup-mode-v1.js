@@ -112,7 +112,7 @@ function setLearnAscendant(value){const n=Number(value);if(!Number.isInteger(n)|
 function writeMode(mode){
   const next=mode==='learn'?'learn':mode==='comparison'?'comparison':'single';
   try{if(rawGet(MODE_KEY)!==next)window.RelphiSkyWorkingStorage.setItem(MODE_KEY,next)}catch(_){}
-  if(html.dataset.skyLastMode!==next)html.dataset.skyLastMode=next;
+  syncRoot();
   return next;
 }
 function hasStoredSkyA(){return hasStoredSky('relphiSkyChartA')}
