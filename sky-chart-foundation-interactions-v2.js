@@ -484,7 +484,7 @@
     }
     // A ruler hover previews the wheel only; the click lock owns the expanded
     // tile and the Relationships list, including when previewing another ruler.
-    if(hoverState&&lockedState)return;
+    if(rulerPreview||hoverState&&(lockedState||rowLockedState))return;
     updateLearnCore(lockedState);
     if(wheelOnlyExternal)return;
     ['A','B'].forEach(slot=>{const panel=document.getElementById(slot==='A'?'skyFoundationA':'skyFoundationB');if(!panel)return;panel.classList.toggle('has-ledger-isolation',!!filterState);panel.querySelectorAll('.sky-foundation-row[data-placement]').forEach(row=>{row.classList.toggle('is-kept',!!filterState&&filterKeep.placements.has(`${slot}:${row.dataset.placement}`));row.classList.toggle('is-selected',!!lockedState&&matchesNode(row,lockedState));row.classList.toggle('is-hovered',!!hoverState&&!lockedState&&matchesNode(row,hoverState))})});
@@ -635,8 +635,11 @@
     clearWheelTargets();applyState();return true;
   }
   function clearRelationshipRow(row){
-    const next=rowWheelState(row);if(!sameRowState(rowLockedState,next))return;
-    rowLockedState=null;rowHoverState=null;hoverState=null;selectionOrigin=null;applyState();
+    const next=rowWheelState(row);if(!next)return;
+    const matchingWheel=lockedState?.kind==='aspect'&&lockedState.value===next.key;
+    if(!matchingWheel&&!sameRowState(rowLockedState,next))return;
+    if(matchingWheel)lockedState=null;
+    rowLockedState=null;rowHoverState=null;hoverState=null;selectionOrigin=null;clearWheelTargets();applyState();
   }
 
   // The mobile pointer uses the same hit-testing, selection and isolation owner
