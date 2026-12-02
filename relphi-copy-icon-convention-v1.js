@@ -20,9 +20,7 @@
       const svg=document.importNode(source.documentElement,true);
       svg.id='relphi-master-icon-sprite';svg.setAttribute('width','0');svg.setAttribute('height','0');svg.style.position='absolute';svg.style.pointerEvents='none';
       document.body.prepend(svg);
-      // Explicit same-document URL avoids the remote preview base element.
-      const base=location.href.split('#')[0];
-      document.querySelectorAll('use[href^="#relphi-"],use[href^="relphi-icons.svg#relphi-"]').forEach(use=>{use.setAttribute('href',base+'#'+use.getAttribute('href').split('#').pop())});
+
     }).catch(error=>{spritePromise=null;console.error('Master icon sprite unavailable',error)});
     return spritePromise;
   }
@@ -146,6 +144,6 @@
     }).observe(document.body,{childList:true,characterData:true,subtree:true});
     ['relphi:sky-foundation-ready','relphi:sky-foundation-interactions-ready','relphi:drawing-board-rendered'].forEach(event=>window.addEventListener(event,schedule));
   }
-  window.RelphiCopyIcon=Object.freeze({hydrate:schedule,source:SOURCE});
+  window.RelphiCopyIcon=Object.freeze({hydrate:schedule,source:localSource()});
   document.readyState==='loading'?document.addEventListener('DOMContentLoaded',start,{once:true}):start();
 })();
