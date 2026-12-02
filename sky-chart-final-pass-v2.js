@@ -300,32 +300,7 @@
         // Mode changes do not assign a sky or open a second slot implicitly.
       });
     }
-    let ascendantControl = focusPanel.querySelector(':scope > .sky-learn-ascendant');
-    if (!ascendantControl) {
-      ascendantControl = document.createElement('div');
-      ascendantControl.className = 'sky-learn-ascendant';
-      const label=document.createElement('label');label.textContent='Ascendant';label.htmlFor='skyLearnAscendantSelect';ascendantControl.appendChild(label);
-      const picker=window.RelphiSkyZodiacFilter.createAscendantPicker();
-      ascendantControl.syncAscendant=picker.sync;
-      const step=direction=>{
-        const button=document.createElement('button');button.type='button';
-        button.className='sky-learn-ascendant-step';button.dataset.ascendantStep=String(direction);
-        button.innerHTML='<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+(direction<0?'M12 6l-4 4 4 4':'M8 6l4 4-4 4')+'"/></svg>';
-        const name=direction<0?'Previous rising sign':'Next rising sign';
-        button.setAttribute('aria-label',name);button.title=name;
-        button.addEventListener('click',()=>{
-          const startup=window.RelphiSkyStartupMode;
-          const next=(startup.readLearnAscendant()+direction+12)%12;
-          startup.setLearnAscendant(next);picker.sync();
-        });
-        return button;
-      };
-      ascendantControl.append(step(-1),picker.trigger,step(1));
-      focusHeading.after(ascendantControl);
-    }
     const currentMode = window.RelphiSkyStartupMode?.readMode?.() || 'single';
-    ascendantControl.hidden = currentMode !== 'learn';
-    ascendantControl.syncAscendant();
     modes.querySelectorAll('[data-sky-experience]').forEach(button => {
       const active = button.dataset.skyExperience === currentMode;
       button.disabled=false;
