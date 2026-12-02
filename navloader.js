@@ -172,7 +172,7 @@
       appendScript('tarot-search-list-v1.js?v=1');
       appendScript('tarot-reversed-copy-v1.js?v=2');
       appendScript('tarot-custom-subpacks-v1.js?v=2');
-      appendScript('tarot-card-selection-scroll-v1.js?v=2', function () {
+      appendScript('tarot-card-selection-scroll-v1.js?v=20261202-ledger-history', function () {
         requestAnimationFrame(function () { window.RelphiTarotCardSelectionScroll?.scrollFromLocation(); });
       });
       appendScript('drawing-board-workflow-v2.js?v=136', function () {

@@ -35,26 +35,23 @@ function showTarotPreviewFailure(error){
   if(note)note.textContent=message;
 }
 function replaceWithExactTarot(html){
+  // One real navigation, one document replacement, and one route identity.
+  window.__relphiTarotPreviewPending=false;
+  window.__relphiTarotPreviewDocument=true;
   document.open();
   document.write(injectPreviewBase(html));
   document.close();
 }
-function openExactTarotPreview(options={}){
+function openExactTarotPreview(){
   if(tarotPreviewOpening)return;
   tarotPreviewOpening=true;
   window.__relphiTarotPreviewPending=true;
-  const showLoading=options.showLoading===true;
-  if(showLoading){
-    document.open();
-    document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Opening Tarot Ledger…</title></head><body><main style="max-width:42rem;margin:12vh auto;padding:1.25rem;font:16px/1.45 system-ui,sans-serif">Opening Tarot Ledger…</main></body></html>');
-    document.close();
-  }
   loadExactTarotHtml().then(replaceWithExactTarot).catch(showTarotPreviewFailure);
 }
 
 // A directly opened exact Tarot preview has no live Sky Chart to preserve.
 if(tarotPreviewRequested){
-  openExactTarotPreview({showLoading:true});
+  openExactTarotPreview();
   return;
 }
 

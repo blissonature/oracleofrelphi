@@ -1,6 +1,7 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import fs from 'node:fs/promises';
 const sky=(name,offset)=>({name,houseCusps:Array.from({length:12},(_,i)=>(168+offset+i*30)%360),calcProfile:{instant:'2026-10-20T12:00:00Z',dateTime:'2026-10-20T06:00',timeZone:'America/Denver',location:'Salt Lake City, Utah, United States',latitude:40.76,longitude:-111.89,houseSystem:'porphyry'},placements:Object.fromEntries(Object.entries({Sun:170,Moon:279,Mercury:195,Venus:215,Mars:118,Jupiter:142,Saturn:13,Uranus:65,Neptune:3,Pluto:303,Ascendant:168,Descendant:348,'Medium Coeli':258,'Imum Coeli':78}).map(([name,value])=>[name,{name,longitude:(value+offset)%360}]))});
 const browser=await chromium.launch({headless:true});
 try{
@@ -14,6 +15,49 @@ try{
  await page.waitForSelector('#skyFoundationRoot[aria-busy="false"]',{timeout:30000});
  const mode=async value=>{await page.locator('[data-sky-experience="'+value+'"]').click();await page.waitForFunction(value=>window.RelphiSkyStartupMode?.readMode()===value&&document.querySelector('#skyFoundationRoot')?.getAttribute('aria-busy')==='false',value);};
  await page.waitForSelector('#skyFoundationLearnCore',{state:'visible'});
+ // Production source and exact preview share the canonical card handoff.
+ // Exercise the external asset-base contract rather than a same-origin-only fixture.
+ const revision='0123456789abcdef0123456789abcdef01234567';
+ const fixture=await context.newPage(),handoffErrors=[];
+ fixture.on('pageerror',e=>handoffErrors.push(e.message));
+ const serve=async route=>{
+   const url=new URL(route.request().url()),prefix=url.hostname==='raw.githubusercontent.com'
+     ?'/blissonature/oracleofrelphi/'+revision+'/'
+     :url.hostname==='cdn.statically.io'?'/gh/blissonature/oracleofrelphi@'+revision+'/':'/gh/blissonature/oracleofrelphi@'+revision+'/';
+   if(!url.pathname.startsWith(prefix))return route.continue();
+   const name=decodeURIComponent(url.pathname.slice(prefix.length));
+   const file=path.resolve(name);
+   if(!file.startsWith(process.cwd()+path.sep))return route.abort();
+   const mime={'.js':'application/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.json':'application/json','.webp':'image/webp','.png':'image/png'}[path.extname(file)]||'application/octet-stream';
+   try{await route.fulfill({body:await fs.readFile(file),contentType:mime,headers:{'access-control-allow-origin':'*'}})}catch{await route.fulfill({status:404,body:'Not found',headers:{'access-control-allow-origin':'*'}})}
+ };
+ await fixture.route('https://raw.githubusercontent.com/blissonature/oracleofrelphi/**',serve);
+ await fixture.route('https://cdn.statically.io/gh/blissonature/oracleofrelphi@*/**',serve);
+ await fixture.route('https://cdn.jsdelivr.net/gh/blissonature/oracleofrelphi@*/**',serve);
+ await fixture.route('https://cdn.jsdelivr.net/npm/luxon@3/build/global/luxon.min.js',r=>r.fulfill({path:path.resolve('node_modules/luxon/build/global/luxon.min.js'),contentType:'application/javascript'}));
+ await fixture.route('https://unpkg.com/suncalc@1.9.0/suncalc.js',r=>r.fulfill({path:path.resolve('node_modules/suncalc/suncalc.js'),contentType:'application/javascript'}));
+ const origin='http://127.0.0.1:4173/sky-chart-preview/sky-chart.html?ref='+revision;
+ await fixture.goto(origin,{waitUntil:'domcontentloaded'});
+ await fixture.waitForSelector('#skyFoundationLearnCore',{state:'visible',timeout:45000});
+ const tile=fixture.locator('#skyFoundationLearnCore [data-core-select-sign]').first();
+ await tile.click();
+ const art=fixture.locator('#skyFoundationLearnCore [data-core-card] img');
+ await art.waitFor({state:'visible'});
+ const cardId=await art.locator('..').getAttribute('data-inline-ledger');
+ assert.ok(cardId);
+ const cardName=await fixture.evaluate(id=>window.RELPHI_TAROT_CARDS.find(c=>c.card_id===id).name,cardId);
+ const length=await fixture.evaluate(()=>history.length);
+ await art.click();
+ await fixture.waitForSelector('body.tarot-ledger-page #browsePanel:not([hidden])',{timeout:45000});
+ await fixture.waitForFunction(({id,name})=>document.getElementById('oracleCommand')?.value===name&&Array.from(document.querySelectorAll('#cardList .or-card[data-id]')).some(card=>card.dataset.id===id)&&document.getElementById('cardDetail')?.textContent.trim(),{id:cardId,name:cardName});
+ assert.equal(await fixture.evaluate(()=>history.length),length+1,'One navigation must create only one history entry');
+ await fixture.goBack({waitUntil:'domcontentloaded'});
+ await fixture.waitForSelector('#skyFoundationLearnCore',{state:'visible',timeout:45000});
+ assert.equal(new URL(fixture.url()).searchParams.get('view'),null,'Back must restore Sky Chart rather than reload Tarot Ledger');
+ assert.equal(new URL(fixture.url()).searchParams.get('ref'),revision);
+ assert.ok(!handoffErrors.some(e=>/SecurityError|history state|history\.replaceState|history\.pushState/i.test(e)),handoffErrors.join('; '));
+ await fixture.close();
+ console.log('PASS exact-preview card handoff and browser Back',viewport.width);
  await mode('single');
  await page.waitForSelector('#skyFoundationWheelMount svg[data-single-sky="A"]');
  await mode('comparison');
