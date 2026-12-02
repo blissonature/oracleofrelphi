@@ -15,7 +15,7 @@
   }
 
   function phaseFromRow(row){
-    const explicit=Number(row.dataset.phaseError);
+    const explicit=row.dataset.phaseError==null||row.dataset.phaseError===''?NaN:Number(row.dataset.phaseError);
     if(Number.isFinite(explicit))return explicit;
     const orb=Number(row.dataset.sourceOrb??row.dataset.orb),harmonic=Number(row.dataset.harmonicOrder);
     return Number.isFinite(orb)&&Number.isFinite(harmonic)&&harmonic>0?Math.abs(orb*harmonic):NaN;
@@ -43,21 +43,7 @@
     };
   }
 
-  function relationshipKey(node){return `${String(node?.dataset?.relationshipMode||'A-B').toUpperCase()}::${String(node?.dataset?.relationIndex||'')}`}
-  function reconcilePlacementIsolation(rows,visibleIndexes){
-    // The foundation interaction controller owns live hover highlighting.
-    // This reconciliation is reserved for persistent selections.
-    if(wheelState?.kind!=='placement'||wheelState?.mode==='hover')return;
-    const target=`${wheelState.sky}:${wheelState.value}`,kept=new Set([target]);
-    rows.forEach(row=>{
-      if(!visibleIndexes.has(relationshipKey(row)))return;
-      const slots=relationshipSlots(row),left=`${slots.left}:${row.dataset.leftPlacement}`,right=`${slots.right}:${row.dataset.rightPlacement}`;
-      if(left!==target&&right!==target)return;
-      kept.add(left);kept.add(right);
-    });
-    document.querySelectorAll('#skyFoundationWheelMount [data-focus-piece="placement"],#skyFoundationWheelMount [data-focus-piece="leader"]').forEach(node=>node.classList.toggle('is-kept',kept.has(`${node.dataset.sky}:${node.dataset.placement}`)));
-  }
-
+  function relationshipKey(node){const slots=relationshipSlots(node),left=String(node?.dataset?.leftPlacement||''),right=String(node?.dataset?.rightPlacement||''),aspect=String(node?.dataset?.aspect||'');if(!left||!right||!aspect)return '';const pair=slots.left===slots.right?[left,right].sort():[left,right];return `${slots.left}:${pair[0]}|${aspect}|${slots.right}:${pair[1]}`}
   function nextRevealWindow(rows,current,max){
     const candidates=rows.filter(row=>row.dataset.bySignOnly!=='true'&&!row.classList.contains('sky-chart-filter-hidden')&&!row.classList.contains('sky-chart-multiselect-hidden')&&!row.classList.contains('sky-chart-house-multiselect-hidden')&&!row.classList.contains('sky-chart-aspect-multiselect-hidden')&&!row.classList.contains('sky-chart-sign-filter-hidden')&&!row.classList.contains('sky-foundation-single-sky-cross-hidden')&&(!wheelIndexes||wheelIndexes.has(String(row.dataset.relationIndex))))
       .map(phaseFromRow).filter(phase=>Number.isFinite(phase)&&phase>current+1e-8&&phase<=max+1e-8);
@@ -127,7 +113,7 @@
       // Some SVG relation indexes differ from the reordered list indexes.
       // Use canonical endpoint identity as fallback. A focus click must not
       // turn the entire aspect layer off merely because no row key matched.
-      const counterpart=rowsByIndex.get(key);
+      const counterpart=key?rowsByIndex.get(key):null;
       const eligible=counterpart?lineVisibleKeys.has(key):
         !['sky-chart-filter-hidden','sky-chart-multiselect-hidden','sky-chart-house-multiselect-hidden',
           'sky-chart-aspect-multiselect-hidden','sky-chart-sign-filter-hidden','sky-foundation-single-sky-cross-hidden']
