@@ -49,6 +49,7 @@ function decorate(parent,angle,section,center,color,index){
 function render(){
  const chart=wheel(),layer=host();
  if(!layer||!chart)return;
+ lastWheel=chart;
  if(!focus){layer.replaceChildren();layer.removeAttribute('data-sky');layer.removeAttribute('data-house');layer.removeAttribute('data-pinned');return}
  const sector=chart.querySelector('[data-layer="'+(focus.sky==='A'?'a-houses':'b-houses')+'"] > path[data-house="'+focus.house+'"][data-house-cusp-start][data-house-cusp-end]');
  if(!sector){layer.replaceChildren();return} // unknown-time charts have no valid house sectors
@@ -68,7 +69,6 @@ function render(){
  layer.dataset.sky=focus.sky;layer.dataset.house=String(focus.house);
  layer.dataset.pinned=String(focus.mode==='selected');
  layer.setAttribute('aria-label','Sky '+focus.sky+' house '+focus.house+' cusp extensions');
- lastWheel=chart;
 }
 // The foundation interaction controller owns hover, selection and exit.
 // Do not maintain a second pointer-derived hover or a second pin.
@@ -79,8 +79,6 @@ function setFocus(state){
  focus=next;render();
 }
 root.addEventListener('relphi:sky-wheel-focus-projected',event=>setFocus(event.detail?.state));
-root.addEventListener('relphi:sky-foundation-clear-selection',()=>setFocus(null));
-root.addEventListener('relphi:sky-b-removed',()=>{if(focus?.sky==='B')setFocus(null)});
 root.addEventListener('relphi:sky-foundation-ready',()=>root.requestAnimationFrame(()=>{
  if(wheel()!==lastWheel||focus)render();
 }));
