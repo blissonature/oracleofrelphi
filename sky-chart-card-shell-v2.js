@@ -17,8 +17,8 @@ function installStyles(){
     .sky-library-inline-actions{display:flex;align-items:center;gap:.2rem}
     .sky-library-inline-actions button{font-size:.7rem}
     .sky-where-library-heading button,.sky-loaded-row button,.sky-where-reference button{min-height:28px;min-width:28px;border:1px solid rgba(31,27,24,.2);border-radius:7px;background:#fffdf8;color:#241f1b;cursor:pointer}
-    .sky-library-inline-actions .sky-library-icon-button{appearance:none;display:grid;place-items:center;flex:none;width:30px;height:30px;padding:0;border:1px solid rgba(31,27,24,.2);border-radius:999px;background:#fff;color:#2d2824;box-sizing:border-box;cursor:pointer}
-    .sky-library-icon-button svg{display:block;width:19px;height:19px;flex:none}
+    .sky-library-inline-actions .sky-library-icon-button{appearance:none;display:grid;place-items:center;flex:none;width:var(--relphi-icon-control-size);height:var(--relphi-icon-control-size);padding:0;border:1px solid rgba(31,27,24,.2);border-radius:50%;background:#fff;color:#2d2824;box-sizing:border-box;cursor:pointer}
+    .sky-library-icon-button svg{display:block;width:var(--relphi-icon-size);height:var(--relphi-icon-size);flex:none}
     .sky-library-icon-button:not(:disabled):is(:hover,:focus-visible){outline:none;border-color:#2462d0;box-shadow:0 0 0 2px rgba(36,98,208,.12)}
     .sky-library-icon-button:disabled{opacity:.45;cursor:default}
     .sky-loaded-caption{font:750 .62rem/1.1 system-ui,sans-serif;color:#514941}
