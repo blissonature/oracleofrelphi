@@ -163,7 +163,7 @@ function ensure(slot,payload){
   let current=refs(slot);
   if(!current){const holder=document.createElement('div');holder.innerHTML=markup(slot,complete(payload)).trim();host.replaceChildren(holder.firstElementChild);current=refs(slot)}
   installDrawerBehavior(slot,current.root);const result=sync(slot,payload);
-  if(current.root.dataset.skyInitialDrawer==='where'&&!current.root.dataset.initialWhereOpened&&document.documentElement.dataset.skyLastMode!=='learn'&&!complete(payload)){
+  if(current.root.dataset.skyInitialDrawer==='where'&&!current.root.dataset.initialWhereOpened&&document.documentElement.dataset.skyLastMode!=='learn'&&(slot!=='B'||(window.RelphiSkyStartupMode?.readMode?.()==='comparison'&&window.RelphiSkyStartupMode?.hasStoredSkyA?.()))&&!complete(payload)){
     current.root.dataset.initialWhereOpened='true';activateDrawer(current.root,drawer(current.root,'where'));
   }
   return result;
