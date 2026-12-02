@@ -109,9 +109,26 @@ try{
    await housesMenu.waitFor({state:'hidden'});
  };
  await assertHouseMenu(1);
+ const checkTransientHover=async()=>{
+   if(mobile)return;
+   const list=page.locator('#skyFoundationRelationshipList');
+   const row=list.locator('.sky-foundation-relationship-row:visible').first();
+   await row.waitFor({state:'visible'});
+   await row.hover();
+   await page.waitForFunction(()=>document.querySelectorAll('.sky-foundation-relationship-row.is-row-hovered').length===1);
+   await page.mouse.move(2,2);
+   await page.waitForFunction(()=>!document.querySelector('.is-row-hovered'));
+   assert.equal(await list.locator('[aria-current="true"],.is-selected,.is-wheel-target').count(),0,'Hover does not create a persistent selection');
+   await row.hover();
+   await row.dispatchEvent('pointerout',{pointerType:'mouse',relatedTarget:null});
+   await page.waitForFunction(()=>!document.querySelector('.is-row-hovered'));
+   console.log('PASS transient row hover including external exit',viewport.width);
+ };
+ await checkTransientHover();
  await page.waitForSelector('#skyFoundationWheelMount svg[data-single-sky="A"]');
  await mode('comparison');
  await page.waitForSelector('#skyFoundationWheelMount svg[data-outer-sky="B"]');
+ await checkTransientHover();
  for(const slot of ['A','B']){
  const panel=page.locator('#skyFoundation'+slot),tab=panel.locator('[data-sky-drawer-tab="placements"]');
  if(!await panel.locator('.sky-foundation-ledger').isVisible())await tab.click();
