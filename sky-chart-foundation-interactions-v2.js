@@ -92,6 +92,30 @@
       core.innerHTML='<header class="sky-core-heading"><h2>Sky Card Core</h2><button type="button" class="sky-card-hits-structure-tab sky-core-sound" data-core-sound aria-label="Sky Card Core sound" aria-pressed="false" title="Enable geometry-derived tones">Enable sound</button></header><div class="sky-card-hits-structure-tabs sky-core-tabs" role="tablist" aria-label="Core views"><button type="button" class="sky-card-hits-structure-tab" data-core-tab="houses" role="tab" aria-selected="true">Houses</button><button type="button" class="sky-card-hits-structure-tab" data-core-tab="signs" role="tab" aria-selected="false">Signs</button><button type="button" class="sky-card-hits-structure-tab" data-core-tab="rulers" role="tab" aria-selected="false">Rulers</button><button type="button" class="sky-card-hits-structure-tab" data-core-tab="vocab" role="tab" aria-selected="false">Vocab</button></div><div data-core-structure class="sky-card-hits-structure"></div><div data-core-prompt>Select a sign or house on the wheel to explore its twelve house manifestations.</div><div data-core-content hidden><div class="sky-learn-core-identity"><a data-core-card><img alt=""><span></span></a><div><h3 data-core-title></h3><p data-core-qualities></p><p data-core-description></p></div></div></div>';
       mount.after(core);
     }
+    let ascendantControl = core.querySelector(':scope > .sky-learn-ascendant');
+    if (!ascendantControl) {
+      ascendantControl = document.createElement('div');
+      ascendantControl.className = 'sky-learn-ascendant';
+      const label=document.createElement('label');label.textContent='Ascendant';label.htmlFor='skyLearnAscendantSelect';ascendantControl.appendChild(label);
+      const picker=window.RelphiSkyZodiacFilter.createAscendantPicker();
+      ascendantControl.syncAscendant=picker.sync;
+      const step=direction=>{
+        const button=document.createElement('button');button.type='button';
+        button.className='sky-learn-ascendant-step';button.dataset.ascendantStep=String(direction);
+        button.innerHTML='<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+(direction<0?'M12 6l-4 4 4 4':'M8 6l4 4-4 4')+'"/></svg>';
+        const name=direction<0?'Previous rising sign':'Next rising sign';
+        button.setAttribute('aria-label',name);button.title=name;
+        button.addEventListener('click',()=>{
+          const startup=window.RelphiSkyStartupMode;
+          const next=(startup.readLearnAscendant()+direction+12)%12;
+          startup.setLearnAscendant(next);picker.sync();
+        });
+        return button;
+      };
+      ascendantControl.append(step(-1),picker.trigger,step(1));
+      core.querySelector('.sky-core-heading').after(ascendantControl);
+    }
+    ascendantControl.syncAscendant();
     const tab=core.dataset.coreActiveTab||'houses',asc=learnAsc(),index=learnSignForState(state),ctx=Number.isInteger(index)?learnSignContext(index):null,ruler=state?.kind==='ruler'?state.value:tab==='rulers'?(ctx?.ruler||''):'';
     const structure=core.querySelector('[data-core-structure]'),structureKey=[tab,asc,ruler,tab==='rulers'?index:''].join('|');
     const detail=core.querySelector('[data-core-content]'),prompt=core.querySelector('[data-core-prompt]');
