@@ -1,7 +1,9 @@
 /* Canonical Oracle of Relphi clipboard control.
    ALL instances reference ONE SVG <symbol>/<path> in relphi-icons.svg.
    Do not draw a copy icon in CSS, replace it with a checkmark, or scale it per page. */
-:root{--relphi-icon-control-size:34px;--relphi-icon-size:20px}
+:root{--relphi-icon-control-size:34px;--relphi-icon-size:20px;--relphi-copy-control-height:32px}
+body.sky-chart-page{--relphi-copy-control-height:var(--relphi-icon-control-size)}
+body.sky-chart-page button.relphi-copy-icon-button{border-radius:50%}
 button.relphi-copy-icon-button{
   appearance:none;
   box-sizing:border-box!important;
@@ -15,11 +17,10 @@ button.relphi-copy-icon-button{
   width:var(--relphi-icon-control-size)!important;
   min-width:var(--relphi-icon-control-size)!important;
   max-width:var(--relphi-icon-control-size)!important;
-  height:var(--relphi-icon-control-size)!important;
-  min-height:var(--relphi-icon-control-size)!important;
-  max-height:var(--relphi-icon-control-size)!important;
+  height:var(--relphi-copy-control-height)!important;
+  min-height:var(--relphi-copy-control-height)!important;
+  max-height:var(--relphi-copy-control-height)!important;
   padding:0!important;
-  border-radius:50%;
   margin-left:0;
   font-size:0!important;
   line-height:0!important;
