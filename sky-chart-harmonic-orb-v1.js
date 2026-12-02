@@ -55,7 +55,7 @@ function harmonicWindowInput(target){
 function stepWindow(input,direction){
   const current=Number(String(input?.value??activeWindow).trim().replace(',','.'));
   const base=Number.isFinite(current)?current:activeWindow;
-  const next=clampWindow(Math.round((base+direction*WINDOW_STEP)*100)/100);
+  const next=clampWindow(Math.max(0,Math.round((base+direction*WINDOW_STEP)*100)/100));
   if(input)input.value=String(next);
   return setWindow(next,input);
 }
