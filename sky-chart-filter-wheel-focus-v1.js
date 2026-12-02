@@ -84,18 +84,7 @@
   // A-A and B-B wheel lines can be enumerated in a different order from
   // their relationship rows. Match the actual aspect endpoints, not just the
   // render-local relationIndex (which can be stale during a redraw).
-  function relationshipIdentity(node){
-    const left=String(node?.dataset?.leftPlacement||'').trim();
-    const right=String(node?.dataset?.rightPlacement||'').trim();
-    const aspect=String(node?.dataset?.aspect||'').trim();
-    if(!left||!right||!aspect)return '';
-    const slots=relationshipSlots(node);
-    if(slots.left===slots.right){
-      const [first,second]=[left,right].sort();
-      return `${slots.left}:${first}|${aspect}|${slots.right}:${second}`;
-    }
-    return `${slots.left}:${left}|${aspect}|${slots.right}:${right}`;
-  }
+  function relationshipIdentity(node){return window.RelphiHarmonicOrb.relationshipIdentity(node)}
 
   function closePopup(){popup?.remove();popup=null}
   function openPopup(marker,key,required){
@@ -131,9 +120,6 @@
           });
         }
       }
-      const input=document.querySelector('[data-harmonic-window-input]');
-      if(input){input.value=String(target);input.setAttribute('aria-valuenow',String(target))}
-      window.dispatchEvent(new CustomEvent('relphi:sky-harmonic-window-model-changed',{detail:{harmonicWindow:target}}));
       schedule();
     });
     actions.append(dismiss,increase);panel.append(label,actions);
@@ -160,7 +146,6 @@
     const visibleMatch=eligibleRows().some(row=>
       endpoints(row).includes(key)&&
       !excludedByExplicitFilter(row)&&
-      !row.hidden&&
       !row.classList.contains('sky-chart-orb-hidden')&&
       !row.classList.contains('sky-orb-filter-hidden')&&
       Number.isFinite(phase(row))&&
@@ -236,7 +221,7 @@
       if(identity)identities.add(identity);
       const keys=endpoints(row),value=phase(row);
       // Only already-visible relationship lines establish full emphasis.
-      const shown=!row.hidden&&!row.classList.contains('sky-chart-orb-hidden')&&
+      const shown=!row.classList.contains('sky-chart-orb-hidden')&&
         !row.classList.contains('sky-orb-filter-hidden');
       if(shown)keys.forEach(key=>placements.add(key));
       else if(Number.isFinite(value)&&value>currentWindow)keys.forEach(key=>{
@@ -288,7 +273,6 @@
     // Desktop: show the helper on click, without preventing wheel selection.
     // Touch: the wheel selects during pointerup and suppresses the follow-up
     // synthetic click, so use pointerup only for touch/pen helper disclosure.
-    document.addEventListener('click',onPlacementClick,true);
     // Some wheel redraws suppress the eventual mouse click. Show the advisory
     // helper on the completed gesture for mouse, touch, and pen alike.
     document.addEventListener('pointerup',onPlacementClick,true);
@@ -296,7 +280,6 @@
       if(event.key!=='Enter'&&event.key!==' ')return;
       const marker=event.target.closest?.('#skyFoundationWheelMount [data-layer="placements"] [data-sky][data-placement].is-filter-intermediate');
       if(!marker)return;
-      event.preventDefault();event.stopImmediatePropagation();
       const key=`${marker.dataset.sky}:${marker.dataset.placement}`,required=hiddenNearest.get(key);
       if(Number.isFinite(required))openPopup(marker,key,required);
     },true);
