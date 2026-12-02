@@ -171,6 +171,7 @@
     }), 0);
   }
 
+  let lastPublishedSelection='';
   function apply() {
     document.querySelectorAll('.sky-foundation-relationship-row, [data-layer="aspects"] > .sky-foundation-aspect').forEach(node => {
       node.classList.toggle('sky-chart-house-multiselect-hidden', !visible(node));
@@ -181,7 +182,8 @@
     document.documentElement.dataset.skyBHouseSelection = `${state.B.size}/${HOUSES.length}`;
     updateCount();
     try { window.RelphiSkyWorkingStorage.setItem(STORAGE_KEY, JSON.stringify({ A:Array.from(state.A), B:Array.from(state.B),learn:Array.from(state.learn) })); } catch (_) {}
-    window.dispatchEvent(new CustomEvent('relphi:sky-house-multiselect-changed', { detail:{ A:Array.from(state.A), B:Array.from(state.B) } }));
+    const detail={A:[...state.A].sort(),B:[...state.B].sort(),learn:[...state.learn].sort()},signature=JSON.stringify(detail);
+    if(signature!==lastPublishedSelection){lastPublishedSelection=signature;window.dispatchEvent(new CustomEvent('relphi:sky-house-multiselect-changed',{detail}));}
   }
 
   function handleChange(event) {
