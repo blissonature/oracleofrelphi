@@ -3841,6 +3841,8 @@
   }
   function searchResults() {
     const raw = state.query.trim().replace(/^\//, '');
+    const exactCard = state.linkedCardId && cardById(state.linkedCardId);
+    if (exactCard && raw === exactCard.name) return [exactCard];
     const query = normalizeSearch(raw);
     if (!query) return [];
     const ordered = orderedCardTokenResults(raw);
@@ -3889,7 +3891,7 @@
   function setSummaryVisible(visible) { const el = $('tarotSummary'); if (el) el.hidden = !visible; }
   function isDedicatedSkyChartPage() { return document.body?.classList?.contains('sky-chart-page'); }
   function historySnapshot() {
-    return { relphiTarot: true, mode:isDedicatedSkyChartPage() ? 'chart' : state.mode, query:state.query };
+    return { relphiTarot: true, mode:isDedicatedSkyChartPage() ? 'chart' : state.mode, query:state.query, linkedCardId:state.linkedCardId||null };
   }
   function pushHistory() {
     if (state.suppressHistory) return;
@@ -5008,6 +5010,7 @@
 
   function runSearch(raw, saveHistory = true, preserveFilters = false) {
     const value = (raw ?? $('oracleCommand').value).trim();
+    state.linkedCardId = null;
     if (!value) { clearToIdle(); return; }
     if (value.startsWith('/')) { handleSlash(value); return; }
     if (openSkyChartFromPastedSearch(value)) return;
@@ -10483,6 +10486,7 @@ ${notes || ''}`;
 
   function applyHistory(snapshot) {
     state.suppressHistory = true;
+    state.linkedCardId = snapshot?.linkedCardId || null;
     const mode = snapshot?.mode || 'idle';
     if (mode === 'all') { state.mode = 'all'; state.query = ''; $('oracleCommand').value = ''; showPanel('browsePanel'); setVisible('visibilityPanel', false); renderBrowse(); }
     else if (mode === 'search') { state.mode = 'search'; state.query = snapshot.query || ''; $('oracleCommand').value = state.query; showPanel('browsePanel'); renderBrowse(); }
@@ -10773,10 +10777,14 @@ ${notes || ''}`;
     else {
       const requested = cardById(new URLSearchParams(location.search).get('card'));
       if (requested) {
+        state.linkedCardId = requested.card_id;
         state.selected = requested;
-        $('oracleCommand').value = requested.name;
-        runSearch(requested.name, false);
-        renderDetail(requested);
+        state.cardFilters = [];
+        state.mode = 'search';
+        state.query = requested.name;
+        $('oracleCommand').value = state.query;
+        showPanel('browsePanel');
+        renderBrowse();
         replaceHistory();
       } else if (!openDateFromHash(initialHash)) updateSummary([]);
     }
