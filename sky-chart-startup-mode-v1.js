@@ -9,8 +9,6 @@ const exactPreview=/^[0-9a-f]{40}$/i.test(previewRef);
 const tarotPreviewRequested=previewPath&&exactPreview&&params.get('view')==='tarot';
 let tarotPreviewHtmlPromise=null;
 let tarotPreviewOpening=false;
-let tarotWarmStarted=false;
-
 function previewAssetBase(){
   return `https://cdn.jsdelivr.net/gh/blissonature/oracleofrelphi@${previewRef}/`;
 }
@@ -21,34 +19,6 @@ function loadExactTarotHtml(){
     return response.text();
   });
   return tarotPreviewHtmlPromise;
-}
-function warmExactTarotPreview(){
-  if(!previewPath||!exactPreview)return;
-  loadExactTarotHtml().catch(()=>{});
-  if(tarotWarmStarted)return;
-  tarotWarmStarted=true;
-  [
-    'style.css?v=367',
-    'navloader.js?v=56',
-    'tarot-cards.js?v=3',
-    'relphi-locked-interpretations.js?v=207',
-    'relphi-card-senses.js?v=321',
-    'relphi-rising-sign-house-offset-effects.js?v=219',
-    'vendor/astronomy-engine/astronomy.browser.min.js',
-    'relphi-house-systems.js?v=317',
-    'tarot-app.js?v=366'
-  ].forEach(path=>{
-    const href=new URL(path,previewAssetBase()).href;
-    if(document.querySelector(`link[data-relphi-tarot-warm="${CSS.escape(href)}"]`))return;
-    const link=document.createElement('link');
-    link.rel='prefetch';
-    link.href=href;
-    link.dataset.relphiTarotWarm=href;
-    document.head.appendChild(link);
-  });
-}
-function requestedPreviewCardId(){
-  return String(new URLSearchParams(location.search).get('card')||'').trim();
 }
 function injectPreviewBase(html){
   const base='<base href="'+previewAssetBase()+'">';
@@ -209,17 +179,6 @@ syncRoot();
 
 if(previewPath&&exactPreview)document.addEventListener('DOMContentLoaded',()=>rewritePreviewTarotLinks(document),{once:true});
 
-// Warm the exact Tarot document and its heavy first-paint dependencies as soon
-// as the user shows intent to open one of the inline cards.
-document.addEventListener('pointerover',event=>{
-  if(!previewPath||!exactPreview)return;
-  if(event.target?.closest?.('[data-inline-ledger]'))warmExactTarotPreview();
-},true);
-document.addEventListener('focusin',event=>{
-  if(!previewPath||!exactPreview)return;
-  if(event.target?.closest?.('[data-inline-ledger]'))warmExactTarotPreview();
-},true);
-
 // Use actual document navigation so browser Back restores the originating Sky Chart.
 document.addEventListener('click',event=>{
   if(!previewPath||!exactPreview)return;
@@ -230,7 +189,6 @@ document.addEventListener('click',event=>{
   event.preventDefault();
   event.stopImmediatePropagation();
   const next=previewTarotHref(cardId);
-  warmExactTarotPreview();
   location.assign(next);
 },true);
 
