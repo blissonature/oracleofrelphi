@@ -751,7 +751,7 @@ if(choice.clearBoth){window.RelphiSkyWorkingStorage.removeItem(SLOT_KEYS.A);wind
 writeJson(SLOT_KEYS[slot],nextPayload);
 const hasB=!choice.clearBoth&&(slot==='B'||slotHasPlacements('B'));
 if(window.RelphiSkyStartupMode){
-window.RelphiSkyStartupMode.writeMode(hasB?'comparison':'single');
+window.RelphiSkyStartupMode.writeMode(hasB||window.RelphiSkyStartupMode.readMode()==='comparison'?'comparison':'single');
 window.RelphiSkyStartupMode.syncRoot();
 }
 if(choice.clearBoth)dispatchSlotChange('B');
