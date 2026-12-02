@@ -476,7 +476,7 @@
       wheel.querySelectorAll('[data-focus-piece]').forEach(node=>{
         const isRowDriven=!wheelFocus&&!!rowState,isKept=!!wheelState&&(isRowDriven?rowKeeps(node,rowState):kept(node,wheelKeep)||!!wheelFocus&&wheelFocus.kind==='aspect'&&matchesNode(node,wheelFocus)),type=node.dataset.focusPiece;
         node.classList.toggle('is-kept',isKept);
-        if(type==='aspect')node.setAttribute('tabindex',(!lockedState&&!rowLockedState||isKept)?'0':'-1');
+        if(type==='aspect')node.setAttribute('tabindex',aspectInteractive(node)?'0':'-1');
         node.classList.toggle('is-aspect-endpoint',(isRowDriven||aspectFocus)&&isKept&&(type==='placement'||type==='leader'));
         node.classList.toggle('is-selected',!!lockedState&&matchesNode(node,lockedState)||(!filterState&&!!rowLockedState&&rowMarksNode(node,rowLockedState)));
         node.classList.toggle('is-hovered',!!hoverState&&!lockedState&&matchesNode(node,hoverState)||(!filterState&&!rowLockedState&&!!rowHoverState&&rowMarksNode(node,rowHoverState)));
@@ -525,7 +525,7 @@
   // keyboard activation and virtual/mobile pointers. Hover is not a lock.
   function aspectInteractive(line){
     if(!line||line.hidden||PERSISTENT_HIDDEN_CLASSES.some(name=>line.classList.contains(name)))return false;
-    if((lockedState||rowLockedState)&&!line.classList.contains('is-kept'))return false;
+    // A focus lock dims eligible lines; it never disables their activation.
     const style=getComputedStyle(line);
     return style.display!=='none'&&style.visibility!=='hidden'&&style.pointerEvents!=='none';
   }
@@ -784,13 +784,14 @@
     wheelOnlyExternal=false;
     rowLockedState=null;rowHoverState=null;
     const next=specFrom(node);
-    if(node.matches?.('#skyFoundationLearnCore [data-core-select-sign]'))playCoreTone(node);
+    if(!next)return;
+    if(next.kind==='sign'||next.kind==='house')playCoreTone(next);
     if(next?.kind==='aspect'&&window.RelphiSkyStartupMode?.readMode?.()==='learn')next.learnAnchor=learnSignForState(lockedState);
-    if(same(lockedState,next)){lockedState=null;selectionOrigin=null}
+    if(next.kind!=='aspect'&&same(lockedState,next)){lockedState=null;selectionOrigin=null}
     else{lockedState=next;selectionOrigin=originFromNode(node,next)}
     hoverState=null;applyState();
     showSectorDescription(node,lockedState);
-    if(lockedState?.kind==='aspect'){const selected=lockedState;requestAnimationFrame(()=>{if(lockedState===selected)revealSelectedRelationship(selected,true)})}
+    if(lockedState?.kind==='aspect')revealSelectedRelationship(lockedState,true)
     else {
       clearWheelTargets();
       // Explicit selection changes close the previous tile; hover never does.
@@ -802,6 +803,8 @@
   let touchGesture=null,ignoreNativeClickUntil=0,lastTouchPoint=null,lastMousePointerSelection=null;
   function touchInWheel(event){return !!event.target.closest?.('#skyFoundationWheelMount .sky-foundation-wheel')}
   function beginTouch(event){
+    // A fresh physical gesture invalidates any previous mouse-click receipt.
+    if(event.pointerType==='mouse'){lastMousePointerSelection=null;return}
     if(!['touch','pen'].includes(event.pointerType)||!touchInWheel(event))return;
     touchGesture={id:event.pointerId,x:event.clientX,y:event.clientY,target:event.target,moved:false,priorLocked:cloneFocusValue(lockedState)};
     hoverState=null;rowHoverState=null;
@@ -845,9 +848,9 @@
   function cancelTouch(event){if(touchGesture?.id===event.pointerId)touchGesture=null}
   // Sound consumes the same relationship eligibility/endpoint computation as the wheel.
   function syncCoreSound(){const sound=document.querySelector('#skyFoundationLearnCore [data-core-sound]'),enabled=!!window.RelphiSkyCoreTones?.enabled;if(sound){sound.setAttribute('aria-pressed',String(enabled));sound.textContent=enabled?'Sound on':'Enable sound';sound.title=enabled?'Mute geometry-derived tones':'Enable geometry-derived tones'}}
-  function playCoreTone(tile){
-    if(!tile||window.RelphiSkyStartupMode?.readMode?.()!=='learn')return;
-    const sign=Number(tile.dataset.coreSelectSign);
+  function playCoreTone(spec){
+    if(!spec||window.RelphiSkyStartupMode?.readMode?.()!=='learn')return;
+    const sign=learnSignForState(spec);
     if(!Number.isInteger(sign)||sign<0||sign>11)return;
     window.RelphiSkyCoreTones?.play(sign,keepSets({kind:'sign',sky:null,value:sign}).signs,true,true).then(syncCoreSound);
   }
@@ -871,10 +874,9 @@
       if(!onWheel&&!onLedger)return;
       const node=interactive(event);
       if(node){
+        // Record the committed gesture before selection can redraw its target.
+        lastMousePointerSelection={at:performance.now()};
         toggleInteractiveNode(node);
-        // A mouse pointerup can be followed by a native click. Do not toggle
-        // the same house/placement twice for one physical gesture.
-        lastMousePointerSelection={spec:specFrom(node),at:performance.now()};
       }
     },{capture:true,passive:true});
     document.addEventListener('pointercancel',cancelTouch,{capture:true});
@@ -932,15 +934,17 @@
       const onWheel=!!event.target.closest?.('#skyFoundationWheelMount .sky-foundation-wheel');
       const onLedger=!!event.target.closest?.('#skyFoundationA .sky-foundation-row[data-interactive="placement"],#skyFoundationB .sky-foundation-row[data-interactive="placement"]');
       if(!onWheel&&!onLedger)return;
+      // The compatibility click may be retargeted after pointerup redraws the
+      // wheel, including onto whitespace or another line. Consume that same
+      // physical gesture before hit testing again; the next pointerdown resets it.
+      const duplicate=event.detail>0&&lastMousePointerSelection&&performance.now()-lastMousePointerSelection.at<750;
+      lastMousePointerSelection=null;
+      if(duplicate){event.preventDefault();event.stopImmediatePropagation();return}
       const node=interactive(event);
       if(!node)return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      const duplicate=event.detail>0&&lastMousePointerSelection&&
-        performance.now()-lastMousePointerSelection.at<750&&
-        same(lastMousePointerSelection.spec,specFrom(node));
-      lastMousePointerSelection=null;
-      if(!duplicate)toggleInteractiveNode(node);
+      toggleInteractiveNode(node);
     },true);
     root.addEventListener('click',event=>{
       wheelOnlyExternal=false;
