@@ -313,7 +313,7 @@
       button.title=button.disabled?'Choose a place and time first':'';
     });
     if (bar && bar.parentElement !== focusPanel) focusPanel.appendChild(bar);
-    const focusOwner=currentMode==='single'?comparison:root;
+    const focusOwner=comparison;
     if(focusPanel.parentElement!==focusOwner||focusOwner.firstElementChild!==focusPanel)focusOwner.prepend(focusPanel);
     comparison.querySelector(':scope > .sky-foundation-heading')?.remove();
     if (!relationshipPanel) return;
@@ -436,7 +436,7 @@
     });
     document.querySelectorAll('.sky-foundation-relationship-row').forEach(row => {
       const label = String(row.getAttribute('aria-label') || '').toLowerCase();
-      const visible = window.RelphiSkyStartupMode?.readMode?.()==='learn'|| (
+      const visible = window.RelphiSkyStartupMode?.usesSignAspects?.()|| (
         (filters.aspect === 'all' || label.includes(filters.aspect)) &&
         (filters.placement === 'all' || row.dataset.leftPlacement === filters.placement || row.dataset.rightPlacement === filters.placement) &&
         (filters.sign === 'all' || row.dataset.leftSign === filters.sign || row.dataset.rightSign === filters.sign));

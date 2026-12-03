@@ -9,7 +9,7 @@
   const HOUSES = Array.from({ length:12 }, (_, index) => String(index + 1));
   const HOUSE_DESCRIPTIONS = window.RelphiHouseMedallion.descriptions;
   const STORAGE_KEY = 'relphiSkyHouseFilterV1';
-  const learn=()=>window.RelphiSkyStartupMode?.readMode?.()==='learn';
+  const learn=()=>window.RelphiSkyStartupMode?.usesSignAspects?.();
   const state = { A:new Set(HOUSES), B:new Set(HOUSES), learn:new Set(HOUSES) };
   try { const saved=JSON.parse(window.RelphiSkyWorkingStorage.getItem(STORAGE_KEY)||'null'); if(saved&&typeof saved==='object'){ ['A','B','learn'].forEach(slot=>{ if(Array.isArray(saved[slot])) state[slot]=new Set(saved[slot].map(String).filter(id=>HOUSES.includes(id))); }); } } catch (_) {}
   let queued = false;
@@ -296,7 +296,7 @@
   }
   function refresh() {
     queued = false;
-    if (whereWhenEditing()&&window.RelphiSkyStartupMode?.readMode?.()!=='learn') return;
+    if (whereWhenEditing()&&!window.RelphiSkyStartupMode?.usesSignAspects?.()) return;
     if(!ensure())return;
     const scopeSignature = learn()?'learn':bActive() ? 'A+B' : 'A';
     if (scopeSignature !== lastScopeSignature) {
@@ -313,7 +313,7 @@
     position();
   }
   function schedule() {
-    if (queued || (whereWhenEditing()&&window.RelphiSkyStartupMode?.readMode?.()!=='learn')) return;
+    if (queued || (whereWhenEditing()&&!window.RelphiSkyStartupMode?.usesSignAspects?.())) return;
     queued = true;
     requestAnimationFrame(refresh);
   }

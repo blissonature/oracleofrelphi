@@ -538,13 +538,13 @@
     const count=document.getElementById('skyFoundationRelationshipCount'),
       empty=document.getElementById('skyFoundationRelationshipEmpty'),
       clear=document.getElementById('skyFoundationClearIsolation');
-    if(count){
+    if(count&&!window.RelphiSkyStartupMode?.usesSignAspects?.()){
       count.textContent=String(visibleCount);
       count.dataset.matchCount=String(visibleCount);
       count.dataset.countLabel='matches';
       count.setAttribute('aria-label',visibleCount+' matching relationships');
     }
-    if(empty)empty.hidden=visibleCount!==0;
+    if(empty&&!window.RelphiSkyStartupMode?.usesSignAspects?.())empty.hidden=visibleCount!==0;
     if(clear)clear.hidden=!(lockedState||rowLockedState);
     const relationshipIndexes=focusState?.kind==='aspect'?Array.from(filterKeep.matched):filterState?Array.from(filterKeep.matched):allRows.map(row=>String(row.dataset.relationIndex||'')).filter(Boolean);
     window.dispatchEvent(new CustomEvent('relphi:sky-foundation-filter-changed',{detail:{state:focusState?{...focusState,mode:lockedState?'selected':'hover'}:null,origin:lockedState&&selectionOrigin?{...selectionOrigin}:null,relationshipIndexes}}));

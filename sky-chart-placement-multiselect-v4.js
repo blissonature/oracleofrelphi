@@ -313,7 +313,7 @@
   }
   function ruleMatchesRow(rule,row){return rowEndpoints(row).some(endpoint=>ruleMatchesEndpoint(rule,endpoint))}
   function relationshipMatches(row){
-    if(window.RelphiSkyStartupMode?.readMode?.()==='learn'&&row?.dataset?.learnRelationship==='true')return true;
+    if(window.RelphiSkyStartupMode?.usesSignAspects?.()&&row?.dataset?.learnRelationship==='true')return true;
     const rules=activeRules();
     if(!rules.length)return true;
     const notRules=rules.filter(rule=>rule.op==='not');
@@ -462,7 +462,7 @@
   function ensure(){
     const bar=filterBar();
     if(!bar)return false;
-    if(window.RelphiSkyStartupMode?.readMode?.()==='learn'){
+    if(window.RelphiSkyStartupMode?.usesSignAspects?.()){
       const owner=bar.querySelector('[data-placement-filter="combined"]');
       if(owner){close(owner);owner.remove();}
       return false;
@@ -484,7 +484,7 @@
   function whereWhenEditing(){return document.documentElement.dataset.skyWhereWhenEditing==='true'}
   function refresh(){
     refreshQueued=false;
-    if(whereWhenEditing()&&window.RelphiSkyStartupMode?.readMode?.()!=='learn')return;
+    if(whereWhenEditing()&&!window.RelphiSkyStartupMode?.usesSignAspects?.())return;
     if(!ensure())return;
     const scopeSignature=bActive()?'A+B':'A',scopeChanged=scopeSignature!==lastScopeSignature;
     lastScopeSignature=scopeSignature;

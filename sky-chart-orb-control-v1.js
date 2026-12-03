@@ -74,7 +74,7 @@
   }
   function apply(){
     queued=false;
-    if(window.RelphiSkyStartupMode?.readMode?.()==='learn'){
+    if(window.RelphiSkyStartupMode?.usesSignAspects?.()){
       document.querySelectorAll('[data-learn-relationship="true"],[data-learn-relation="true"]').forEach(node=>node.classList.remove('sky-chart-orb-hidden','sky-orb-filter-hidden'));
       return;
     }
@@ -178,7 +178,7 @@
   function install(){
     const slot=document.querySelector('#skyFoundationFocus .sky-focus-heading-controls');
     if(!slot)return false;
-    const learn=window.RelphiSkyStartupMode?.readMode?.()==='learn';
+    const learn=window.RelphiSkyStartupMode?.usesSignAspects?.();
     let field=document.querySelector('[data-orb-field="true"]');
     if(learn){field?.remove();return true;}
     const display=slot.querySelector(':scope>[data-relationship-display-control]');

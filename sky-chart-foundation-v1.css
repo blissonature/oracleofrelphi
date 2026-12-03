@@ -18,7 +18,7 @@ body.sky-chart-page.sky-foundation-active #chartPanel > :not(#skyFoundationRoot)
   --sky-silver-glow:drop-shadow(0 0 2px rgba(255,255,255,.98)) drop-shadow(0 1px 2.2px rgba(80,88,98,.42));
   display:grid;
   grid-template-columns:minmax(220px,270px) minmax(520px,1fr) minmax(220px,270px);
-  grid-template-areas:"focus focus focus" "a comparison b";
+  grid-template-areas:"a comparison b";
   align-items:start;
   gap:14px;
   width:100%;
@@ -180,7 +180,7 @@ body.sky-chart-page.sky-foundation-active #chartPanel > :not(#skyFoundationRoot)
 @media(max-width:900px) {
   #skyFoundationRoot {
     grid-template-columns:1fr 1fr;
-    grid-template-areas:"focus focus" "a b" "comparison comparison";
+    grid-template-areas:"comparison comparison" "a b";
   }
   #skyFoundationWheelMount { min-height:360px; }
 }
@@ -188,7 +188,7 @@ body.sky-chart-page.sky-foundation-active #chartPanel > :not(#skyFoundationRoot)
 @media(max-width:620px) {
   #skyFoundationRoot {
     grid-template-columns:1fr;
-    grid-template-areas:"focus" "a" "b" "comparison";
+    grid-template-areas:"comparison" "a" "b";
   }
   #skyFoundationWheelMount { min-height:300px; padding:4px; }
   #skyFoundationWheelMount .sky-foundation-aspect {

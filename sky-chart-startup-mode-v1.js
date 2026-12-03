@@ -83,7 +83,7 @@ function writeMode(mode){
   return next;
 }
 function hasStoredSkyA(){return hasStoredSky('relphiSkyChartA')}
-function usesSignAspects(){return readMode()==='learn'||(!hasStoredSkyA()&&!hasStoredSkyB())}
+function usesSignAspects(){return readMode()==='learn'||!hasStoredSkyA()}
 function hasStoredSkyB(){return hasStoredSky(SKY_B_KEY)}
 function hasStoredSky(key){
   const raw=rawGet(key);
