@@ -43,26 +43,9 @@ try{
   await page.goto('http://127.0.0.1:4173/sky-chart.html',{waitUntil:'networkidle',timeout:30000});
   await page.waitForSelector('#skyFoundationRoot[aria-busy="false"]',{timeout:20000});
   await page.waitForFunction(()=>document.documentElement.dataset.skyBPresent==='true',null,{timeout:10000});
-  await page.waitForFunction(()=>window.__relphiSkyHoverFastPathV4===true,null,{timeout:10000});
-  await page.waitForFunction(()=>document.querySelectorAll('#skyFoundationWheelMount .sky-foundation-aspect-hit').length>8,null,{timeout:10000});
+  await page.waitForFunction(()=>document.querySelectorAll('#skyFoundationWheelMount line.sky-foundation-aspect').length>8,null,{timeout:10000});
   await page.waitForTimeout(200);
-
-  const hitGeometry=await page.evaluate(()=>{
-    const hit=document.querySelector('#skyFoundationWheelMount .sky-foundation-aspect-hit');
-    const style=hit?getComputedStyle(hit):null;
-    return hit?{
-      width:parseFloat(style.strokeWidth),
-      linecap:style.strokeLinecap,
-      vectorEffect:style.vectorEffect,
-      pointerEvents:style.pointerEvents
-    }:null;
-  });
-  assert.ok(hitGeometry,'wide aspect hit target should exist');
-  assert.ok(hitGeometry.width>=28,`aspect hit stroke should be at least 28px, got ${hitGeometry.width}`);
-  assert.equal(hitGeometry.linecap,'round');
-  assert.equal(hitGeometry.vectorEffect,'non-scaling-stroke');
-  assert.equal(hitGeometry.pointerEvents,'stroke');
-
+  assert.equal(await page.locator('#skyFoundationWheelMount .sky-foundation-aspect-hit').count(),0,'No independent transparent hit targets');
   const probe=await page.evaluate(()=>{
     const lines=[...document.querySelectorAll('#skyFoundationWheelMount [data-layer="aspects"] > line.sky-foundation-aspect:not(.sky-foundation-aspect-hit)')].filter(line=>{
       const s=getComputedStyle(line);
@@ -138,7 +121,16 @@ try{
   assert.equal(hoverState.isolated,true,'12px off-line pointer should engage wheel isolation');
   assert.ok(hoverState.hovered.some(node=>node.interactive==='aspect'&&node.relationIndex===probe.relationIndex),'12px off-line pointer should highlight the nearest aspect relation');
 
-  console.log('Comparison-wheel aspect hover acquires 12px off the visible line.');
+  await page.mouse.move(1,1);
+  await page.waitForFunction(()=>!document.querySelector('#skyFoundationWheelMount .sky-foundation-wheel').classList.contains('has-isolation'));
+  // Hide the previously acquired real segment through a persistent filter.
+  await page.evaluate(index=>{
+    document.querySelector('#skyFoundationWheelMount line.sky-foundation-aspect[data-relation-index="'+CSS.escape(index)+'"]').classList.add('sky-chart-orb-hidden');
+  },probe.relationIndex);
+  await page.mouse.move(probe.acquire.x,probe.acquire.y);
+  await page.waitForTimeout(100);
+  assert.equal(await page.locator('#skyFoundationWheelMount line.sky-foundation-aspect.is-hovered[data-relation-index="'+probe.relationIndex+'"]').count(),0,'Hidden aspect must not acquire hover');
+  console.log('Visible aspect hover acquires within 14px and clears on exit; hidden lines cannot acquire.');
 }finally{
   await context.close();
   await browser.close();

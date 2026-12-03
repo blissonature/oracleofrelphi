@@ -553,10 +553,10 @@
   // The same eligibility rule governs native SVG hits, nearest-line fallback,
   // keyboard activation and virtual/mobile pointers. Hover is not a lock.
   function aspectInteractive(line){
-    if(!line||line.hidden||PERSISTENT_HIDDEN_CLASSES.some(name=>line.classList.contains(name)))return false;
+    if(!line||line.hidden||line.classList.contains('sky-foundation-aspect-hit')||PERSISTENT_HIDDEN_CLASSES.some(name=>line.classList.contains(name)))return false;
     // A focus lock dims eligible lines; it never disables their activation.
     const style=getComputedStyle(line);
-    return style.display!=='none'&&style.visibility!=='hidden'&&style.pointerEvents!=='none';
+    return style.display!=='none'&&style.visibility!=='hidden'&&Number(style.opacity)>0&&style.pointerEvents!=='none';
   }
   function nearestAspect(event){
     if(!Number.isFinite(event.clientX)||!Number.isFinite(event.clientY))return null;
@@ -567,7 +567,7 @@
       const start=svg.createSVGPoint(),end=svg.createSVGPoint();start.x=Number(line.getAttribute('x1'));start.y=Number(line.getAttribute('y1'));end.x=Number(line.getAttribute('x2'));end.y=Number(line.getAttribute('y2'));
       const distance=distanceToSegment(event.clientX,event.clientY,start.matrixTransform(matrix),end.matrixTransform(matrix));if(distance<best){best=distance;nearest=line}
     });
-    return best<=9?nearest:null;
+    return best<=14?nearest:null;
   }
   function interactive(event){
     const root=document.getElementById('skyFoundationRoot');if(!root)return null;
@@ -575,7 +575,9 @@
     if(node&&root.contains(node)){
       // A struck SVG aspect already identifies its exact endpoints and
       // harmonic. Do not replace it with a geometrically nearby crossing line.
-      if(node.dataset.interactive!=='aspect'||aspectInteractive(node))return node;
+      if(node.dataset.interactive!=='aspect')return node;
+      if(!Number.isFinite(event.clientX)||!Number.isFinite(event.clientY)||event.type==='keydown')return aspectInteractive(node)?node:null;
+      return nearestAspect(event);
     }
     const wheel=event.target.closest?.('#skyFoundationWheelMount .sky-foundation-wheel');
     if(wheel&&root.contains(event.target))return nearestAspect(event);
@@ -943,7 +945,7 @@
       const row=event.target.closest?.('.sky-foundation-relationship-row[data-relation-index]');
       if(row)return;
       const node=interactive(event);if(!node||node.contains(event.relatedTarget))return;
-      rowHoverState=null;hoverState=specFrom(node);applyState()
+      rowHoverState=null;const next=specFrom(node);if(same(hoverState,next))return;hoverState=next;applyState()
     });
     root.addEventListener('pointermove',event=>{if(event.pointerType==='touch'||event.pointerType==='pen')return;if(!event.target.closest?.('#skyFoundationWheelMount'))return;const direct=event.target.closest?.('[data-interactive]:not([data-interactive="aspect"])');if(direct)return;rowHoverState=null;const next=specFrom(nearestAspect(event));if(same(hoverState,next)||(!hoverState&&!next))return;hoverState=next;applyState()});
     root.addEventListener('pointerout',event=>{
