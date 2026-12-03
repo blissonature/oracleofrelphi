@@ -76,7 +76,7 @@
     });
     linesByIdentity = nextByIdentity;
     linesByIndex = nextByIndex;
-    wheelRelatedRows.clear();
+    setWheelRelated([]);
   }
 
   function restoreVisibility(){visibilityQueued=false;}
@@ -156,20 +156,19 @@
       queueVisibilityRestore();
     });
 
-    root.addEventListener('pointerover', event => {
+    // Pointer position is authoritative for transient row hover, even when
+    // sorting or a re-render changes the node under a stationary pointer.
+    document.addEventListener('pointermove', event => {
       if (event.pointerType === 'touch' || event.pointerType === 'pen') return;
-      const row = event.target.closest('.sky-foundation-relationship-row');
-      if (!row || row.contains(event.relatedTarget)) return;
+      const row = event.target.closest?.('#skyFoundationRelationshipList .sky-foundation-relationship-row') || null;
       setRowHover(row);
-    });
-
-    root.addEventListener('pointerout', event => {
+    }, true);
+    document.addEventListener('pointerout', event => {
       if (event.pointerType === 'touch' || event.pointerType === 'pen') return;
-      const row = event.target.closest('.sky-foundation-relationship-row');
-      if (!row || row.contains(event.relatedTarget)) return;
-      clearRowHover();
-    });
-
+      if (!hoveredRow || hoveredRow.contains(event.relatedTarget)) return;
+      const next = event.relatedTarget?.closest?.('#skyFoundationRelationshipList .sky-foundation-relationship-row') || null;
+      setRowHover(next);
+    }, true);
     root.addEventListener('focusin', event => {
       const row = event.target.closest('.sky-foundation-relationship-row');
       if (row && event.target.matches(':focus-visible')) setRowHover(row);
@@ -181,9 +180,9 @@
       clearRowHover();
     });
 
-    window.addEventListener('blur', clearRowHover);
+    window.addEventListener('blur', () => {clearRowHover();setWheelRelated([])});
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) clearRowHover();
+      if (document.hidden) {clearRowHover();setWheelRelated([])}
     });
   }
 

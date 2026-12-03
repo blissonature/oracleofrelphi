@@ -92,6 +92,14 @@ try{
  assert.ok(!handoffErrors.some(e=>/SecurityError|history state|history\.replaceState|history\.pushState/i.test(e)),handoffErrors.join('; '));
  await fixture.close();
  console.log('PASS exact-preview card handoff and browser Back',viewport.width);
+ if(!mobile){
+   const learnRow=page.locator('#skyFoundationRelationshipList .sky-foundation-relationship-row:visible').first();
+   await learnRow.hover();
+   await page.waitForFunction(()=>document.querySelector('.sky-foundation-relationship-row.is-row-hovered'));
+   await page.mouse.move(1,1);
+   await page.waitForFunction(()=>!document.querySelector('.sky-foundation-relationship-row.is-row-hovered,.sky-foundation-relationship-row.is-wheel-related'));
+   assert.equal(await page.locator('#skyFoundationRelationshipList [aria-current="true"],#skyFoundationRelationshipList .is-selected').count(),0,'Learn hover must not lock a relationship');
+ }
  await mode('single');
  const draft=page.locator('#skyFoundationA .sky-where-when-editor');
  if(await draft.isVisible())await draft.locator('[data-ww-action="cancel"]').click();
