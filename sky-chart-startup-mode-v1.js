@@ -83,6 +83,7 @@ function writeMode(mode){
   return next;
 }
 function hasStoredSkyA(){return hasStoredSky('relphiSkyChartA')}
+function usesSignAspects(){return readMode()==='learn'||(!hasStoredSkyA()&&!hasStoredSkyB())}
 function hasStoredSkyB(){return hasStoredSky(SKY_B_KEY)}
 function hasStoredSky(key){
   const raw=rawGet(key);
@@ -169,7 +170,7 @@ function read(key){
 function compareMode(){return readMode()==='comparison'&&hasStoredSkyA()}
 function slotLabel(slot){return compareMode()?'Sky '+slot:'Sky'}
 function scopeTitle(title){return compareMode()?title:'Intrasky'}
-window.RelphiSkyStartupMode=Object.freeze({compareMode,slotLabel,scopeTitle,read,readMode,writeMode,syncRoot,hasStoredSkyA,hasStoredSkyB,recoverTransientState,readLearnAscendant,setLearnAscendant});
+window.RelphiSkyStartupMode=Object.freeze({compareMode,slotLabel,scopeTitle,read,readMode,usesSignAspects,writeMode,syncRoot,hasStoredSkyA,hasStoredSkyB,recoverTransientState,readLearnAscendant,setLearnAscendant});
 
 // Fail closed into the ordinary single-sky view before the body can paint.
 syncRoot();

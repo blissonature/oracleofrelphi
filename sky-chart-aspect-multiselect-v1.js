@@ -368,7 +368,7 @@
   function ensureControl() {
     const bar = filterBar();
     if (!bar) return false;
-    const learn=window.RelphiSkyStartupMode?.readMode?.()==='learn';
+    const learn=window.RelphiSkyStartupMode?.usesSignAspects?.()===true;
     const simple=bar.querySelector('[data-filter="aspect"]')?.closest('label');
     if(simple)simple.hidden=true;
     let owner = bar.querySelector('[data-aspect-filter="combined"]');
@@ -388,14 +388,14 @@
 
   function refresh() {
     queued = false;
-    if (whereWhenEditing()&&window.RelphiSkyStartupMode?.readMode?.()!=='learn') return;
+    if (whereWhenEditing()&&!window.RelphiSkyStartupMode?.usesSignAspects?.()) return;
     if (!ensureControl()) return;
     applyFilters();
     positionPortal();
   }
 
   function schedule() {
-    if (queued || (whereWhenEditing()&&window.RelphiSkyStartupMode?.readMode?.()!=='learn')) return;
+    if (queued || (whereWhenEditing()&&!window.RelphiSkyStartupMode?.usesSignAspects?.())) return;
     queued = true;
     requestAnimationFrame(refresh);
   }

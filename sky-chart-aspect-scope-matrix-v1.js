@@ -39,7 +39,7 @@ const SCOPES=Object.freeze([
 const STORAGE_KEY='relphiSkyAspectMatrixV1';
 const state=Object.fromEntries(SCOPES.map(scope=>[scope.id,new Set(IDS)]));
 const LEARN_IDS=SIGN_ASPECTS.filter(id=>id!=='conjunction');
-const learn=()=>window.RelphiSkyStartupMode?.readMode?.()==='learn';
+const learn=()=>window.RelphiSkyStartupMode?.usesSignAspects?.()===true;
 state.learn=new Set(LEARN_IDS);
 (function loadPersistedState(){try{const saved=JSON.parse(window.RelphiSkyWorkingStorage.getItem(STORAGE_KEY)||'null');if(!saved||typeof saved!=='object')return;if(Array.isArray(saved.learn))state.learn=new Set(saved.learn.filter(id=>LEARN_IDS.includes(id)));SCOPES.forEach(scope=>{if(Array.isArray(saved[scope.id]))state[scope.id]=new Set(saved[scope.id].filter(id=>IDS.includes(id)))})}catch(_){}})();
 let queued=false;
@@ -111,7 +111,7 @@ function matrixRow(aspect,labelText,master=false,angle=null){
   }
   const name=document.createElement('span');name.className='sky-chart-aspect-name';name.textContent=labelText;label.appendChild(name);
   const choices=document.createElement('div');choices.className='sky-chart-aspect-list-choices';choices.setAttribute('role','group');choices.setAttribute('aria-label',Number.isFinite(angle)?`${labelText}, ${angle} degrees`:labelText);
-  const scopes=bActive()?SCOPES:[];
+  const scopes=!learn()&&bActive()?SCOPES:[];
   choices.append(choice('all',aspect,`${labelText}: all relationship scopes`),...scopes.map(scope=>choice(scope.id,aspect,`${labelText}: ${scope.label}`)));
   row.append(label,choices);return row;
 }
@@ -123,7 +123,7 @@ function signChoice(id){
 }
 function renderPopover(){
   const body=popover()?.querySelector('.sky-chart-aspect-filter-body');if(!body)return;
-  const list=document.createElement('div');list.className='sky-chart-aspect-list sky-chart-aspect-matrix-list';list.dataset.aspectList='matrix';
+  const list=document.createElement('div');list.className='sky-chart-aspect-list sky-chart-aspect-matrix-list';list.dataset.aspectList='matrix';list.dataset.aspectScopeCount=String(!learn()&&bActive()?4:1);
   if(learn()){list.dataset.learnMatrix='true';list.append(matrixRow('all','All aspects',true));ASPECTS.filter(a=>LEARN_IDS.includes(a.id)).forEach(a=>list.append(matrixRow(a.id,a.label,false,a.angle)));body.replaceChildren(list);window.dispatchEvent(new Event('relphi:sky-aspect-filter-rendered'));return;}
   const header=document.createElement('div');header.className='sky-chart-aspect-list-header';
   const title=document.createElement('strong');title.textContent='Aspect';
@@ -152,8 +152,8 @@ function renderClosedSummary(owner){
     summary=document.createElement('div');summary.className='sky-chart-aspect-summary-choices';summary.setAttribute('role','group');summary.setAttribute('aria-label','All aspects by relationship scope');
     const toggle=head.querySelector('[data-aspect-filter-toggle]');head.insertBefore(summary,toggle||null);
   }
-  const scopes=bActive()?SCOPES:[];
-  const signature=String(bActive());if(summary.dataset.compare===signature&&summary.childElementCount)return;summary.dataset.compare=signature;
+  const scopes=!learn()&&bActive()?SCOPES:[];
+  const signature=String(!learn()&&bActive());if(summary.dataset.compare===signature&&summary.childElementCount)return;summary.dataset.compare=signature;
   summary.replaceChildren(choice('all','all','All aspects in all relationship scopes',true),...scopes.map(scope=>choice(scope.id,'all',`All aspects in ${scope.label}`,true)));
 }
 function updateInputs(){

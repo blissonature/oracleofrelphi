@@ -307,13 +307,14 @@
     const hasA=window.RelphiSkyStartupMode?.hasStoredSkyA?.()===true;
     modes.querySelectorAll('[data-sky-experience]').forEach(button=>{
       const target=button.dataset.skyExperience;
-      button.hidden=target===currentMode;
-      button.disabled=target==='comparison'&&currentMode==='single'&&!hasA;
-      button.textContent=target==='comparison'?(currentMode==='learn'?'Compare two moments':'Compare to another place and time'):target==='single'?(currentMode==='comparison'?'Explore one sky':'Explore a place and time'):'Learn astrology foundations';
+      button.hidden=target===currentMode||(target==='comparison'&&(currentMode==='learn'||!hasA));
+      button.disabled=false;
+      button.textContent=target==='comparison'?(currentMode==='learn'?'Compare two moments':'Compare to another place and time'):target==='single'?(currentMode==='comparison'?'Explore one sky':'Explore a place and time or compare moments'):'Learn astrology foundations';
       button.title=button.disabled?'Choose a place and time first':'';
     });
     if (bar && bar.parentElement !== focusPanel) focusPanel.appendChild(bar);
-    if (focusPanel.parentElement !== root || root.firstElementChild !== focusPanel) root.prepend(focusPanel);
+    const focusOwner=currentMode==='single'?comparison:root;
+    if(focusPanel.parentElement!==focusOwner||focusOwner.firstElementChild!==focusPanel)focusOwner.prepend(focusPanel);
     comparison.querySelector(':scope > .sky-foundation-heading')?.remove();
     if (!relationshipPanel) return;
 
@@ -350,16 +351,16 @@
       if(learn)field.remove();else field.hidden=false;
     });
     const select=bar.querySelector('[data-filter="aspect"]');
-    if(select&&select.dataset.learnOptions!==String(learn)){
+    if(select&&select.dataset.learnOptions!==String(window.RelphiSkyStartupMode.usesSignAspects())){
       const keep=select.value;
-      const options=learn?['all','semi-sextile','sextile','square','trine','quincunx','opposition']:Object.keys(ASPECT_LABELS);
+      const options=window.RelphiSkyStartupMode.usesSignAspects()?['all','semi-sextile','sextile','square','trine','quincunx','opposition']:Object.keys(ASPECT_LABELS);
       select.replaceChildren(...options.map(value=>new Option(ASPECT_LABELS[value],value)));
       select.value=options.includes(keep)?keep:'all';
       filters.aspect=select.value;
-      select.dataset.learnOptions=String(learn);
+      select.dataset.learnOptions=String(window.RelphiSkyStartupMode.usesSignAspects());
     }
     const aspectLabel=select?.closest('label');
-    if(aspectLabel?.firstChild?.nodeType===Node.TEXT_NODE)aspectLabel.firstChild.textContent=learn?'Aspects by Sign':'Aspects';
+    if(aspectLabel?.firstChild?.nodeType===Node.TEXT_NODE)aspectLabel.firstChild.textContent=window.RelphiSkyStartupMode.usesSignAspects()?'Aspects by Sign':'Aspects';
     if(!learn){
       if(bar.dataset.previousExperience==='learn'){
         filters.aspect='all';const aspect=bar.querySelector('[data-filter="aspect"]');if(aspect)aspect.value='all';
