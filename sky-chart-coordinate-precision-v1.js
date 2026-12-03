@@ -78,11 +78,7 @@
     if(/T\d\d:\d\d/.test(raw))return 'minute';
     return 'unknown';
   }
-  function timeNote(payload){
-    const precision=timePrecision(payload);
-    return precision==='minute'?'Seconds unspecified. Calculated using zero seconds; arcseconds are calculated values, not evidence of exact observation time.':precision==='unknown'?'Time precision unavailable; displayed coordinates do not establish observation-time accuracy.':'Time recorded to the second; calculated arcseconds do not guarantee observational accuracy.';
-  }
-  window.RelphiSkyCoordinatePrecision=Object.freeze({format,longitude,timePrecision,timeNote});
+  window.RelphiSkyCoordinatePrecision=Object.freeze({format,longitude,timePrecision});
   function exactCoordinate(item){return format(longitude(item));}
 
   // Presentation is deliberately read-only. Longitude is authoritative, but this

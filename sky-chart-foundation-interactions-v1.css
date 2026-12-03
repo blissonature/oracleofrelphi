@@ -608,4 +608,3 @@ html:not([data-sky-last-mode="learn"]) #skyFoundationLearnCore,#skyFoundationLea
 @media(max-width:620px){#skyFoundationFocus .sky-chart-filter-bar[data-learn-focus="true"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 
-.sky-placement-time-precision{margin:6px 8px;color:#645c53;font:500 .68rem/1.35 system-ui,sans-serif}
