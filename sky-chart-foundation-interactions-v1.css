@@ -140,13 +140,14 @@
 }
 
 .sky-focus-heading-controls .sky-orb-number-field:not([hidden]) {
-  display:inline-flex!important;
-  align-items:center!important;
-  gap:4px!important;
+  display:grid!important;
+  grid-template-rows:auto var(--sky-filter-height);
+  align-items:end!important;
+  gap:var(--sky-filter-label-gap)!important;
   min-width:0!important;
   margin:0!important;
   color:#5a524b!important;
-  font:800 .61rem/1 system-ui,sans-serif!important;
+  font:var(--sky-filter-label-font)!important;
 }
 
 .sky-focus-heading-controls .sky-orb-number-field>label {
@@ -154,7 +155,7 @@
 }
 
 .sky-focus-title{font:800 .82rem/1.2 system-ui,sans-serif;margin:0 auto 0 0;align-self:center;color:#332e2a}
-.sky-harmonic-stepper{display:inline-grid;grid-template-columns:minmax(0,1fr) 16px;grid-template-rows:1fr 1fr;flex:none;width:68px;height:29px;box-sizing:border-box;border:1px solid rgba(31,27,24,.18);border-radius:9px;background:#fff;overflow:hidden}
+.sky-harmonic-stepper{display:inline-grid;grid-template-columns:minmax(0,1fr) 16px;grid-template-rows:1fr 1fr;flex:none;width:100%;height:var(--sky-filter-height);box-sizing:border-box;border:1px solid rgba(31,27,24,.18);border-radius:9px;background:#fff;overflow:hidden}
 .sky-harmonic-stepper:focus-within,.sky-harmonic-stepper:hover{border-color:#6b625a}
 .sky-harmonic-step-button{appearance:none;display:grid;place-items:center;grid-column:2;min-width:0;min-height:0;padding:0;border:0;border-radius:0;background:transparent;color:#625b55;cursor:pointer}
 .sky-harmonic-step-button:first-of-type{grid-row:1}
@@ -495,21 +496,20 @@
 /* Keep identity and mode together at every viewport. Focus shares its
    toolbar with the presentation controls; the Learn filters join it when wide. */
 #skyFoundationFocus .sky-foundation-focus-heading{
-  display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;gap:5px 8px;align-items:center;
+  display:flex;flex-wrap:wrap;gap:6px 12px;align-items:end;
 }
-#skyFoundationFocus .sky-chart-page-brand{grid-column:1;grid-row:1;align-self:center}
-#skyFoundationFocus .sky-sky-mode-selector{grid-column:2;grid-row:1;display:flex;flex-wrap:nowrap;justify-content:flex-end;gap:4px;align-items:center;padding:0}
-#skyFoundationFocus .sky-focus-heading-controls{grid-column:1/-1;grid-row:2;margin-left:0;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:end;gap:5px}
-#skyFoundationFocus .sky-sky-mode-selector button{appearance:none;border:var(--sky-filter-border);background:var(--sky-filter-surface);color:var(--sky-filter-control-color);font:var(--sky-filter-control-font);border-radius:var(--sky-filter-radius);height:var(--sky-filter-height);box-sizing:border-box;padding:0 clamp(5px,1vw,13px);cursor:pointer;white-space:nowrap}
+#skyFoundationFocus .sky-chart-page-brand{align-self:center;flex:none}
+#skyFoundationFocus .sky-sky-mode-selector{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:4px 10px;align-items:center;padding:0;align-self:center}
+#skyFoundationFocus .sky-focus-heading-controls{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:end;gap:5px;flex:1 1 auto}
+#skyFoundationFocus .sky-sky-mode-selector button{appearance:none;border:0;background:transparent;color:#332e2a;font:var(--sky-filter-control-font);padding:4px 0;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}
+#skyFoundationFocus .sky-sky-mode-selector button[hidden]{display:none}
+#skyFoundationFocus .sky-sky-mode-selector button:disabled{opacity:.45;cursor:default;text-decoration:none}
+#skyFoundationFocus .sky-sky-mode-selector button:focus-visible{outline:2px solid #c9211e;outline-offset:2px}
 @media(max-width:620px){
   #skyFoundationFocus .sky-chart-page-brand h1{font-size:1rem}
   #skyFoundationFocus .sky-chart-page-brand p{font-size:.65rem}
-  #skyFoundationFocus .sky-sky-mode-selector button{padding:0 5px}
   #skyFoundationFocus .sky-focus-heading-controls{gap:4px}
 }
-#skyFoundationFocus .sky-sky-mode-selector button[aria-pressed="true"]{background:#332e2a;color:#fff;border-color:#332e2a}
-#skyFoundationFocus .sky-sky-mode-selector button:focus-visible{outline:2px solid #c9211e;outline-offset:2px}
-
 /* Learn angles use the full Placement row primitive; the two steppers
    explicitly flank the Ascendant on the same grid row at every width. */
 #skyFoundationLearnCore .sky-learn-ascendant{display:grid;grid-template-columns:26px minmax(0,1fr) 26px;grid-template-areas:"previous ascendant next" ". descendant .";align-items:center;gap:4px;padding:0;margin:0 0 12px}
@@ -582,12 +582,7 @@ html:not([data-sky-last-mode="learn"]) #skyFoundationLearnCore,#skyFoundationLea
 .sky-learn-pair-qualities th,.sky-learn-pair-qualities td{padding:4px;border-bottom:1px solid #ddd}
 @media(min-width:1050px){
   html[data-sky-last-mode="learn"] #skyFoundationComparison{--learn-workspace-height:clamp(340px,calc(100svh - 190px),780px);grid-template-rows:var(--learn-workspace-height)}
-  html[data-sky-last-mode="learn"] #skyFoundationFocus{grid-template-columns:minmax(248px,auto) minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:end;gap:6px 8px;padding:6px 10px}
-  html[data-sky-last-mode="learn"] #skyFoundationFocus>.sky-foundation-focus-heading{display:contents}
-  html[data-sky-last-mode="learn"] #skyFoundationFocus .sky-chart-page-brand{grid-column:1;grid-row:1}
-  html[data-sky-last-mode="learn"] #skyFoundationFocus .sky-sky-mode-selector{grid-column:2/4;grid-row:1}
-  html[data-sky-last-mode="learn"] #skyFoundationFocus .sky-focus-heading-controls{grid-column:3;grid-row:2;align-self:end;flex-wrap:nowrap}
-  html[data-sky-last-mode="learn"] #skyFoundationFocus>.sky-chart-filter-bar{grid-column:1/3;grid-row:2;background:transparent;align-items:end;grid-template-columns:repeat(3,minmax(0,1fr));padding:0}
+  html[data-sky-last-mode="learn"] #skyFoundationFocus>.sky-chart-filter-bar{background:transparent;align-items:end;grid-template-columns:repeat(3,minmax(0,1fr))}
   html[data-sky-last-mode="learn"] #skyFoundationLearnCore{min-height:0;overflow-x:auto;overflow-y:scroll;scrollbar-gutter:stable;margin-left:10px}
   html[data-sky-last-mode="learn"] #skyFoundationWheelMount{min-height:0;height:100%;padding:0;box-sizing:border-box;align-self:stretch}
   html[data-sky-last-mode="learn"] #skyFoundationWheelMount > svg.sky-foundation-wheel{width:min(100%,var(--learn-workspace-height));max-height:100%;height:auto}

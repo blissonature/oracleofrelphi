@@ -286,27 +286,31 @@
       modes = document.createElement('nav');
       modes.className = 'sky-sky-mode-selector';
       modes.setAttribute('aria-label', 'Sky Chart mode');
-      modes.innerHTML = '<button type="button" data-sky-experience="learn">Learn</button><button type="button" data-sky-experience="single">Explore</button><button type="button" data-sky-experience="comparison">Compare</button>';
+      modes.innerHTML = '<button type="button" data-sky-experience="learn">Learn astrology foundations</button><button type="button" data-sky-experience="single">Explore a place and time</button><button type="button" data-sky-experience="comparison">Compare two moments</button>';
       focusHeading.insertBefore(modes,focusHeading.querySelector('.sky-focus-heading-controls'));
       modes.addEventListener('click', event => {
-        const button = event.target.closest('[data-sky-experience]');
-        if (!button) return;
-        const chosen = button.dataset.skyExperience;
-        const startup = window.RelphiSkyStartupMode;
-        if (!startup?.writeMode) return;
-        const mode=startup.writeMode(chosen);
-        startup.syncRoot?.();
+        const button=event.target.closest('[data-sky-experience]');
+        if(!button||button.disabled)return;
+        const startup=window.RelphiSkyStartupMode;
+        if(!startup?.writeMode)return;
+        const previous=startup.readMode(),chosen=button.dataset.skyExperience;
+        const mode=startup.writeMode(chosen==='comparison'&&!startup.hasStoredSkyA()?'single':chosen);
         window.dispatchEvent(new CustomEvent('relphi:sky-experience-changed',{detail:{mode}}));
-        // Mode changes do not assign a sky or open a second slot implicitly.
+        if(previous==='learn'&&mode==='single'){
+          const shell=window.RelphiSkyCardShell;
+          shell?.ensure('A',read('A'));
+          shell?.openDrawer('A','where');
+        }
       });
     }
-    const currentMode = window.RelphiSkyStartupMode?.readMode?.() || 'single';
-    modes.querySelectorAll('[data-sky-experience]').forEach(button => {
-      const active = button.dataset.skyExperience === currentMode;
-      button.disabled=false;
-      button.title=button.dataset.skyExperience==='comparison'?'Enter Sky A, then Sky B to compare.':'';
-      button.setAttribute('aria-pressed',String(active));
-      button.classList.toggle('is-active',active);
+    const currentMode=window.RelphiSkyStartupMode?.readMode?.()||'single';
+    const hasA=window.RelphiSkyStartupMode?.hasStoredSkyA?.()===true;
+    modes.querySelectorAll('[data-sky-experience]').forEach(button=>{
+      const target=button.dataset.skyExperience;
+      button.hidden=target===currentMode;
+      button.disabled=target==='comparison'&&currentMode==='single'&&!hasA;
+      button.textContent=target==='comparison'?(currentMode==='learn'?'Compare two moments':'Compare to another place and time'):target==='single'?(currentMode==='comparison'?'Explore one sky':'Explore a place and time'):'Learn astrology foundations';
+      button.title=button.disabled?'Choose a place and time first':'';
     });
     if (bar && bar.parentElement !== focusPanel) focusPanel.appendChild(bar);
     if (focusPanel.parentElement !== root || root.firstElementChild !== focusPanel) root.prepend(focusPanel);
