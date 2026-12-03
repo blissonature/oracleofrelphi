@@ -249,6 +249,7 @@
     const list=document.createElement('div');
     list.className='sky-chart-placement-list';
     list.dataset.placementList='combined';
+    list.dataset.placementScopeCount=String(activeKinds().length);
     const header=document.createElement('div');
     header.className='sky-chart-placement-list-header';
     header.dataset.placementListHeader='true';

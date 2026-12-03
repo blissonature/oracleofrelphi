@@ -93,6 +93,8 @@ try{
  await fixture.close();
  console.log('PASS exact-preview card handoff and browser Back',viewport.width);
  await mode('single');
+ const draft=page.locator('#skyFoundationA .sky-where-when-editor');
+ if(await draft.isVisible())await draft.locator('[data-ww-action="cancel"]').click();
  const housesMenu=page.locator('#skyChartHousePopover');
  const housesControl=page.locator('#skyFoundationFocus [data-house-filter="combined"]');
  const assertHouseMenu=async(expected)=>{
