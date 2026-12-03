@@ -121,6 +121,8 @@
 
 #skyFoundationFocus .sky-chart-filter-bar {
   border-bottom:0;
+  background:transparent;
+  padding:7px 10px 10px;
 }
 
 .sky-foundation-focus-heading {
@@ -131,7 +133,7 @@
   min-height:44px;
   padding:6px 10px;
   border-bottom:1px solid rgba(31,27,24,.11);
-  background:#fffdf8;
+  background:transparent;
 }
 
 
