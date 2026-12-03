@@ -126,7 +126,7 @@ function confirmationMarkup(selected){
 function editorMarkup(slot,p){
   const selected=currentSelection(slot,p);
   cardState[slot].selected=selected;
-  const dateTime=String(p.dateTime||''),date=dateTime.slice(0,10),time=dateTime.slice(11,16),disabled=selected?'':' disabled';
+  const dateTime=String(p.dateTime||''),date=dateTime.slice(0,10),time=dateTime.match(/T(\d\d:\d\d(?::\d\d)?)/)?.[1]||'',disabled=selected?'':' disabled';
   const savedMetadata=payload(slot)?.metadata||{};
   const here=selected?.source==='current-location',now=!p.timeUnknown&&(savedMetadata.liveNowOrigin==='use-now'||!!savedMetadata.capturedNowAt);
   const moment=now?String(savedMetadata.capturedNowAt||savedMetadata.liveNowAt||p.instant||''):'';
@@ -142,7 +142,7 @@ function editorMarkup(slot,p){
       <fieldset class="sky-where-when-section sky-where-when-mode" data-ww-when><legend>When</legend>
         <div class="sky-ww-mode-row sky-ww-when-row"><span class="sky-ww-mode-primary"><label class="sky-ww-choice"><input data-ww-field="now" type="checkbox"${now?' checked':''}><span>Now</span></label><button class="sky-ww-refresh" type="button" data-ww-action="refresh-now" aria-label="Refresh current instant" title="Capture current instant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6v5h-5M4 18v-5h5M18 10A7 7 0 0 0 6 7L4 9M6 14a7 7 0 0 0 12 3l2-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span><label class="sky-time-unknown-option sky-ww-unknown"><input data-ww-field="time-unknown" type="checkbox"${p.timeUnknown?' checked':''}><span>Time unknown</span></label></div>
         <p class="sky-ww-mode-value sky-ww-clock" data-ww-now-value${now?'':' hidden'} role="timer" aria-live="off"></p>
-        <div class="sky-ww-manual" data-ww-manual-when${now?' hidden':''}><div class="sky-where-when-grid"><label class="sky-where-when-label">Date<input class="sky-where-when-input" data-ww-field="date" type="date" value="${escapeHtml(date)}"></label><label class="sky-where-when-label"><span class="sky-time-label-line"><span>Time</span><button class="sky-time-mode-toggle" data-ww-action="toggle-time-mode" type="button" aria-label="Switch between Local and UTC time"><span data-time-selected="local">Local</span> / <span data-time-selected="utc">UTC</span></button></span><input class="sky-where-when-input" data-ww-field="time" type="time" value="${escapeHtml(time)}"${p.timeUnknown?' disabled':''}></label></div></div>
+        <div class="sky-ww-manual" data-ww-manual-when${now?' hidden':''}><div class="sky-where-when-grid"><label class="sky-where-when-label">Date<input class="sky-where-when-input" data-ww-field="date" type="date" value="${escapeHtml(date)}"></label><label class="sky-where-when-label"><span class="sky-time-label-line"><span>Time</span><button class="sky-time-mode-toggle" data-ww-action="toggle-time-mode" type="button" aria-label="Switch between Local and UTC time"><span data-time-selected="local">Local</span> / <span data-time-selected="utc">UTC</span></button></span><input class="sky-where-when-input" data-ww-field="time" type="text" value="${escapeHtml(time)}"${p.timeUnknown?' disabled':''}></label></div></div>
       </fieldset>
       <details class="sky-where-when-advanced"><summary>Advanced settings</summary><div class="sky-where-when-advanced-body"><label class="sky-where-when-label">Time zone<input class="sky-where-when-input" data-ww-field="timezone" type="text" readonly value="${escapeHtml(selected?.timezone||p.timeZone||'')}"></label><div class="sky-where-when-coordinate-grid"><label class="sky-where-when-label">Latitude<input class="sky-where-when-input" data-ww-field="latitude" type="number" step="0.00001" min="-90" max="90" value="${escapeHtml(displayCoordinate(selected?.latitude??p.latitude))}"></label><label class="sky-where-when-label">Longitude<input class="sky-where-when-input" data-ww-field="longitude" type="number" step="0.00001" min="-180" max="180" value="${escapeHtml(displayCoordinate(selected?.longitude??p.longitude))}"></label></div><div data-ww-paste-inference-host></div></div></details>
       <p class="sky-where-when-status" data-update-now-status aria-live="polite"></p>
@@ -164,7 +164,7 @@ function shareText(slot){
   const time=String(form.querySelector('[data-ww-field="time"]')?.value||'').trim();
   const zone=String(selected?.timezone||form.querySelector('[data-ww-field="timezone"]')?.value||'').trim();
   const unknown=modeValue(form,'time-unknown'),now=modeValue(form,'now');
-  const displayTime=unknown?'Unknown':time?(now?`${time} (captured Now)`:time):'Not set';
+  const displayTime=unknown?'Unknown':time?(now?`${time} (captured Now)`:time.length===5?`${time} (seconds unspecified)`:time):'Not set';
   return [`${name} — Where and When`,
     `Where: ${String(selected?.canonical||'').trim()||'Not selected'}`,
     `Date: ${date||'Not set'}`,
@@ -195,7 +195,7 @@ function toggleTimeMode(slot){
     const moment=DateTime.fromISO(date.value+'T'+time.value,{zone:from,setZone:true});
     if(!moment.isValid){status(slot,'The current time could not be converted.',true);return}
     const converted=moment.setZone(to);if(!converted.isValid){status(slot,'The selected time zone could not be resolved.',true);return}
-    date.value=converted.toFormat('yyyy-MM-dd');time.value=converted.toFormat('HH:mm');
+    date.value=converted.toFormat('yyyy-MM-dd');time.value=converted.toFormat(time.value.length===8?'HH:mm:ss':'HH:mm');
     time.dispatchEvent(new Event('change',{bubbles:true}));
   }
   form.dataset.timeMode=next;
@@ -214,7 +214,7 @@ function updateNowFields(slot){
   const local=instant.setZone(form.dataset.timeMode==='utc'?'UTC':timezone);if(!local?.isValid)return;
   const date=form.querySelector('[data-ww-field="date"]'),time=form.querySelector('[data-ww-field="time"]'),summary=form.querySelector('[data-ww-now-value]');
   if(date)date.value=local.toFormat('yyyy-MM-dd');
-  if(time)time.value=local.toFormat('HH:mm');
+  if(time){time.value=local.toFormat('HH:mm:ss');time.dispatchEvent(new Event('change',{bubbles:true}))}
   if(summary)summary.textContent='Captured · '+local.toFormat('ccc, LLL d · h:mm:ss a')+' · '+timezone;
 }
 async function checkHere(slot){
@@ -251,7 +251,7 @@ function updateMode(slot,kind,checked){
     delete form.dataset.nowInstant;
     const date=form.querySelector('[data-ww-field="date"]'),time=form.querySelector('[data-ww-field="time"]');
     if(date&&form.dataset.manualDate)date.value=form.dataset.manualDate;
-    if(time&&form.dataset.manualTime)time.value=form.dataset.manualTime;
+    if(time){time.value=form.dataset.manualTime??time.value;time.dispatchEvent(new Event('change',{bubbles:true}))}
     status(slot,'Custom date and time selected.');
   }
   syncModes(slot);
@@ -318,13 +318,14 @@ function calculateUnknownTimeSky(slot,selected,date){
   delete metadata.capturedNowAt;delete metadata.liveContinuous;delete metadata.liveNowOrigin;delete metadata.liveNowAt;delete metadata.liveAgeAnchorAt;delete metadata.liveNowLatitude;delete metadata.liveNowLongitude;
   delete metadata.savedSkyId;delete metadata.savedSkyName;delete metadata.savedSkyLoadedAt;delete metadata.name;delete metadata.title;
   delete priorProfile.name;delete priorProfile.title;
-  return{...existing,name:`Sky ${slot}`,title:`Sky ${slot}`,displayName:`Sky ${slot}`,skyName:`Sky ${slot}`,saved:false,placements,houseCusps:[],metadata,calcProfile:{...priorProfile,dateTime:date,instant:'',timeUnknown:true,moonRange:{start:moonStart,end:moonEnd},latitude:String(selected.latitude),longitude:String(selected.longitude),location:selected.canonical,locationQuery:selected.query||selected.canonical,timeZone:selected.timezone,whereWhenSource:selected.source||'manual',houseSystem:'none',houseCusps:[],cusps:[],source:'where-when-v3'},savedAt:new Date().toISOString()};
+  return{...existing,name:`Sky ${slot}`,title:`Sky ${slot}`,displayName:`Sky ${slot}`,skyName:`Sky ${slot}`,saved:false,placements,houseCusps:[],metadata,calcProfile:{...priorProfile,dateTime:date,instant:'',timePrecision:'unknown',timeUnknown:true,moonRange:{start:moonStart,end:moonEnd},latitude:String(selected.latitude),longitude:String(selected.longitude),location:selected.canonical,locationQuery:selected.query||selected.canonical,timeZone:selected.timezone,whereWhenSource:selected.source||'manual',houseSystem:'none',houseCusps:[],cusps:[],source:'where-when-v3'},savedAt:new Date().toISOString()};
 }
 function calculateSky(slot,selected,date,time,options={}){
   if(options.timeUnknown===true)return calculateUnknownTimeSky(slot,selected,date);
   const supplied=String(options.instant||'').trim();
   const dt=supplied?window.luxon?.DateTime?.fromISO(supplied,{setZone:true})?.setZone(selected.timezone):localDateTimeToInstant(date,time,selected.timezone);
   if(!dt?.isValid)throw new Error('The current instant could not be converted to the selected location.');
+  const timePrecision=supplied||/^\d\d:\d\d:\d\d$/.test(time)?'second':'minute';
   const instant=dt.toUTC().toJSDate(),placements={};
   BODIES.forEach(name=>{placements[name]=placementObject(name,astronomyLongitude(name,instant))});
   const asc=ascendantLongitude(instant,selected.latitude,selected.longitude),mc=midheavenLongitude(instant,selected.longitude);
@@ -354,7 +355,7 @@ function calculateSky(slot,selected,date,time,options={}){
     delete metadata.capturedNowAt;
     metadata.liveContinuous=options.continuousNow===true;
     metadata.name='Now';metadata.title='Now';metadata.liveNowOrigin='use-now';metadata.liveNowAt=dt.toUTC().toISO();metadata.liveAgeAnchorAt=metadata.liveNowAt;metadata.liveNowLatitude=String(selected.latitude);metadata.liveNowLongitude=String(selected.longitude);
-    return{...existing,name:'Now',title:'Now',displayName:'Now',skyName:'Now',saved:false,placements,houseCusps:houses.cusps,metadata,calcProfile:{...priorProfile,name:'Now',title:'Now',dateTime:dt.toFormat("yyyy-MM-dd'T'HH:mm"),instant:metadata.liveNowAt,timeUnknown:false,latitude:String(selected.latitude),longitude:String(selected.longitude),location:selected.canonical,locationQuery:selected.query||selected.canonical,timeZone:selected.timezone,whereWhenSource:selected.source||'manual',houseSystem:houses.system||houseSystem,houseCusps:houses.cusps,cusps:houses.cusps,houseSystemNote:houses.note,source:'where-when-v3',liveNowOrigin:'use-now',liveNowAt:metadata.liveNowAt},savedAt:new Date().toISOString()};
+    return{...existing,name:'Now',title:'Now',displayName:'Now',skyName:'Now',saved:false,placements,houseCusps:houses.cusps,metadata,calcProfile:{...priorProfile,name:'Now',title:'Now',dateTime:dt.toFormat("yyyy-MM-dd'T'HH:mm:ss"),instant:metadata.liveNowAt,timePrecision:'second',timeUnknown:false,latitude:String(selected.latitude),longitude:String(selected.longitude),location:selected.canonical,locationQuery:selected.query||selected.canonical,timeZone:selected.timezone,whereWhenSource:selected.source||'manual',houseSystem:houses.system||houseSystem,houseCusps:houses.cusps,cusps:houses.cusps,houseSystemNote:houses.note,source:'where-when-v3',liveNowOrigin:'use-now',liveNowAt:metadata.liveNowAt},savedAt:new Date().toISOString()};
   }
   delete metadata.liveContinuous;delete metadata.liveNowOrigin;delete metadata.liveNowAt;delete metadata.liveAgeAnchorAt;delete metadata.liveNowLatitude;delete metadata.liveNowLongitude;delete metadata.liveNowMigrated;
   if(options.snapshotNow){
@@ -363,7 +364,7 @@ function calculateSky(slot,selected,date,time,options={}){
   }else delete metadata.capturedNowAt;
   metadata.liveNowDisabled=true;metadata.liveNowDisabledReason=options.snapshotNow?'fixed-now-snapshot':'custom-where-when';
   delete priorProfile.liveNowOrigin;delete priorProfile.liveNowAt;
-  return{...existing,name:options.snapshotNow?'Now':`Sky ${slot}`,title:options.snapshotNow?'Now':`Sky ${slot}`,displayName:options.snapshotNow?'Now':`Sky ${slot}`,skyName:options.snapshotNow?'Now':`Sky ${slot}`,saved:false,placements,houseCusps:houses.cusps,metadata,calcProfile:{...priorProfile,dateTime:options.snapshotNow?dt.toFormat("yyyy-MM-dd'T'HH:mm"):`${date}T${time}`,instant:dt.toUTC().toISO(),timeUnknown:false,latitude:String(selected.latitude),longitude:String(selected.longitude),location:selected.canonical,locationQuery:selected.query||selected.canonical,timeZone:selected.timezone,whereWhenSource:selected.source||'manual',houseSystem:houses.system||houseSystem,houseCusps:houses.cusps,cusps:houses.cusps,houseSystemNote:houses.note,source:'where-when-v3'},savedAt:new Date().toISOString()};
+  return{...existing,name:options.snapshotNow?'Now':`Sky ${slot}`,title:options.snapshotNow?'Now':`Sky ${slot}`,displayName:options.snapshotNow?'Now':`Sky ${slot}`,skyName:options.snapshotNow?'Now':`Sky ${slot}`,saved:false,placements,houseCusps:houses.cusps,metadata,calcProfile:{...priorProfile,dateTime:dt.toFormat(timePrecision==='second'?"yyyy-MM-dd'T'HH:mm:ss":"yyyy-MM-dd'T'HH:mm"),instant:dt.toUTC().toISO(),timePrecision,timeUnknown:false,latitude:String(selected.latitude),longitude:String(selected.longitude),location:selected.canonical,locationQuery:selected.query||selected.canonical,timeZone:selected.timezone,whereWhenSource:selected.source||'manual',houseSystem:houses.system||houseSystem,houseCusps:houses.cusps,cusps:houses.cusps,houseSystemNote:houses.note,source:'where-when-v3'},savedAt:new Date().toISOString()};
 }
 function dispatchSlotChange(slot){try{window.dispatchEvent(new StorageEvent('storage',{key:SLOT_KEYS[slot],newValue:window.RelphiSkyWorkingStorage.getItem(SLOT_KEYS[slot]),storageArea:localStorage}))}catch(_){const event=new Event('storage');Object.defineProperty(event,'key',{value:SLOT_KEYS[slot]});window.dispatchEvent(event)}}
 function normalizePacket(packet){
@@ -424,7 +425,7 @@ function selectLocation(slot,source){
   if(!packet||!Number.isFinite(Number(packet.latitude))||!Number.isFinite(Number(packet.longitude))||!packet.timezone){status(slot,'That result did not include a complete coordinate and time-zone packet.',true);return false}
   if(oldSelected?.timezone&&oldDate?.value&&oldTime?.value&&!modeValue(oldForm,'time-unknown')&&oldMode==='local'&&oldSelected.timezone!==packet.timezone){
     const m=window.luxon?.DateTime?.fromISO(oldDate.value+'T'+oldTime.value,{zone:oldSelected.timezone,setZone:true})?.setZone(packet.timezone);
-    if(m?.isValid){oldDate.value=m.toFormat('yyyy-MM-dd');oldTime.value=m.toFormat('HH:mm');oldTime.dispatchEvent(new Event('change',{bubbles:true}))}
+    if(m?.isValid){oldDate.value=m.toFormat('yyyy-MM-dd');oldTime.value=m.toFormat(oldTime.value.length===8?'HH:mm:ss':'HH:mm');oldTime.dispatchEvent(new Event('change',{bubbles:true}))}
   }
   packet.latitude=Number(packet.latitude);packet.longitude=Number(packet.longitude);cardState[slot].searchRequest=null;cardState[slot].selected=packet;
   const card=panel(slot),queryInput=card?.querySelector('[data-ww-field="location-query"]');if(queryInput){queryInput.value=packet.source==='current-location'?'':packet.query||'';queryInput.classList.toggle('is-current-location',packet.source==='current-location')}
@@ -482,7 +483,7 @@ async function submitCalculated(slot,form,options={}){
   const selected=cardState[slot].selected; if(modeValue(form,'now'))updateNowFields(slot);
   let date=form.querySelector('[data-ww-field="date"]')?.value||'',time=form.querySelector('[data-ww-field="time"]')?.value||'';
   const timeUnknown=!modeValue(form,'now')&&form.querySelector('[data-ww-field="time-unknown"]')?.checked===true;
-  if(form.dataset.timeMode==='utc'&&!timeUnknown&&date&&time&&cardState[slot].selected?.timezone){const m=window.luxon?.DateTime?.fromISO(date+'T'+time,{zone:'UTC',setZone:true})?.setZone(cardState[slot].selected.timezone);if(m?.isValid){date=m.toFormat('yyyy-MM-dd');time=m.toFormat('HH:mm')}}
+  if(form.dataset.timeMode==='utc'&&!timeUnknown&&date&&time&&cardState[slot].selected?.timezone){const m=window.luxon?.DateTime?.fromISO(date+'T'+time,{zone:'UTC',setZone:true})?.setZone(cardState[slot].selected.timezone);if(m?.isValid){date=m.toFormat('yyyy-MM-dd');time=m.toFormat(time.length===8?'HH:mm:ss':'HH:mm')}}
   if(!selected)return status(slot,'Choose a canonical location first.',true);
   if(!date||(!timeUnknown&&!time))return status(slot,timeUnknown?'Enter the local date.':'Enter both the local date and local time.',true);
   setBusy(slot,true);status(slot,'Calculating placements and Planetary Hours…');
@@ -543,7 +544,7 @@ async function currentLocalTime(slot){
   const selected=cardState[slot].selected,form=formFor(slot);if(!selected||!form)return status(slot,'Choose a location first.',true);
   const now=window.luxon?.DateTime?.now(),local=now?.isValid?now.setZone(selected.timezone):null;if(!local?.isValid)return status(slot,'The current instant could not be converted to that location.',true);
   enableKnownTime(form);
-  form.querySelector('[data-ww-field="date"]').value=local.toFormat('yyyy-MM-dd');form.querySelector('[data-ww-field="time"]').value=local.toFormat('HH:mm');window.RelphiSkyWhereWhenDraftHeptagram?.render?.(slot,0);
+  form.querySelector('[data-ww-field="date"]').value=local.toFormat('yyyy-MM-dd');form.querySelector('[data-ww-field="time"]').value=local.toFormat('HH:mm:ss');window.RelphiSkyWhereWhenDraftHeptagram?.render?.(slot,0);
   await submitForm(slot,form,{snapshotNow:true,instant:now.toUTC().toISO()});
 }
 async function useHere(slot,button){
@@ -691,7 +692,7 @@ function readPlanetaryHoursHandoff(){
   const params=new URLSearchParams(location.search);
   if(params.get('source')!=='planetary-hours')return null;
   const dateTime=String(params.get('datetime')||'').trim(),latitude=Number(params.get('lat')),longitude=Number(params.get('lon')),timeZone=String(params.get('tz')||'').trim();
-  const match=dateTime.match(/^(\d{4}-\d\d-\d\d)T(\d\d:\d\d)/);
+  const match=dateTime.match(/^(\d{4}-\d\d-\d\d)T(\d\d:\d\d(?::\d\d)?)/);
   if(!match||!Number.isFinite(latitude)||!Number.isFinite(longitude)||!timeZone)return null;
   const locationName=String(params.get('loc')||'').trim()||`${displayCoordinate(latitude)}, ${displayCoordinate(longitude)}`;
   return{date:match[1],time:match[2],dateTime:`${match[1]}T${match[2]}`,latitude,longitude,timeZone,location:locationName,name:String(params.get('name')||'').trim()};

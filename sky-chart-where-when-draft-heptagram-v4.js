@@ -50,7 +50,7 @@ function packet(slot){
   if(!date||!time||!timeZone||latitudeRaw===''||longitudeRaw==='')return null;
   const latitude=Number(latitudeRaw),longitude=Number(longitudeRaw);if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||latitude<-90||latitude>90||longitude<-180||longitude>180)return null;
   const DateTime=window.luxon?.DateTime;if(!DateTime)return null;const now=form.querySelector('[data-ww-field="now"]')?.checked===true;const held=String(form.dataset.nowInstant||'');const local=now?DateTime.fromISO(held,{setZone:true}).setZone(timeZone):DateTime.fromISO(`${date}T${time}`,{zone:timeZone,setZone:true});if(!local.isValid)return null;
-  return{date:now?local.toFormat('yyyy-MM-dd'):date,time:now?local.toFormat('HH:mm'):time,timeZone,latitude,longitude,location:canonicalLocation(form),instant:local.toUTC().toJSDate(),instantIso:local.toUTC().toISO()};
+  return{date:now?local.toFormat('yyyy-MM-dd'):date,time:now?local.toFormat('HH:mm:ss'):time,timeZone,latitude,longitude,location:canonicalLocation(form),instant:local.toUTC().toJSDate(),instantIso:local.toUTC().toISO()};
 }
 function solarNoonDate(localDate,timeZone){return window.luxon.DateTime.fromISO(`${localDate}T12:00`,{zone:timeZone,setZone:true}).toJSDate()}
 function solarFrame(p){

@@ -1,5 +1,5 @@
 // Hybrid local-time control for Sky Chart Where and When.
-// The hidden canonical data-ww-field="time" input remains the HH:MM calculation authority.
+// Canonical local time preserves HH:MM versus HH:MM:SS; omitted seconds are not zero.
 (function(){
   'use strict';
   if(!/(^|\/)sky-chart\.html$/.test(location.pathname)||window.__relphiSkyTimeControlV4)return;
@@ -13,36 +13,36 @@
 
   const pad=value=>String(value).padStart(2,'0');
   function parseCanonical(value){
-    const match=String(value||'').match(/^(\d{1,2}):(\d{2})$/);
-    if(!match)return{hour:'',minute:'',period:''};
-    const hour24=Number(match[1]),minute=Number(match[2]);
-    if(!Number.isInteger(hour24)||hour24<0||hour24>23||!Number.isInteger(minute)||minute<0||minute>59)return{hour:'',minute:'',period:''};
-    return{hour:String(hour24%12||12),minute:pad(minute),period:hour24>=12?'PM':'AM'};
+    const match=String(value||'').match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+    if(!match)return{hour:'',minute:'',second:'',period:''};
+    const hour24=Number(match[1]),minute=Number(match[2]),second=match[3]===undefined?'':match[3];
+    if(!Number.isInteger(hour24)||hour24<0||hour24>23||!Number.isInteger(minute)||minute<0||minute>59||(second!==''&&Number(second)>59))return{hour:'',minute:'',second:'',period:''};
+    return{hour:String(hour24%12||12),minute:pad(minute),second,period:hour24>=12?'PM':'AM'};
   }
   function toCanonical(state){
     const hour=Number(state.hour),minute=Number(state.minute);
     if(!Number.isInteger(hour)||hour<1||hour>12||!Number.isInteger(minute)||minute<0||minute>59||!['AM','PM'].includes(state.period))return'';
     let hour24=hour%12;
     if(state.period==='PM')hour24+=12;
-    return`${pad(hour24)}:${pad(minute)}`;
+    return`${pad(hour24)}:${pad(minute)}${state.second!==''&&state.second!=null?':'+pad(state.second):''}`;
   }
-  function stateFor(control){return{hour:control.dataset.hour||'',minute:control.dataset.minute||'',period:control.dataset.period||''}}
-  function setState(control,state){control.dataset.hour=state.hour||'';control.dataset.minute=state.minute||'';control.dataset.period=state.period||''}
-  function displayTime(state){return toCanonical(state)?`${state.hour}:${pad(state.minute)} ${state.period}`:''}
+  function stateFor(control){return{hour:control.dataset.hour||'',minute:control.dataset.minute||'',second:control.dataset.second||'',period:control.dataset.period||''}}
+  function setState(control,state){control.dataset.hour=state.hour||'';control.dataset.minute=state.minute||'';control.dataset.second=state.second||'';control.dataset.period=state.period||''}
+  function displayTime(state){return toCanonical(state)?`${state.hour}:${pad(state.minute)}${state.second!==''&&state.second!=null?':'+pad(state.second):''} ${state.period==='AM'?'a.m.':'p.m.'}`:''}
 
   function parseTypedTime(raw,currentState){
     const text=String(raw||'').trim().toUpperCase().replace(/\./g,'').replace(/\s+/g,' ');
     if(!text)return null;
 
-    let match=text.match(/^(\d{1,2})\s*:\s*(\d{1,2})\s*([AP])?\s*M?$/);
+    let match=text.match(/^(\d{1,2})\s*:\s*(\d{1,2})(?:\s*:\s*(\d{1,2}))?\s*([AP])?\s*M?$/);
     if(match){
-      const hour=Number(match[1]),minute=Number(match[2]),period=match[3]?`${match[3]}M`:'';
-      if(!Number.isInteger(minute)||minute<0||minute>59)return null;
+      const hour=Number(match[1]),minute=Number(match[2]),second=match[3]===undefined?'':pad(Number(match[3])),period=match[4]?`${match[4]}M`:'';
+      if(!Number.isInteger(minute)||minute<0||minute>59||(second!==''&&Number(second)>59))return null;
       if(period){
         if(hour<1||hour>12)return null;
-        return{hour:String(hour),minute:pad(minute),period};
+        return{hour:String(hour),minute:pad(minute),second,period};
       }
-      if(hour>=0&&hour<=23)return parseCanonical(`${pad(hour)}:${pad(minute)}`);
+      if(hour>=0&&hour<=23)return parseCanonical(`${pad(hour)}:${pad(minute)}${second!==''?':'+second:''}`);
       return null;
     }
 
@@ -82,6 +82,11 @@
       button.classList.toggle('is-selected',active);
       button.setAttribute('aria-selected',active?'true':'false');
     });
+    control.querySelectorAll('[data-sky-time-second]').forEach(button=>{
+      const active=button.dataset.skyTimeSecond===state.second;
+      button.classList.toggle('is-selected',active);
+      button.setAttribute('aria-selected',String(active));
+    });
     control.querySelectorAll('[data-sky-time-period]').forEach(button=>{
       const active=button.dataset.skyTimePeriod===state.period;
       button.classList.toggle('is-selected',active);
@@ -107,7 +112,8 @@
     const parsed=parseTypedTime(entry.value,stateFor(control));
     entry.classList.toggle('is-invalid',!parsed);
     entry.setAttribute('aria-invalid',parsed?'false':'true');
-    if(!parsed)return false;
+    if(!parsed){entry.setCustomValidity('Enter a valid time. Seconds may be omitted.');return false;}
+    entry.setCustomValidity('');
     setState(control,parsed);
     commit(control);
     entry.classList.remove('is-invalid');
@@ -116,9 +122,8 @@
   }
 
   function selectedButton(control,kind){
-    const state=stateFor(control),value=kind==='hour'?state.hour:state.minute;
-    const attr=kind==='hour'?'data-sky-time-hour':'data-sky-time-minute';
-    return value?control.querySelector(`[${attr}="${CSS.escape(value)}"]`):null;
+    const state=stateFor(control),value=state[kind];
+    return control.querySelector(`[data-sky-time-${kind}="${CSS.escape(value||'')}"]`);
   }
   function centerSelection(control,kind){
     selectedButton(control,kind)?.scrollIntoView({block:'center',inline:'nearest',behavior:'auto'});
@@ -131,6 +136,7 @@
     requestAnimationFrame(()=>{
       centerSelection(control,'hour');
       centerSelection(control,'minute');
+      centerSelection(control,'second');
     });
   }
   function close(control){
@@ -176,9 +182,10 @@
     const minutes=Array.from({length:60},(_,index)=>pad(index))
       .map(minute=>`<button type="button" class="sky-time-list-option" data-sky-time-minute="${minute}" role="option" aria-selected="false">${minute}</button>`).join('');
 
+    const seconds='<button type="button" class="sky-time-list-option" data-sky-time-second="" role="option" aria-label="Seconds unspecified" aria-selected="false">—</button>'+Array.from({length:60},(_,index)=>pad(index)).map(second=>`<button type="button" class="sky-time-list-option" data-sky-time-second="${second}" role="option" aria-selected="false">${second}</button>`).join('');
     control.innerHTML=`
       <div class="sky-time-entry-shell">
-        <input class="sky-time-entry" type="text" inputmode="text" autocomplete="off" spellcheck="false" data-sky-time-entry aria-label="Local time. Type a time such as 8:15 PM, or use the picker." placeholder="8:15 PM">
+        <input class="sky-time-entry" type="text" inputmode="text" autocomplete="off" spellcheck="false" data-sky-time-entry aria-label="Local time. Type a time such as 8:15 p.m. or 8:15:37 p.m. Seconds are optional." placeholder="8:15 p.m.">
         <button type="button" class="sky-time-toggle" data-sky-time-toggle aria-haspopup="dialog" aria-expanded="false" aria-label="Open time picker"><i aria-hidden="true"></i></button>
       </div>
       <div class="sky-time-panel" data-sky-time-panel role="dialog" aria-label="Choose local time" hidden>
@@ -189,6 +196,10 @@
         <div class="sky-time-wheel-column" data-kind="minute">
           <span class="sky-time-column-label">Minute</span>
           <div class="sky-time-scroll-list" data-sky-time-list="minute" role="listbox" aria-label="Minute">${minutes}</div>
+        </div>
+        <div class="sky-time-wheel-column" data-kind="second">
+          <span class="sky-time-column-label">Second</span>
+          <div class="sky-time-scroll-list" data-sky-time-list="second" role="listbox" aria-label="Second (optional)">${seconds}</div>
         </div>
         <div class="sky-time-wheel-column sky-time-period-column" data-kind="period">
           <span class="sky-time-column-label">Period</span>
@@ -228,6 +239,14 @@
       setState(control,state);commit(control);syncVisual(control);
       return;
     }
+    const second=event.target.closest?.('[data-sky-time-second]');
+    if(second){
+      event.preventDefault();
+      const control=second.closest('.sky-time-control'),state=stateFor(control);
+      state.second=second.dataset.skyTimeSecond;
+      setState(control,state);commit(control);syncVisual(control);
+      return;
+    }
     const period=event.target.closest?.('[data-sky-time-period]');
     if(period){
       event.preventDefault();
@@ -246,13 +265,14 @@
     if(!entry)return;
     entry.classList.remove('is-invalid');
     entry.setAttribute('aria-invalid','false');
+    entry.setCustomValidity('');
   },true);
 
   document.addEventListener('blur',event=>{
     const entry=event.target.closest?.('[data-sky-time-entry]');
     if(!entry)return;
     const control=entry.closest('.sky-time-control');
-    if(!commitTyped(control))syncVisual(control);
+    commitTyped(control);
   },true);
 
   document.addEventListener('keydown',event=>{
@@ -260,6 +280,7 @@
     if(!control)return;
     if(event.key==='Escape'){
       event.preventDefault();
+      event.target.setCustomValidity?.('');
       syncVisual(control);
       close(control);
       control.querySelector('[data-sky-time-entry]')?.focus({preventScroll:true});

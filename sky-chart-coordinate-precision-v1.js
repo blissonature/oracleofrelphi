@@ -68,7 +68,21 @@
     const text=`${degree}°${String(minute).padStart(2,'0')}′${String(second).padStart(2,'0')}″`;
     return {signIndex,degree,minute,second,text,sign:SIGNS[signIndex],full:text+' '+SIGNS[signIndex]};
   }
-  window.RelphiSkyCoordinatePrecision=Object.freeze({format,longitude});
+  function timePrecision(payload){
+    const p=payload?.calcProfile||payload?.profile||payload||{},m=payload?.metadata||{};
+    if(p.timeUnknown===true||p.timePrecision==='unknown')return 'unknown';
+    if(['minute','second'].includes(p.timePrecision))return p.timePrecision;
+    if((m.capturedNowAt||m.liveNowAt||p.liveNowAt)&&Number.isFinite(Date.parse(p.instant||m.capturedNowAt||m.liveNowAt||p.liveNowAt)))return 'second';
+    const raw=String(p.dateTime||payload?.dateTime||'');
+    if(/T\d\d:\d\d:\d\d/.test(raw))return 'second';
+    if(/T\d\d:\d\d/.test(raw))return 'minute';
+    return 'unknown';
+  }
+  function timeNote(payload){
+    const precision=timePrecision(payload);
+    return precision==='minute'?'Seconds unspecified. Calculated using zero seconds; arcseconds are calculated values, not evidence of exact observation time.':precision==='unknown'?'Time precision unavailable; displayed coordinates do not establish observation-time accuracy.':'Time recorded to the second; calculated arcseconds do not guarantee observational accuracy.';
+  }
+  window.RelphiSkyCoordinatePrecision=Object.freeze({format,longitude,timePrecision,timeNote});
   function exactCoordinate(item){return format(longitude(item));}
 
   // Presentation is deliberately read-only. Longitude is authoritative, but this

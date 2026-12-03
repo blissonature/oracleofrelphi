@@ -45,7 +45,7 @@ try{
     const initial=await clipboardHas('Alpha sky — Where and When');
     assert.equal(initial,[
       'Alpha sky — Where and When','Where: Malden, Massachusetts, United States',
-      'Date: 1985-10-08','Time: 04:37','Time zone: America/New_York'
+      'Date: 1985-10-08','Time: 04:37 (seconds unspecified)','Time zone: America/New_York'
     ].join('\n'),device+' selected name, place, date, time and zone');
     const initialStorage=await page.evaluate(()=>localStorage.getItem('relphiSkyChartA'));
     await form.locator('[data-ww-field="date"]').fill('2027-03-22');
@@ -54,6 +54,21 @@ try{
     await timeEntry.press('Enter');
     assert.equal(await form.locator('[data-ww-field="time"]').inputValue(),'18:42',
       device+' visible time editor commits to its canonical HH:MM source');
+    const canonical=form.locator('[data-ww-field="time"]');
+    for(const [typed,expected] of [['6:42:37 p.m.','18:42:37'],['6:42:00 p.m.','18:42:00'],['6:42 p.m.','18:42']]){
+      await timeEntry.fill(typed);await timeEntry.press('Enter');assert.equal(await canonical.inputValue(),expected);
+    }
+    await form.locator('[data-sky-time-toggle]').click();
+    await form.locator('[data-sky-time-second="00"]').click();assert.equal(await canonical.inputValue(),'18:42:00');
+    await form.locator('[data-sky-time-second="37"]').click();assert.equal(await canonical.inputValue(),'18:42:37');
+    await form.locator('[data-sky-time-toggle]').click();
+    await form.locator('[data-ww-action="toggle-time-mode"]').click();
+    assert.equal(await canonical.inputValue(),'22:42:37');
+    await form.locator('[data-ww-action="toggle-time-mode"]').click();
+    assert.equal(await canonical.inputValue(),'18:42:37');
+    await form.locator('[data-sky-time-toggle]').click();
+    await form.locator('[data-sky-time-second=""]').click();assert.equal(await canonical.inputValue(),'18:42');
+    await form.locator('[data-sky-time-toggle]').click();
     await copy.click();
     const draft=await clipboardHas('Date: 2027-03-22');
     assert.match(draft,/Date: 2027-03-22\nTime: 18:42/);
@@ -68,7 +83,7 @@ try{
     await form.locator('[data-ww-field="now"]').check();
     await copy.click();
     const now=await clipboardHas('(captured Now)');
-    assert.match(now,/Time: \d\d:\d\d \(captured Now\)/);
+    assert.match(now,/Time: \d\d:\d\d:\d\d \(captured Now\)/);
     assert.match(now,/Time zone: America\/New_York/);
     await page.waitForFunction(()=>document.querySelector('#skyFoundationA [data-copy-where-when] svg.relphi-copy-icon'));
     assert.equal(await copy.locator('svg.relphi-copy-icon > use').count(),1,
@@ -85,7 +100,7 @@ try{
     const copyB=page.locator('#skyFoundationB .sky-where-when-editor [data-copy-where-when]');
     await copyB.waitFor({state:'visible'});await copyB.focus();await page.keyboard.press('Enter');
     const other=await clipboardHas('Beta sky — Where and When');
-    assert.match(other,/^Beta sky — Where and When\nWhere: Salt Lake City, Utah, United States\nDate: 2026-09-09\nTime: 21:00\nTime zone: America\/Denver$/);
+    assert.match(other,/^Beta sky — Where and When\nWhere: Salt Lake City, Utah, United States\nDate: 2026-09-09\nTime: 21:00 \(seconds unspecified\)\nTime zone: America\/Denver$/);
     assert.ok(await page.locator('#skyFoundationB .sky-where-when-editor').isVisible(),
       device+' keyboard Copy leaves the editor open');
     assert.deepEqual(errors.filter(s=>/TypeError|ReferenceError|SyntaxError/.test(s)),[],

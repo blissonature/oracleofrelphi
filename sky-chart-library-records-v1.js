@@ -28,7 +28,8 @@ function identity(s){
     }
     if(!moment)moment='local:'+date.slice(0,19)+'@'+clean(p.timeZone||s?.timeZone);
   }
-  return JSON.stringify([moment,lat.toFixed(5),lon.toFixed(5)]);
+  const precision=unknown?'unknown':window.RelphiSkyCoordinatePrecision.timePrecision(s);
+  return JSON.stringify([moment,lat.toFixed(5),lon.toFixed(5),precision]);
 }
 function duplicate(s,exclude){const sig=identity(s);return sig?library().find(x=>ref(x)!==clean(exclude)&&identity(x)===sig)||null:null}
 function links(s,role){const meta=s?.metadata||{};const values=role==='owner'?meta.skyOwners:meta.skyAssociates;return Array.isArray(values)?[...new Set(values.map(clean).filter(Boolean))]:[]}
