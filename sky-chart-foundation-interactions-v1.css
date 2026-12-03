@@ -270,7 +270,7 @@
 /* Relationships: two rows at every panel width. Keep the selected sort visible. */
 .sky-foundation-relationships-heading{
   display:grid;
-  grid-template-columns:minmax(0,1fr) auto auto auto;
+  grid-template-columns:minmax(0,1fr) auto max(76px,calc(2 * var(--relphi-icon-control-size) + 5px));
   grid-template-rows:auto auto;
   align-items:center;
   gap:6px 5px;
@@ -306,7 +306,7 @@
   grid-column:3;
   grid-row:1;
   justify-self:end;
-  margin:0;
+  margin:0 calc(var(--relphi-icon-control-size) + 5px) 0 0;
 }
 .sky-foundation-relationships-heading>.sky-relationship-heading-actions>#skyChartRelationshipsExport{
   grid-column:4;
@@ -315,7 +315,7 @@
   margin:0;
 }
 .sky-foundation-relationships-heading>.sky-relationship-heading-actions>.sky-relationship-sort-control{
-  grid-column:1/4;
+  grid-column:1/3;
   grid-row:2;
   min-width:0;
   width:100%;
@@ -329,7 +329,7 @@
   text-overflow:clip;
 }
 .sky-foundation-relationships-heading>.sky-relationship-heading-actions>.sky-relationship-limit-control{
-  grid-column:4;
+  grid-column:3;
   grid-row:2;
   justify-self:end;
   width:76px;
