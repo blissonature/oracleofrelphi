@@ -100,21 +100,20 @@ function serializeExpandedRelationship(row,rel){
   const left=`${window.RelphiSkyStartupMode?.compareMode()?`Sky ${rel.left.sky}'s `:''}${rel.left.entry.name}${window.RelphiSkyRetrograde?.forPlacement?.(rel.left.sky,rel.left.id)?' Rx':''}`+' · '+lp.sign+' '+lp.label+(rel.left.house?' · H'+rel.left.house:'');
   const right=`${window.RelphiSkyStartupMode?.compareMode()?`Sky ${rel.right.sky}'s `:''}${rel.right.entry.name}${window.RelphiSkyRetrograde?.forPlacement?.(rel.right.sky,rel.right.id)?' Rx':''}`+' · '+rp.sign+' '+rp.label+(rel.right.house?' · H'+rel.right.house:'');
   const lines=rel.left.learn?[rel.left.entry.name,aspectName+' by sign',rel.right.entry.name]:[left,aspectName+' · '+rel.orb.toFixed(2)+'°',right];
-  const reveal=row.querySelector(':scope>.inline-rel-detail>.inline-rel-top-reveal:not([hidden])');
-  if(reveal?.textContent?.trim())lines.push(reveal.textContent.trim());
   const detail=row.querySelector(':scope>.inline-rel-detail');
   if(detail){
-    const clone=detail.cloneNode(true);
-    clone.querySelectorAll('.inline-rel-tile-copy,[hidden]').forEach(node=>node.remove());
-    // textContent joins neighboring labels and values without separators.
-    // Serialize leaf text nodes with explicit spaces, independent of visual layout.
-    const parts=[],walker=document.createTreeWalker(clone,NodeFilter.SHOW_TEXT);
-    while(walker.nextNode()){
-      const value=String(walker.currentNode.nodeValue||'').replace(/\s+/g,' ').trim();
-      if(value)parts.push(value);
+    const timing=detail.querySelector('.inline-rel-transit-window');
+    if(timing&&!timing.hidden){
+      for(const line of timing.querySelectorAll('.inline-rel-transit-row')){
+        if(line.hidden)continue;
+        const label=line.querySelector('b')?.textContent?.trim(),value=line.querySelector('span')?.textContent?.trim();
+        if(label&&value)lines.push(label+' · '+value);
+      }
     }
-    const body=parts.join(' ').trim();
-    if(body)lines.push(body);
+    const cards=[...detail.querySelectorAll('.inline-rel-card')].map(card=>card.querySelector('b')?.textContent?.trim()).filter(Boolean);
+    if(cards.length)lines.push('Tarot · '+cards.join(' ↔ '));
+    const score=window.RelphiRelationshipSort?.compatibilityBreakdown?.(row)?.total;
+    if(Number.isFinite(score))lines.push('Compatibility Score · '+(score>0?'+'+score:String(score).replace('-','−')));
   }
   return lines.join('\n');
 }
