@@ -313,7 +313,8 @@
       button.title=button.disabled?'Choose a place and time first':'';
     });
     if (bar && bar.parentElement !== focusPanel) focusPanel.appendChild(bar);
-    if (focusPanel.parentElement !== root || root.firstElementChild !== focusPanel) root.prepend(focusPanel);
+    const focusOwner=currentMode==='single'?comparison:root;
+    if(focusPanel.parentElement!==focusOwner||focusOwner.firstElementChild!==focusPanel)focusOwner.prepend(focusPanel);
     comparison.querySelector(':scope > .sky-foundation-heading')?.remove();
     if (!relationshipPanel) return;
 
