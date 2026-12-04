@@ -40,17 +40,6 @@ body.sky-chart-page.sky-foundation-active #chartPanel > :not(#skyFoundationRoot)
 #skyFoundationComparison { grid-area:comparison; }
 #skyFoundationB { grid-area:b; border-top:4px solid var(--sky-b); }
 
-/* Comparison cards share a row and identical outer sizing; the central
-   workspace remains independently sized. Stacked mobile cards retain natural height. */
-@media(min-width:621px) {
-  html[data-sky-last-mode="comparison"] :is(#skyFoundationA,#skyFoundationB) {
-    align-self:stretch;
-    justify-self:stretch;
-    box-sizing:border-box;
-    width:100%;
-    min-width:0;
-  }
-}
 
 .sky-foundation-heading {
   display:flex;
