@@ -7,9 +7,6 @@
 
   const KEYS = { A:'relphiSkyChartA', B:'relphiSkyChartB' };
   const SIGNS = ['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
-  // Only preserve points that this layer cannot safely recalculate. Lilith is intentionally excluded:
-  // carrying an old Lilith into a newly dated sky makes the new sky inherit the prior sky-state's apogee.
-  const PRESERVE = ['Vertex'];
   const HOUSE_SYSTEMS = {
     'whole-sign':'Whole Sign', 'equal-house':'Equal House', porphyry:'Porphyry', placidus:'Placidus',
     alcabitius:'Alcabitius', regiomontanus:'Regiomontanus', campanus:'Campanus', koch:'Koch'
@@ -20,8 +17,6 @@
     'bi-quintile':'Bi-Quintile', quincunx:'Quincunx', opposition:'Opposition'
   };
   const filters = { aspect:'all', placement:'all', sign:'all' };
-  const baseSetItem = Storage.prototype.setItem;
-  let enriching = false;
   let queued = false;
   let mutationTimer = 0;
 
@@ -93,107 +88,6 @@
     return 12;
   }
 
-  function previousPlacement(previous, names) {
-    const source = previous?.placements && typeof previous.placements === 'object' ? previous.placements : {};
-    return find(source, names);
-  }
-
-  function enrichPayload(value, previous) {
-    if (!value || typeof value !== 'object' || !hasBaseSky(value)) return value;
-    const source = placements(value);
-    const profile = value.calcProfile && typeof value.calcProfile === 'object' ? value.calcProfile : {};
-    const asc = find(source, ['Ascendant','ASC','Rising']);
-    const mc = find(source, ['Midheaven','MC']);
-    const sun = find(source, ['Sun']);
-    const moon = find(source, ['Moon']);
-
-    if (asc && Number.isFinite(Number(asc.longitude))) source.Descendant = placementObject('Descendant', Number(asc.longitude) + 180);
-    if (mc && Number.isFinite(Number(mc.longitude))) source.IC = placementObject('IC', Number(mc.longitude) + 180);
-
-    const instant = new Date(profile.instant || profile.dateTime || Date.now());
-    if (!Number.isNaN(instant.getTime())) {
-      source['North Node'] = placementObject('North Node', meanNodeLongitude(instant));
-      source['South Node'] = placementObject('South Node', Number(source['North Node'].longitude) + 180);
-    }
-
-    if (profile.timeUnknown === true) {
-      [
-        ['Ascendant','ASC','Rising','AC'],
-        ['Descendant','DSC','DC'],
-        ['Midheaven','Medium Coeli','MC'],
-        ['IC','Imum Coeli'],
-        ['Vertex'],
-        ['Anti-Vertex','Anti Vertex','Antivertex','AVx'],
-        ['Part of Fortune','Fortune','POF','Pars Fortunae']
-      ].forEach(names => {
-        const entry=findEntry(source,names);
-        if(entry)delete source[entry[0]];
-      });
-      value.houseCusps=[];
-      profile.houseCusps=[];
-      profile.cusps=[];
-      profile.houseSystem='none';
-    } else {
-      PRESERVE.forEach(name => {
-        if (find(source, [name])) return;
-        const prior = previousPlacement(previous, [name]);
-        if (prior) source[name] = { ...prior };
-      });
-    }
-
-    const vertex = find(source, ['Vertex']);
-    const antiVertexEntry = findEntry(source, ['Anti-Vertex','Anti Vertex','Antivertex','AVx']);
-    if (vertex && Number.isFinite(Number(vertex.longitude))) {
-      const key = antiVertexEntry?.[0] || 'Anti-Vertex';
-      source[key] = placementObject('Anti-Vertex', Number(vertex.longitude) + 180);
-      source[key].source = 'vertex-opposition';
-    } else if (antiVertexEntry?.[1]?.source === 'vertex-opposition') {
-      delete source[antiVertexEntry[0]];
-    }
-
-    if (asc && sun && moon && Number.isFinite(Number(asc.longitude)) && Number.isFinite(Number(sun.longitude)) && Number.isFinite(Number(moon.longitude))) {
-      let isDay = true;
-      try {
-        if (window.SunCalc && Number.isFinite(Number(profile.latitude)) && Number.isFinite(Number(profile.longitude))) {
-          isDay = window.SunCalc.getPosition(instant, Number(profile.latitude), Number(profile.longitude)).altitude > 0;
-        }
-      } catch (_) {}
-      source['Part of Fortune'] = placementObject(
-        'Part of Fortune',
-        isDay
-          ? Number(asc.longitude) + Number(moon.longitude) - Number(sun.longitude)
-          : Number(asc.longitude) + Number(sun.longitude) - Number(moon.longitude)
-      );
-    }
-
-    const rawCusps = profile.houseCusps || profile.cusps || value.houseCusps || value.cusps;
-    if (Array.isArray(rawCusps) && rawCusps.length === 12 && rawCusps.every(item => Number.isFinite(Number(item)))) {
-      const cusps = rawCusps.map(norm);
-      value.houseCusps = cusps;
-      value.calcProfile = { ...profile, houseCusps:cusps, cusps };
-      Object.values(source).forEach(item => {
-        if (Number.isFinite(Number(item?.longitude))) item.house = houseFor(Number(item.longitude), cusps);
-      });
-    }
-    return value;
-  }
-
-  Storage.prototype.setItem = function (key, raw) {
-    if (!enriching && this === localStorage && Object.values(KEYS).includes(String(key))) {
-      try {
-        const next = JSON.parse(String(raw));
-        const previous = JSON.parse(window.RelphiSkyWorkingStorage.getItem(String(key)) || 'null');
-        enriching = true;
-        return baseSetItem.call(this, key, JSON.stringify(enrichPayload(next, previous)));
-      } catch (_) {
-        // Fall through to the existing storage pipeline for non-JSON values.
-      } finally {
-        enriching = false;
-      }
-    }
-    return baseSetItem.call(this, key, raw);
-  };
-
   function dispatch(slot) {
     try {
       window.dispatchEvent(new StorageEvent('storage', {
@@ -204,17 +98,6 @@
       Object.defineProperty(event, 'key', { value:KEYS[slot] });
       window.dispatchEvent(event);
     }
-  }
-
-  function completeStored(slot, emit) {
-    const current = read(slot);
-    if (!current || !hasBaseSky(current)) return false;
-    const before = JSON.stringify(current);
-    const after = JSON.stringify(enrichPayload(current, current));
-    if (before === after) return false;
-    window.RelphiSkyWorkingStorage.setItem(KEYS[slot], after);
-    if (emit) dispatch(slot);
-    return true;
   }
 
   function calculateHouseSystem(slot, system) {
@@ -494,10 +377,6 @@
   }
 
   function start() {
-    const changedA = completeStored('A', false);
-    const changedB = completeStored('B', false);
-    if (changedA) dispatch('A');
-    if (changedB) dispatch('B');
     const root = document.getElementById('skyFoundationRoot');
     if (root) new MutationObserver(records => {
       clearTimeout(mutationTimer);

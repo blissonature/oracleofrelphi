@@ -21,7 +21,6 @@
     { id:'mc', key:'Medium Coeli', label:'Medium Coeli', registry:'mc', aliases:['mc','midheaven','medium coeli'] },
     { id:'ic', key:'Imum Coeli', label:'Imum Coeli', registry:'ic', aliases:['ic','imum coeli','imumcoeli'] }
   ]);
-  const originalSetItem = Storage.prototype.setItem;
   let decorating = false;
   let decorateQueued = false;
 
@@ -123,7 +122,7 @@
   }
 
   function normalizePayload(payload) {
-    if (!payload || typeof payload !== 'object') return payload;
+    if (!payload || typeof payload !== 'object' || payload.calcProfile?.timeUnknown===true || payload.timeUnknown===true) return payload;
     const cusps = cuspValues(payload);
     let asc = findNamed(payload, ANGLES[0].aliases);
     if (!Number.isFinite(asc)) asc = directNumber(payload, ['ascendant','asc','rising','ac']);
@@ -147,27 +146,6 @@
       if (Number.isFinite(value)) writePlacement(payload, angle, value);
     });
     return payload;
-  }
-
-  function normalizeStored(raw) {
-    try { return JSON.stringify(normalizePayload(JSON.parse(raw))); }
-    catch (_) { return raw; }
-  }
-
-  Storage.prototype.setItem = function (key, value) {
-    if (this === localStorage && KEYS.has(String(key))) {
-      return originalSetItem.call(this, key, normalizeStored(String(value)));
-    }
-    return originalSetItem.call(this, key, value);
-  };
-
-  function normalizeExistingStorage() {
-    KEYS.forEach(key => {
-      const raw = window.RelphiSkyWorkingStorage.getItem(key);
-      if (!raw) return;
-      const normalized = normalizeStored(raw);
-      if (normalized !== raw) originalSetItem.call(localStorage, key, normalized);
-    });
   }
 
   function renderedAngle(row) {
@@ -232,7 +210,6 @@
     }
   }
 
-  normalizeExistingStorage();
 
   function whereWhenEditing() {
     return document.documentElement.dataset.skyWhereWhenEditing === 'true';

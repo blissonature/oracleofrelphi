@@ -59,7 +59,14 @@
   const area=key=>isWorking(key)?sessionStorage:localStorage;
   window.RelphiSkyWorkingStorage=Object.freeze({
     getItem(key){return area(key).getItem(key)},
-    setItem(key,value){area(key).setItem(key,value);if(key==='relphiSkyChartA'||key==='relphiSkyChartB')remember(value)},
+    setItem(key,value){
+      const skyKey=key==='relphiSkyChartA'||key==='relphiSkyChartB';
+      if(skyKey&&window.RelphiSkyExtraPoints){
+        let sky;try{sky=JSON.parse(value)}catch(_){}
+        if(sky&&typeof sky==='object'){window.RelphiSkyExtraPoints.enrich(sky);value=JSON.stringify(sky)}
+      }
+      area(key).setItem(key,value);if(skyKey)remember(value)
+    },
     removeItem(key){area(key).removeItem(key)},
     recovery,loadRecovery,releaseRecovery,remember
   });
