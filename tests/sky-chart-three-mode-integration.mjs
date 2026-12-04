@@ -61,6 +61,16 @@ try{
  await mercury.click();
  await page.waitForSelector('#skyFoundationLearnCore .sky-core-ruler-expanded[data-card-ruler-detail="Mercury"]');
  assert.equal(await coreRulers.locator('.sky-core-ruler-list img').count(),3);
+ assert.equal(await coreRulers.locator('.sky-core-ruler-major').textContent(),'','No redundant planetary Tarot caption');
+ assert.ok(!(await coreRulers.locator('.sky-core-ruler-expanded').textContent()).match(/The Magician|The Lovers|The Hermit/),'No redundant zodiacal Tarot captions');
+ await page.waitForFunction(()=>document.querySelector('#skyFoundationLearnCore .sky-core-ruler-trigger>.sky-card-inline-glyph svg'));
+ const rulerDimensions=await mercury.evaluate(el=>{
+   const planet=el.querySelector(':scope>.sky-card-inline-glyph svg'),sign=el.querySelector('.sky-core-ruler-jurisdiction .sky-card-inline-glyph svg'),house=el.querySelector('.sky-core-ruler-jurisdiction .relphi-house-medallion');
+   return {planet:planet?.getBoundingClientRect().width,sign:sign?.getBoundingClientRect().width,house:house?.getBoundingClientRect().width};
+ });
+ assert.ok(rulerDimensions.planet>=40,'Planet glyph artboard must be prominent');
+ assert.ok(Math.abs(rulerDimensions.sign-rulerDimensions.house)<1,'Sign glyph artboard matches house medallion');
+
  assert.equal(await coreRulers.locator('.sky-core-ruler-item:not(.is-active) img').count(),0);
  await mercury.click();
  assert.equal(await coreRulers.locator('.sky-core-ruler-list img').count(),0);
