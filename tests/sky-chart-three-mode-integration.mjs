@@ -49,6 +49,23 @@ try{
      assert.ok(Math.abs((await sound.boundingBox()).x-initialX)<1,'Sound control does not move');
    }
  }
+ // Core's collapsed ruler rows contain no card images. Jurisdictions stay visible.
+ const coreRulers=page.locator('#skyFoundationLearnCore');
+ await coreRulers.locator('[data-core-tab="rulers"]').click();
+ const rulerButtons=coreRulers.locator('[data-core-ruler]');
+ assert.equal(await rulerButtons.count(),7);
+ assert.equal(await coreRulers.locator('.sky-core-ruler-list img').count(),0);
+ assert.equal(await coreRulers.locator('.sky-core-ruler-trigger .relphi-house-medallion').count(),12);
+ const mercury=coreRulers.locator('[data-core-ruler="Mercury"]');
+ assert.match(await mercury.textContent(),/Chart Ruler/);
+ await mercury.click();
+ await page.waitForSelector('#skyFoundationLearnCore .sky-core-ruler-expanded[data-card-ruler-detail="Mercury"]');
+ assert.equal(await coreRulers.locator('.sky-core-ruler-list img').count(),3);
+ assert.equal(await coreRulers.locator('.sky-core-ruler-item:not(.is-active) img').count(),0);
+ await mercury.click();
+ assert.equal(await coreRulers.locator('.sky-core-ruler-list img').count(),0);
+ await coreRulers.locator('[data-core-tab="houses"]').click();
+ console.log('PASS Core ruler jurisdiction and expanded-only artwork',viewport.width);
  // Production source and exact preview share the canonical card handoff.
  // Exercise the external asset-base contract rather than a same-origin-only fixture.
  const revision='0123456789abcdef0123456789abcdef01234567';
