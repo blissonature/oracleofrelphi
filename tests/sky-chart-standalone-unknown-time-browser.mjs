@@ -121,5 +121,46 @@ assert.ok(Number(moonFocus.dimmed)<.2,'Unknown-time Moon must dim when unrelated
 assert.ok(moonFocus.fragmentOpacity.every(x=>Number(x)<.2),'Unknown-time Moon range lines must dim with its symbol.');
 assert.ok(Number(moonFocus.restored)>.9,'Unknown-time Moon must restore after clearing focus.');
 await page.screenshot({path:'sky-chart-standalone-unknown-time.png',fullPage:true});
+
+// Comparison regression: range boundaries are not ordinary placement leaders.
+// Check actual SVG geometry, not just metadata, after interaction annotation.
+for(const viewport of [{width:1440,height:1000},{width:390,height:844}]){
+  const compare=await browser.newPage({viewport});
+  const second=structuredClone(unknownSky);
+  second.name='Unknown-time B';
+  second.calcProfile.moonRange={start:placement('Moon',354),end:placement('Moon',7)};
+  await compare.addInitScript(({a,b})=>{
+    localStorage.setItem('relphiSkyChartA',JSON.stringify(a));
+    localStorage.setItem('relphiSkyChartB',JSON.stringify(b));
+    localStorage.setItem('relphiSkyChartLastModeV1','compare');
+  },{a:unknownSky,b:second});
+  await compare.goto('http://127.0.0.1:4173/sky-chart.html',{waitUntil:'domcontentloaded'});
+  await compare.waitForFunction(()=>document.querySelector('#skyFoundationWheelMount>svg[data-house-geometry="none"]')?.querySelectorAll('.sky-foundation-moon-range').length===2);
+  await compare.waitForTimeout(500);
+  for(const focus of [false,true,false]){
+    const result=await compare.evaluate(focus=>{
+      const api=window.RelphiSkyFoundationInteractions;
+      if(focus)api.toggleWheel({kind:'placement',sky:'A',value:'pluto'});else api.clearWheel();
+      const w=document.querySelector('#skyFoundationWheelMount>svg'),c=window.RelphiSkyWheelSpec.comparison.center;
+      const angle=(x,y)=>((Math.atan2(y-c.y,x-c.x)*180/Math.PI+180)%360+360)%360;
+      const distance=(a,b)=>Math.abs(((a-b+540)%360)-180);
+      return ['A','B'].map(slot=>{
+        const select=(cls)=>[...w.querySelectorAll(cls+'[data-sky="'+slot+'"]')];
+        const arcs=select('.sky-foundation-moon-range'),ticks=select('.sky-foundation-moon-range-boundary'),leaders=select('.sky-foundation-moon-range-leader');
+        const expected=slot==='A'?[100.5,113.25]:[354,7];
+        const mid=(expected[0]+((expected[1]-expected[0]+360)%360)/2)%360;
+        const at=(n,k)=>angle(Number(n.getAttribute('x'+k)),Number(n.getAttribute('y'+k)));
+        return {slot,counts:[arcs.length,ticks.length,leaders.length],identity:[...ticks,...leaders].every(n=>n.dataset.placement==='moon-range'),boundaries:ticks.map(n=>Math.min(...expected.map(e=>Math.max(distance(at(n,1),e),distance(at(n,2),e))))),midpoints:leaders.map(n=>distance(at(n,2),mid))};
+      });
+    },focus);
+    for(const item of result){
+      assert.deepEqual(item.counts,[1,2,1],JSON.stringify(item));
+      assert.ok(item.identity,JSON.stringify(item));
+      assert.ok([...item.boundaries,...item.midpoints].every(v=>v<.05),JSON.stringify(item));
+    }
+  }
+  await compare.close();
+}
+
 await browser.close();
 console.log('Standalone unknown-time composition passed.');
