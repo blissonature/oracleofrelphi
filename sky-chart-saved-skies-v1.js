@@ -77,8 +77,7 @@
   function matchingRecord(value,records){
     if(!value||!hasPlacements(value))return null;
     const explicit=explicitRecord(value,records);if(explicit)return explicit;
-    const signature=skySettingsSignature(value);
-    return records.find(record=>skySettingsSignature(record)===signature)||null;
+    return window.RelphiSkyLibraryRecords?.duplicate?.(value)||null;
   }
   function isDirty(value,record){return!!record&&skySettingsSignature(value)!==skySettingsSignature(record)}
   function isNearNow(value){
@@ -120,27 +119,6 @@
     try{window.dispatchEvent(new StorageEvent('storage',{key,newValue:window.RelphiSkyWorkingStorage.getItem(key),storageArea:localStorage}))}
     catch(_){const event=new Event('storage');Object.defineProperty(event,'key',{value:key});window.dispatchEvent(event)}
     window.dispatchEvent(new CustomEvent('relphi:saved-sky-active-changed',{detail:{slot}}));
-  }
-  function saveActive(slot,name,overwriteRecord=null){
-    const value=payload(slot);if(!value||!hasPlacements(value))return{ok:false,message:'There is no sky to save.'};
-    const generated=window.RelphiSkySuggestedName?.format?.(value)||'';
-    const clean=String(name||'').trim()||generated;
-    const result=window.RelphiSkyLibraryRecords?.saveSky?.({sky:value,name:clean,defaultName:generated,updateId:overwriteRecord?recordRef(overwriteRecord):undefined});
-    if(result?.duplicate)return{ok:false,duplicate:result.duplicate,message:'An identical saved sky already exists. Open Sky Library to review its associations.'};
-    if(!result?.ok)return result||{ok:false,message:'Sky Library is unavailable.'};
-    window.RelphiSkyWorkingStorage?.releaseRecovery?.(value);
-    const active=clone(result.record);delete active.savedAt;delete active.updatedAt;
-    writeJson(SLOT_KEYS[slot],active);dispatchStorage(slot);
-    window.dispatchEvent(new CustomEvent('relphi:sky-name-updated',{detail:{slot,name:clean,source:'saved-skies'}}));
-    return{ok:true,message:'Sky saved.'};
-  }
-
-  function applyIdentityChoice(slot,name,save){
-    const value=payload(slot);if(!value||!hasPlacements(value))return{ok:false,message:'There is no sky to update.'};
-    const active=identity(slot),clean=String(name||'').trim();if(save)return saveActive(slot,clean,active.record||null);
-    const working=applyWorkingIdentity(value,clean);if(!writeJson(SLOT_KEYS[slot],working))return{ok:false,message:'The working sky could not be renamed.'};
-    dispatchStorage(slot);window.dispatchEvent(new CustomEvent('relphi:sky-name-updated',{detail:{slot,name:working.name,source:'saved-skies-working-copy'}}));
-    return{ok:true,message:active.record?'Working copy updated. Saved sky unchanged.':'Working sky updated.'};
   }
   function closeWhereWhenEditor(slot){
     if(!SLOT_KEYS[slot])return;const transaction=window.RelphiSkyWhereWhenTransaction;
@@ -250,14 +228,10 @@
       const tabs=[['saved','Saved',records.length],['entities','Entities',people.length],['recovery','Recovery',recoveryState.recent.length],['eviction','Eviction',recoveryState.eviction.length]].map(([key,label,count])=>'<button type="button" data-library-view="'+key+'" aria-pressed="'+String(libraryView===key)+'">'+label+' ('+count+')</button>').join('');
       const selectedEntity=people.find(x=>x.id===entityFilter);
       const groupOptions=['All',...allGroups].map(name=>'<option value="'+escapeHtml(name)+'"'+(groupFilter===name?' selected':'')+'>'+escapeHtml(name)+'</option>').join('');
-      menu.innerHTML='<div class="sky-library-browser-head"><strong>Sky Library</strong><span data-library-match-count></span><button type="button" data-library-close aria-label="Close Sky Library">×</button></div><div class="sky-library-tabs">'+tabs+'</div>'+(selectedEntity&&libraryView==='saved'?'<div class="sky-library-entity-filter">Associated with '+escapeHtml(selectedEntity.name)+' <button type="button" data-library-clear-entity>Clear</button></div>':'')+'<div class="sky-library-search-row"><input type="search" data-library-query aria-label="Search Sky Library" placeholder="Search name, date, location or Entity" value="'+escapeHtml(libraryQuery)+'"><select data-library-group aria-label="Filter by Group"'+(libraryView==='saved'?'':' hidden')+'>'+groupOptions+'</select></div><div class="sky-saved-list">'+displayed+'<p data-library-no-results hidden>No matching skies.</p></div>';
+      menu.innerHTML='<div class="sky-library-browser-head"><strong>Sky Library</strong><span data-library-match-count></span>'+(hasSky?'<button type="button" class="sky-saved-picker-save" data-sky-picker-save data-sky-command="save">'+(active.saved?'Save Changes':'Save Sky')+'</button>':'')+'<button type="button" data-library-close aria-label="Close Sky Library">×</button></div><div class="sky-library-tabs">'+tabs+'</div>'+(selectedEntity&&libraryView==='saved'?'<div class="sky-library-entity-filter">Associated with '+escapeHtml(selectedEntity.name)+' <button type="button" data-library-clear-entity>Clear</button></div>':'')+'<div class="sky-library-search-row"><input type="search" data-library-query aria-label="Search Sky Library" placeholder="Search name, date, location or Entity" value="'+escapeHtml(libraryQuery)+'"><select data-library-group aria-label="Filter by Group"'+(libraryView==='saved'?'':' hidden')+'>'+groupOptions+'</select></div><div class="sky-saved-list">'+displayed+'<p data-library-no-results hidden>No matching skies.</p></div>';
       applyLibraryFilter();
       window.RelphiSkyPrivateLoad?.redactNow?.();
       positionPopover();return;
-    }
-    if(menuView==='save'){
-      const label=active.saved?'Save Changes':'Save Sky',name=active.saved?active.name:(window.RelphiSkySuggestedName?.preferred?.(value)||((active.name==='New Sky'||active.name==='Where and When'||active.name===`Sky ${openSlot}`||active.name==='Unsaved sky')?'':active.name));
-      menu.innerHTML=`<div class="sky-saved-subview-head"><button type="button" class="sky-saved-back" data-sky-menu-back aria-label="Back">‹</button><strong>${label}</strong></div><form class="sky-saved-command-save" data-sky-command-save-form><label><span>Sky name</span><input type="text" maxlength="80" autocomplete="off" data-sky-command-save-name value="${escapeHtml(name)}" placeholder="Name this sky"></label><button type="submit">${label}</button><p data-sky-command-status aria-live="polite"></p></form>`;positionPopover();return;
     }
     const hasB=window.RelphiSkySlotControls?.hasStoredSkyB?.()===true,canAddB=openSlot==='A'&&!window.RelphiSkySlotControls?.hasSkyB?.(),newButton=hasSky?'<button type="button" class="sky-saved-command" data-sky-command="new"><span>New Sky</span></button>':'',saveButton=hasSky?`<button type="button" class="sky-saved-command" data-sky-command="save"><span>${active.saved?'Save Changes':'Save Sky'}</span></button>`:'',swapButton=hasB?'<button type="button" class="sky-saved-command" data-sky-command="swap"><span>Swap Sky A ↔ Sky B</span></button>':'',addB=canAddB?'<button type="button" class="sky-saved-command" data-sky-command="add-b"><span>Add Sky B</span></button>':'',removeButton=openSlot==='B'?'<button type="button" class="sky-saved-command is-danger" data-sky-command="remove"><span>Remove Sky</span></button>':'';
     menu.innerHTML=`<div class="sky-saved-command-list">${newButton}<button type="button" class="sky-saved-command" data-sky-command="load"><span>Load Sky</span></button>${saveButton}${swapButton}${addB}${removeButton}</div>`;positionPopover();
@@ -314,7 +288,7 @@
     if(command&&openSlot){
       event.preventDefault();event.stopPropagation();const action=command.dataset.skyCommand,slot=openSlot;
       if(action==='load'){menuView='load';renderPopover();return}
-      if(action==='save'){menuView='save';renderPopover();requestAnimationFrame(()=>popover?.querySelector('[data-sky-command-save-name]')?.focus({preventScroll:true}));return}
+      if(action==='save'){close();window.RelphiSkySaveNameDialog?.open?.(slot);return}
       if(action==='new'){close();newSky(slot);schedule();return}
       if(action==='remove'){close();removeSky(slot);schedule();return}
       if(action==='swap'){close();window.RelphiSkySlotControls?.swapSkies?.();schedule();return}
@@ -330,12 +304,6 @@
 
   document.addEventListener('input',event=>{const target=event.target.closest?.('[data-library-query]');if(!target)return;libraryQuery=target.value;applyLibraryFilter()});
   document.addEventListener('change',event=>{const target=event.target.closest?.('[data-library-group]');if(!target)return;groupFilter=target.value;applyLibraryFilter()});
-  document.addEventListener('submit',event=>{
-    const form=event.target.closest?.('[data-sky-command-save-form]');if(!form||!openSlot)return;
-    event.preventDefault();event.stopPropagation();const input=form.querySelector('[data-sky-command-save-name]'),status=form.querySelector('[data-sky-command-status]'),active=identity(openSlot),result=saveActive(openSlot,input?.value||'',active.record||null);
-    if(status)status.textContent=result.message;if(result.ok){menuView='commands';renderPopover();schedule()}else input?.focus({preventScroll:true});
-  });
-
   document.addEventListener('pointerdown',event=>{if(!openSlot||popover?.hidden)return;if(popover.contains(event.target)||triggerFor(openSlot)?.contains(event.target))return;close()},true);
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&openSlot){const trigger=triggerFor(openSlot);close();trigger?.focus()}});
   window.addEventListener('resize',positionPopover,{passive:true});window.visualViewport?.addEventListener('resize',positionPopover,{passive:true});window.visualViewport?.addEventListener('scroll',positionPopover,{passive:true});window.addEventListener('scroll',positionPopover,{passive:true,capture:true});

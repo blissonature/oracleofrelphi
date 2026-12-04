@@ -23,74 +23,89 @@ async function pageFor(width,kind){
  await page.route('https://cdn.jsdelivr.net/npm/luxon@3/build/global/luxon.min.js',r=>r.fulfill({path:path.resolve('node_modules/luxon/build/global/luxon.min.js'),contentType:'application/javascript'}));
  await page.route('https://nominatim.openstreetmap.org/**',r=>r.fulfill({status:200,contentType:'application/json',body:'[]'}));
  await page.addInitScript(sky=>{
-  localStorage.setItem('relphiSkyChartA',JSON.stringify(sky));
-  localStorage.removeItem('relphiSkyChartB');
+  sessionStorage.setItem('relphiSkyChartA',JSON.stringify(sky));
+  sessionStorage.removeItem('relphiSkyChartB');
   localStorage.setItem('relphiSkyLibraryV1','[]');
-  localStorage.setItem('relphiSkyChartLastModeV1','single');
+  sessionStorage.setItem('relphiSkyChartLastModeV1','single');
  },makeSky(kind));
  await page.goto('http://127.0.0.1:4173/sky-chart.html',{waitUntil:'domcontentloaded'});
  await page.waitForSelector('#skyFoundationRoot[aria-busy="false"]',{timeout:30000});
- await page.waitForFunction(()=>!!window.RelphiSkySavedSkyIdentityFlow?.resolveCommitted&&!!window.RelphiSkySuggestedName?.preferred,{timeout:20000});
+ await page.waitForFunction(()=>!!window.RelphiSkySaveNameDialog?.resolveCommitted&&!!window.RelphiSkySuggestedName?.preferred,{timeout:20000});
  return{page,errors};
 }
 async function readStorage(page){
  return page.evaluate(()=>({
   lib:JSON.parse(localStorage.getItem('relphiSkyLibraryV1')||'[]'),
-  sky:JSON.parse(localStorage.getItem('relphiSkyChartA')||'null')
+  sky:JSON.parse(window.RelphiSkyWorkingStorage.getItem('relphiSkyChartA')||'null'),
+  entities:JSON.parse(localStorage.getItem('relphiSkyEntitiesV1')||'[]')
  }));
 }
-async function picker(page){
- const trigger=page.locator('#skyFoundationA [data-saved-sky-trigger]').first();
- await trigger.click();
- await page.locator('#skySavedSkiesPopover .sky-saved-list').waitFor({state:'visible'});
- await page.locator('#skySavedSkiesPopover [data-sky-picker-save]').waitFor({state:'visible'});
- return page.locator('#skySavedSkiesPopover');
+const overlay=page=>page.locator('.sky-save-name-overlay');
+async function assertOnlyDialog(page){
+ assert.equal(await page.locator('.sky-save-name-overlay:not([hidden])').count(),1);
+ assert.equal(await page.locator('#skyWhereWhenNamePrompt').count(),0,'The legacy name-only dialog must not exist.');
+ assert.equal(await page.locator('[data-sky-command-save-form]').count(),0,'No separate naming form may exist.');
+}
+async function finishName(page,name,withEntity=false){
+ const dialog=overlay(page);await dialog.waitFor({state:'visible'});await assertOnlyDialog(page);
+ assert.equal(await dialog.locator('[data-save-sky-name-cancel]').isHidden(),true,'A newly created sky requires naming.');
+ if(name)await dialog.locator('[data-save-sky-name-input]').fill(name);
+ if(withEntity){
+  await dialog.locator('[data-save-sky-type]').selectOption('event');
+  await dialog.locator('[data-entity-query="owner"]').fill('Test Owner');
+  await dialog.locator('[data-entity-options="owner"] button').filter({hasText:'Create Entity'}).click();
+  await dialog.locator('[data-entity-query="associate"]').fill('Test Associate');
+  await dialog.locator('[data-entity-options="associate"] button').filter({hasText:'Create Entity'}).click();
+  await dialog.locator('[data-save-new-group]').fill('Research');
+  await dialog.locator('[data-save-add-group]').click();
+ }
+ await dialog.locator('button[type="submit"]').click();
+ await dialog.waitFor({state:'hidden'});
+ // Allow any deferred legacy prompt, queued transaction event, or rerender to run.
+ await page.waitForTimeout(900);
+ assert.equal(await page.locator('.sky-save-name-overlay:not([hidden]), #skyWhereWhenNamePrompt:not([hidden]), [data-sky-command-save-form]').count(),0,'No second save prompt may appear.');
 }
 try{
  for(const width of [390,1280]){
-  const{page,errors}=await pageFor(width,'standard');
-  try{
-   await page.evaluate(()=>window.RelphiSkySavedSkyIdentityFlow.resolveCommitted('A'));
-   const prompt=page.locator('#skyWhereWhenNamePrompt');
-   await prompt.waitFor({state:'visible'});
-   const auto=await prompt.locator('[data-sky-name-input]').inputValue();
-   assert.equal(auto,'4:05 AM 10/27/2026 · South Jordan, Utah');
-   await prompt.locator('[data-sky-name-cancel]').click();
-   assert.equal((await readStorage(page)).lib.length,0,'Cancel cannot save');
-   const menu=await picker(page);
-   assert.equal(await menu.locator('.sky-saved-subview-head strong').innerText(),'Load Sky');
-   assert.equal(await menu.locator('[data-sky-picker-save]').innerText(),'Save Sky');
-   await menu.locator('[data-sky-picker-save]').click();
-   const dialog=page.locator('.sky-save-name-overlay');
-   await dialog.waitFor({state:'visible'});
-   const name=await dialog.locator('[data-save-sky-name-input]').inputValue();
-   assert.equal(name,auto,'Explicit Save Sky must offer same suggested name after Cancel');
-   await dialog.locator('[data-save-sky-name-input]').fill('A Sky I Chose to Keep');
-   await dialog.locator('button[type="submit"]').click();
-   await dialog.waitFor({state:'hidden'});
-   const saved=await readStorage(page);
-   assert.equal(saved.lib.length,1);
-   assert.equal(saved.lib[0].name,'A Sky I Chose to Keep');
-   assert.equal(saved.sky.name,'A Sky I Chose to Keep');
-   assert.equal(saved.sky.calcProfile.location,'South Jordan, Utah, United States');
-   const after=await picker(page);
-   assert.equal(await after.locator('[data-sky-picker-save]').innerText(),'Save Changes');
-   assert.deepEqual(errors,[],'No browser errors');
-   console.log('PASS_SKY_SAVE_DEFERRED',width,JSON.stringify({suggestion:auto,saved:saved.sky.name,actions:['Cancel','Load Sky','Save Sky','Save Changes']}));
-  }finally{await page.close()}
-  for(const [kind,expected]of [['unknown','Time unknown 10/27/2026 · South Jordan, Utah'],
-                                ['custom','Meditation with Mars'],
-                                ['timestamp','4:05 AM 10/27/2026 · South Jordan, Utah']]){
+  for(const kind of ['standard','unknown']){
+   const {page,errors}=await pageFor(width,kind);
+   try{
+    await page.locator('#skyFoundationA [data-sky-drawer-tab="where"]').click();
+    const form=page.locator('#skyFoundationA .sky-where-when-editor');await form.waitFor({state:'visible'});
+    await form.locator('[data-ww-field="date"]').fill('2026-10-28');
+    await form.locator('button[type="submit"]').click();
+    await overlay(page).waitFor({state:'visible',timeout:30000});
+    const suggestion=await overlay(page).locator('[data-save-sky-name-input]').inputValue();
+    assert.ok(suggestion.includes('10/28/2026'),suggestion);
+    if(kind==='unknown')assert.ok(suggestion.startsWith('Time unknown'),suggestion);
+    await finishName(page,'Saved exactly once',true);
+    const saved=await readStorage(page);
+    assert.equal(saved.lib.length,1);
+    assert.equal(saved.lib[0].name,'Saved exactly once');
+    assert.equal(saved.sky.metadata.savedSkyId,saved.lib[0].id);
+    assert.equal(saved.sky.name,saved.lib[0].name);
+    assert.equal(saved.lib[0].metadata.skyType,'event');
+    assert.equal(saved.lib[0].metadata.skyOwners.length,1);
+    assert.equal(saved.lib[0].metadata.skyAssociates.length,1);
+    assert.deepEqual(saved.lib[0].metadata.skyGroups,['Research']);
+    assert.equal(saved.entities.length,2);
+    await page.evaluate(()=>window.RelphiSkySaveNameDialog.resolveCommitted('A'));
+    assert.equal(await overlay(page).isHidden(),true,'An already saved slot must not request another name.');
+    assert.equal((await readStorage(page)).lib.length,1);
+    assert.deepEqual(errors,[]);
+    console.log('PASS_SINGLE_ENTITY_AWARE_SAVE',width,kind,JSON.stringify({suggestion,name:saved.sky.name,owners:1,associates:1,groups:1}));
+   }finally{await page.close()}
+  }
+  for(const [kind,expected]of [['custom','Meditation with Mars'],['timestamp','4:05 AM 10/27/2026 · South Jordan, Utah']]){
    const{page,errors}=await pageFor(width,kind);
    try{
-    await page.evaluate(()=>window.RelphiSkySavedSkyIdentityFlow.resolveCommitted('A'));
-    await page.locator('#skyWhereWhenNamePrompt').waitFor({state:'visible'});
-    const result=await page.locator('[data-sky-name-input]').inputValue();
-    assert.equal(result,expected);
-    await page.locator('[data-sky-name-cancel]').click();
-    assert.equal((await readStorage(page)).lib.length,0);
+    await page.evaluate(()=>window.RelphiSkySaveNameDialog.resolveCommitted('A'));
+    await overlay(page).waitFor({state:'visible'});
+    assert.equal(await overlay(page).locator('[data-save-sky-name-input]').inputValue(),expected);
+    await finishName(page);
+    assert.equal((await readStorage(page)).lib.length,1);
     assert.deepEqual(errors,[]);
-    console.log('PASS_SKY_NAME_SUGGESTION',width,kind,JSON.stringify(result));
+    console.log('PASS_SKY_NAME_SUGGESTION',width,kind,JSON.stringify(expected));
    }finally{await page.close()}
   }
  }
