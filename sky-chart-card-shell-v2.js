@@ -158,15 +158,15 @@ function installDrawerBehavior(slot,root){
 function sync(slot,payload){
   const current=refs(slot);if(!current)return null;
   const hasProfile=complete(payload),previous=current.root.dataset.whereWhenAvailable;
-  current.summary.hidden=!hasProfile;current.root.dataset.whereWhenAvailable=hasProfile?'true':'false';
+  current.summary.hidden=!hasProfile||profile(payload).timeUnknown===true;current.root.dataset.whereWhenAvailable=hasProfile?'true':'false';
   const metadata=payload?.metadata||{},savedName=String(metadata.savedSkyName||'').trim(),assigned=!!String(metadata.savedSkyId||'').trim();
   const loaded=current.root.querySelector('[data-sky-loaded-name]'),detach=current.root.querySelector('[data-sky-loaded-detach]');
-  if(loaded)loaded.textContent=assigned?savedName||String(payload.name||'Saved sky'):'—';
-  if(detach)detach.hidden=!assigned;
+  if(loaded)loaded.textContent=assigned?savedName||String(payload.name||'Saved sky'):hasProfile?String(payload?.name||'Working sky'):'—';
+  if(detach)detach.hidden=!(assigned||hasProfile);
   const swap=current.root.querySelector('[data-sky-card-swap]');if(swap)swap.disabled=!(window.RelphiSkyStartupMode?.hasStoredSkyA?.()&&window.RelphiSkySlotControls?.hasStoredSkyB?.());
   const reference=current.root.querySelector('[data-sky-where-reference]'),referenceValue=current.root.querySelector('[data-sky-where-reference-value]');
-  if(reference)reference.hidden=!assigned||!hasProfile;
-  if(referenceValue&&assigned&&hasProfile){
+  if(reference)reference.hidden=!hasProfile;
+  if(referenceValue&&hasProfile){
     const p=profile(payload),unknown=p.timeUnknown===true;
     referenceValue.textContent=[String(p.dateTime||'').replace('T',' ')+(unknown?' · Time unknown':''),p.location||'',p.timeZone||''].filter(Boolean).join('\n');
   }
@@ -178,7 +178,7 @@ function ensure(slot,payload){
   let current=refs(slot);
   if(!current){const holder=document.createElement('div');holder.innerHTML=markup(slot,complete(payload)).trim();host.replaceChildren(holder.firstElementChild);current=refs(slot)}
   installDrawerBehavior(slot,current.root);const result=sync(slot,payload);
-  if(current.root.dataset.skyInitialDrawer==='where'&&!current.root.dataset.initialWhereOpened&&document.documentElement.dataset.skyLastMode!=='learn'&&(slot!=='B'||(window.RelphiSkyStartupMode?.readMode?.()==='comparison'&&window.RelphiSkyStartupMode?.hasStoredSkyA?.()))&&!complete(payload)){
+  if(current.root.dataset.skyInitialDrawer==='where'&&!current.root.dataset.initialWhereOpened&&document.documentElement.dataset.skyLastMode!=='learn'&&(slot!=='B'||window.RelphiSkyStartupMode?.compareMode?.())&&!complete(payload)){
     current.root.dataset.initialWhereOpened='true';activateDrawer(current.root,drawer(current.root,'where'));
   }
   return result;

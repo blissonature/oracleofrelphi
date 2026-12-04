@@ -85,7 +85,7 @@
   function ensureRemoveControl(){
     const heading=document.querySelector('#skyFoundationB > .sky-foundation-heading');
     if(!heading)return;
-    const present=skyBPresent()&&hasStoredSkyB();
+    const present=skyBPresent();
     let remove=heading.querySelector('[data-remove-sky-b]');
     if(present&&!remove){
       remove=document.createElement('button');
@@ -193,7 +193,7 @@
       activeA=window.RelphiSkyWorkingStorage.getItem(SKY_A_KEY);
       rawB=window.RelphiSkyWorkingStorage.getItem(SKY_B_KEY);
     }catch(_){return false}
-    if(activeA||!rawB)return false;
+    if(activeA||!rawB||!hasStoredSkyB())return false;
 
     promoting=true;
     let promoted=null;
@@ -206,21 +206,30 @@
       window.RelphiSkyWorkingStorage.removeItem(LIVE_AGE_KEYS.B);
     }catch(_){promoting=false;return false}
 
-    dispatchSkyAStorage(rawB);
     removeSkyB();
+    dispatchSkyAStorage(rawB);
+    window.RelphiSkyCardShell?.sync?.('A',promoted);
     window.dispatchEvent(new CustomEvent('relphi:sky-b-promoted-to-a',{detail:{from:'B',to:'A'}}));
-
-    // The original A-removal handler may still finish by syncing A with null.
-    // Reassert the promoted payload on the next frame after that handler returns.
-    requestAnimationFrame(()=>{
-      try{window.RelphiSkyCardShell?.sync?.('A',promoted)}catch(_){}
-      dispatchSkyAStorage(rawB);
-      const name=String(promoted?.name||promoted?.displayName||promoted?.skyName||promoted?.title||'Where and When');
-      window.dispatchEvent(new CustomEvent('relphi:sky-name-updated',{detail:{slot:'A',name,source:'promote-sky-b'}}));
-      promoting=false;
-      schedule();
-    });
-    return true;
+    promoting=false;schedule();return true;
+  }
+  function closeSkyA(){
+    const storage=window.RelphiSkyWorkingStorage,startup=window.RelphiSkyStartupMode;
+    const comparing=startup.compareMode(),old=storage.getItem(SKY_A_KEY);
+    try{
+      window.RelphiSkyWhereWhenTransaction?.cancel?.('A');
+      window.RelphiSkyCardShell?.setEditorExpanded?.('A',false);
+      window.RelphiSkyCardShell?.get?.('A')?.editor?.replaceChildren();
+      storage.removeItem(SKY_A_KEY);
+      if(comparing&&hasStoredSkyB())return promoteSkyBToA();
+      if(comparing)removeSkyB();else startup.writeMode('single');
+      dispatchSkyAStorage(null);
+      window.RelphiSkyCardShell?.sync?.('A',null);
+      window.dispatchEvent(new CustomEvent('relphi:sky-working-slot-cleared',{detail:{slot:'A',action:'close'}}));
+      window.RelphiSkyCardShell?.openDrawer?.('A','where');
+      window.dispatchEvent(new CustomEvent('relphi:sky-drawer-opened',{detail:{slot:'A',drawer:'where'}}));
+      if(old&&!comparing)offerUndo('A',old,'Sky closed');
+      return true;
+    }catch(error){console.error('Close Sky A failed',error);return false}
   }
 
   function swapSkies(){
@@ -265,12 +274,7 @@
       close.addEventListener('click',event=>{
         event.preventDefault();
         event.stopPropagation();
-        const old=window.RelphiSkyWorkingStorage.getItem(SKY_A_KEY);
-        window.RelphiSkyWorkingStorage.removeItem(SKY_A_KEY);
-        dispatchSkyAStorage(null);
-        window.RelphiSkyCardShell?.sync?.('A',null);
-        window.dispatchEvent(new CustomEvent('relphi:sky-working-slot-cleared',{detail:{slot:'A'}}));
-        if(old)offerUndo('A',old,'Sky A closed');
+        closeSkyA();
       });
       heading.appendChild(close);
     }
@@ -285,14 +289,7 @@
     styleRemove();
   }
   function schedule(){if(queued)return;queued=true;requestAnimationFrame(sync)}
-  function handleStorage(event){
-    if(event?.key===SKY_A_KEY){
-      let hasA=false;
-      try{hasA=!!window.RelphiSkyWorkingStorage.getItem(SKY_A_KEY)}catch(_){}
-      if(!hasA&&storedSkyBRaw())promoteSkyBToA();
-    }
-    schedule();
-  }
+  function handleStorage(){schedule()}
   function start(){
     sync();
     const root=document.getElementById('skyFoundationRoot')||document.body;
@@ -314,6 +311,7 @@
     addSkyB:startAddSkyB,
     removeSkyB,
     promoteSkyBToA,
+    closeSkyA,
     swapSkies,
     hasSkyB:skyBPresent,
     hasStoredSkyB,

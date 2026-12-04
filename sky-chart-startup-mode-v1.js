@@ -83,7 +83,7 @@ function writeMode(mode){
   return next;
 }
 function hasStoredSkyA(){return hasStoredSky('relphiSkyChartA')}
-function usesSignAspects(){return readMode()==='learn'||!hasStoredSkyA()}
+function usesSignAspects(){return readMode()==='learn'||(!hasStoredSkyA()&&!(compareMode()&&hasStoredSkyB()))}
 function hasStoredSkyB(){return hasStoredSky(SKY_B_KEY)}
 function hasStoredSky(key){
   const raw=rawGet(key);
@@ -109,7 +109,7 @@ function syncRoot(){
     html.dataset.skyLastMode=mode;
     changed=true;
   }
-  const present=mode==='comparison'&&hasStoredSkyA()?'true':'false';
+  const present=mode==='comparison'?'true':'false';
   if(html.dataset.skyBPresent!==present){
     html.dataset.skyBPresent=present;
     changed=true;
@@ -164,10 +164,10 @@ function rewritePreviewTarotLinks(root){
 
 // Stored Sky B data is not itself permission to enter comparison mode; Learn keeps both working skies intact.
 function read(key){
-  if(key===SKY_B_KEY&&(!hasStoredSkyA()||(readMode()!=='comparison'&&html.dataset.skyBEditing!=='true')))return null;
+  if(key===SKY_B_KEY&&readMode()!=='comparison')return null;
   return rawGet(key);
 }
-function compareMode(){return readMode()==='comparison'&&hasStoredSkyA()}
+function compareMode(){return readMode()==='comparison'}
 function slotLabel(slot){return compareMode()?'Sky '+slot:'Sky'}
 function scopeTitle(title){return compareMode()?title:'Intrasky'}
 window.RelphiSkyStartupMode=Object.freeze({compareMode,slotLabel,scopeTitle,read,readMode,usesSignAspects,writeMode,syncRoot,hasStoredSkyA,hasStoredSkyB,recoverTransientState,readLearnAscendant,setLearnAscendant});

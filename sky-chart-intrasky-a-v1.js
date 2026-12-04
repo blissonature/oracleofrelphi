@@ -25,7 +25,7 @@ let queued=false,countQueued=false,colorQueued=false,listObserver=null;
 const norm=value=>((Number(value)%360)+360)%360;
 const separation=(a,b)=>Math.abs(((a-b+180)%360+360)%360-180);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot',"'":'&#39;'}[c]));
-function read(slot='A'){const key=slot==='B'?KEY_B:KEY;try{return JSON.parse(window.RelphiSkyWorkingStorage.getItem(key)||'null')}catch(_){return null}}
+function read(slot='A'){const key=slot==='B'?KEY_B:KEY;try{return JSON.parse(window.RelphiSkyStartupMode.read(key)||'null')}catch(_){return null}}
 function source(payload){if(!payload||typeof payload!=='object')return[];const known=[payload.placements,payload.positions,payload.points,payload.bodies].find(value=>value&&typeof value==='object'),raw=known||payload;if(Array.isArray(raw))return raw.map((item,index)=>[String(item?.name||item?.label||item?.id||index),item]);return Object.entries(raw).filter(([key,item])=>item&&typeof item==='object'&&!Array.isArray(item)&&!/^(calcProfile|metadata|profile|location|notes|houseCusps|cusps|houses)$/i.test(key)&&(Number.isFinite(Number(item.longitude))||item.sign||item.zodiac))}
 function longitude(item){return window.RelphiSkyCoordinatePrecision.longitude(item)}
 function canonical(key,item){const registry=window.RelphiGlyphRegistry;if(!registry)return null;for(const candidate of[item?.glyphId,item?.id,item?.name,item?.label,item?.body,item?.planet,item?.point,key]){if(candidate==null)continue;const raw=String(candidate).trim(),id=ALIASES[raw.toLowerCase()]||raw,entry=registry.resolve?.(id)||registry.get?.(id);if(entry)return entry}return null}

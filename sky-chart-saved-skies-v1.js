@@ -156,7 +156,7 @@
     try{if(transaction?.active?.()===false){document.documentElement.dataset.skyWhereWhenEditing='false';document.documentElement.dataset.skyWhereWhenEditingSlots=''}}catch(_){}
   }
   function loadRecord(slot,record){
-    if(slot==='B'&&!window.RelphiSkyStartupMode.hasStoredSkyA())return false;
+    if(slot==='B'&&!window.RelphiSkyStartupMode.compareMode())return false;
     closeWhereWhenEditors();const previous=payload(slot),priorRaw=window.RelphiSkyWorkingStorage.getItem(SLOT_KEYS[slot]);const id=recordRef(record),active=applyNamedIdentity(record,String(record.name||'Saved sky').trim(),id);delete active.savedAt;delete active.updatedAt;
     if(!writeJson(SLOT_KEYS[slot],active))return false;
     if(slot==='B')window.RelphiSkyStartupMode.writeMode('comparison');
@@ -179,20 +179,18 @@
   }
   function reportCleared(slot,action){window.dispatchEvent(new CustomEvent('relphi:sky-working-slot-cleared',{detail:{slot,action}}))}
   function newSky(slot){
-    if(!SLOT_KEYS[slot])return false;closeWhereWhenEditor(slot);
-    if(slot==='B'){
-      try{window.RelphiSkyWorkingStorage.removeItem(SLOT_KEYS.B)}catch(_){return false}
-      reportCleared('B','new');dispatchStorage('B');
-      window.RelphiSkySlotControls?.addSkyB?.();
-      window.dispatchEvent(new CustomEvent('relphi:sky-name-updated',{detail:{slot:'B',name:'Where and When',source:'new-sky'}}));
-      schedule();return true;
-    }
-    if(!writeJson(SLOT_KEYS.A,blankPayload()))return false;reportCleared('A','new');dispatchStorage('A');window.dispatchEvent(new CustomEvent('relphi:sky-name-updated',{detail:{slot:'A',name:'Where and When',source:'new-sky'}}));openBlankWhereWhen('A');return true;
+    if(!SLOT_KEYS[slot])return false;
+    closeWhereWhenEditor(slot);
+    if(!writeJson(SLOT_KEYS[slot],blankPayload()))return false;
+    window.RelphiSkyStartupMode.syncRoot();
+    reportCleared(slot,'new');dispatchStorage(slot);
+    window.dispatchEvent(new CustomEvent('relphi:sky-name-updated',{detail:{slot,name:'Where and When',source:'new-sky'}}));
+    openBlankWhereWhen(slot);schedule();return true;
   }
   function removeSky(slot){
     if(!SLOT_KEYS[slot])return false;closeWhereWhenEditor(slot);
     if(slot==='B'){window.RelphiSkySlotControls?.removeSkyB?.();return true}
-    try{window.RelphiSkyWorkingStorage.removeItem(SLOT_KEYS.A)}catch(_){return false}reportCleared('A','remove');dispatchStorage('A');window.RelphiSkyCardShell?.sync?.('A',null);window.dispatchEvent(new CustomEvent('relphi:sky-name-updated',{detail:{slot:'A',name:'Where and When',source:'remove-sky'}}));return true;
+    return window.RelphiSkySlotControls?.closeSkyA?.()===true;
   }
   function addSkyB(){window.RelphiSkySlotControls?.addSkyB?.()}
   function shortMeta(record){const profile=record?.calcProfile&&typeof record.calcProfile==='object'?record.calcProfile:{},date=String(profile.dateTime||record?.dateTime||'').slice(0,10),location=String(profile.location||record?.location||'').trim();return[date,location].filter(Boolean).join(' · ')}
@@ -299,7 +297,7 @@
     if(recoveryLoad&&openSlot){
       event.preventDefault();event.stopPropagation();
       const slot=openSlot,recoveryId=recoveryLoad.dataset.libraryLoadRecovery||recoveryLoad.dataset.librarySaveRecovery;
-      if(slot==='B'&&!window.RelphiSkyStartupMode.hasStoredSkyA())return;
+      if(slot==='B'&&!window.RelphiSkyStartupMode.compareMode())return;
       const previous=payload(slot),raw=window.RelphiSkyWorkingStorage.getItem(SLOT_KEYS[slot]),sky=window.RelphiSkyWorkingStorage?.loadRecovery?.(recoveryId);
       if(!sky)return;
       if(!writeJson(SLOT_KEYS[slot],sky))return;

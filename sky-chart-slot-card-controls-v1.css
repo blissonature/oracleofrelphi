@@ -27,7 +27,7 @@
 }
 .sky-slot-card-control:active{transform:translateY(0)}
 .sky-slot-card-control--add{color:#c9211e}
-.sky-slot-card-control--remove{color:#2462d0}
+.sky-slot-card-control--remove{color:#c9211e}
 .sky-slot-card-control[hidden]{display:none!important}
 
 .sky-slot-card-icon{
