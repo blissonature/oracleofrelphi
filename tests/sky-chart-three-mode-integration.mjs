@@ -166,6 +166,17 @@ try{
  await mode('comparison');
  await page.waitForSelector('#skyFoundationWheelMount svg[data-outer-sky="B"]');
  await checkTransientHover();
+ // Both cards must retain their natural panel geometry; the taller center
+ // workspace must not stretch either side card to its bottom edge.
+ const sideCards=page.locator('#skyFoundationA,#skyFoundationB');
+ const geometry=await sideCards.evaluateAll(cards=>cards.map(card=>{
+   const rect=card.getBoundingClientRect();
+   return {width:rect.width,alignSelf:getComputedStyle(card).alignSelf,
+     parentAlignment:getComputedStyle(card.parentElement).alignItems};
+ }));
+ assert.equal(geometry.length,2);
+ assert.ok(Math.abs(geometry[0].width-geometry[1].width)<2,'Compare cards have equal widths');
+ for(const card of geometry)assert.ok(card.alignSelf==='start'||(card.alignSelf==='auto'&&card.parentAlignment==='start'),'Side cards must retain natural height rather than stretch to the center workspace');
  for(const slot of ['A','B']){
  const panel=page.locator('#skyFoundation'+slot),tab=panel.locator('[data-sky-drawer-tab="placements"]');
  if(!await panel.locator('.sky-foundation-ledger').isVisible())await tab.click();
