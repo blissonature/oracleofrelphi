@@ -92,6 +92,27 @@ body.sky-chart-page.sky-foundation-active #chartPanel > :not(#skyFoundationRoot)
   border-bottom:1px solid rgba(31,27,24,.075);
 }
 .sky-foundation-row:last-child { border-bottom:0; }
+/* A date-only Moon has a range, not a single coordinate. Give its identity
+   and uncertainty their own lines rather than squeezing them into point columns. */
+.sky-foundation-ledger > .sky-foundation-row--range {
+  grid-template-columns:26px minmax(0,1fr);
+  grid-template-rows:auto auto auto;
+  column-gap:7px;
+  row-gap:3px;
+  padding-top:7px;
+  padding-bottom:7px;
+}
+.sky-foundation-row--range > svg { grid-column:1; grid-row:1; }
+.sky-foundation-row--range > .sky-foundation-row-name {
+  grid-column:2; grid-row:1; white-space:normal; overflow:visible; text-overflow:clip;
+}
+.sky-foundation-row--range > .sky-foundation-coordinate {
+  grid-column:2; grid-row:2; white-space:normal; overflow-wrap:anywhere;
+}
+.sky-foundation-range-note {
+  grid-column:2; grid-row:3; color:#655d56; font:500 .64rem/1.35 system-ui,sans-serif;
+}
+
 .sky-foundation-row > svg {
   display:block;
   width:23px;
