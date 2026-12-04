@@ -126,6 +126,18 @@ function activateDrawer(root,target){
   target.open=true;
 }
 function installDrawerBehavior(slot,root){
+  // The card shell owns the button it creates. The slot controller owns the
+  // operation; the retired library controller is not part of this dependency.
+  const swap=root.querySelector('[data-sky-card-swap]');
+  if(swap&&swap.dataset.skyCardSwapBound!=='true'){
+    swap.dataset.skyCardSwapBound='true';
+    swap.addEventListener('click',event=>{
+      event.preventDefault();
+      event.stopPropagation();
+      const controls=window.RelphiSkySlotControls;
+      if(!controls?.swapSkies?.())controls?.offerNotice?.('The skies could not be swapped.');
+    });
+  }
   root.querySelectorAll(':scope > .sky-card-fingerprint-tabs > [data-sky-drawer-tab]').forEach(button=>{
     if(button.dataset.skyDrawerTabBound==='true')return;button.dataset.skyDrawerTabBound='true';
     button.addEventListener('click',()=>{const target=drawer(root,button.dataset.skyDrawerTab||'');if(!target)return;if(target.open)target.open=false;else activateDrawer(root,target)});
@@ -151,7 +163,7 @@ function sync(slot,payload){
   const loaded=current.root.querySelector('[data-sky-loaded-name]'),detach=current.root.querySelector('[data-sky-loaded-detach]');
   if(loaded)loaded.textContent=assigned?savedName||String(payload.name||'Saved sky'):'—';
   if(detach)detach.hidden=!assigned;
-  const swap=current.root.querySelector('[data-sky-card-swap]');if(swap){let readyA=false;try{const a=JSON.parse(window.RelphiSkyWorkingStorage.getItem('relphiSkyChartA')||'null');readyA=!!Object.keys(a?.placements||a?.positions||{}).length}catch(_){}swap.disabled=!(readyA&&window.RelphiSkySlotControls?.hasStoredSkyB?.())}
+  const swap=current.root.querySelector('[data-sky-card-swap]');if(swap)swap.disabled=!(window.RelphiSkyStartupMode?.hasStoredSkyA?.()&&window.RelphiSkySlotControls?.hasStoredSkyB?.());
   const reference=current.root.querySelector('[data-sky-where-reference]'),referenceValue=current.root.querySelector('[data-sky-where-reference-value]');
   if(reference)reference.hidden=!assigned||!hasProfile;
   if(referenceValue&&assigned&&hasProfile){
