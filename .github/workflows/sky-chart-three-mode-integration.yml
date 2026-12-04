@@ -1,5 +1,13 @@
 name: Sky Chart three-mode integration
 on:
+  push:
+    branches: [integrate/sky-chart-three-modes]
+    paths:
+      - 'sky-chart*.js'
+      - 'sky-chart.html'
+      - 'tests/sky-chart-three-mode-integration.mjs'
+      - 'tests/sky-chart-swap-skies-browser.mjs'
+      - '.github/workflows/sky-chart-three-mode-integration.yml'
   pull_request:
     paths:
       - 'sky-chart*.js'
