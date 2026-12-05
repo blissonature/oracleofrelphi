@@ -509,7 +509,7 @@
 #skyFoundationFocus .sky-chart-page-brand{align-self:center;flex:none}
 :is(#skyFoundationFocus,#skyFoundationLearnCore) .sky-sky-mode-selector{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:4px 10px;align-items:center;padding:0;align-self:center}
 #skyFoundationFocus .sky-focus-heading-controls{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:end;gap:5px;flex:1 1 auto}
-:is(#skyFoundationFocus,#skyFoundationLearnCore) .sky-sky-mode-selector button{appearance:none;border:0;background:transparent;color:#332e2a;font:var(--sky-filter-control-font);padding:4px 0;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}
+:is(#skyFoundationFocus,#skyFoundationLearnCore) .sky-sky-mode-selector button{appearance:none;border:1px solid #d5cbc0;border-radius:9px;background:#fffdf8;color:#332e2a;font:var(--sky-filter-control-font);padding:9px 12px;min-height:36px;cursor:pointer;text-align:center;line-height:1.35;box-sizing:border-box}
 :is(#skyFoundationFocus,#skyFoundationLearnCore) .sky-sky-mode-selector button[hidden]{display:none}
 :is(#skyFoundationFocus,#skyFoundationLearnCore) .sky-sky-mode-selector button:disabled{opacity:.45;cursor:default;text-decoration:none}
 :is(#skyFoundationFocus,#skyFoundationLearnCore) .sky-sky-mode-selector button:focus-visible{outline:2px solid #c9211e;outline-offset:2px}
@@ -568,7 +568,10 @@ html:not([data-sky-last-mode="learn"]) #skyFoundationLearnCore,#skyFoundationLea
 #skyFoundationLearnCore .sky-core-house-tile:hover,#skyFoundationLearnCore .sky-core-house-tile:focus-visible,#skyFoundationLearnCore .sky-core-house-tile.is-selected{background:#f4f0e9;border-color:#655d56}
 #skyFoundationLearnCore .sky-core-house-tile:focus-visible{outline:2px solid #655d56;outline-offset:-2px}
 #skyFoundationLearnCore [data-core-title]{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
-#skyFoundationLearnCore [data-core-invitation]{display:grid;gap:4px;margin:0 0 12px}
+#skyFoundationLearnCore [data-core-invitation]{display:grid;gap:7px;margin:0 0 12px}
+#skyFoundationLearnCore .sky-sky-mode-selector{display:grid;width:100%}
+#skyFoundationLearnCore .sky-sky-mode-selector button{width:100%;background:#c9211e;color:#fff;border-color:#c9211e}
+:is(#skyFoundationFocus,#skyFoundationLearnCore) .sky-sky-mode-selector button:not(:disabled):hover{box-shadow:0 2px 6px #332e2a22;border-color:#a51c19}
 #skyFoundationLearnCore [data-core-invitation] p{margin:0;color:var(--sky-filter-control-color,#514941);font:var(--sky-filter-control-font);line-height:1.4}
 #skyFoundationLearnCore .sky-core-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 -10px 12px;padding:0 10px}
 #skyFoundationLearnCore h2{margin:0;font-size:1.1rem}
