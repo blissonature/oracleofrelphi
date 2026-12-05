@@ -89,7 +89,7 @@
     if(!active)return;
     if(!core){
       core=document.createElement('section');core.id='skyFoundationLearnCore';core.className='sky-foundation-panel';core.setAttribute('aria-label','Sky Card Core');
-      core.innerHTML='<header class="sky-core-heading sky-foundation-heading"><span class="sky-foundation-slot" style="--slot-color:#c9211e">Sky Card Core</span><button type="button" class="sky-card-hits-structure-tab sky-core-sound" data-core-sound aria-label="Sky Card Core sound" aria-pressed="false" title="Enable geometry-derived tones">Enable sound</button></header><div class="sky-card-hits-structure-tabs sky-core-tabs" role="tablist" aria-label="Core views"><button type="button" class="sky-card-hits-structure-tab" data-core-tab="houses" role="tab" aria-selected="true">Houses</button><button type="button" class="sky-card-hits-structure-tab" data-core-tab="signs" role="tab" aria-selected="false">Signs</button><button type="button" class="sky-card-hits-structure-tab" data-core-tab="rulers" role="tab" aria-selected="false">Rulers</button><button type="button" class="sky-card-hits-structure-tab" data-core-tab="vocab" role="tab" aria-selected="false">Vocab</button></div><div data-core-structure class="sky-card-hits-structure"></div><div data-core-prompt>Select a sign or house on the wheel to explore its twelve house manifestations.</div><div data-core-content hidden><div class="sky-learn-core-identity"><a data-core-card><img alt=""><span></span></a><div><h3 data-core-title></h3><p data-core-qualities></p><p data-core-description></p></div></div></div>';
+      core.innerHTML='<header class="sky-core-heading sky-foundation-heading"><span class="sky-foundation-slot" style="--slot-color:#c9211e">Sky Card Core</span><button type="button" class="sky-card-hits-structure-tab sky-core-sound" data-core-sound aria-label="Sky Card Core sound" aria-pressed="false" title="Enable geometry-derived tones">Enable sound</button></header><div data-core-invitation></div><div class="sky-card-hits-structure-tabs sky-core-tabs" role="tablist" aria-label="Core views"><button type="button" class="sky-card-hits-structure-tab" data-core-tab="houses" role="tab" aria-selected="true">Houses</button><button type="button" class="sky-card-hits-structure-tab" data-core-tab="signs" role="tab" aria-selected="false">Signs</button><button type="button" class="sky-card-hits-structure-tab" data-core-tab="rulers" role="tab" aria-selected="false">Rulers</button><button type="button" class="sky-card-hits-structure-tab" data-core-tab="vocab" role="tab" aria-selected="false">Vocab</button></div><div data-core-structure class="sky-card-hits-structure"></div><div data-core-content hidden><div class="sky-learn-core-identity"><a data-core-card><img alt=""><span></span></a><div><h3 data-core-title></h3><p data-core-qualities></p><p data-core-description></p></div></div></div>';
       document.getElementById('skyFoundationRoot').insertBefore(core,mount.parentElement);
     }
     let ascendantControl = core.querySelector(':scope > .sky-learn-ascendant');
@@ -129,7 +129,7 @@
     ascendantControl.syncAscendant();
     const tab=core.dataset.coreActiveTab||'houses',asc=learnAsc(),index=learnSignForState(state),ctx=Number.isInteger(index)?learnSignContext(index):null,ruler=state?.kind==='ruler'?state.value:tab==='rulers'?(ctx?.ruler||''):'';
     const structure=core.querySelector('[data-core-structure]'),structureKey=[tab,asc,ruler,tab==='rulers'?index:''].join('|');
-    const detail=core.querySelector('[data-core-content]'),prompt=core.querySelector('[data-core-prompt]');
+    const detail=core.querySelector('[data-core-content]');
     if(structure.dataset.structureKey!==structureKey){
       if(structure.contains(detail))structure.after(detail);
       structure.dataset.structureKey=structureKey;
@@ -137,14 +137,14 @@
       if(tab==='vocab')window.RelphiSkyVocab?.renderTemplate?.(structure,asc);
       else window.RelphiSkyCardHitsStructure?.renderTemplate?.(structure,asc,ruler,tab,index);
     }
-    if(tab==='rulers'||tab==='vocab'){detail.hidden=true;prompt.hidden=true;return}
+    if(tab==='rulers'||tab==='vocab'){detail.hidden=true;return}
     structure.querySelectorAll('[data-core-select-sign]').forEach(tile=>{const selected=Number(tile.dataset.coreSelectSign)===index;tile.classList.toggle('is-selected',selected);tile.setAttribute('aria-pressed',String(selected))});
     const selectedTile=(tab==='houses'||tab==='signs')&&ctx?structure.querySelector('[data-core-select-sign="'+index+'"]'):null;
     if(selectedTile){
       if(detail.parentElement!==selectedTile.parentElement)selectedTile.after(detail);
     }else if(structure.contains(detail))structure.after(detail);
     structure.querySelectorAll('[data-core-select-sign]').forEach(tile=>tile.setAttribute('aria-expanded',String(tile===selectedTile)));
-    prompt.hidden=!!ctx;detail.hidden=!ctx;
+    detail.hidden=!ctx;
     const title=core.querySelector('[data-core-title]');title.hidden=!!selectedTile;if(selectedTile)title.replaceChildren();
     if(!ctx){delete core.dataset.coreSign;delete core.dataset.coreHouse;return}
     if(core.dataset.coreSign===String(index)&&core.dataset.coreHouse===String(ctx.house)&&(selectedTile||title.childElementCount))return;
