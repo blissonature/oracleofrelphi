@@ -125,7 +125,7 @@
     panel.querySelectorAll('.sky-foundation-row').forEach(row => {
       const name = row.querySelector('.sky-foundation-row-name')?.textContent;
       const exact = maps.byName.get(key(name));
-      const coordinate = exact ? {...exact,full:`${exact.degree}°${String(exact.minute).padStart(2,'0')}′ ${exact.sign}`} : null;
+      const coordinate = exact ? formatPlacement(exact.signIndex*30+exact.degree+exact.minute/60+exact.second/3600) : null;
       const target = row.querySelector('.sky-foundation-coordinate');
       if (coordinate && target && target.textContent !== coordinate.full) target.textContent = coordinate.full;
     });
