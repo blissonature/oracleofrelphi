@@ -570,8 +570,8 @@ html:not([data-sky-last-mode="learn"]) #skyFoundationLearnCore,#skyFoundationLea
 #skyFoundationLearnCore [data-core-title]{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 #skyFoundationLearnCore [data-core-invitation]{display:grid;gap:7px;margin:0 0 12px}
 #skyFoundationLearnCore .sky-sky-mode-selector{display:grid;width:100%}
-#skyFoundationLearnCore .sky-sky-mode-selector button{width:100%;background:#c9211e;color:#fff;border-color:#c9211e}
-:is(#skyFoundationFocus,#skyFoundationLearnCore) .sky-sky-mode-selector button:not(:disabled):hover{box-shadow:0 2px 6px #332e2a22;border-color:#a51c19}
+#skyFoundationLearnCore .sky-sky-mode-selector button{width:100%;background:#fff}
+:is(#skyFoundationFocus,#skyFoundationLearnCore) .sky-sky-mode-selector button:not(:disabled):hover{box-shadow:0 2px 6px #332e2a22;border-color:#a99e92}
 #skyFoundationLearnCore [data-core-invitation] p{margin:0;color:var(--sky-filter-control-color,#514941);font:var(--sky-filter-control-font);line-height:1.4}
 #skyFoundationLearnCore .sky-core-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 -10px 12px;padding:0 10px}
 #skyFoundationLearnCore h2{margin:0;font-size:1.1rem}
