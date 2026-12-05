@@ -472,6 +472,7 @@ function currentLocationPacket(){
   return currentLocationRequest;
 }
 function finishCommitted(slot,detail={}){
+  if(slot==='A'&&window.RelphiSkyStartupMode?.readMode?.()==='learn')window.RelphiSkyStartupMode.writeMode('single');
   clearEditor(slot);
   dispatchSlotChange(slot);
   finishWhereWhen(slot,true);
