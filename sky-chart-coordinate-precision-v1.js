@@ -68,6 +68,12 @@
     const text=`${degree}°${String(minute).padStart(2,'0')}′${String(second).padStart(2,'0')}″`;
     return {signIndex,degree,minute,second,text,sign:SIGNS[signIndex],full:text+' '+SIGNS[signIndex]};
   }
+  function formatPlacement(value) {
+    const p=format(value);
+    if(!p)return null;
+    const text=`${p.degree}°${String(p.minute).padStart(2,'0')}′`;
+    return {...p,text,full:text+' '+p.sign};
+  }
   function timePrecision(payload){
     const p=payload?.calcProfile||payload?.profile||payload||{},m=payload?.metadata||{};
     if(p.timeUnknown===true||p.timePrecision==='unknown')return 'unknown';
@@ -78,7 +84,7 @@
     if(/T\d\d:\d\d/.test(raw))return 'minute';
     return 'unknown';
   }
-  window.RelphiSkyCoordinatePrecision=Object.freeze({format,longitude,timePrecision});
+  window.RelphiSkyCoordinatePrecision=Object.freeze({format,formatPlacement,longitude,timePrecision});
   function exactCoordinate(item){return format(longitude(item));}
 
   // Presentation is deliberately read-only. Longitude is authoritative, but this
@@ -118,7 +124,8 @@
     if (!panel || !maps.byName.size) return;
     panel.querySelectorAll('.sky-foundation-row').forEach(row => {
       const name = row.querySelector('.sky-foundation-row-name')?.textContent;
-      const coordinate = maps.byName.get(key(name));
+      const exact = maps.byName.get(key(name));
+      const coordinate = exact ? {...exact,full:`${exact.degree}°${String(exact.minute).padStart(2,'0')}′ ${exact.sign}`} : null;
       const target = row.querySelector('.sky-foundation-coordinate');
       if (coordinate && target && target.textContent !== coordinate.full) target.textContent = coordinate.full;
     });
