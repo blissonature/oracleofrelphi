@@ -137,7 +137,7 @@
     if(slot==='B'&&!window.RelphiSkyStartupMode.compareMode())return false;
     closeWhereWhenEditors();const previous=payload(slot),priorRaw=window.RelphiSkyWorkingStorage.getItem(SLOT_KEYS[slot]);const id=recordRef(record),active=applyNamedIdentity(record,String(record.name||'Saved sky').trim(),id);delete active.savedAt;delete active.updatedAt;
     if(!writeJson(SLOT_KEYS[slot],active))return false;
-    if(slot==='B')window.RelphiSkyStartupMode.writeMode('comparison');
+    if(slot==='B')window.RelphiSkyStartupMode.writeMode('comparison');else if(window.RelphiSkyStartupMode.readMode()==='learn')window.RelphiSkyStartupMode.writeMode('single');
     dispatchStorage(slot);window.dispatchEvent(new CustomEvent('relphi:saved-sky-loaded',{detail:{slot,id,name:String(record.name||'Saved sky').trim()}}));
     if(priorRaw&&hasPlacements(previous)&&String(previous?.metadata?.savedSkyId||'')!==id)window.RelphiSkySlotControls?.offerUndo?.(slot,priorRaw,'Sky '+slot+' loaded from Sky Library');
     return true;
