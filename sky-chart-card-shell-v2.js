@@ -27,7 +27,7 @@ function installStyles(){
     .sky-loaded-row button[hidden]{display:none}
     .sky-where-reference{display:grid;gap:.25rem;font:.68rem/1.4 system-ui,sans-serif;color:#241f1b}
     .sky-where-reference-row{display:flex;align-items:start;gap:.4rem;justify-content:space-between}
-    .sky-where-reference-value{overflow-wrap:anywhere;white-space:pre-line}
+    .sky-where-reference-value{display:grid;gap:3px;flex:1;min-width:0;overflow-wrap:anywhere}.sky-where-reference-date{font-weight:700;font-size:.76rem;line-height:1.35}.sky-where-reference-place{font-size:.72rem;line-height:1.4}.sky-where-reference-zone{font-size:.65rem;color:#6b625a;line-height:1.3}
     .sky-placement-copy-row{display:flex;justify-content:space-between;align-items:center;gap:.65rem;padding:.42rem .62rem .12rem}
     .sky-placement-copy-title{min-width:0;margin:0;color:#241f1b;font:900 .9rem/1.15 system-ui,sans-serif}
     @media(max-width:620px){.sky-placement-copy-row{gap:.5rem;padding:.38rem .56rem .08rem}.sky-placement-copy-title{font-size:.86rem}}
@@ -168,7 +168,12 @@ function sync(slot,payload){
   if(reference)reference.hidden=!hasProfile;
   if(referenceValue&&hasProfile){
     const p=profile(payload),unknown=p.timeUnknown===true;
-    referenceValue.textContent=[String(p.dateTime||'').replace('T',' ')+(unknown?' · Time unknown':''),p.location||'',p.timeZone||''].filter(Boolean).join('\n');
+    const raw=String(p.dateTime||''),dt=window.luxon?.DateTime?.fromISO(raw,{zone:p.timeZone||'UTC',setZone:true});
+    const date=dt?.isValid?dt.toFormat('LLLL d, yyyy',{locale:'en-US'}):raw.split('T')[0];
+    const time=unknown?'Time unknown':dt?.isValid?dt.toFormat(raw.match(/T\\d{2}:\\d{2}:\\d{2}/)?'h:mm:ss a':'h:mm a',{locale:'en-US'}).replace(/AM|PM/g,v=>v==='AM'?'a.m.':'p.m.'):raw.split('T')[1]||'';
+    const place=String(p.location||'').replace(/United States of America|United States$/i,'USA');
+    referenceValue.replaceChildren();
+    for(const [kind,value] of [['date',[date,time].filter(Boolean).join(' · ')],['place',place],['zone',p.timeZone||'']]){if(!value)continue;const line=document.createElement('span');line.className='sky-where-reference-'+kind;line.textContent=value;referenceValue.append(line)}
   }
   if(previous==='true'&&!hasProfile){current.editor.hidden=true;current.editor.replaceChildren();current.root.dataset.whereEditorExpanded='false';current.summary?.classList.remove('is-editor-expanded')}
   return current;
