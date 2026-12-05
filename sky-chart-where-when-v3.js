@@ -515,7 +515,7 @@ async function submitCalculated(slot,form,options={}){
     const committed=payload(slot),profile=committed?.calcProfile||{};
     if(String(profile.location||'')!==String(selected.canonical||''))throw new Error('The new Where and When did not persist.');
     finishCommitted(slot,{source:'where-when',dateTime:timeUnknown?date:`${date}T${time}`,location:selected.canonical});
-    if(!oldRecord&&!options.quickCreate)window.RelphiSkySaveNameDialog?.resolveCommitted?.(slot);
+    if(!oldRecord)window.RelphiSkyWorkingStorage?.remember?.(committed);
     if(!timeUnknown)scheduleSummary(slot,true);
     if(effectiveOptions.snapshotNow){
       try{window.RelphiSkyWorkingStorage.removeItem(`relphiSkyLiveAgeAnchor${slot}`)}catch(_){}
