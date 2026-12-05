@@ -80,7 +80,7 @@
         if(leader.dataset.axisExtreme==='inner')sky='A';
         else if(leader.dataset.axisExtreme==='outer')sky='B';
       }
-      const marker=markerFromGeometry(wheel,leader);
+      const marker=(!sky||!placement)?markerFromGeometry(wheel,leader):null;
       if(marker){sky=marker.dataset.sky||sky;placement=marker.dataset.placement||placement}
       if(!sky||!placement)return;
       leader.dataset.authoredSky=sky;
