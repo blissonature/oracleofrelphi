@@ -148,7 +148,7 @@ function editorMarkup(slot,p){
       <p class="sky-where-when-status" data-update-now-status aria-live="polite"></p>
       <div class="sky-where-when-heptagram-slot" data-ww-heptagram-slot="${slot}"></div>
     </div>
-    <div class="sky-where-when-footer"><div class="sky-where-when-footer-actions"><button class="sky-where-when-button secondary sky-where-when-cancel" type="button" data-ww-action="cancel">Cancel</button><button class="sky-where-when-button primary" type="submit"${disabled}>Use This Where and When</button></div></div>
+    <div class="sky-where-when-footer"><div class="sky-where-when-footer-actions"><button class="sky-where-when-button secondary sky-where-when-cancel" type="button" data-ww-action="cancel">${window.RelphiSkyStartupMode?.readMode?.()==='learn'?'Back':'Cancel'}</button><button class="sky-where-when-button primary" type="submit"${disabled}>Use This Where and When</button></div></div>
   </form>`;
 }
 
