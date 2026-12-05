@@ -177,6 +177,7 @@
         const startup=window.RelphiSkyStartupMode;
         if(!startup?.writeMode)return;
         const previous=startup.readMode(),chosen=button.dataset.skyExperience;
+        if(previous==='learn'&&chosen==='single'){const shell=window.RelphiSkyCardShell;shell?.ensure('A',read('A'));shell?.openDrawer('A','where');window.RelphiSkyWhereWhen?.editSaved?.('A');return;}
         const mode=startup.writeMode(chosen==='comparison'&&!startup.hasStoredSkyA()?'single':chosen);
         window.dispatchEvent(new CustomEvent('relphi:sky-experience-changed',{detail:{mode}}));
         if(previous==='learn'&&mode==='single'){
@@ -196,7 +197,7 @@
       button.title=button.disabled?'Choose a place and time first':'';
     });
     const invitation=root.querySelector('[data-core-invitation]');
-    if(currentMode==='learn'&&invitation){if(modes.parentElement!==invitation)invitation.prepend(modes);if(!invitation.querySelector('p')){const note=document.createElement('p');note.textContent='Or move through the Ascendant to see how the houses change.';invitation.append(note)}}else if(modes.parentElement!==focusHeading)focusHeading.insertBefore(modes,focusHeading.querySelector('.sky-focus-heading-controls'));
+    if(currentMode==='learn'&&invitation){if(modes.parentElement!==invitation)invitation.append(modes);if(!invitation.querySelector('p')){const note=document.createElement('p');note.textContent='Move through the Ascendant to see how the houses change.';invitation.prepend(note)}}else if(modes.parentElement!==focusHeading)focusHeading.insertBefore(modes,focusHeading.querySelector('.sky-focus-heading-controls'));
     if (bar && bar.parentElement !== focusPanel) focusPanel.appendChild(bar);
     const focusOwner=comparison;
     if(focusPanel.parentElement!==focusOwner||focusOwner.firstElementChild!==focusPanel)focusOwner.prepend(focusPanel);
