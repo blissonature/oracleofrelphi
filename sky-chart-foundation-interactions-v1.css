@@ -605,7 +605,7 @@ html:not([data-sky-last-mode="learn"]) #skyFoundationLearnCore,#skyFoundationLea
   html[data-sky-last-mode="learn"] .sky-learn-core-identity{grid-template-columns:minmax(0,1fr) minmax(58px,28%);gap:8px}
   html[data-sky-last-mode="learn"] .sky-learn-core-identity p{font-size:.86rem}
 }
-@media(max-width:900px){html[data-sky-last-mode="learn"] #skyFoundationRoot{grid-template-columns:minmax(0,1fr);grid-template-areas:"comparison" "core"}}
+@media(max-width:900px){html[data-sky-last-mode="learn"] #skyFoundationRoot{grid-template-columns:minmax(0,1fr);grid-template-areas:"core" "comparison"}}
 @media(max-width:1049px){html[data-sky-last-mode="learn"] #skyFoundationComparison{grid-template-columns:minmax(0,1fr);grid-template-areas:"focus" "wheel" "relations";grid-template-rows:auto;align-items:start}}
 
 /* Learn uses the canonical Focus controls without Sky A/B-specific fields. */
