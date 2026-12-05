@@ -510,7 +510,7 @@
 :is(#skyFoundationFocus,#skyFoundationLearnCore) .sky-sky-mode-selector{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:4px 10px;align-items:center;padding:0;align-self:center}
 #skyFoundationFocus .sky-focus-heading-controls{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:end;gap:5px;flex:1 1 auto}
 :is(#skyFoundationFocus,#skyFoundationLearnCore) .sky-sky-mode-selector button{appearance:none;border:1px solid #d5cbc0;border-radius:9px;background:#fffdf8;color:#332e2a;font:var(--sky-filter-control-font);padding:9px 12px;min-height:36px;cursor:pointer;text-align:center;line-height:1.35;box-sizing:border-box}
-:is(#skyFoundationFocus,#skyFoundationLearnCore) .sky-sky-mode-selector button[hidden]{display:none}
+:is(#skyFoundationFocus,#skyFoundationLearnCore) .sky-sky-mode-selector[hidden],:is(#skyFoundationFocus,#skyFoundationLearnCore) .sky-sky-mode-selector button[hidden]{display:none}
 :is(#skyFoundationFocus,#skyFoundationLearnCore) .sky-sky-mode-selector button:disabled{opacity:.45;cursor:default;text-decoration:none}
 :is(#skyFoundationFocus,#skyFoundationLearnCore) .sky-sky-mode-selector button:focus-visible{outline:2px solid #c9211e;outline-offset:2px}
 @media(max-width:620px){
