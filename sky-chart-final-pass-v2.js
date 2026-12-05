@@ -164,7 +164,7 @@
     }
 
     // The Focus header owns the three mutually exclusive experiences.
-    let modes = root.querySelector('.sky-sky-mode-selector');
+    let modes = focusHeading.querySelector(':scope > .sky-sky-mode-selector');
     if (!modes) {
       modes = document.createElement('nav');
       modes.className = 'sky-sky-mode-selector';
@@ -177,17 +177,13 @@
         const startup=window.RelphiSkyStartupMode;
         if(!startup?.writeMode)return;
         const previous=startup.readMode(),chosen=button.dataset.skyExperience;
-        if(previous==='learn'&&chosen==='single'){const shell=window.RelphiSkyCardShell;shell?.ensure('A',read('A'));shell?.openDrawer('A','where');window.RelphiSkyWhereWhen?.editSaved?.('A');return;}
         const mode=startup.writeMode(chosen==='comparison'&&!startup.hasStoredSkyA()?'single':chosen);
         window.dispatchEvent(new CustomEvent('relphi:sky-experience-changed',{detail:{mode}}));
-        if(previous==='learn'&&mode==='single'){
-          const shell=window.RelphiSkyCardShell;
-          shell?.ensure('A',read('A'));
-          shell?.openDrawer('A','where');
-        }
+
       });
     }
     const currentMode=window.RelphiSkyStartupMode?.readMode?.()||'single';
+    modes.hidden=currentMode==='learn';
     const hasA=window.RelphiSkyStartupMode?.hasStoredSkyA?.()===true;
     modes.querySelectorAll('[data-sky-experience]').forEach(button=>{
       const target=button.dataset.skyExperience;
@@ -196,8 +192,6 @@
       button.textContent=target==='comparison'?(currentMode==='learn'?'Compare two moments':'Compare to another place and time'):target==='single'?(currentMode==='comparison'?'Explore one sky':'Explore a place and time or compare moments'):'Learn astrology foundations';
       button.title=button.disabled?'Choose a place and time first':'';
     });
-    const invitation=root.querySelector('[data-core-invitation]');
-    if(currentMode==='learn'&&invitation){if(modes.parentElement!==invitation)invitation.append(modes);if(!invitation.querySelector('p')){const note=document.createElement('p');note.textContent='Move through the Ascendant to see how the houses change.';invitation.prepend(note)}}else if(modes.parentElement!==focusHeading)focusHeading.insertBefore(modes,focusHeading.querySelector('.sky-focus-heading-controls'));
     if (bar && bar.parentElement !== focusPanel) focusPanel.appendChild(bar);
     const focusOwner=comparison;
     if(focusPanel.parentElement!==focusOwner||focusOwner.firstElementChild!==focusPanel)focusOwner.prepend(focusPanel);
