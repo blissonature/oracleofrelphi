@@ -18,7 +18,7 @@ try{
     page.on('pageerror',e=>errors.push(e.message));
     await page.route('https://unpkg.com/suncalc@1.9.0/suncalc.js',r=>r.fulfill({path:path.resolve('node_modules/suncalc/suncalc.js'),contentType:'application/javascript'}));
     await page.route('https://cdn.jsdelivr.net/npm/luxon@3/build/global/luxon.min.js',r=>r.fulfill({path:path.resolve('node_modules/luxon/build/global/luxon.min.js'),contentType:'application/javascript'}));
-    await page.route('https://api.bigdatacloud.net/data/reverse-geocode-client**',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({locality:'Salt Lake City',principalSubdivision:'Utah',countryName:'United States'})}));
+    await page.route('https://api.bigdatacloud.net/data/reverse-geocode-client**',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({city:'Salt Lake City',locality:'South Salt Lake',principalSubdivision:'Utah',countryName:'United States'})}));
     await page.route('https://api.open-meteo.com/v1/forecast**',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({timezone:'America/Denver'})}));
     await page.addInitScript(({a,b})=>{
       localStorage.setItem('relphiSkyChartA',JSON.stringify(a));
@@ -58,6 +58,7 @@ try{
       if(viewport.width===1280&&slot==='A')await page.unroute(reverseUrl,stallReverse);
       if(viewport.width===390&&slot==='B')await page.unroute(zoneUrl,stallZone);
       const actual=await page.evaluate(slot=>JSON.parse(localStorage.getItem('relphiSkyChart'+slot)),slot);
+      if(!(viewport.width===1280&&slot==='A'))assert.equal(actual.calcProfile.location,'Salt Lake City, Utah, United States','City must take precedence over locality in both viewports and slots');
       assert.equal(actual.calcProfile.timeZoneSource,'browser-fallback','Browser timezone fallback must be recorded');
       assert.ok(actual.placements.Ascendant&&actual.placements.Midheaven,slot+' must calculate known-time angles');
       assert.ok(Date.now()-Date.parse(actual.calcProfile.instant)<120000,slot+' must capture present instant');
