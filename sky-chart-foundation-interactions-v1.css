@@ -10,7 +10,7 @@
 
 #skyFoundationComparison > #skyFoundationFocus{grid-area:focus;min-width:0}
 #skyFoundationComparison > #skyFoundationWheelMount{grid-area:wheel;min-width:0}
-#skyFoundationComparison > #skyFoundationRelationships{grid-area:relations;min-width:0}
+#skyFoundationComparison > #skyFoundationResults{grid-area:relations;min-width:0}
 #skyFoundationWheelMount {
   border-bottom:1px solid rgba(31,27,24,.11);
 }
@@ -100,6 +100,14 @@
   opacity:1;
 }
 
+#skyFoundationResults{display:grid;grid-template-rows:auto minmax(0,1fr);min-width:0;min-height:0;border:1px solid rgba(31,27,24,.18);border-radius:16px;background:#fffdf8}
+.sky-results-tabs{display:flex;gap:4px;padding:6px;min-width:0;border-bottom:1px solid rgba(31,27,24,.11)}
+.sky-results-tabs button{flex:1 1 0;min-width:0;padding:8px 4px;border:1px solid #d5cbc0;border-radius:8px;background:#fff;color:#332e2a;font:750 .74rem/1.2 system-ui,sans-serif;cursor:pointer}
+.sky-results-tabs button[aria-selected="true"]{background:#332e2a;color:#fff;border-color:#332e2a}
+.sky-results-tabs button:focus-visible{outline:2px solid #c9211e;outline-offset:2px}
+#skyFoundationResults[data-result-view="relationships"] > #skyFoundationConfigurations,#skyFoundationResults[data-result-view="configurations"] > #skyFoundationRelationships{display:none}
+#skyFoundationResults > #skyFoundationConfigurations{min-width:0;min-height:0;overflow:auto}
+.sky-configuration-empty{margin:0;padding:8px;color:#625b55;font:650 .78rem/1.4 system-ui,sans-serif}
 #skyFoundationRelationships {
   box-sizing:border-box;
   width:100%;
@@ -148,6 +156,10 @@
   max-width:100%;
 }
 
+#skyFoundationFocus > .sky-chart-filter-bar > .sky-chart-aspect-filter[data-learn-step="true"]{flex-basis:222px;width:222px}
+.sky-learn-step-option{display:flex;gap:6px;align-items:center;padding:8px;font:700 .72rem/1.2 system-ui,sans-serif;cursor:pointer}
+.sky-chart-aspect-filter[data-learn-step="true"] .sky-chart-aspect-summary-choices > button{appearance:none;border:0;background:transparent;color:#332e2a;font:800 1.1rem/1 system-ui,sans-serif;min-width:26px;height:30px;flex:none;cursor:pointer}
+.sky-chart-aspect-filter[data-learn-step="true"] [data-learn-aspect-step-label]{flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:.64rem}
 #skyFoundationFocus > .sky-chart-filter-bar > .sky-chart-zodiac-filter {flex-basis:94px;width:94px}
 #skyFoundationFocus > .sky-chart-filter-bar > label:has([data-house-system-filter]) {flex-basis:108px;width:108px}
 html[data-sky-last-mode="comparison"] #skyFoundationFocus > .sky-chart-filter-bar > .sky-chart-aspect-filter {flex-basis:190px;width:190px}
@@ -171,6 +183,7 @@ html[data-sky-last-mode="comparison"] #skyFoundationFocus > .sky-chart-filter-ba
   flex-wrap:wrap;
 }
 
+.sky-focus-presentation{display:flex;align-items:flex-end;gap:6px;flex:none;max-width:100%}
 .sky-focus-heading-controls .sky-orb-number-field:not([hidden]) {
   display:grid!important;
   grid-template-rows:auto var(--sky-filter-height);
@@ -565,7 +578,7 @@ html[data-sky-last-mode="learn"] #skyFoundationRoot{grid-template-columns:minmax
 html[data-sky-last-mode="learn"] #skyFoundationComparison{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,min(34%,360px));grid-template-areas:"focus focus" "wheel relations";grid-template-rows:auto minmax(0,1fr);align-items:stretch;gap:10px;padding-bottom:10px}
 html[data-sky-last-mode="learn"] #skyFoundationFocus{grid-area:focus}
 html[data-sky-last-mode="learn"] #skyFoundationWheelMount{grid-area:wheel;min-height:0}
-html[data-sky-last-mode="learn"] #skyFoundationRelationships{grid-area:relations;min-width:0;container-type:inline-size;container-name:relphi-relationships}
+html[data-sky-last-mode="learn"] #skyFoundationResults{grid-area:relations;min-width:0}
 #skyFoundationLearnCore{grid-area:core;padding:0 10px 10px;color:#332e2a;border-top:4px solid var(--sky-a)}
 html:not([data-sky-last-mode="learn"]) #skyFoundationLearnCore,#skyFoundationLearnCore [hidden]{display:none}
 #skyFoundationLearnCore .sky-core-tabs{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:8px}
@@ -624,7 +637,7 @@ html[data-sky-last-mode="learn"][data-sky-where-when-editing-slots="A"] #skyFoun
   html[data-sky-last-mode="learn"] #skyFoundationLearnCore{min-height:0;overflow-x:auto;overflow-y:scroll;scrollbar-gutter:stable;max-height:calc(var(--learn-workspace-height) + 140px)}
   html[data-sky-last-mode="learn"] #skyFoundationWheelMount{min-height:0;height:100%;padding:0;box-sizing:border-box;align-self:stretch}
   html[data-sky-last-mode="learn"] #skyFoundationWheelMount > svg.sky-foundation-wheel{width:min(100%,var(--learn-workspace-height));max-height:100%;height:auto}
-  html[data-sky-last-mode="learn"] #skyFoundationRelationships{min-height:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;overflow:hidden;margin-right:0;border:1px solid rgba(31,27,24,.18);border-radius:16px}
+  html[data-sky-last-mode="learn"] #skyFoundationResults[data-result-view="relationships"] > #skyFoundationRelationships{min-height:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;overflow:hidden;margin-right:0}
   html[data-sky-last-mode="learn"] #skyFoundationRelationshipList{grid-row:3;min-height:0;max-height:none;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;align-content:start;overflow:auto}
   html[data-sky-last-mode="learn"] .sky-learn-core-identity{grid-template-columns:minmax(0,1fr) minmax(58px,28%);gap:8px}
   html[data-sky-last-mode="learn"] .sky-learn-core-identity p{font-size:.86rem}

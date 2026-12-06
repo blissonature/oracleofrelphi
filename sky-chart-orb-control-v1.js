@@ -181,9 +181,7 @@
     const learn=window.RelphiSkyStartupMode?.usesSignAspects?.();
     let field=document.querySelector('[data-orb-field="true"]');
     if(learn){field?.remove();return true;}
-    const display=slot.querySelector(':scope>[data-relationship-display-control]');
-    const wheelActions=slot.querySelector(':scope>.sky-export-wheel-slot');
-    const anchor=display||wheelActions||null;
+    const anchor=slot.querySelector(':scope>.sky-focus-presentation');if(!anchor)return false;
     if(field){
       field.hidden=learn;
       if(field.parentElement!==slot||(anchor&&field.nextElementSibling!==anchor))slot.insertBefore(field,anchor);

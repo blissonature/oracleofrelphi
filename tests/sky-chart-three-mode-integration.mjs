@@ -59,10 +59,42 @@ try{
    await page.locator('#skyRelationshipDisplayPopover').waitFor({state:'visible'});
    await activate(display);
    await page.locator('#skyRelationshipDisplayPopover').waitFor({state:'hidden'});
+   const results=page.locator('#skyFoundationResults'),relationships=page.locator('#skyFoundationRelationships'),configurations=page.locator('#skyFoundationConfigurations');
+   const relTab=results.getByRole('tab',{name:'Relationships'}),configTab=results.getByRole('tab',{name:'Configurations'});
+   await configurations.waitFor({state:'attached'});
+   assert.equal(await results.count(),1);
+   await activate(configTab);await configurations.waitFor({state:'visible'});assert.equal(await relationships.isHidden(),true);
+   assert.equal(await configTab.getAttribute('aria-selected'),'true');
+   await activate(relTab);await relationships.waitFor({state:'visible'});assert.equal(await configurations.isHidden(),true);
+   assert.equal(await relTab.getAttribute('aria-selected'),'true');
+   const houseFilter=focus.locator('[data-house-filter="combined"]');
+   await activate(houseFilter.locator('[data-house-filter-toggle]'));
+   const houseMenu=page.locator('#skyChartHousePopover');await houseMenu.waitFor({state:'visible'});
+   const houseInputs=houseMenu.locator('[data-house-target="1"]');
+   assert.equal(await houseInputs.count(),initialMode==='comparison'?3:1);
+   if(initialMode==='comparison'){
+     const a1=houseMenu.locator('[data-house-target="1"][data-house-kind="a"]'),b1=houseMenu.locator('[data-house-target="1"][data-house-kind="b"]');
+     const a2=houseMenu.locator('[data-house-target="2"][data-house-kind="a"]');
+     await a1.uncheck();await a2.uncheck();assert.equal(await a1.isChecked(),false);assert.equal(await a2.isChecked(),false);assert.equal(await b1.isChecked(),true);
+     await a1.check();await a2.check();
+   }
+   await activate(houseFilter.locator('[data-house-filter-toggle]'));await houseMenu.waitFor({state:'hidden'});
    if(initialMode==='learn'){
+     const aspect=focus.locator('[data-aspect-filter="combined"]'),menu=page.locator('#skyChartAspectPopover');
+     await activate(aspect.locator('[data-aspect-filter-toggle]'));await menu.waitFor({state:'visible'});
+     const step=menu.locator('[data-learn-aspect-step-toggle]');await step.check();
+     await activate(aspect.locator('[data-aspect-filter-toggle]'));await menu.waitFor({state:'hidden'});
+     const label=aspect.locator('[data-learn-aspect-step-label]');
+     assert.match(await label.innerText(),/Semi-Sextile/);
+     const verifyAspect=async id=>{await page.waitForFunction(id=>{const rows=[...document.querySelectorAll('#skyFoundationRelationshipList [data-learn-relationship="true"]')];const visible=rows.filter(r=>!r.classList.contains('sky-chart-aspect-multiselect-hidden'));return visible.length>0&&visible.every(r=>r.dataset.aspect===id)},id)};
+     await verifyAspect('semi-sextile');await activate(aspect.locator('[data-learn-aspect-step="1"]'));await verifyAspect('sextile');assert.match(await label.innerText(),/Sextile · 60/);
+     await activate(aspect.locator('[data-learn-aspect-step="-1"]'));await verifyAspect('semi-sextile');
+     await activate(aspect.locator('[data-aspect-filter-toggle]'));await menu.waitFor({state:'visible'});await step.uncheck();await menu.locator('[data-aspect-matrix-aspect="all"][data-aspect-matrix-scope="all"]').check();await activate(aspect.locator('[data-aspect-filter-toggle]'));
+     assert.equal(await page.locator('#skyFoundationLearnCore .sky-foundation-slot').innerText(),'Sky Card');
      const core=page.locator('#skyFoundationLearnCore'),editor=page.locator('#skyFoundationA .sky-where-when-editor');
      await activate(core.locator('[data-core-explore]'));
      await editor.waitFor({state:'visible'});
+     assert.match(await page.locator('#skyFoundationA .sky-saved-name-label').innerText(),/Build or Load a Sky/);
      await assertStructure();
      await activate(editor.locator('[data-ww-action="cancel"]'));
      await core.waitFor({state:'visible'});

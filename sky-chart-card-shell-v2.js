@@ -69,7 +69,7 @@ function markup(slot,hasProfile){
       <button type="button" class="sky-card-fingerprint-tab" data-sky-drawer-tab="card-hits" aria-label="Card Hits" title="Card Hits" aria-controls="skyDrawerBody${slot}CardHits">${fingerprint(slot,'card-hits','Card Hits fingerprint')}</button>
     </div>
     <details class="sky-card-drawer" data-sky-drawer="where">
-      <summary class="sky-card-drawer-summary" tabindex="-1" aria-hidden="true"><span>Where and When</span></summary>
+      <summary class="sky-card-drawer-summary" tabindex="-1" aria-hidden="true"><span>Build or Load a Sky</span></summary>
       <div class="sky-card-drawer-body" id="skyDrawerBody${slot}Where" data-sky-drawer-mount="where">
         <div class="sky-where-library-controls">
           <div class="sky-where-library-heading"><strong>Sky Library</strong></div>

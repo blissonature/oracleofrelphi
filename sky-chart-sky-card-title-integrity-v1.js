@@ -10,7 +10,7 @@
   window.__relphiSkyCardTitleIntegrityV6=true;
 
   const KEYS={A:'relphiSkyChartA',B:'relphiSkyChartB'};
-  const GENERIC=new Set(['','current sky','sky a','sky b','standalone sky','comparison','unnamed sky','untitled sky','new sky','where and when','unsaved sky']);
+  const GENERIC=new Set(['','current sky','sky a','sky b','standalone sky','comparison','unnamed sky','untitled sky','new sky','where and when','build or load a sky','unsaved sky']);
   const STYLE_ID='skyCardStableTitleV5';
   const STEP_MS=5*60*1000;
   let queued=false,timer=0;
@@ -103,7 +103,7 @@
     return[moment,place].filter(Boolean).join(' · ');
   }
   function nameFor(slot,value){
-    if(!hasPlacements(value))return settingsName(value)||'Where and When';
+    if(!hasPlacements(value))return settingsName(value)||'Build or Load a Sky';
     const matched=resolvedSavedIdentity(slot);
     if(matched?.saved&&matched.name)return matched.name;
     const m=metadata(value),p=profile(value),savedName=String(m.savedSkyName||'').trim();
@@ -115,7 +115,7 @@
     // A working Where/When result may have a deliberately supplied name; keep
     // that name, but never promote generic editor or empty-sky labels to identity.
     if(named)return named;
-    return settingsName(value)||'Where and When';
+    return settingsName(value)||'Build or Load a Sky';
   }
 
   function heading(slot){return document.querySelector(`#skyFoundation${slot}>.sky-foundation-heading`)}

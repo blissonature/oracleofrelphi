@@ -174,7 +174,7 @@ function createControl(){
   return owner;
 }
 function ensureControl(){
-  const slot=document.querySelector('#skyFoundationFocus .sky-focus-heading-controls');if(!slot)return false;
+  const slot=document.querySelector('#skyFoundationFocus .sky-focus-presentation');if(!slot)return false;
   const stray=document.querySelector('#skyFoundationRelationships [data-relationship-display-control],#skyFoundationFocus .sky-chart-filter-bar [data-relationship-display-control]');
   if(stray&&stray.parentElement!==slot)stray.remove();
   let owner=slot.querySelector(':scope>[data-relationship-display-control]');
