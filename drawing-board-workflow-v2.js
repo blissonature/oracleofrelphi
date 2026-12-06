@@ -3040,6 +3040,7 @@
     const trigger=document.getElementById('relphiOpenDrawingBoardCurrent');
     if(trigger){trigger.textContent='Close Drawing Board';trigger.setAttribute('aria-expanded','true');}
     boardOpen=true;root.hidden=false;root.removeAttribute('hidden');writeStickerVisibility(false);
+    for(const key of ['relphiFreeGridSignature','relphiFreeGridCount','relphiFreeGridManaged','relphiFreeGridCoordinates'])delete root.dataset[key];
     if(!bridge.restore(next,{clearHistory:true}))return false;
     setBoardMode(root,'board');
     if(openSettings)openBoardSettings(root);else enhance(root);
