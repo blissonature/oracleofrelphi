@@ -2450,44 +2450,44 @@ body.relphi-attune-open{overflow:hidden!important}
 #shortListPanel .relphi-path-actions #relphiAddPosition::after{content:'+';font-size:1rem!important;line-height:1!important}
 
 /* Bespoke questions: selection/actions share one compact toolbar; rows devote width to the question. */
-#shortListPanel .relphi-question-toolbar{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:.32rem!important;margin:0 0 .45rem!important}
-#shortListPanel .relphi-question-toolbar>label{display:flex!important;align-items:center!important;gap:.28rem!important;margin-right:auto!important;font-size:.68rem!important;font-weight:800!important;color:#625950!important}
-#shortListPanel .relphi-question-toolbar input{width:1rem!important;height:1rem!important;margin:0!important}
-#shortListPanel .relphi-question-toolbar button{display:grid!important;place-items:center!important;width:2rem!important;min-width:2rem!important;height:2rem!important;min-height:2rem!important;margin:0!important;padding:0!important;border:1px solid #cfc5bc!important;border-radius:7px!important;background:#fff!important;font:inherit!important;font-size:.9rem!important;font-weight:900!important}
-#shortListPanel .relphi-question-toolbar #relphiAddPosition{background:#f1efed!important;font-size:1rem!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:.32rem!important;margin:0 0 .45rem!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar>label{display:flex!important;align-items:center!important;gap:.28rem!important;margin-right:auto!important;font-size:.68rem!important;font-weight:800!important;color:#625950!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar input{width:1rem!important;height:1rem!important;margin:0!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar button{display:grid!important;place-items:center!important;width:2rem!important;min-width:2rem!important;height:2rem!important;min-height:2rem!important;margin:0!important;padding:0!important;border:1px solid #cfc5bc!important;border-radius:7px!important;background:#fff!important;font:inherit!important;font-size:.9rem!important;font-weight:900!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar #relphiAddPosition{background:#f1efed!important;font-size:1rem!important}
 #shortListPanel .relphi-bespoke-question-row{grid-template-columns:2rem minmax(0,1fr)!important;align-items:start!important;gap:.4rem!important}
 #shortListPanel .relphi-question-select{display:flex!important;align-items:center!important;justify-content:center!important;gap:.18rem!important;min-height:2.15rem!important;font-size:.68rem!important;font-weight:900!important}
 #shortListPanel .relphi-question-select input{width:.9rem!important;height:.9rem!important;margin:0!important}
 #shortListPanel .relphi-question-order-controls{display:none!important}
 
 /* Match Bespoke toolbar glyph scale to the Drawing Board undo/redo controls. */
-#shortListPanel .relphi-question-toolbar button{font-size:1.35rem!important;line-height:1!important;font-weight:700!important}
-#shortListPanel .relphi-question-toolbar #relphiAddPosition{font-size:1.35rem!important;line-height:1!important}
-#shortListPanel .relphi-question-toolbar #relphiAddPosition::after{content:none!important;display:none!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar button{font-size:1.35rem!important;line-height:1!important;font-weight:700!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar #relphiAddPosition{font-size:1.35rem!important;line-height:1!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar #relphiAddPosition::after{content:none!important;display:none!important}
 
 /* Use the same visual hierarchy as Undo/Redo: large neutral glyphs, dimmed only when disabled. */
-#shortListPanel .relphi-question-toolbar button{width:2.25rem!important;min-width:2.25rem!important;max-width:2.25rem!important;height:2.25rem!important;min-height:2.25rem!important;padding:0!important;background:#fff!important;color:#111!important;font-size:1.8rem!important;font-weight:500!important;line-height:.8!important;border-color:#b9afa7!important}
-#shortListPanel .relphi-question-toolbar button:disabled{color:#8f8f8f!important;opacity:.42!important}
-#shortListPanel .relphi-question-toolbar #relphiAddPosition{background:#fff!important;color:#111!important;font-size:1.8rem!important;font-weight:500!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar button{width:2.25rem!important;min-width:2.25rem!important;max-width:2.25rem!important;height:2.25rem!important;min-height:2.25rem!important;padding:0!important;background:#fff!important;color:#111!important;font-size:1.8rem!important;font-weight:500!important;line-height:.8!important;border-color:#b9afa7!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar button:disabled{color:#8f8f8f!important;opacity:.42!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar #relphiAddPosition{background:#fff!important;color:#111!important;font-size:1.8rem!important;font-weight:500!important}
 
 /* Add/delete are one icon geometry: plus is the same crossed strokes rotated 45deg. */
-#shortListPanel .relphi-question-toolbar .relphi-stroke-icon{width:2.25rem!important;min-width:2.25rem!important;max-width:2.25rem!important;height:2.25rem!important;min-height:2.25rem!important;padding:0!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar .relphi-stroke-icon{width:2.25rem!important;min-width:2.25rem!important;max-width:2.25rem!important;height:2.25rem!important;min-height:2.25rem!important;padding:0!important}
 #shortListPanel .relphi-stroke-icon>span{position:relative!important;display:block!important;width:1.18rem!important;height:1.18rem!important;transform:rotate(45deg)!important}
 #shortListPanel .relphi-stroke-icon>span::before,#shortListPanel .relphi-stroke-icon>span::after{content:''!important;position:absolute!important;left:50%!important;top:50%!important;width:1.18rem!important;height:.17rem!important;border-radius:.1rem!important;background:currentColor!important;transform:translate(-50%,-50%)!important}
 #shortListPanel .relphi-stroke-icon>span::after{transform:translate(-50%,-50%) rotate(90deg)!important}
 #shortListPanel .relphi-stroke-plus>span{transform:none!important}
-#shortListPanel .relphi-question-toolbar #relphiAddPosition::after{content:none!important;display:none!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar #relphiAddPosition::after{content:none!important;display:none!important}
 
 /* Cross/plus share the arrows' perceived glyph scale, while every toolbar box stays 2.25rem. */
 #shortListPanel .relphi-stroke-icon>span{width:.82rem!important;height:.82rem!important}
 #shortListPanel .relphi-stroke-icon>span::before,#shortListPanel .relphi-stroke-icon>span::after{width:.82rem!important;height:.14rem!important;border-radius:.08rem!important}
-#shortListPanel .relphi-question-toolbar button:disabled,#shortListPanel .relphi-question-toolbar .relphi-stroke-icon:disabled{color:#9a9a9a!important;opacity:.42!important;background:#fff!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar button:disabled,:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar .relphi-stroke-icon:disabled{color:#9a9a9a!important;opacity:.42!important;background:#fff!important}
 
 /* Add uses exactly the same control box as the other Bespoke toolbar actions. */
-#shortListPanel .relphi-question-toolbar #relphiAddPosition{display:grid!important;place-items:center!important;width:2.25rem!important;min-width:2.25rem!important;max-width:2.25rem!important;height:2.25rem!important;min-height:2.25rem!important;max-height:2.25rem!important;margin:0!important;padding:0!important;border:1px solid #b9afa7!important;border-radius:7px!important;box-sizing:border-box!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar #relphiAddPosition{display:grid!important;place-items:center!important;width:2.25rem!important;min-width:2.25rem!important;max-width:2.25rem!important;height:2.25rem!important;min-height:2.25rem!important;max-height:2.25rem!important;margin:0!important;padding:0!important;border:1px solid #b9afa7!important;border-radius:7px!important;box-sizing:border-box!important}
 
 /* The Bespoke Copy action is now the same icon-only control as the reading Copy action. */
-#shortListPanel .relphi-question-toolbar #relphiCopyBespokeQuestions{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar #relphiCopyBespokeQuestions{
   display:inline-flex!important;
   align-items:center!important;
   justify-content:center!important;
@@ -2548,18 +2548,20 @@ body.relphi-attune-open{overflow:hidden!important}
 #shortListPanel .drawing-board-top-actions.relphi-board-command-actions #clearShortListCardsOnly{width:auto!important;min-width:4.2rem!important;margin:0!important}
 
 /* Safe command hierarchy: visual placement only; preserve the board's working DOM ownership. */
-#shortListPanel .relphi-board-commandbar{display:grid!important;grid-template-columns:auto auto 1fr!important;grid-template-areas:"title title title" "sky sky sky" "reset settings ." "undo redo clear draw"!important;gap:.45rem!important;align-items:center!important}
+#shortListPanel .relphi-board-commandbar{display:grid!important;grid-template-columns:auto auto auto minmax(0,1fr)!important;grid-template-areas:"title title title title" "sky sky sky sky" "reset settings method method" "undo redo clear draw"!important;gap:.45rem!important;align-items:center!important}
 #shortListPanel .relphi-board-command-left,#shortListPanel .drawing-board-top-actions.relphi-board-command-actions{display:contents!important}
 #shortListPanel .relphi-board-command-title{grid-area:title!important}
 #shortListPanel .drawing-board-top-actions>.relphi-sky-connector{grid-area:sky!important;justify-self:stretch!important;width:100%!important;margin:0!important}
 #shortListPanel .drawing-board-top-actions>.relphi-sky-connector select{width:100%!important;max-width:none!important}
 #shortListPanel #relphiResetBoard{grid-area:reset!important;margin:0!important}
 #shortListPanel #relphiBoardSettingsButton{grid-area:settings!important;margin:0!important}
+#shortListPanel #relphiCraftedCommand,#shortListPanel #relphiConcludeReading{grid-area:method;justify-self:stretch}
+#shortListPanel .relphi-bespoke-ask-another{grid-row:4;grid-column:1 / 3}
 #shortListPanel #undoShortList{grid-area:undo!important;margin:0!important}
 #shortListPanel #redoShortList{grid-area:redo!important;margin:0!important}
 #shortListPanel #clearShortListCardsOnly{grid-area:clear!important;margin:0!important;min-width:0!important;width:auto!important}
 #shortListPanel #drawRandomRowCard{grid-area:draw!important;margin:0!important}
-@media(max-width:760px){#shortListPanel .relphi-board-commandbar{display:grid!important;grid-template-columns:auto auto auto 1fr!important;grid-template-areas:"title title title title" "sky sky sky sky" "reset settings . ." "undo redo clear draw"!important;gap:.4rem!important}#shortListPanel .relphi-board-command-left,#shortListPanel .drawing-board-top-actions.relphi-board-command-actions{display:contents!important}#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>button{width:auto!important}}
+@media(max-width:760px){#shortListPanel .relphi-board-commandbar{display:grid!important;grid-template-columns:auto auto auto 1fr!important;grid-template-areas:"title title title title" "sky sky sky sky" "reset settings method method" "undo redo clear draw"!important;gap:.4rem!important}#shortListPanel .relphi-board-command-left,#shortListPanel .drawing-board-top-actions.relphi-board-command-actions{display:contents!important}#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>button{width:auto!important}}
 
 
 /* Compact Sky Connector selectors: use the Sky Chart single-chevron language. */
@@ -2600,7 +2602,7 @@ body.relphi-attune-open{overflow:hidden!important}
 #shortListPanel .relphi-board-commandbar{
   display:grid!important;
   grid-template-columns:auto auto auto minmax(0,1fr)!important;
-  grid-template-areas:"title title title title" "sky sky sky sky" "reset settings . ." "undo redo clear draw"!important;
+  grid-template-areas:"title title title title" "sky sky sky sky" "reset settings method method" "undo redo clear draw"!important;
   gap:.4rem!important;
   align-items:center!important;
 }
@@ -2941,7 +2943,7 @@ body.relphi-attune-open{overflow:hidden!important}
 
 
 /* Bespoke card options occupy the intentional middle slot in one top row. */
-#shortListPanel .relphi-question-toolbar{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar{
   display:grid!important;
   grid-template-columns:max-content minmax(0,1fr) max-content!important;
   align-items:center!important;
@@ -2949,11 +2951,11 @@ body.relphi-attune-open{overflow:hidden!important}
   width:100%!important;
   min-width:0!important;
 }
-#shortListPanel .relphi-question-toolbar>.relphi-question-select-all{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar>.relphi-question-select-all{
   margin:0!important;
   white-space:nowrap!important;
 }
-#shortListPanel .relphi-question-toolbar-settings{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-settings{
   min-width:0!important;
   display:grid!important;
   grid-template-columns:minmax(7.5rem,1.25fr) max-content minmax(6.75rem,.9fr) max-content max-content!important;
@@ -2964,16 +2966,16 @@ body.relphi-attune-open{overflow:hidden!important}
   overflow-y:hidden!important;
   scrollbar-width:none!important;
 }
-#shortListPanel .relphi-question-toolbar-settings::-webkit-scrollbar{display:none!important}
-#shortListPanel .relphi-question-toolbar-pack{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-settings::-webkit-scrollbar{display:none!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-pack{
   min-width:0!important;
   display:grid!important;
   grid-template-columns:minmax(0,1fr) 2rem!important;
   align-items:center!important;
   gap:.28rem!important;
 }
-#shortListPanel .relphi-question-toolbar-settings select,
-#shortListPanel .relphi-question-toolbar-settings input[type="number"]{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-settings select,
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-settings input[type="number"]{
   box-sizing:border-box!important;
   min-height:2.15rem!important;
   height:2.15rem!important;
@@ -2986,12 +2988,12 @@ body.relphi-attune-open{overflow:hidden!important}
   font-size:.7rem!important;
   font-weight:800!important;
 }
-#shortListPanel .relphi-question-toolbar-settings select{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-settings select{
   width:100%!important;
   min-width:0!important;
   padding:.32rem 1.45rem .32rem .48rem!important;
 }
-#shortListPanel .relphi-question-toolbar-pack>.relphi-subpack-create{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-pack>.relphi-subpack-create{
   display:grid!important;
   place-items:center!important;
   width:2rem!important;
@@ -3004,14 +3006,14 @@ body.relphi-attune-open{overflow:hidden!important}
   border-radius:50%!important;
   line-height:1!important;
 }
-#shortListPanel .relphi-question-toolbar-pack>.relphi-subpack-create>span{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-pack>.relphi-subpack-create>span{
   position:relative!important;
   display:block!important;
   width:.74rem!important;
   height:.74rem!important;
 }
-#shortListPanel .relphi-question-toolbar-pack>.relphi-subpack-create>span::before,
-#shortListPanel .relphi-question-toolbar-pack>.relphi-subpack-create>span::after{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-pack>.relphi-subpack-create>span::before,
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-pack>.relphi-subpack-create>span::after{
   content:''!important;
   position:absolute!important;
   left:50%!important;
@@ -3022,10 +3024,10 @@ body.relphi-attune-open{overflow:hidden!important}
   background:currentColor!important;
   transform:translate(-50%,-50%)!important;
 }
-#shortListPanel .relphi-question-toolbar-pack>.relphi-subpack-create>span::after{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-pack>.relphi-subpack-create>span::after{
   transform:translate(-50%,-50%) rotate(90deg)!important;
 }
-#shortListPanel .relphi-question-toolbar-cards{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-cards{
   display:flex!important;
   align-items:center!important;
   gap:.24rem!important;
@@ -3035,17 +3037,17 @@ body.relphi-attune-open{overflow:hidden!important}
   font-size:.64rem!important;
   font-weight:850!important;
 }
-#shortListPanel .relphi-question-toolbar-cards>input{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-cards>input{
   width:3rem!important;
   min-width:3rem!important;
   max-width:3rem!important;
   padding:.3rem .38rem!important;
 }
-#shortListPanel .relphi-question-toolbar-link{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-link{
   min-width:0!important;
   margin:0!important;
 }
-#shortListPanel .relphi-question-toolbar-check{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-check{
   display:inline-flex!important;
   align-items:center!important;
   gap:.24rem!important;
@@ -3055,25 +3057,25 @@ body.relphi-attune-open{overflow:hidden!important}
   font-size:.64rem!important;
   font-weight:850!important;
 }
-#shortListPanel .relphi-question-toolbar-check input{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-check input{
   width:.92rem!important;
   height:.92rem!important;
   margin:0!important;
 }
-#shortListPanel .relphi-question-toolbar-actions{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-actions{
   display:flex!important;
   align-items:center!important;
   flex-wrap:nowrap!important;
   gap:.32rem!important;
 }
-#shortListPanel .relphi-question-toolbar-settings :disabled{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-settings :disabled{
   opacity:.48!important;
   cursor:not-allowed!important;
 }
 
 /* The Bespoke Add button uses explicit SVG geometry so both strokes are identical and truly centered. */
-#shortListPanel .relphi-question-toolbar #relphiAddPosition>span{display:none!important}
-#shortListPanel .relphi-question-toolbar #relphiAddPosition>svg{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar #relphiAddPosition>span{display:none!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar #relphiAddPosition>svg{
   display:block!important;
   width:1.14rem!important;
   height:1.14rem!important;
@@ -3087,7 +3089,7 @@ body.relphi-attune-open{overflow:hidden!important}
 }
 
 /* Bespoke move/delete/add controls are one icon family: same box, stroke, optical scale, and disabled treatment. */
-#shortListPanel .relphi-question-toolbar-actions>.relphi-question-icon-button{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-actions>.relphi-question-icon-button{
   display:grid!important;
   place-items:center!important;
   width:2.25rem!important;
@@ -3104,7 +3106,7 @@ body.relphi-attune-open{overflow:hidden!important}
   color:#111!important;
   box-sizing:border-box!important;
 }
-#shortListPanel .relphi-question-toolbar-actions>.relphi-question-icon-button>svg{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-actions>.relphi-question-icon-button>svg{
   display:block!important;
   width:1.14rem!important;
   height:1.14rem!important;
@@ -3116,7 +3118,7 @@ body.relphi-attune-open{overflow:hidden!important}
   stroke-linejoin:round!important;
   shape-rendering:geometricPrecision!important;
 }
-#shortListPanel .relphi-question-toolbar-actions>.relphi-question-icon-button:disabled{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-actions>.relphi-question-icon-button:disabled{
   color:#9a9a9a!important;
   opacity:.42!important;
   background:#fff!important;
@@ -3272,17 +3274,17 @@ body.relphi-attune-open{overflow:hidden!important}
 /* Mobile Bespoke keeps card settings visible instead of letting the desktop
    middle toolbar column collapse between Select all and the action buttons. */
 @media(max-width:700px){
-  #shortListPanel .relphi-question-toolbar{
+  :is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar{
     grid-template-columns:minmax(0,1fr)!important;
     align-items:stretch!important;
     gap:.5rem!important;
   }
-  #shortListPanel .relphi-question-toolbar>.relphi-question-select-all{
+  :is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar>.relphi-question-select-all{
     justify-self:start!important;
     width:auto!important;
     max-width:100%!important;
   }
-  #shortListPanel .relphi-question-toolbar-settings{
+  :is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-settings{
     width:100%!important;
     max-width:100%!important;
     grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
@@ -3290,25 +3292,25 @@ body.relphi-attune-open{overflow:hidden!important}
     overflow:visible!important;
     white-space:normal!important;
   }
-  #shortListPanel .relphi-question-toolbar-pack{
+  :is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-pack{
     grid-column:1/-1!important;
   }
-  #shortListPanel .relphi-question-toolbar-cards{
+  :is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-cards{
     grid-column:1!important;
     min-width:0!important;
   }
-  #shortListPanel .relphi-question-toolbar-link{
+  :is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-link{
     grid-column:2!important;
     min-width:0!important;
   }
-  #shortListPanel .relphi-question-toolbar-link>select{
+  :is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-link>select{
     width:100%!important;
   }
-  #shortListPanel .relphi-question-toolbar-check{
+  :is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-check{
     min-width:0!important;
     min-height:2rem!important;
   }
-  #shortListPanel .relphi-question-toolbar-actions{
+  :is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-actions{
     width:100%!important;
     max-width:100%!important;
     justify-content:flex-end!important;
@@ -3607,3 +3609,6 @@ body:has(.relphi-attune-reader),body:has(.relphi-focus-reader){
     background:#fffdf8!important;
   }
 }
+
+/* Separate settings selection from accepting a generated referent. */
+.relphi-question-edit-row{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:start;gap:.5rem}.relphi-question-settings-select{display:inline-flex;align-items:center;gap:.25rem;font-size:.72rem;white-space:nowrap}.relphi-surface-composer-select{display:grid;gap:.4rem}
