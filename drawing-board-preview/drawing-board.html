@@ -23,10 +23,11 @@
       status.textContent='This preview needs an exact forty-character commit SHA in ?ref=.';
       return;
     }
-    // Open a single, pinned revision. No jsDelivr package/version lookups,
-    // dynamic asset-base rewriting, or cross-origin HTML fetches are needed.
-    // The iframe and its relative assets all resolve from the same revision.
-    const direct='https://raw.githack.com/blissonature/oracleofrelphi/'+ref+'/drawing-board.html';
+    const direct=new URL('tarot.html',location.href);
+    direct.searchParams.set('ref',ref);
+    direct.searchParams.set('board','workflow-v2');
+    direct.searchParams.set('standaloneDrawingBoard','1');
+    direct.hash='tarot';
     link.href=direct;
     link.rel='noopener';
     requestAnimationFrame(function(){ location.replace(direct); });
