@@ -896,8 +896,8 @@
     const hitLabel = options.hitCount === 1 ? 'placement' : 'placements';
     const badge = options.hitCount ? `<button class="or-hit-badge" type="button" data-placement-toggle aria-label="Show ${escapeHtml(options.hitCount)} chart ${escapeHtml(hitLabel)}" title="${escapeHtml(hitSourceText || `${options.hitCount} chart ${hitLabel}`)}">×${options.hitCount}</button>` : '';
     const connectedSkyEntry = window.RelphiSkyConnector?.tarotActivations?.().find(entry => entry.cardId === card.card_id) || null;
-    const connectedSkyHits = connectedSkyEntry?.hits || [];
-    const connectedSkyMark = connectedSkyHits.length ? `<span class="relphi-connected-sky-mark" data-connected-sky-card="${escapeHtml(card.card_id)}" title="${escapeHtml(connectedSkyHits.map(hit=>hit.reason).join(' · '))}" aria-label="${escapeHtml(connectedSkyHits.length)} connected sky activation${connectedSkyHits.length===1?'':'s'}"><span aria-hidden="true"></span><b>×${connectedSkyHits.length}</b></span>` : '';
+    const connectedSkyHits = (connectedSkyEntry?.hits || []).filter(hit => hit.kind === 'decan-card');
+    const connectedSkyMark = connectedSkyHits.length ? `<span class="relphi-connected-sky-mark" data-connected-sky-card="${escapeHtml(card.card_id)}" title="${escapeHtml(connectedSkyHits.map(hit=>hit.reason).join(' · '))}" aria-label="${escapeHtml(connectedSkyHits.length)} connected sky activation${connectedSkyHits.length===1?'':'s'}"><svg aria-hidden="true" viewBox="0 0 32 32" width="24" height="24">${(window.RelphiSkyWheelSpec?.COLORS || []).map((color,i)=>{const a=(180+i*30)*Math.PI/180,b=a+Math.PI/6;return `<path fill="${color}" d="M16 16 L${16+15*Math.cos(a)} ${16+15*Math.sin(a)} A15 15 0 0 1 ${16+15*Math.cos(b)} ${16+15*Math.sin(b)} Z"/>`;}).join('')}</svg></span>` : '';
     const addLabel = inShortList ? 'Remove card from Drawing Board' : 'Add card to Drawing Board';
     const add = options.selectable === false ? '' : `<button class="or-card-add or-card-layer-add" type="button" data-shortlist="${escapeHtml(card.card_id)}" aria-pressed="${inShortList?'true':'false'}" aria-label="${addLabel}" title="${addLabel}">${inShortList?'−':'+'}</button>`;
     const layerSources = '';
@@ -4892,6 +4892,15 @@
     });
   }
 
+  function skyConnectorDetailHtml(card) {
+    if (card.card_type !== 'Pip') return '';
+    const connector = window.RelphiSkyConnector;
+    const sky = connector?.context()?.savedSky;
+    if (!sky) return '';
+    const hits = (connector.tarotActivations().find(entry => entry.cardId === card.card_id)?.hits || []).filter(hit => hit.kind === 'decan-card');
+    if (!hits.length) return '';
+    return `<section class="system-card"><h3>Sky Connector</h3><p>${escapeHtml(sky.name || sky.metadata?.savedSkyName || 'Connected sky')}</p><ul>${hits.map(hit => `<li>${escapeHtml(hit.planet)} · ${escapeHtml(hit.sign)} ${Math.floor(hit.degree)}°${String(Math.floor((hit.degree%1)*60)).padStart(2,'0')}′${hit.house ? ' · H'+hit.house : ''}</li>`).join('')}</ul></section>`;
+  }
   function cardDetailHtml(card, eyebrow = 'Selected card') {
     if (!card) return '<h2>No card selected</h2><p>Search, show all, or draw a spread to inspect cards.</p>';
     const inShortList = state.shortList.includes(card.card_id);
@@ -4914,7 +4923,7 @@
             ${lockedIngredientsHtml(card)}
           </section>
           ${lockedInterpretationComparisonHtml(card)}
-          ${zodiacRangeGraphicHtml(card)}
+          ${zodiacRangeGraphicHtml(card)}${skyConnectorDetailHtml(card)}
           ${signList(card.astrology?.sign).length === 1 && SIGN_DATA[card.astrology?.sign] ? `<p class="generated-note">${escapeHtml(dignityLine(card.astrology.sign))}</p>` : ''}
           ${card.card_type === 'Pip' ? `<section class="ruler-interaction"><p class="eyebrow">Ruler interaction</p><p>${escapeHtml(decanRulerInteraction(card))}</p></section>` : ''}
           ${card.card_type === 'Court' ? `<section class="ruler-interaction"><p class="eyebrow">Formula interaction</p><p>${escapeHtml(courtRulerInteraction(card))}</p></section>` : ''}
