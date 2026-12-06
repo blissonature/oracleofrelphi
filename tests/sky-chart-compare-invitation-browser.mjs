@@ -27,7 +27,9 @@ try{
      // Supply the canonical location packet as a deterministic test fixture.
      await page.evaluate(()=>window.RelphiSkyWhereWhen.selectPacket('A',{source:'search',query:'Salt Lake City',canonical:'Salt Lake City, Utah, United States',latitude:40.76,longitude:-111.89,timezone:'America/Denver'}));
      await editorA.locator('[data-ww-field="date"]').fill('2026-10-20');
-     await editorA.locator('[data-ww-field="time"]').fill('06:00:00');
+     await editorA.locator('[data-sky-time-entry]').fill('6:00:00 a.m.');
+     await editorA.locator('[data-sky-time-entry]').press('Tab');
+     await page.waitForFunction(()=>document.querySelector('#skyFoundationA [data-ww-field="time"]')?.value==='06:00:00');
      await act(editorA.locator('button[type="submit"]'));
    }
    await mode('single');await button.waitFor({state:'visible',timeout:30000});
