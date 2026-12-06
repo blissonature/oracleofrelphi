@@ -501,12 +501,10 @@
    Keep rows in the DOM so blank-space clear restores their original order. */
 #skyFoundationRelationshipList > .sky-foundation-relationship-row.is-wheel-selection-excluded {display:none!important}
 
-/* Keep identity and mode together at every viewport. Focus shares its
-   toolbar with the presentation controls; the Learn filters join it when wide. */
+/* Focus keeps mode navigation and presentation controls together. */
 #skyFoundationFocus .sky-foundation-focus-heading{
   display:flex;flex-wrap:wrap;gap:6px 12px;align-items:end;
 }
-#skyFoundationFocus .sky-chart-page-brand{align-self:center;flex:none}
 :is(#skyFoundationFocus,#skyFoundationLearnCore) .sky-sky-mode-selector{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:4px 10px;align-items:center;padding:0;align-self:center}
 #skyFoundationFocus .sky-focus-heading-controls{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:end;gap:5px;flex:1 1 auto}
 :is(#skyFoundationFocus,#skyFoundationLearnCore) .sky-sky-mode-selector button{appearance:none;border:1px solid #d5cbc0;border-radius:9px;background:#fffdf8;color:#332e2a;font:var(--sky-filter-control-font);padding:9px 12px;min-height:36px;cursor:pointer;text-align:center;line-height:1.35;box-sizing:border-box}
@@ -514,8 +512,8 @@
 :is(#skyFoundationFocus,#skyFoundationLearnCore) .sky-sky-mode-selector button:disabled{opacity:.45;cursor:default;text-decoration:none}
 :is(#skyFoundationFocus,#skyFoundationLearnCore) .sky-sky-mode-selector button:focus-visible{outline:2px solid #c9211e;outline-offset:2px}
 @media(max-width:620px){
-  #skyFoundationFocus .sky-chart-page-brand h1{font-size:1rem}
-  #skyFoundationFocus .sky-chart-page-brand p{font-size:.65rem}
+  #skyChartBrandPanel .sky-chart-page-brand h1{font-size:1rem}
+  #skyChartBrandPanel .sky-chart-page-brand p{font-size:.65rem}
   #skyFoundationFocus .sky-focus-heading-controls{gap:4px}
 }
 /* Learn angles use the full Placement row primitive; the two steppers

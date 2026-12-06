@@ -4,17 +4,56 @@ import path from 'node:path';
 import fs from 'node:fs/promises';
 const sky=(name,offset)=>({name,houseCusps:Array.from({length:12},(_,i)=>(168+offset+i*30)%360),calcProfile:{instant:'2026-10-20T12:00:00Z',dateTime:'2026-10-20T06:00',timeZone:'America/Denver',location:'Salt Lake City, Utah, United States',latitude:40.76,longitude:-111.89,houseSystem:'porphyry'},placements:Object.fromEntries(Object.entries({Sun:170,Moon:279,Mercury:195,Venus:215,Mars:118,Jupiter:142,Saturn:13,Uranus:65,Neptune:3,Pluto:303,Ascendant:168,Descendant:348,'Medium Coeli':258,'Imum Coeli':78}).map(([name,value])=>[name,{name,longitude:(value+offset)%360}]))});
 const coreNoteOnly=process.argv.includes('--core-note-only');
+const brandingOnly=process.argv.includes('--branding-only');
 const browser=await chromium.launch({headless:true});
 try{
- for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
+ for(const initialMode of brandingOnly?['learn','single','comparison']:['learn'])for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
  const mobile=viewport.width===390,context=await browser.newContext({viewport,hasTouch:mobile,isMobile:mobile,permissions:['geolocation'],geolocation:{latitude:40.728,longitude:-111.88}});
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('https://cdn.jsdelivr.net/npm/luxon@3/build/global/luxon.min.js',r=>r.fulfill({path:path.resolve('node_modules/luxon/build/global/luxon.min.js'),contentType:'application/javascript'}));
  await page.route('https://unpkg.com/suncalc@1.9.0/suncalc.js',r=>r.fulfill({path:path.resolve('node_modules/suncalc/suncalc.js'),contentType:'application/javascript'}));
- await page.addInitScript(({a,b,coreNoteOnly})=>{if(!coreNoteOnly){sessionStorage.setItem('relphiSkyChartA',JSON.stringify(a));sessionStorage.setItem('relphiSkyChartB',JSON.stringify(b));}sessionStorage.setItem('relphiSkyChartLastModeV1','learn')},{a:sky('A',0),b:sky('B',17),coreNoteOnly});
+ await page.addInitScript(({a,b,coreNoteOnly,brandingOnly,initialMode})=>{if(!coreNoteOnly&&(!brandingOnly||initialMode!=='learn')){sessionStorage.setItem('relphiSkyChartA',JSON.stringify(a));if(!brandingOnly||initialMode==='comparison')sessionStorage.setItem('relphiSkyChartB',JSON.stringify(b));}sessionStorage.setItem('relphiSkyChartLastModeV1',initialMode)},{a:sky('A',0),b:sky('B',17),coreNoteOnly,brandingOnly,initialMode});
  await page.goto('http://127.0.0.1:4173/sky-chart.html',{waitUntil:'domcontentloaded'});
  await page.waitForSelector('#skyFoundationRoot[aria-busy="false"]',{timeout:30000});
  const mode=async value=>{await page.locator('[data-sky-experience="'+value+'"]').click();await page.waitForFunction(value=>window.RelphiSkyStartupMode?.readMode()===value&&document.querySelector('#skyFoundationRoot')?.getAttribute('aria-busy')==='false',value);};
+ if(brandingOnly){
+   const brand=page.locator('#skyChartBrandPanel'),focus=page.locator('#skyFoundationFocus'),workspace=page.locator('#chartPanel'),wheel=page.locator('#skyFoundationWheelMount svg.sky-foundation-wheel'),display=focus.locator('[data-relationship-display-value]');
+   const activate=async locator=>mobile?locator.tap():locator.click();
+   await wheel.waitFor({state:'visible'});
+   await display.waitFor({state:'visible'});
+   const assertStructure=async()=>{
+     assert.equal(await page.locator('.sky-chart-page-brand').count(),1,'One branding owner');
+     assert.equal(await brand.getByRole('heading',{name:'Sky Chart'}).count(),1);
+     assert.match(await brand.innerText(),/by Oracle of Relphi/);
+     assert.equal(await brand.locator('button,input,select,a').count(),0,'Brand panel contains no account or other controls');
+     assert.equal(await focus.locator('.sky-chart-page-brand').count(),0);
+     assert.equal(await brand.evaluate(el=>el.parentElement.matches('main.tarot-app-shell')&&el.nextElementSibling?.id==='chartPanel'),true,'Brand panel precedes the workspace as its own sibling');
+     assert.equal(await focus.locator('.sky-chart-filter-bar').count(),1);
+     assert.equal(await page.evaluate(()=>window.RelphiSkyStartupMode.readMode()),initialMode);
+     const [b,c,f]=await Promise.all([brand.boundingBox(),workspace.boundingBox(),focus.boundingBox()]);
+     assert.ok(b&&c&&f&&b.y+b.height<=c.y&&c.y<=f.y,'Brand panel is above Focus and workspace');
+     assert.ok(Math.abs(b.x-c.x)<2&&Math.abs(b.width-c.width)<2,'Brand panel spans workspace width');
+     assert.ok(b.x>=-1&&b.x+b.width<=viewport.width+1,'Brand panel fits viewport');
+   };
+   await assertStructure();
+   await activate(display);
+   await page.locator('#skyRelationshipDisplayPopover').waitFor({state:'visible'});
+   await activate(display);
+   await page.locator('#skyRelationshipDisplayPopover').waitFor({state:'hidden'});
+   if(initialMode==='learn'){
+     const core=page.locator('#skyFoundationLearnCore'),editor=page.locator('#skyFoundationA .sky-where-when-editor');
+     await activate(core.locator('[data-core-explore]'));
+     await editor.waitFor({state:'visible'});
+     await assertStructure();
+     await activate(editor.locator('[data-ww-action="cancel"]'));
+     await core.waitFor({state:'visible'});
+     await assertStructure();
+   }
+   assert.deepEqual(errors,[]);
+   console.log('PASS standalone branding, Focus display interaction and mode layout',initialMode,viewport.width);
+   await context.close();
+   continue;
+ }
  await page.waitForSelector('#skyFoundationLearnCore',{state:'visible'});
  const asc=page.locator('#skyLearnAscendantSelect'),prev=page.locator('[data-ascendant-step="-1"]'),next=page.locator('[data-ascendant-step="1"]'),desc=page.locator('.sky-learn-descendant');
  const layout=async()=>{const [a,l,r]=await Promise.all([asc.boundingBox(),prev.boundingBox(),next.boundingBox()]);assert.ok(l.x+l.width<=a.x&&a.x+a.width<=r.x,'Steppers flank the Ascendant');assert.ok(Math.abs(l.y+l.height/2-a.y-a.height/2)<2&&Math.abs(r.y+r.height/2-a.y-a.height/2)<2,'All three controls are on the same row');};
