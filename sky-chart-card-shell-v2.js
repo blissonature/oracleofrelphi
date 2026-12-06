@@ -187,6 +187,6 @@ function openDrawer(slot,name){const current=refs(slot);if(!current)return;activ
 function repair(){['A','B'].forEach(slot=>{const current=refs(slot);if(!current)return;installDrawerBehavior(slot,current.root);current.root.removeAttribute('inert');current.root.dataset.whereEditorExpanded=current.editor&&!current.editor.hidden?'true':'false'})}
 window.RelphiSkyCardShell=Object.freeze({ensure,get:refs,sync,setEditorExpanded,openDrawer,profile,complete,repair});
 window.addEventListener('relphi:sky-session-recovered',repair);
-window.addEventListener('relphi:saved-sky-library-changed',()=>{for(const slot of ['A','B'])sync(slot,window.RelphiSkyStartupMode?.read?.('relphiSkyChart'+slot))});
+window.addEventListener('relphi:saved-sky-library-changed',()=>{for(const slot of ['A','B']){try{sync(slot,JSON.parse(window.RelphiSkyWorkingStorage.getItem('relphiSkyChart'+slot)||'null'))}catch(_){}}});
 installStyles();
 })();
