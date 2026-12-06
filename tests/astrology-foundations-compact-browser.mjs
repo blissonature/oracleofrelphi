@@ -2,7 +2,7 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 const browser=await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader']});
 try{
- for(const viewport of [{width:1366,height:768},{width:1280,height:900},{width:390,height:844}]){
+ for(const viewport of [{width:1536,height:684},{width:1366,height:768},{width:1280,height:900},{width:390,height:844}]){
   const mobile=viewport.width<600;
   const context=await browser.newContext({viewport,isMobile:mobile,hasTouch:mobile});
   const page=await context.newPage(),errors=[],layoutFailures=[];
@@ -19,16 +19,36 @@ try{
     const g=await page.evaluate(()=>({bottom:document.querySelector('#foundationGrid').getBoundingClientRect().bottom,width:document.documentElement.scrollWidth,viewport:innerWidth,gridWidth:document.querySelector('#foundationGrid').getBoundingClientRect().width,overflow:[...document.querySelectorAll('#foundationGrid *')].filter(n=>{const r=n.getBoundingClientRect();return r.width>0&&r.height>0&&r.right>innerWidth+2&&getComputedStyle(n).position!=='absolute'&&n.tagName!=='path'}).slice(0,8).map(n=>n.className?.baseVal??n.className??n.tagName)}));
     console.log('Layout',kind,viewport.width,viewport.height,JSON.stringify(g));
     if(g.width>g.viewport+1)layoutFailures.push(kind+' horizontal page overflow');
-    if(!mobile&&g.bottom>viewport.height+1)layoutFailures.push(kind+' below fold: '+g.bottom);
+    if(!mobile&&viewport.height>=768&&g.bottom>viewport.height+1)layoutFailures.push(kind+' below fold: '+g.bottom);
+    if(viewport.height===684&&['houses','signs','planets'].includes(kind)&&g.bottom>viewport.height+1)layoutFailures.push(kind+' below short fold: '+g.bottom);
+    if(kind==='systems'&&g.overflow.includes('hs-span-table'))layoutFailures.push('House cusp table clipped');
+  }
+  async function glyphBounds(kind,expected){
+    await page.waitForFunction(({kind,expected})=>{
+      const tiles=[...document.querySelectorAll('#foundationGrid .flip-tile')];
+      return tiles.length===expected&&tiles.every(tile=>tile.querySelectorAll('.flip-front svg.foundation-tile-glyph .relphi-canonical-glyph[data-relphi-atomic-commit="true"]').length===1);
+    },{kind,expected},{timeout:15000});
+    const bounds=await page.evaluate(()=>[...document.querySelectorAll('#foundationGrid .flip-tile')].map(tile=>{
+      const face=tile.querySelector('.flip-front'),svg=face.querySelector('svg.foundation-tile-glyph'),art=svg.querySelector('.relphi-canonical-glyph');
+      const f=face.getBoundingClientRect(),s=svg.getBoundingClientRect(),a=art.getBoundingClientRect(),back=tile.querySelector('.flip-back');
+      return {id:svg.dataset.canonicalGlyphId,face:[f.width,f.height],svg:[s.width,s.height],art:[a.width,a.height],margin:Math.min(s.left-f.left,f.right-s.right,s.top-f.top,f.bottom-s.bottom),artMargin:Math.min(a.left-s.left,s.right-a.right,a.top-s.top,s.bottom-a.bottom),backFits:back.scrollHeight<=back.clientHeight+1&&back.scrollWidth<=back.clientWidth+1,visible:getComputedStyle(art).visibility==='visible'};
+    }));
+    for(const b of bounds){
+      assert.ok(b.visible&&Math.min(...b.art)>8,kind+' missing or tiny glyph '+JSON.stringify(b));
+      assert.ok(Math.max(...b.svg)<=64&&b.margin>=2&&b.artMargin>=-0.75,kind+' clipped/oversize glyph '+JSON.stringify(b));
+      assert.ok(b.backFits,kind+' clipped interpretation '+JSON.stringify(b));
+    }
+    console.log('PASS canonical glyph bounds',kind,viewport.width,JSON.stringify(bounds));
   }
   for(const kind of ['houses','signs','planets']){
     await tab(kind);
     const tiles=grid.locator('.flip-tile');assert.ok(await tiles.count()>=10);
     await act(tiles.first());assert.ok(await tiles.first().evaluate(n=>n.classList.contains('is-flipped')));
-    await act(tiles.first());await layout(kind);
+    await act(tiles.first());await page.waitForTimeout(500);if(kind!=='houses')await glyphBounds(kind,kind==='signs'?12:10);await layout(kind);
     if(kind==='signs'){
-      await act(grid.locator('[data-element="Fire"]'));assert.equal(await grid.locator('.element-active').count(),3);
-      await act(grid.locator('[data-element="Fire"]'));
+      await act(grid.locator('[data-element="Fire"]'));assert.equal(await grid.locator('.element-active').count(),3);await glyphBounds('signs-filtered',12);
+      await act(grid.locator('[data-element="Fire"]'));await glyphBounds('signs-reset',12);
+      if(!mobile){await act(grid.locator('[data-hemisphere-toggle]'));await glyphBounds('signs-south',12);await act(grid.locator('[data-hemisphere-toggle]'));await glyphBounds('signs-north',12);}
       const reference=grid.locator('.foundation-reference');await act(reference.locator('summary'));assert.equal(await reference.locator('.zodiac-sign-foundation').count(),12);await act(reference.locator('summary'));
     }
   }
