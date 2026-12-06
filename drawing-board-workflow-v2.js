@@ -5767,6 +5767,7 @@
     boardOpen=trigger.getAttribute('aria-expanded')==='true' && !root.hidden;
     if (!boardOpen) { root.hidden=true; trigger.textContent='Open Drawing Board'; trigger.setAttribute('aria-expanded','false'); }
     else enhance(root);
+    if (!boardOpen && new URLSearchParams(location.search).get('standaloneDrawingBoard') === '1') setBoardOpen(true);
     return true;
   }
   function bootUntilReady(attempt=0){
