@@ -113,7 +113,7 @@
   }
   function placidusCusp(lst, lat, eps, offset, fraction, sign, ref){
     let lon = normDeg(ref);
-    for (let i=0; i<30; i++) {
+    for (let i=0; i<200; i++) {
       const ad = ascensionalDifference(lon, lat, eps);
       if (ad === null) return null;
       const targetRa = normDeg(lst + offset + sign * fraction * ad);
@@ -121,7 +121,7 @@
       if (angleDistance(next, lon) < 1e-8) return normDeg(next);
       lon = next;
     }
-    return normDeg(lon);
+    throw new Error('Placidus cusp did not converge.');
   }
   function placidusCusps(asc, mc, lst, lat, eps){
     if (Math.abs(Number(lat)) >= 66.55) throw new Error('Placidus can become undefined near polar latitudes.');
@@ -137,14 +137,18 @@
     return c.map(normDeg);
   }
   function alcabitiusCusps(asc, mc, lst, lat, eps){
+    // Trisect the Ascendant's diurnal and nocturnal semi-arcs in right
+    // ascension on the celestial equator, then project RA to the ecliptic.
     const raAsc = eclRaDec(asc, eps).ra;
-    const arc = Math.max(1e-6, Math.min(179.999, forwardArc(lst, raAsc)));
+    const upper = forwardArc(lst, raAsc);
+    if (upper <= 0 || upper >= 180) throw new Error('Alcabitius is undefined for this latitude/time.');
+    const lower = 180 - upper;
     const c = Array(12).fill(null);
     c[0]=normDeg(asc); c[3]=normDeg(mc+180); c[6]=normDeg(asc+180); c[9]=normDeg(mc);
-    c[11]=ascFromLst(lst - arc/3, lat, eps);
-    c[10]=ascFromLst(lst - 2*arc/3, lat, eps);
-    c[1]=ascFromLst(lst + arc/3, lat, eps);
-    c[2]=ascFromLst(lst + 2*arc/3, lat, eps);
+    c[10]=eclFromRa(lst+upper/3, eps);
+    c[11]=eclFromRa(lst+2*upper/3, eps);
+    c[1]=eclFromRa(raAsc+lower/3, eps);
+    c[2]=eclFromRa(raAsc+2*lower/3, eps);
     c[4]=normDeg(c[10]+180); c[5]=normDeg(c[11]+180); c[7]=normDeg(c[1]+180); c[8]=normDeg(c[2]+180);
     return c.map(normDeg);
   }
@@ -174,6 +178,14 @@
     c[4]=normDeg(c[10]+180); c[5]=normDeg(c[11]+180); c[7]=normDeg(c[1]+180); c[8]=normDeg(c[2]+180);
     return c.map(normDeg);
   }
+  // Public geometry entry point: the same physical sky produces both axes.
+  function anglesFromSidereal({siderealDegrees, latitude, obliquityDegrees}){
+    const lst=Number(siderealDegrees), lat=Number(latitude), eps=Number(obliquityDegrees);
+    if(![lst,lat,eps].every(Number.isFinite)||Math.abs(lat)>=90-Math.abs(eps)||eps<=0||eps>=90)
+      throw new Error('Choose a valid non-polar latitude, sidereal angle and obliquity.');
+    const ascendant=ascFromLst(lst,lat,eps), midheaven=mcFromLst(lst,eps);
+    return {ascendant,midheaven,descendant:normDeg(ascendant+180),imumCoeli:normDeg(midheaven+180)};
+  }
   function calculateCusps(options){
     const system = normalizeSystem(options && options.system);
     const asc = normDeg(options && options.ascendant);
@@ -181,12 +193,13 @@
     const lst = normDeg(options && options.siderealDegrees);
     const eps = Number(options && options.obliquityDegrees);
     const lat = Number(options && options.latitude);
-    if (!Number.isFinite(asc) || !Number.isFinite(mc)) throw new Error('House calculation needs Ascendant and Midheaven.');
+    if (!Number.isFinite(asc)) throw new Error('House calculation needs an Ascendant.');
     if (system === 'whole-sign') {
       const start = Math.floor(asc / 30) * 30;
       return result(system, Array.from({length:12}, (_,i)=>normDeg(start+i*30)), 'Whole-sign houses start at zero degrees of the rising sign.');
     }
     if (system === 'equal-house') return result(system, Array.from({length:12}, (_,i)=>normDeg(asc+i*30)), 'Equal houses start at the exact Ascendant degree.');
+    if (!Number.isFinite(mc)) throw new Error('Quadrant house calculation needs a Midheaven.');
     if (system === 'porphyry') return result(system, refPorphyry(asc, mc), 'Porphyry trisects each quadrant between the angles.');
     if (!Number.isFinite(lst) || !Number.isFinite(eps) || !Number.isFinite(lat)) throw new Error(`${label(system)} needs latitude, local sidereal time, and obliquity.`);
     if (system === 'regiomontanus') return result(system, circleProjectionCusps('regiomontanus', asc, mc, lst, lat, eps), 'Regiomontanus divides the celestial equator and projects through the north/south horizon points.');
@@ -223,5 +236,5 @@
     if (/koch/.test(s)) return 'koch';
     return s in SYSTEMS ? s : 'whole-sign';
   }
-  window.RelphiHouseSystems = { calculateCusps, normalizeSystem, label, systems:SYSTEMS, _debug:{ascFromLst, mcFromLst, eclRaDec, eclFromRa, circleProjectionCusps, placidusCusps, alcabitiusCusps, kochCusps} };
+  window.RelphiHouseSystems = { calculateCusps, anglesFromSidereal, normalizeSystem, label, systems:SYSTEMS, _debug:{ascFromLst, mcFromLst, eclRaDec, eclFromRa, circleProjectionCusps, placidusCusps, alcabitiusCusps, kochCusps} };
 })();
