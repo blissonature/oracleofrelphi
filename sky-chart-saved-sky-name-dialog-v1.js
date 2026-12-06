@@ -158,7 +158,6 @@
     style.id='skySavedSkyNameDialogStyles';
     style.textContent=`
       .sky-save-name-overlay{position:fixed;inset:0;z-index:30000;display:grid;place-items:center;padding:16px;box-sizing:border-box;background:rgba(28,24,21,.28);overscroll-behavior:contain;overflow:auto}
-      .sky-save-name-overlay.is-inline{position:static;display:block;padding:0;background:none;overflow:visible}.sky-save-name-overlay.is-inline .sky-save-name-dialog{width:100%;max-height:none;box-shadow:none;padding:8px;border-radius:7px}
       .sky-save-name-overlay[hidden]{display:none!important}
       .sky-save-name-dialog{width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;padding:16px;border:1px solid rgba(31,27,24,.18);border-radius:14px;background:#fffdf8;box-shadow:0 22px 60px rgba(31,27,24,.28);color:#211d19}
       .sky-save-name-dialog h2{margin:0 0 4px;font:900 .9rem/1.15 system-ui,sans-serif}
@@ -207,7 +206,7 @@
     overlay.querySelectorAll('[data-entity-options]').forEach(node=>{node.hidden=true;node.replaceChildren()});
     syncChosen('owner');syncChosen('associate');syncGroups();
     overlay.querySelector('[data-save-sky-name-cancel]').hidden=requiredName;
-    const mount=document.querySelector('#skyFoundation'+slot+' [data-sky-drawer-mount="where"]');if(mount&&!requiredName){window.RelphiSkyCardShell?.openDrawer?.(slot,'where');mount.appendChild(overlay);overlay.classList.add('is-inline');overlay.querySelector('form').removeAttribute('aria-modal')}else{document.body.appendChild(overlay);overlay.classList.remove('is-inline');overlay.querySelector('form').setAttribute('aria-modal','true')}overlay.hidden=false;document.documentElement.dataset.skySaveNameOpen='true';
+    document.body.appendChild(overlay);overlay.querySelector('form').setAttribute('aria-modal','true');overlay.hidden=false;document.documentElement.dataset.skySaveNameOpen='true';
     if(!matchMedia('(pointer:coarse)').matches)requestAnimationFrame(()=>input.focus({preventScroll:true}));
     return true;
   }
@@ -237,7 +236,7 @@
     drainPendingNames();
   }
   function closeDialog(){
-    if(!overlay)return;overlay.hidden=true;document.body.appendChild(overlay);overlay.classList.remove('is-inline');overlay.querySelector('form').setAttribute('aria-modal','true');activeSlot=null;editingRecordId='';mergePending=null;correctingSavedSky=false;requiredName=false;document.documentElement.removeAttribute('data-sky-save-name-open');
+    if(!overlay)return;overlay.hidden=true;document.body.appendChild(overlay);overlay.querySelector('form').setAttribute('aria-modal','true');activeSlot=null;editingRecordId='';mergePending=null;correctingSavedSky=false;requiredName=false;document.documentElement.removeAttribute('data-sky-save-name-open');
     const trigger=document.querySelector('[data-saved-sky-trigger][aria-expanded="true"]');trigger?.focus?.({preventScroll:true});
     queueMicrotask(drainPendingNames);
   }
