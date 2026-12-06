@@ -1,7 +1,7 @@
 name: Sky Chart three-mode integration
 on:
   push:
-    branches: [integrate/sky-chart-three-modes]
+    branches: [integrate/sky-chart-three-modes, fix/unknown-moon-range-latest]
     paths:
       - 'sky-chart*.js'
       - 'sky-chart.html'
@@ -28,5 +28,6 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: |
           python3 -m http.server 4173 >/tmp/three-mode-http.log 2>&1 &
+          node tests/sky-chart-three-mode-integration.mjs --core-note-only
           node tests/sky-chart-swap-skies-browser.mjs
           node tests/sky-chart-three-mode-integration.mjs

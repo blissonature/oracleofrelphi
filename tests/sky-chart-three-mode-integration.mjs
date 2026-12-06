@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import fs from 'node:fs/promises';
 const sky=(name,offset)=>({name,houseCusps:Array.from({length:12},(_,i)=>(168+offset+i*30)%360),calcProfile:{instant:'2026-10-20T12:00:00Z',dateTime:'2026-10-20T06:00',timeZone:'America/Denver',location:'Salt Lake City, Utah, United States',latitude:40.76,longitude:-111.89,houseSystem:'porphyry'},placements:Object.fromEntries(Object.entries({Sun:170,Moon:279,Mercury:195,Venus:215,Mars:118,Jupiter:142,Saturn:13,Uranus:65,Neptune:3,Pluto:303,Ascendant:168,Descendant:348,'Medium Coeli':258,'Imum Coeli':78}).map(([name,value])=>[name,{name,longitude:(value+offset)%360}]))});
+const coreNoteOnly=process.argv.includes('--core-note-only');
 const browser=await chromium.launch({headless:true});
 try{
  for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
@@ -10,13 +11,45 @@ try{
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('https://cdn.jsdelivr.net/npm/luxon@3/build/global/luxon.min.js',r=>r.fulfill({path:path.resolve('node_modules/luxon/build/global/luxon.min.js'),contentType:'application/javascript'}));
  await page.route('https://unpkg.com/suncalc@1.9.0/suncalc.js',r=>r.fulfill({path:path.resolve('node_modules/suncalc/suncalc.js'),contentType:'application/javascript'}));
- await page.addInitScript(({a,b})=>{sessionStorage.setItem('relphiSkyChartA',JSON.stringify(a));sessionStorage.setItem('relphiSkyChartB',JSON.stringify(b));sessionStorage.setItem('relphiSkyChartLastModeV1','learn')},{a:sky('A',0),b:sky('B',17)});
+ await page.addInitScript(({a,b,coreNoteOnly})=>{if(!coreNoteOnly){sessionStorage.setItem('relphiSkyChartA',JSON.stringify(a));sessionStorage.setItem('relphiSkyChartB',JSON.stringify(b));}sessionStorage.setItem('relphiSkyChartLastModeV1','learn')},{a:sky('A',0),b:sky('B',17),coreNoteOnly});
  await page.goto('http://127.0.0.1:4173/sky-chart.html',{waitUntil:'domcontentloaded'});
  await page.waitForSelector('#skyFoundationRoot[aria-busy="false"]',{timeout:30000});
  const mode=async value=>{await page.locator('[data-sky-experience="'+value+'"]').click();await page.waitForFunction(value=>window.RelphiSkyStartupMode?.readMode()===value&&document.querySelector('#skyFoundationRoot')?.getAttribute('aria-busy')==='false',value);};
  await page.waitForSelector('#skyFoundationLearnCore',{state:'visible'});
  const asc=page.locator('#skyLearnAscendantSelect'),prev=page.locator('[data-ascendant-step="-1"]'),next=page.locator('[data-ascendant-step="1"]'),desc=page.locator('.sky-learn-descendant');
  const layout=async()=>{const [a,l,r]=await Promise.all([asc.boundingBox(),prev.boundingBox(),next.boundingBox()]);assert.ok(l.x+l.width<=a.x&&a.x+a.width<=r.x,'Steppers flank the Ascendant');assert.ok(Math.abs(l.y+l.height/2-a.y-a.height/2)<2&&Math.abs(r.y+r.height/2-a.y-a.height/2)<2,'All three controls are on the same row');};
+ if(coreNoteOnly){
+   const core=page.locator('#skyFoundationLearnCore'),note=core.locator('[data-core-ascendant-instruction]'),dismiss=note.getByRole('button',{name:'Dismiss Ascendant note'}),invite=core.locator('[data-core-explore]');
+   const activate=async locator=>mobile?locator.tap():locator.click();
+   await note.waitFor({state:'visible'});
+   assert.match(await note.innerText(),/Changing the Ascendant changes the Whole Sign house assignments/);
+   const n=await note.boundingBox(),d=await dismiss.boundingBox(),a=await asc.boundingBox();
+   assert.ok(d.width>=44&&d.height>=44&&d.x+d.width<=n.x+n.width+1,'Dismiss button fits the note with a touch-sized hit area');
+   assert.ok(n.y+n.height<=a.y+1,'Note is above the Ascendant control');
+   await activate(dismiss);
+   await note.waitFor({state:'hidden'});
+   assert.equal(await note.evaluate(el=>getComputedStyle(el).display),'none','Dismissal removes the layout box');
+   const before=Number(await asc.getAttribute('data-selected-sign'));
+   await activate(next);
+   await page.waitForFunction(n=>Number(document.querySelector('#skyLearnAscendantSelect')?.dataset.selectedSign)===(n+1)%12,before);
+   assert.equal(await note.isHidden(),true,'Ascendant changes must not restore dismissed guidance');
+   await activate(invite);
+   const editor=page.locator('#skyFoundationA .sky-where-when-editor');
+   await editor.waitFor({state:'visible'});
+   assert.equal(await page.evaluate(()=>window.RelphiSkyStartupMode.readMode()),'learn','Opening Where and When stays in Learn');
+   await activate(editor.locator('[data-ww-action="cancel"]'));
+   await core.waitFor({state:'visible'});
+   assert.equal(await note.isHidden(),true,'Back to Core retains dismissal');
+   await page.reload({waitUntil:'domcontentloaded'});
+   await core.waitFor({state:'visible'});
+   await asc.waitFor({state:'visible'});
+   assert.equal(await note.isHidden(),true,'Dismissal persists across reload');
+   assert.equal(await note.count(),1,'There is one note owner');
+   assert.deepEqual(errors,[]);
+   console.log('PASS dismissible Ascendant note, stepper, Where and When Back, reload',viewport.width);
+   await context.close();
+   continue;
+ }
  await layout();
  assert.equal(await asc.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
  assert.equal(await asc.locator('.sky-foundation-house').getAttribute('data-house'),'1');
