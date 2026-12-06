@@ -36,6 +36,9 @@ try{
      const brandBox=await brand.locator('.sky-chart-page-brand').boundingBox(),navBox=await nav.boundingBox();
      assert.ok(Math.abs(brandBox.y+brandBox.height/2-navBox.y-navBox.height/2)<2&&brandBox.x+brandBox.width<=navBox.x+1,'Brand and mode icons share one row');
      await page.waitForFunction(()=>['learn','single','comparison'].every(id=>document.getElementById('relphi-sky-'+id)&&document.querySelector('[data-sky-experience="'+id+'"] svg use')?.getBBox().width>0));
+     assert.equal(await page.locator('#relphi-sky-comparison path').count(),3,'Comparison master contains A, bidirectional arrow and B');
+     assert.equal(await page.locator('#relphi-sky-comparison circle').count(),0,'No old double-circle mark');
+     assert.equal(await nav.locator('[data-sky-experience="comparison"] svg').getAttribute('viewBox'),'0 0 34 24');
      assert.equal(await focus.locator('.sky-chart-page-brand').count(),0);
      assert.equal(await brand.evaluate(el=>el.parentElement.matches('main.tarot-app-shell')&&el.nextElementSibling?.id==='chartPanel'),true,'Brand panel precedes the workspace as its own sibling');
      assert.equal(await focus.locator('.sky-chart-filter-bar').count(),1);
@@ -109,7 +112,7 @@ try{
      const label=aspect.locator('[data-learn-aspect-step-label]');
      assert.match(await label.innerText(),/Semi-Sextile/);
      const verifyAspect=async id=>{await page.waitForFunction(id=>{const rows=[...document.querySelectorAll('#skyFoundationRelationshipList [data-learn-relationship="true"]')];const visible=rows.filter(r=>!r.classList.contains('sky-chart-aspect-multiselect-hidden'));return visible.length>0&&visible.every(r=>r.dataset.aspect===id)},id)};
-     await verifyAspect('semi-sextile');await activate(aspect.locator('[data-learn-aspect-step="1"]'));await verifyAspect('sextile');assert.match(await label.innerText(),/Sextile · 60/);
+     await verifyAspect('semi-sextile');await page.waitForFunction(()=>[...document.querySelectorAll('[data-learn-aspect-step] use')].length===2&&[...document.querySelectorAll('[data-learn-aspect-step] use')].every(n=>n.getBBox().width>0));assert.deepEqual(await aspect.locator('[data-learn-aspect-step] use').evaluateAll(ns=>ns.map(n=>n.getAttribute('href').split('#')[1])),['relphi-chevron-left','relphi-chevron-right']);await activate(aspect.locator('[data-learn-aspect-step="1"]'));await verifyAspect('sextile');assert.match(await label.innerText(),/Sextile · 60/);
      await activate(aspect.locator('[data-learn-aspect-step="-1"]'));await verifyAspect('semi-sextile');
      await activate(aspect.locator('[data-aspect-filter-toggle]'));await menu.waitFor({state:'visible'});await step.uncheck();await menu.locator('[data-aspect-matrix-aspect="all"][data-aspect-matrix-scope="all"]').check();await activate(aspect.locator('[data-aspect-filter-toggle]'));
      assert.equal(await page.locator('#skyFoundationLearnCore .sky-foundation-slot').innerText(),'Sky Card');

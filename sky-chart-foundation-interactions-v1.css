@@ -154,7 +154,8 @@
 
 #skyFoundationFocus > .sky-chart-filter-bar > .sky-chart-aspect-filter[data-learn-step="true"]{flex-basis:222px;width:222px}
 .sky-learn-step-option{display:flex;gap:6px;align-items:center;padding:8px;font:700 .72rem/1.2 system-ui,sans-serif;cursor:pointer}
-.sky-chart-aspect-filter[data-learn-step="true"] .sky-chart-aspect-summary-choices > button{appearance:none;border:0;background:transparent;color:#332e2a;font:800 1.1rem/1 system-ui,sans-serif;min-width:26px;height:30px;flex:none;cursor:pointer}
+.sky-chart-aspect-filter[data-learn-step="true"] .sky-chart-aspect-summary-choices > button{appearance:none;display:grid;place-items:center;border:0;background:transparent;color:#332e2a;min-width:26px;height:30px;padding:0;flex:none;cursor:pointer}
+.sky-chart-aspect-filter[data-learn-step="true"] .sky-chart-aspect-summary-choices > button svg{display:block;width:20px;height:20px;pointer-events:none}
 .sky-chart-aspect-filter[data-learn-step="true"] [data-learn-aspect-step-label]{flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:.64rem}
 #skyFoundationFocus > .sky-chart-filter-bar > .sky-chart-zodiac-filter {flex-basis:94px;width:94px}
 #skyFoundationFocus > .sky-chart-filter-bar > label:has([data-house-system-filter]) {flex-basis:108px;width:108px}
@@ -502,6 +503,7 @@ html[data-sky-last-mode="comparison"] #skyFoundationFocus > .sky-chart-filter-ba
 #skyChartBrandPanel .sky-mode-icons{display:flex;align-items:center;flex:none;gap:5px}
 #skyChartBrandPanel .sky-mode-icons button{appearance:none;display:grid;place-items:center;width:44px;height:44px;min-width:44px;padding:0;border:1px solid #d5cbc0;border-radius:9px;background:#fffdf8;color:#332e2a;cursor:pointer}
 #skyChartBrandPanel .sky-mode-icons button svg{display:block;width:25px;height:25px;pointer-events:none}
+#skyChartBrandPanel .sky-mode-icons button[data-sky-experience="comparison"] svg{width:36px}
 #skyChartBrandPanel .sky-mode-icons button[aria-pressed="true"]{background:#332e2a;color:#fff;border-color:#332e2a}
 #skyChartBrandPanel .sky-mode-icons button:focus-visible{outline:2px solid #c9211e;outline-offset:2px}
 #skyChartBrandPanel .sky-mode-icons button[aria-pressed="false"]:hover{border-color:#a99e92;background:#f3ede5}

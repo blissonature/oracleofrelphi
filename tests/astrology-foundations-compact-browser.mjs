@@ -49,7 +49,13 @@ try{
       await act(grid.locator('[data-element="Fire"]'));assert.equal(await grid.locator('.element-active').count(),3);await glyphBounds('signs-filtered',12);
       await act(grid.locator('[data-element="Fire"]'));await glyphBounds('signs-reset',12);
       if(!mobile){await act(grid.locator('[data-hemisphere-toggle]'));await glyphBounds('signs-south',12);await act(grid.locator('[data-hemisphere-toggle]'));await glyphBounds('signs-north',12);}
+      const tabs=grid.locator('[data-sign-view]');const tabRects=()=>tabs.evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return [r.x,r.y+scrollY,r.width,r.height]}));
+      const initialTabs=await tabRects(),tabIdentity=await tabs.first().elementHandle();
       await act(grid.locator('[data-sign-view="recursive"]'));
+      assert.deepEqual(await tabRects(),initialTabs,'Signs view buttons must not shift');
+      assert.ok(await tabIdentity.evaluate(n=>n.isConnected),'One persistent view switcher');
+      await page.waitForFunction(()=>[...document.querySelectorAll('[data-rec-step] use')].length===2&&[...document.querySelectorAll('[data-rec-step] use')].every(n=>n.getBBox().width>0));
+      assert.deepEqual(await grid.locator('[data-rec-step] use').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href').split('#')[1])),['relphi-chevron-left','relphi-chevron-right']);
       const workspace=grid.locator('.rec-workspace');
       const edges=workspace.locator('[data-rec-edge]');
       const count=async n=>{assert.equal(await edges.count(),n);assert.equal(Number(await workspace.locator('[data-rec-count]').innerText()),n);assert.equal(await workspace.locator('#recursiveRelation option').count(),n);};
@@ -78,7 +84,7 @@ try{
       await workspace.locator('#recursiveRelation').selectOption('4-9');assert.match(await workspace.locator('.rec-detail h3').innerText(),/Leo ↔ Capricorn/);
       await layout('recursive-all');
       const reference=workspace.locator('.rec-reference');await act(reference.locator('summary').first());assert.equal(await reference.locator('.zodiac-sign-foundation').count(),12);await act(reference.locator('summary').first());
-      await act(grid.locator('[data-sign-view="matrix"]'));await glyphBounds('signs-return',12);await layout('signs-return');
+      await act(grid.locator('[data-sign-view="matrix"]'));assert.deepEqual(await tabRects(),initialTabs);assert.ok(await tabIdentity.evaluate(n=>n.isConnected));await glyphBounds('signs-return',12);await layout('signs-return');
       console.log('PASS Recursive Zodiac: all 66 unique edges, six axis families, folded aversion multiplicities, canonical glyphs, select, hover and view switching',viewport.width);
     }
   }
@@ -96,7 +102,7 @@ try{
   await tab('orders');await layout('orders');
   await act(grid.locator('[data-order="2"]'));await act(grid.locator('[data-planet-next]'));await layout('orders-sidereal');
   await tab('wheel');await layout('wheel');await act(grid.locator('[data-wheel-filter="Fire"]').first());assert.equal(await grid.locator('.zw-mini-table tbody tr').count(),3);await layout('wheel-fire');await act(grid.locator('[data-wheel-ruler-filter="Venus"]'));assert.equal(await grid.locator('.zw-mini-table tbody tr').count(),2);
-  await tab('angles');await grid.locator('#vaThreeStage canvas').waitFor({timeout:20000});await layout('angles');await act(grid.locator('[data-va-focus="meridian"]'));await grid.locator('#vaLatitude').fill('25');await act(grid.locator('[data-va-rotate="left"]'));await act(grid.locator('.va-family summary'));assert.equal(await grid.locator('.va-family-card').count(),3);await act(grid.locator('#vaOpenCampanus'));await grid.locator('[data-system="Campanus"][aria-pressed="true"]').waitFor();await layout('systems');
+  await tab('angles');await grid.locator('#vaThreeStage canvas').waitFor({timeout:20000});await page.waitForFunction(()=>[...document.querySelectorAll('[data-va-rotate] use')].length===4&&[...document.querySelectorAll('[data-va-rotate] use')].every(n=>n.getBBox().width>0));assert.deepEqual(await grid.locator('[data-va-rotate] use').evaluateAll(ns=>ns.map(n=>n.getAttribute('href').split('#')[1])),['relphi-chevron-left','relphi-chevron-up','relphi-chevron-down','relphi-chevron-right']);await layout('angles');await act(grid.locator('[data-va-focus="meridian"]'));await grid.locator('#vaLatitude').fill('25');await act(grid.locator('[data-va-rotate="left"]'));await act(grid.locator('.va-family summary'));assert.equal(await grid.locator('.va-family-card').count(),3);await act(grid.locator('#vaOpenCampanus'));await grid.locator('[data-system="Campanus"][aria-pressed="true"]').waitFor();await layout('systems');
   assert.deepEqual(errors,[]);assert.deepEqual(layoutFailures,[]);console.log('PASS all eleven Foundations tabs, controls and references',viewport.width,viewport.height);
   await context.close();
  }

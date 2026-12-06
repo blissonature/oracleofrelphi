@@ -174,7 +174,7 @@
       const options=[['learn','Learn','relphi-sky-learn'],['single','Standalone Intrasky','relphi-sky-single'],['comparison','Comparison','relphi-sky-comparison']];
       for(const [mode,label,id] of options){
         const button=document.createElement('button');button.type='button';button.dataset.skyExperience=mode;button.setAttribute('aria-label',label);button.title=label;
-        const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
+        const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox',mode==='comparison'?'0 0 34 24':'0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
         const use=document.createElementNS('http://www.w3.org/2000/svg','use');use.setAttribute('href',iconBase+'#'+id);svg.appendChild(use);button.appendChild(svg);modes.appendChild(button);
       }
       brand.appendChild(modes);

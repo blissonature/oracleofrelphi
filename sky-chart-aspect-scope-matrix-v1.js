@@ -159,7 +159,7 @@ function renderClosedSummary(owner){
   const signature=learn()?(stepping?'learn-step':'learn-multi'):String(bActive());if(summary.dataset.compare===signature&&summary.childElementCount)return;summary.dataset.compare=signature;
   if(stepping){
     const previous=document.createElement('button'),next=document.createElement('button'),label=document.createElement('span');
-    for(const [button,delta,name] of [[previous,-1,'Previous aspect'],[next,1,'Next aspect']]){button.type='button';button.dataset.learnAspectStep=String(delta);button.setAttribute('aria-label',name);button.textContent=delta<0?'‹':'›';button.addEventListener('click',()=>{const current=LEARN_IDS.findIndex(id=>state.learn.has(id));state.learn=new Set([LEARN_IDS[(Math.max(0,current)+delta+LEARN_IDS.length)%LEARN_IDS.length]]);applyMatrix()})}
+    for(const [button,delta,name] of [[previous,-1,'Previous aspect'],[next,1,'Next aspect']]){button.type='button';button.dataset.learnAspectStep=String(delta);button.setAttribute('aria-label',name);button.title=name;button.innerHTML='<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><use href="'+location.href.split('#')[0]+'#relphi-chevron-'+(delta<0?'left':'right')+'"></use></svg>';button.addEventListener('click',()=>{const current=LEARN_IDS.findIndex(id=>state.learn.has(id));state.learn=new Set([LEARN_IDS[(Math.max(0,current)+delta+LEARN_IDS.length)%LEARN_IDS.length]]);applyMatrix()})}
     label.dataset.learnAspectStepLabel='true';label.setAttribute('aria-live','polite');summary.replaceChildren(previous,label,next);
   }else summary.replaceChildren(choice('all','all','All aspects in all relationship scopes',true),...scopes.map(scope=>choice(scope.id,'all',`All aspects in ${scope.label}`,true)));
 }

@@ -13,7 +13,7 @@
     if(spritePromise)return spritePromise;
     const ref=new URLSearchParams(location.search).get('ref')||'';
     const exact=/(^|\/)sky-chart-preview\/sky-chart\.html$/.test(location.pathname)&&/^[0-9a-f]{40}$/i.test(ref);
-    const url=exact?'https://raw.githubusercontent.com/blissonature/oracleofrelphi/'+ref+'/relphi-icons.svg':new URL('relphi-icons.svg',document.baseURI).href;
+    const url=exact?'https://raw.githubusercontent.com/blissonature/oracleofrelphi/'+ref+'/relphi-icons.svg':new URL('relphi-icons.svg?v=20261206-comparison-chevron',document.baseURI).href;
     spritePromise=fetch(url).then(response=>{if(!response.ok)throw Error('Icon sprite HTTP '+response.status);return response.text()}).then(xml=>{
       const source=new DOMParser().parseFromString(xml,'image/svg+xml');
       if(source.querySelector('parsererror')||!source.querySelector('symbol#relphi-copy'))throw Error('Invalid master icon sprite');
