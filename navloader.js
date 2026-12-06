@@ -176,7 +176,7 @@
         requestAnimationFrame(function () { window.RelphiTarotCardSelectionScroll?.scrollFromLocation(); });
       });
       appendScript('drawing-board-workflow-v2.js?v=136', function () {
-        appendScript('relphi-sky-connector-v1.js?v=2');
+        appendScript('relphi-sky-connector-v1.js?v=3');
         appendScript('drawing-board-crowley-harmonic-v1.js?v=6', function () {
           window.dispatchEvent(new Event('relphi:tarot-enhancements-ready'));
         });
