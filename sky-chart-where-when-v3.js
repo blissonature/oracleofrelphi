@@ -666,7 +666,7 @@ document.addEventListener('click',event=>{
     void hereAndNow(slot).then(success=>{if(success&&occupied)window.RelphiSkySlotControls?.offerUndo?.(slot,old,'Sky '+slot+' updated to Here and Now')});
     return;
   }
-  const edit=event.target.closest?.('[data-sky-where-edit]');if(edit){event.preventDefault();openEditor(edit.dataset.slot,false);return}
+  const edit=event.target.closest?.('[data-sky-where-edit]');if(edit){event.preventDefault();if(!transactionState.editing.has(edit.dataset.slot))openEditor(edit.dataset.slot,false);return}
   const actionNode=event.target.closest?.('[data-ww-action]');if(!actionNode)return;const slot=eventSlot(actionNode);if(!slot)return;const action=actionNode.dataset.wwAction;
   if(action==='cancel')closeEditor(slot);else if(action==='toggle-time-mode')toggleTimeMode(slot);else if(action==='search-location')void searchLocation(slot);else if(action==='select-location')selectLocation(slot,actionNode);else if(action==='refresh-here'){const toggle=formFor(slot)?.querySelector('[data-ww-field="here"]');if(toggle&&!toggle.checked){toggle.checked=true;syncModes(slot)}void checkHere(slot)}else if(action==='refresh-now')refreshNow(slot);else if(action==='use-here')void useHere(slot,actionNode);else if(action==='use-now')void currentLocalTime(slot);else if(action==='here-and-now')void hereAndNow(slot);
 });
