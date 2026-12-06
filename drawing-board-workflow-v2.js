@@ -16,7 +16,7 @@
   const CARD_H = CARD_W * 866 / 500;
   const LABEL_H = 68;
   const GUTTER = 0;
-  const START_EDGE_GUTTER = 4;
+  const START_EDGE_GUTTER = 10;
   const MAX_POSITIONS = 78; // One full tarot deck; dense layouts may zoom below card-scale defaults.
 
   let boardOpen = false;
@@ -5393,7 +5393,7 @@
     // Never replace a layout after the reader has manually moved or rotated it.
     const previousCount=Number(root.dataset.relphiFreeGridCount)||0;
     const existing=snap.rowEnvelopeLayout||{},transforms=snap.rowCardTransforms||{};
-    const old=previousCount?genericPositions(Array.from({length:previousCount},(_,i)=>'Card '+(i+1))):[];
+    
     const managed=root.dataset.relphiFreeGridManaged==='true';
     if(!managed && Object.keys(existing).length)return false;
     if(managed && Object.entries(transforms).some(([key,v])=>Number(v.rotation||0)!==0))return false;
@@ -5412,6 +5412,7 @@
         snap.rowEnvelopeLayout[i]={x:item.transform.x*CANVAS_W,y:item.transform.y*CANVAS_H};
         snap.rowCardTransforms[i]={scale:item.transform.scale,rotation:0,zIndex:1};
       });
+      snap.rowLayoutSpacingAccepted=true;
       snap.rowPanX=0;snap.rowPanY=0;snap.rowZoom=1;
       root.dataset.relphiFreeGridSignature=signature;
       root.dataset.relphiFreeGridCount=String(count);
@@ -5441,7 +5442,6 @@
     root.hidden=false;
     root.removeAttribute('hidden');
     if (migrateLegacyDenseAutoLayout(root)) { requestAnimationFrame(()=>enhance(root)); return; }
-    if (fitFreeReadingGrid(root)) { requestAnimationFrame(()=>enhance(root)); return; }
     root.classList.toggle('relphi-hide-position-stickers',!showPositionStickers);
     markSemanticPositions(root);
     updateLayoutClasses(root);
@@ -5451,6 +5451,7 @@
     installPermanentControls(root);
     installBespokeContinuation(root);
     syncZoomToolbarVisibility(root);
+    if (fitFreeReadingGrid(root)) { requestAnimationFrame(()=>enhance(root)); return; }
     installPinchZoom(root);
     installReadingTextArea(root);
     installExportArea(root);
