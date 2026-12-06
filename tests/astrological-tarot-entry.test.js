@@ -9,7 +9,7 @@ assert.match(js,/data-remove-astrology-sky="B"/);
 assert.match(js,/Connected · /);
 assert.match(js,/relphiConnectSky/);
 assert.match(js,/RELPHI_ASTROLOGICAL_TAROT_CONTEXT/);
-assert.match(js,/relphiCraftedCommand/);
+assert.match(js,/data-reading-method/);
 assert.match(js,/function bindQuestionSettingsToolbar/);
 assert.doesNotMatch(js,/relphiFreeCommand/);
 assert.match(js,/const previousScrollTop=preserveScroll&&previousBody \? previousBody\.scrollTop : null/);

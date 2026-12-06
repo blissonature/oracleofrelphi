@@ -802,6 +802,26 @@
     window.visualViewport?.addEventListener('scroll',sync,{passive:true});
   }
 
+  const READING_METHOD_ICONS=Object.freeze({
+    free:'<rect x="7" y="3" width="13" height="17" rx="2"/><path d="M4 7H3v14h13"/>',
+    bespoke:'<path d="M4 5h12M4 10h9M4 15h5m3 5 2-5 6-6 3 3-6 6z"/>',
+    templates:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M10 9v11"/>',
+    blocks:'<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/>',
+    surface:'<path d="M2 8c3-4 5-4 8 0s5 4 8 0l4-2M2 14c3-4 5-4 8 0s5 4 8 0l4-2M2 20c3-4 5-4 8 0s5 4 8 0l4-2"/>',
+    astro:'<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9" transform="rotate(45 12 12)"/><circle cx="12" cy="12" r="1"/>'
+  });
+  function selectedReadingMethod(){return configuringCrafted()?optionsSession?.path||'bespoke':readingMethod()||'free';}
+  function readingMethodMarkup(){
+    return Object.entries(READING_METHOD_ICONS).map(([id,shape])=>'<button type="button" data-reading-method="'+id+'" '+(id==='free'?'':'data-referent-path="'+id+'" ')+'aria-label="'+escapeHtml(READING_METHOD_TITLES[id])+'" title="'+escapeHtml(READING_METHOD_TITLES[id])+'" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+shape+'</svg></button>').join('');
+  }
+  function chooseReadingMethod(root,id){
+    if(!root||readingActive()||!READING_METHOD_ICONS[id])return false;
+    if(id==='free'){
+      if(configuringCrafted())cancelBoardSettings(root);
+      return true;
+    }
+    return openOptions(root,id);
+  }
   function ensureBoardChrome(root=panel()) {
     const boardDrawer=root?.querySelector('.card-row-drawing-board');
     const summary=boardDrawer?.querySelector(':scope > summary');
@@ -816,8 +836,9 @@
     if(!bar){
       bar=document.createElement('div');
       bar.className='relphi-board-commandbar';
-      bar.innerHTML='<div class="relphi-board-command-title"><strong>Drawing Board</strong><span class="relphi-board-command-count">0</span></div><div class="relphi-board-sky-row"></div><div class="relphi-board-command-left"><button type="button" id="relphiBoardSettingsButton" aria-expanded="false">Settings</button></div>';
+      bar.innerHTML='<div class="relphi-board-command-title"><strong>Drawing Board</strong><span class="relphi-board-command-count">0</span></div><div class="relphi-reading-methods" role="group" aria-label="Reading method">'+readingMethodMarkup()+'</div><div class="relphi-board-sky-row"></div><div class="relphi-board-command-left"><button type="button" id="relphiBoardSettingsButton" aria-expanded="false">Settings</button></div>';
       summary.insertAdjacentElement('afterend',bar);
+      bar.querySelectorAll('[data-reading-method]').forEach(button=>button.addEventListener('click',()=>chooseReadingMethod(root,button.dataset.readingMethod)));
     }
     const count=bar.querySelector('.relphi-board-command-count');
     if(count)count.textContent=String(currentCardCount(root));
@@ -879,14 +900,17 @@
       bar.insertAdjacentElement('afterend',settingsPanel);
     }
     const left=bar.querySelector('.relphi-board-command-left');
-    let crafted=bar.querySelector('#relphiCraftedCommand');
-    if(!crafted){crafted=document.createElement('button');crafted.type='button';crafted.id='relphiCraftedCommand';crafted.textContent='Crafted';left.appendChild(crafted);}
-    crafted.hidden=readingActive()||settingsOpen;
+    const activeMethod=selectedReadingMethod();
+    bar.querySelectorAll('[data-reading-method]').forEach(button=>{
+      const selected=button.dataset.readingMethod===activeMethod;
+      button.setAttribute('aria-pressed',String(selected));
+      button.disabled=readingActive();
+    });
     let conclude=bar.querySelector('#relphiConcludeReading');
     if(!conclude){conclude=document.createElement('button');conclude.type='button';conclude.id='relphiConcludeReading';conclude.textContent='Conclude';left.appendChild(conclude);}
     conclude.hidden=!readingActive();
     const title=bar.querySelector('.relphi-board-command-title strong');
-    if(title)title.textContent=READING_METHOD_TITLES[readingMethod()]||'Drawing Board';
+    if(title)title.textContent=READING_METHOD_TITLES[activeMethod]||'Drawing Board';
     if(draw)draw.hidden=configuringCrafted();
     if(clear)clear.hidden=configuringCrafted();
     if(undo)undo.hidden=!freeMode||configuringCrafted();
@@ -909,8 +933,8 @@
     }
     const settingsButton=bar.querySelector('#relphiBoardSettingsButton');
     if(settingsButton){
-      settingsButton.setAttribute('aria-expanded',String(settingsOpen));
-      settingsButton.classList.toggle('is-active',settingsOpen);
+      settingsButton.setAttribute('aria-expanded',String(settingsOpen&&!configuringCrafted()));
+      settingsButton.classList.toggle('is-active',settingsOpen&&!configuringCrafted());
     }
     return settingsPanel;
   }
@@ -1183,7 +1207,7 @@
 
   function openBoardSettings(root=panel()) {
     if(!root)return;
-    if(settingsOpen){cancelBoardSettings(root);return;}
+    if(settingsOpen){if(configuringCrafted()){root.querySelector('.relphi-board-configuration summary')?.click();return;}cancelBoardSettings(root);return;}
     settingsMode='free';
     settingsOpen=true;
     ensureSettingsTransaction(root);
@@ -1932,10 +1956,6 @@
   });
   const MODE_BY_PIP = {2:'Cardinal',3:'Cardinal',4:'Cardinal',5:'Fixed',6:'Fixed',7:'Fixed',8:'Mutable',9:'Mutable',10:'Mutable'};
 
-  function referentPathButton(id,label,description,path,disabled=false,expanded=false) {
-    const active=path===id;
-    return '<button type="button" aria-pressed="'+(active?'true':'false')+'" aria-expanded="'+(expanded?'true':'false')+'" aria-controls="relphiReferentPanel-'+id+'" class="relphi-referent-path'+(active?' is-active':'')+'" data-referent-path="'+id+'" '+(disabled&&!active?'disabled':'')+'><strong>'+escapeHtml(label)+'</strong><span>'+escapeHtml(description)+'</span></button>';
-  }
   function candidateQuestionsFromBlocks(blocks={}) {
     const element=String(blocks.element||'');
     const planet=String(blocks.planet||'');
@@ -2593,20 +2613,10 @@
     draft.stickers=true;
     if(!['digital','physical'].includes(session.sacredCardSource))session.sacredCardSource='digital';
     const activePathPanel=pathPanelMarkup(session,hasCards);
-    const pathEntry=(id,label,description)=>{
-      const expanded=session.path===id && !session.pathCollapsed;
-      return referentPathButton(id,label,description,session.path,hasCards,expanded)+(expanded?'<div class="relphi-referent-path-drawer" id="relphiReferentPanel-'+id+'" data-referent-path-panel="'+id+'">'+activePathPanel+'</div>':'');
-    };
     drawer.innerHTML = '<div class="relphi-options-heading"><div><span class="eyebrow">Drawing Board</span><h3>Crafted Draw</h3></div></div>'+
       (hasCards ? '<p class="relphi-options-note relphi-options-note-visible">Reset Board before changing referents. The reading structure is locked once cards are drawn.</p>' : '')+
       '<div class="relphi-options-body">'+
-        '<div class="relphi-referent-paths" role="list" aria-label="Referent paths">'+
-          pathEntry('bespoke','Bespoke','Write your own referents.')+
-          pathEntry('templates','Templates','Use a saved or established spread.')+
-          pathEntry('blocks','Building Blocks','Choose elements planets aspects signs houses and Universal Human Needs.')+
-          pathEntry('surface','See What Surfaces','Draw symbolic cards to discover what to ask.')+
-          pathEntry('astro','Astrological Tarot Reading','Connect one or two skies and surface questions from exact card hits.')+
-        '</div>'+
+        '<div class="relphi-referent-path-drawer" id="relphiReferentPanel-'+session.path+'" data-referent-path-panel="'+session.path+'">'+activePathPanel+'</div>'+
         (session.path==='surface'&&!session.pathCollapsed
           ? (()=>{const count=selectedSurfaceKinds(session).length,ready=count>0;return '<aside class="relphi-surface-readiness '+(ready?'is-ready':'')+'" data-surface-readiness role="status" aria-live="polite">'+
               '<div class="relphi-surface-readiness-rail" aria-label="Crafted reading progress">'+
@@ -2637,17 +2647,6 @@
     // Resolve the final Astrological viewport before this DOM update paints.
     // Path changes may choose a new landing position; in-path rerenders preserve it.
     if(session.path==='astro' && !session.astrologyAnalysis)keepAstrologyConnectorInView(root);
-
-    drawer.querySelectorAll('[data-referent-path]').forEach(button=>button.addEventListener('click',()=>{
-      const nextPath=button.dataset.referentPath || '';
-      if(session.path===nextPath){
-        session.pathCollapsed=!session.pathCollapsed;
-      }else{
-        switchOptionsPath(session,nextPath);
-      }
-      syncZoomToolbarVisibility(root);
-      renderOptions(root,{preserveScroll:false});
-    }));
 
     drawer.querySelector('[data-add-astrology-sky]')?.addEventListener('click',()=>{
       session.astrologySkyCount=2;
@@ -3050,15 +3049,17 @@
   function closeOptions(root = panel()) {
     cancelBoardSettings(root);
   }
-  function openOptions(root = panel()) {
-    if(!root||readingActive())return false;
-    if(settingsOpen)cancelBoardSettings(root);
+  function openOptions(root = panel(),path='bespoke') {
+    if(!root||readingActive()||!READING_METHOD_ICONS[path]||path==='free')return false;
+    if(settingsOpen&&!configuringCrafted())cancelBoardSettings(root);
     settingsOpen=true;
     ensureSettingsTransaction(root);
     settingsMode='crafted';
     beginOptionsSession();
+    if(optionsSession.path!==path)switchOptionsPath(optionsSession,path);
+    optionsSession.pathCollapsed=false;
     renderBoardSettings(root);
-    root.querySelector('[data-position-label="0"]')?.focus();
+    if(path==='bespoke')root.querySelector('[data-position-label="0"]')?.focus();
     return true;
   }
 
@@ -5213,8 +5214,8 @@
 
   function globalCapture(event) {
     const root=panel();
-    const command=event.target.closest?.('#shortListPanel #relphiCraftedCommand,#shortListPanel #relphiConcludeReading');
-    if(command&&root?.contains(command)){event.preventDefault();event.stopImmediatePropagation();if(command.id==='relphiCraftedCommand')openOptions(root);else concludeSacredReading(root);return;}
+    const command=event.target.closest?.('#shortListPanel #relphiConcludeReading');
+    if(command&&root?.contains(command)){event.preventDefault();event.stopImmediatePropagation();concludeSacredReading(root);return;}
     const settingsTrigger=event.target.closest?.('#shortListPanel #relphiBoardSettingsButton');
     if(settingsTrigger&&root?.contains(settingsTrigger)){
       event.preventDefault();

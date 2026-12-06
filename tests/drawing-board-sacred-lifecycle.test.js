@@ -14,26 +14,27 @@ async function run(browser,viewport,mobile){
   const visible=async s=>{await q(s).first().waitFor({state:'visible',timeout:12000});};
   const absent=async s=>assert.equal(await q(s).isVisible(),false,s+' must not be visible');
   const focusClose=async()=>{await visible('.relphi-focus-close');await click('.relphi-focus-close');};
-  const conclude=async()=>{await click('#relphiConcludeReading');await method('');await visible('#relphiCraftedCommand');const s=await snap();assert.equal(s.shortList.length,0);assert.equal(s.shortListPositionLabels.length,0);assert.equal(s.rowActiveLayout,null);assert.equal(await q('#undoShortList').isDisabled(),true);};
-  const openCrafted=async()=>{await click('#relphiCraftedCommand');await visible('#relphiPositionLabels [data-position-label="0"]');await absent('#drawRandomRowCard');assert.equal(await page.evaluate(()=>window.RelphiDrawingBoardFlow.canDraw()),false);await visible('[data-sky-choice]');};
+  const conclude=async()=>{await click('#relphiConcludeReading');await method('');await visible('[data-reading-method="bespoke"]');const s=await snap();assert.equal(s.shortList.length,0);assert.equal(s.shortListPositionLabels.length,0);assert.equal(s.rowActiveLayout,null);assert.equal(await q('#undoShortList').isDisabled(),true);};
+  const openCrafted=async()=>{await click('[data-reading-method="bespoke"]');await visible('#relphiPositionLabels [data-position-label="0"]');await absent('#drawRandomRowCard');assert.equal(await page.evaluate(()=>window.RelphiDrawingBoardFlow.canDraw()),false);await visible('[data-sky-choice]');};
   const selectPath=async p=>{await click('[data-referent-path="'+p+'"]');await visible('[data-referent-path-panel="'+p+'"]');};
   try{
     await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000});
     await page.waitForFunction(()=>!!window.RelphiDrawingBoardFlow&&!!window.RelphiDrawingBoardOptionsBridge&&!!window.RelphiTarotLedgerBridge,null,{timeout:30000});
     if(!(await q('#shortListPanel').isVisible()))await click('#relphiOpenDrawingBoardCurrent');
-    await visible('#relphiCraftedCommand');
+    await visible('[data-reading-method="bespoke"]');
     await visible('#drawRandomRowCard');
-    const chrome=await page.evaluate(()=>{const rect=id=>document.getElementById(id).getBoundingClientRect();const u=rect('undoShortList'),r=rect('redoShortList'),d=rect('drawRandomRowCard'),c=rect('relphiCraftedCommand');return {gap:r.left-u.right,undo:u.width,redo:r.width,draw:d.width,crafted:c.width,craftedRadius:getComputedStyle(document.getElementById('relphiCraftedCommand')).borderRadius};});
+    assert.equal(await q('[data-reading-method]').count(),6);assert.equal(await q('[data-reading-method="free"]').getAttribute('aria-pressed'),'true');
+    const chrome=await page.evaluate(()=>{const rect=id=>document.getElementById(id).getBoundingClientRect();const u=rect('undoShortList'),r=rect('redoShortList'),d=rect('drawRandomRowCard'),c=document.querySelector('[data-reading-method="bespoke"]').getBoundingClientRect();return {gap:r.left-u.right,undo:u.width,redo:r.width,draw:d.width,crafted:c.width,craftedRadius:getComputedStyle(document.querySelector('[data-reading-method="bespoke"]')).borderRadius};});
     assert.ok(chrome.gap>=0&&chrome.gap<=10,JSON.stringify(chrome));
     assert.ok(chrome.draw<150&&chrome.crafted<150&&chrome.craftedRadius!=='0px',JSON.stringify(chrome));
     await absent('#relphiConcludeReading');assert.equal(await q('#drawingBoardBoardTab').count(),0);
     await q('[data-sky-choice]').selectOption('sacred-lifecycle-fixture');
     await click('#relphiBoardSettingsButton');await visible('#relphiFreeRepeats');
     await q('#relphiFreeRepeats').check();await q('#relphiFreeReversals').uncheck();await click('#relphiConfirmFreeSettings');
-    await click('#drawRandomRowCard');await method('free');await absent('#relphiCraftedCommand');await visible('#relphiConcludeReading');
+    await click('#drawRandomRowCard');await method('free');assert.equal(await q('[data-reading-method="bespoke"]').isDisabled(),true);await visible('#relphiConcludeReading');
     await focusClose();
-    await click('#undoShortList');await method('free');assert.equal((await snap()).shortList.length,0);await absent('#relphiCraftedCommand');
-    await click('#drawRandomRowCard');await focusClose();await click('#clearShortListCardsOnly');await method('free');await absent('#relphiCraftedCommand');
+    await click('#undoShortList');await method('free');assert.equal((await snap()).shortList.length,0);assert.equal(await q('[data-reading-method="bespoke"]').isDisabled(),true);
+    await click('#drawRandomRowCard');await focusClose();await click('#clearShortListCardsOnly');await method('free');assert.equal(await q('[data-reading-method="bespoke"]').isDisabled(),true);
     await conclude();assert.equal((await snap()).rowAllowRepeats,true);assert.equal((await snap()).rowAllowReversals,false);
     await openCrafted();await q('[data-position-label="0"]').fill('Cancelled question');
     const rejected=await page.evaluate(()=>window.RelphiTarotLedgerBridge.drawCardForBoard('full'));assert.equal(rejected,null);assert.equal((await snap()).shortList.length,0);
@@ -43,12 +44,12 @@ async function run(browser,viewport,mobile){
     await click('#relphiAddPosition');await q('[data-position-label="1"]').fill('Second question');
     await q('[data-question-select="0"]').check();await q('#relphiQuestionControllerPack').selectOption('majors');await q('#relphiQuestionControllerCards').fill('2');await q('#relphiQuestionControllerCards').press('Tab');
     await q('[data-question-select="1"]').check();assert.equal(await q('#relphiQuestionControllerPack').inputValue(),'__mixed__');assert.equal(await q('#relphiQuestionControllerCards').inputValue(),'');
-    await q('#relphiQuestionControllerRepeats').uncheck();await click('#relphiApplyOptions');await method('bespoke');await absent('#relphiCraftedCommand');await visible('#relphiConcludeReading');await visible('[data-sky-choice]');
+    await q('#relphiQuestionControllerRepeats').uncheck();await click('#relphiApplyOptions');await method('bespoke');assert.equal(await q('[data-reading-method="bespoke"]').isDisabled(),true);await visible('#relphiConcludeReading');await visible('[data-sky-choice]');
     let s=await snap();assert.equal(s.shortListPositionLabels.length,3);assert.equal(s.rowPositionMeta[0].drawScope,'majors');assert.equal(s.rowPositionMeta[1].drawScope,'majors');assert.equal(s.rowPositionMeta[2].drawScope,'full');
     await click('#drawRandomRowCard');await visible('[data-attune-random]');await click('[data-attune-random]');await focusClose();
     await click('.relphi-bespoke-ask-another');await visible('#relphiClarifierInput');await q('#relphiClarifierInput').fill('Clarifying question');await click('[data-clarifier-add]');await visible('.relphi-attune-reader');await page.keyboard.press('Escape');await conclude();
     console.log(name+' Free / Bespoke / history / cancellation / Clarifier passed');
-    await openCrafted();await selectPath('templates');await q('#relphiSpreadTemplateSelect').selectOption('celtic-cross-10');await click('#relphiApplyOptions');await method('templates');assert.equal((await snap()).shortListPositionLabels.length,10);await absent('#relphiCraftedCommand');await visible('[data-sky-choice]');await conclude();
+    await openCrafted();await selectPath('templates');await q('#relphiSpreadTemplateSelect').selectOption('celtic-cross-10');await click('#relphiApplyOptions');await method('templates');assert.equal((await snap()).shortListPositionLabels.length,10);assert.equal(await q('[data-reading-method="bespoke"]').isDisabled(),true);await visible('[data-sky-choice]');await conclude();
     await openCrafted();await selectPath('blocks');await q('[data-building-key="need"]').selectOption('Identity');await click('#relphiBuildQuestions');await visible('[data-suggestion-use="0"]');await q('[data-question-select="0"]').check();await q('#relphiQuestionControllerCards').fill('2');await q('#relphiQuestionControllerCards').press('Tab');await q('#relphiQuestionControllerPack').selectOption('majors');await click('#relphiApplyOptions');await method('blocks');assert.ok((await snap()).shortListPositionLabels.length>=4);await conclude();
     console.log(name+' Templates / Building Blocks passed');
     await openCrafted();await selectPath('surface');await q('[data-surface-choice="primordial"]').check();await click('#relphiApplyOptions');await method('surface');await visible('[data-attune-random]');await click('[data-attune-random]');await focusClose();await visible('.relphi-surface-question-composer');assert.equal(await q('.relphi-surface-question-composer .relphi-question-toolbar-settings').count(),1);assert.equal(await q('[data-surface-pack]').count(),0);await q('.relphi-surface-question-composer [data-question-select="0"]').check();await q('.relphi-surface-question-composer #relphiQuestionControllerCards').fill('2');await q('.relphi-surface-question-composer #relphiQuestionControllerCards').press('Tab');await click('[data-surface-done]');await visible('.relphi-attune-reader');assert.equal((await snap()).shortListPositionLabels.length,3);await page.keyboard.press('Escape');await conclude();
@@ -56,7 +57,7 @@ async function run(browser,viewport,mobile){
     await openCrafted();await selectPath('astro');await q('[data-astrology-sky-source="A"]').selectOption('saved:sacred-lifecycle-fixture');await click('#relphiConnectSky');await visible('[data-astrology-question]');const checked=await q('[data-astrology-question]:checked').evaluateAll(nodes=>nodes.map(node=>node.dataset.astrologyQuestion));for(const id of checked)await q('[data-astrology-question="'+id+'"]').uncheck();await q('[data-astrology-question="0"]').check();await q('[data-question-select="0"]').check();await q('#relphiQuestionControllerCards').fill('2');await q('#relphiQuestionControllerCards').press('Tab');await q('#relphiQuestionControllerPack').selectOption('majors');await click('#relphiApplyOptions');await method('astro');s=await snap();assert.equal(s.shortListPositionLabels.length,2);assert.equal(s.rowPositionMeta[0].drawScope,'majors');await visible('[data-sky-choice]');await conclude();
     console.log(name+' Astrological Tarot / shared settings / Sky Connector passed');
     await click('#drawRandomRowCard');await method('free');await focusClose();
-    await page.reload({waitUntil:'domcontentloaded'});await visible('[data-sacred-reading-resume]');await click('[data-sacred-reading-resume]');await method('free');await absent('#relphiCraftedCommand');await conclude();
+    await page.reload({waitUntil:'domcontentloaded'});await visible('[data-sacred-reading-resume]');await click('[data-sacred-reading-resume]');await method('free');assert.equal(await q('[data-reading-method="bespoke"]').isDisabled(),true);await conclude();
     assert.deepEqual(errors,[]);
     console.log(name+' Sacred Reading resume passed');
   }catch(error){console.error(name,'failed; page errors:',errors);throw error;}finally{

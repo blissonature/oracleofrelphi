@@ -982,6 +982,30 @@ body.relphi-attune-open{overflow:hidden!important}
   border-bottom:1px solid var(--relphi-board-line)!important;
   background:#fff!important;
 }
+#shortListPanel .relphi-reading-methods {
+  display:flex;
+  align-items:center;
+  gap:.38rem;
+  flex-wrap:nowrap;
+}
+#shortListPanel .relphi-reading-methods>button {
+  display:inline-grid;
+  place-items:center;
+  flex:0 0 auto;
+  width:2.25rem;
+  height:2.25rem;
+  padding:0;
+  margin:0;
+  border:1.25px solid #b9afa7;
+  border-radius:8px;
+  background:#fff;
+  color:#312b27;
+  box-shadow:none;
+  cursor:pointer;
+}
+#shortListPanel .relphi-reading-methods>button svg {width:1.15rem;height:1.15rem}
+#shortListPanel .relphi-reading-methods>button[aria-pressed="true"] {background:#dc1f18;border-color:#b81712;color:#fff;opacity:1}
+#shortListPanel .relphi-reading-methods>button:focus-visible {outline:2px solid #dc1f18;outline-offset:2px}
 #shortListPanel .relphi-board-command-left{
   display:flex!important;
   align-items:center!important;
