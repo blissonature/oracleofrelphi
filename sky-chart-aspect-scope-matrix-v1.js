@@ -37,12 +37,14 @@ const SCOPES=Object.freeze([
   {id:'A-B',label:'A↔B'}
 ]);
 const STORAGE_KEY='relphiSkyAspectMatrixV1';
-const state=Object.fromEntries(SCOPES.map(scope=>[scope.id,new Set(IDS)]));
+const DEFAULT_ASPECTS=GROUP_MAP.get('major').aspects;
+const state=Object.fromEntries(SCOPES.map(scope=>[scope.id,new Set(DEFAULT_ASPECTS)]));
 const LEARN_IDS=SIGN_ASPECTS.filter(id=>id!=='conjunction');
 const learn=()=>window.RelphiSkyStartupMode?.usesSignAspects?.()===true;
 state.learn=new Set(LEARN_IDS);
 let learnStepMode=false;
-(function loadPersistedState(){try{const saved=JSON.parse(window.RelphiSkyWorkingStorage.getItem(STORAGE_KEY)||'null');if(!saved||typeof saved!=='object')return;if(Array.isArray(saved.learn))state.learn=new Set(saved.learn.filter(id=>LEARN_IDS.includes(id)));learnStepMode=saved.learnStep===true;if(learnStepMode)state.learn=new Set([LEARN_IDS.find(id=>state.learn.has(id))||LEARN_IDS[0]]);SCOPES.forEach(scope=>{if(Array.isArray(saved[scope.id]))state[scope.id]=new Set(saved[scope.id].filter(id=>IDS.includes(id)))})}catch(_){}})();
+let degreePreferenceExplicit=false;
+(function loadPersistedState(){try{const saved=JSON.parse(window.RelphiSkyWorkingStorage.getItem(STORAGE_KEY)||'null');if(!saved||typeof saved!=='object')return;if(Array.isArray(saved.learn))state.learn=new Set(saved.learn.filter(id=>LEARN_IDS.includes(id)));learnStepMode=saved.learnStep===true;if(learnStepMode)state.learn=new Set([LEARN_IDS.find(id=>state.learn.has(id))||LEARN_IDS[0]]);degreePreferenceExplicit=saved.degreePreferenceExplicit===true||(saved.degreePreferenceExplicit===undefined&&SCOPES.some(scope=>Array.isArray(saved[scope.id])&&saved[scope.id].length>0&&saved[scope.id].length!==IDS.length));if(degreePreferenceExplicit)SCOPES.forEach(scope=>{if(Array.isArray(saved[scope.id]))state[scope.id]=new Set(saved[scope.id].filter(id=>IDS.includes(id)))})}catch(_){}})();
 let queued=false;
 let applying=false;
 let menuObserver=null;
@@ -194,7 +196,7 @@ function applyMatrix({announce=true}={}){
   document.querySelectorAll('.sky-foundation-relationship-row,[data-layer="aspects"]>.sky-foundation-aspect').forEach(node=>node.classList.toggle('sky-chart-aspect-multiselect-hidden',!visible(node)));
   renderClosedSummary(control());updateInputs();
   const matrix=Object.fromEntries(SCOPES.map(scope=>[scope.id,IDS.filter(id=>state[scope.id].has(id))]));
-  try{window.RelphiSkyWorkingStorage.setItem(STORAGE_KEY,JSON.stringify({...matrix,learn:[...state.learn],learnStep:learnStepMode}))}catch(_){}
+  try{window.RelphiSkyWorkingStorage.setItem(STORAGE_KEY,JSON.stringify({...matrix,learn:[...state.learn],learnStep:learnStepMode,degreePreferenceExplicit}))}catch(_){}
   const active=new Set(activeScopes());
   const scopes=SCOPES.filter(scope=>active.has(scope.id)&&state[scope.id].size>0).map(scope=>scope.id);
   const selected=IDS.filter(id=>SCOPES.some(scope=>active.has(scope.id)&&state[scope.id].has(id)));
@@ -236,6 +238,7 @@ function handleChange(event){
   const toggle=event.target.closest?.('[data-learn-aspect-step-toggle]');if(toggle&&learn()){learnStepMode=toggle.checked;if(learnStepMode)state.learn=new Set([LEARN_IDS.find(id=>state.learn.has(id))||LEARN_IDS[0]]);applyMatrix();return;}
   const input=event.target.closest?.('[data-aspect-matrix-scope][data-aspect-matrix-aspect]');if(!input)return;
   if(learn()&&learnStepMode){learnStepMode=false;}
+  if(!learn())degreePreferenceExplicit=true;
   setCells(input.dataset.aspectMatrixScope,input.dataset.aspectMatrixAspect,input.checked);applyMatrix();
 }
 function whereWhenEditing(){return document.documentElement.dataset.skyWhereWhenEditing==='true'}
@@ -249,8 +252,8 @@ function start(){
   schedule();document.addEventListener('change',handleChange);
   ['relphi:sky-where-when-edit-state-changed','relphi:sky-where-when-committed','relphi:sky-experience-changed','relphi:sky-foundation-ready','relphi:sky-foundation-interactions-ready','relphi:sky-intrasky-relationships-ready','relphi:sky-intrasky-b-relationships-ready','relphi:sky-single-sky-aspects-rendered','relphi:sky-placement-multiselect-changed','relphi:sky-house-multiselect-changed','relphi:sky-b-removed','relphi:sky-b-restored','relphi:sky-configuration-selection-changed','relphi:sky-configurations-detected'].forEach(name=>window.addEventListener(name,schedule));
   window.addEventListener('relphi:sky-aspect-multiselect-changed',handleLegacyAspectPass);
-  window.addEventListener('storage',event=>{if(!event.key||event.key==='relphiSkyChartB')schedule()});
-  new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['data-sky-b-present','data-sky-b-editing']});
+  window.addEventListener('storage',event=>{if(!event.key||event.key==='relphiSkyChartA'||event.key==='relphiSkyChartB')schedule()});
+  new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['data-sky-b-present','data-sky-b-editing','data-sky-last-mode']});
   document.addEventListener('click',event=>{if(event.target.closest?.('[data-aspect-filter-toggle],[data-aspect-filter-value]'))requestAnimationFrame(()=>positionPopover({reset:true}))});
   window.addEventListener('resize',()=>positionPopover({reset:true}));window.addEventListener('scroll',positionPopover,true);window.visualViewport?.addEventListener('resize',()=>positionPopover({reset:true}));
 }
