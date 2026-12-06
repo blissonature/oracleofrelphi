@@ -73,12 +73,14 @@
   function chooseCandidate(candidates, ref){
     return candidates.slice().sort((a,b)=>angleDistance(a,ref)-angleDistance(b,ref))[0];
   }
-  function intersectHouseCircleWithEcliptic(planeNormal, eps, ref){
+  function intersectHouseCircleWithEcliptic(planeNormal, eps, direction){
     const v = vcross(planeNormal, eclipticNormal(eps));
-    if (!Number.isFinite(v.x+v.y+v.z) || Math.sqrt(vdot(v,v)) < 1e-9) return normDeg(ref);
-    const lonA = vectorToEclipticLongitude(v, eps);
-    const lonB = normDeg(lonA + 180);
-    return chooseCandidate([lonA, lonB], ref);
+    if (!Number.isFinite(v.x+v.y+v.z) || Math.sqrt(vdot(v,v)) < 1e-9)
+      throw new Error('House circle and ecliptic do not define a unique intersection.');
+    // Each oriented subdivision point identifies one half of its house circle.
+    // Select that half geometrically, not the intersection closest to Porphyry:
+    // the latter can choose the antipode when a quadrant is highly compressed.
+    return vectorToEclipticLongitude(vdot(v,direction)>=0?v:vscale(v,-1),eps);
   }
   function localVectors(lst, lat){
     const L = normDeg(lst) * DEG;
@@ -89,7 +91,6 @@
     return { zenith, east, north };
   }
   function circleProjectionCusps(kind, asc, mc, lst, lat, eps){
-    const ref = refPorphyry(asc, mc);
     const { zenith, east, north } = localVectors(lst, lat);
     const cuspAngles = [90,120,150,180,210,240,270,300,330,0,30,60];
     return cuspAngles.map((a, i) => {
@@ -102,7 +103,7 @@
         p = { x:Math.cos(ra), y:Math.sin(ra), z:0 };
       }
       const planeNormal = vcross(north, p);
-      return intersectHouseCircleWithEcliptic(planeNormal, eps, ref[i]);
+      return intersectHouseCircleWithEcliptic(planeNormal, eps, p);
     }).map(normDeg);
   }
   function ascensionalDifference(lon, lat, eps){
