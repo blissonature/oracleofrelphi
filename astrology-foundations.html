@@ -197,12 +197,12 @@
 /* House Systems: one layout owner, independent of the other teaching tools. */
 .foundation-page[data-foundation-kind="systems"]{max-width:1240px;margin:.6rem auto;padding:0 .65rem}
 .foundation-page[data-foundation-kind="systems"]>h1{font-size:1.65rem;line-height:1.15;margin:.3rem 0}
-.foundation-page[data-foundation-kind="systems"]>.foundation-subtitle{margin:.15rem auto .4rem;font-size:.8rem}
+.foundation-page[data-foundation-kind="systems"]>.foundation-subtitle{display:none}
 .foundation-page[data-foundation-kind="systems"] .foundation-panel{padding:.5rem;margin:.35rem 0;border-radius:12px}
 .foundation-page[data-foundation-kind="systems"] .foundation-tabs{gap:.25rem;margin:0 0 .35rem}
 .foundation-page[data-foundation-kind="systems"] .foundation-tabs button{font-size:.76rem;padding:.42rem .6rem;min-height:32px}
-.foundation-page[data-foundation-kind="systems"] #foundationTitle{font-size:1.15rem;margin:.2rem 0 .15rem}
-.foundation-page[data-foundation-kind="systems"] #foundationNote{margin:.15rem auto .4rem;font-size:.8rem;line-height:1.25}
+.foundation-page[data-foundation-kind="systems"] #foundationTitle{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.foundation-page[data-foundation-kind="systems"] #foundationNote{display:none}
 .house-engine-panel{background:#fff;border:1px solid rgba(17,17,17,.12);border-radius:10px;padding:.5rem .65rem;margin:0 0 .4rem}
 .house-engine-head{display:flex;align-items:baseline;gap:.65rem;margin:0 0 .3rem;flex-wrap:wrap}
 .house-engine-head h3{font-size:.95rem;margin:0;white-space:nowrap}
@@ -226,14 +226,14 @@
 .house-system-title{margin:0;font-size:1rem}
 .house-overlay-toggle{display:inline-flex;gap:.25rem;align-items:center;font-size:.72rem;color:#444}
 .house-overlay-toggle input{accent-color:#dc1f18}
-.house-system-stage svg{width:100%;height:auto;max-width:390px;display:block;margin:auto}
+.house-system-stage svg{width:100%;height:auto;max-width:345px;display:block;margin:auto}
 .hs-angle-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.15rem .3rem;margin:.2rem 0;font-size:.76rem}
 .hs-angle-list span{white-space:nowrap;line-height:1.25}
 .hs-angle-list strong{color:#dc1f18}
 .house-system-intro{margin:.25rem 0 0;color:#555;line-height:1.25;font-size:.72rem}
 .house-system-data h3,.house-system-sidebar h3{font-size:.95rem;margin:0 0 .25rem}
 .hs-span-table{width:100%;border-collapse:collapse;font-size:.76rem;line-height:1.15;table-layout:auto}
-.hs-span-table th,.hs-span-table td{border-bottom:1px solid rgba(17,17,17,.1);padding:.22rem .24rem;text-align:left;vertical-align:middle}
+.hs-span-table th,.hs-span-table td{border-bottom:1px solid rgba(17,17,17,.1);padding:.12rem .24rem;text-align:left;vertical-align:middle}
 .hs-span-table thead th{background:#f6f2ee;color:#333;white-space:nowrap}
 .hs-span-table tbody th{color:#dc1f18;white-space:nowrap}
 .hs-span-table td:nth-child(2),.hs-span-table td:nth-child(3){white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -244,7 +244,7 @@
 .hs-width-item>span{min-width:2.7em}
 .hs-width-bar{width:30px;height:5px;border-radius:8px;background:#efdfda;overflow:hidden;flex:none}
 .hs-width-bar b{display:block;height:100%;background:#dc1f18;border-radius:8px}
-.house-system-sidebar{font-size:.78rem;line-height:1.35}
+.house-system-sidebar{font-size:.78rem;line-height:1.3;text-align:left}
 .hs-chip-row{display:flex;flex-wrap:wrap;gap:.2rem;margin:.2rem 0 .3rem}
 .hs-chip{display:inline-flex;align-items:center;border-radius:6px;padding:.12rem .3rem;background:#f3eeea;font-size:.67rem;font-weight:700;color:#444}
 .hs-desc{margin:.2rem 0;color:#333}
@@ -325,7 +325,7 @@ function houseExtentSegments(start,end){const delta=houseDegDelta(start,end);con
 function houseExtentLabel(start,end){const parts=houseExtentSegments(start,end);return parts.map(p=>`${houseSignDegree(p.from)} → ${houseSignDegree(p.to)}`).join(' / ')}
 function houseSplitLabel(start,end){const parts=houseExtentSegments(start,end);return parts.length>1?`<span class="hs-split-note">split across ${parts.length} signs</span>`:''}
 function houseTeachingPanel(){
-  return `<section class="house-engine-panel"><div class="house-engine-head"><div><h3>House systems playground</h3></div><p>One hypothetical sky, eight house systems. No birth data required.</p></div><div class="house-engine-grid"><label>Latitude <output id="houseLatitudeOutput">${houseTeachLatitude.toFixed(2)}°</output><input id="houseTeachLatitude" type="range" min="-65" max="65" step="any" value="${houseTeachLatitude}"><span class="hs-control-help">Changes Ascendant, not Midheaven.</span></label><label>Local sidereal angle <output id="houseSiderealOutput">${houseTeachSidereal.toFixed(2)}°</output><input id="houseTeachSidereal" type="range" min="0" max="360" step="any" value="${houseTeachSidereal}"><span class="hs-control-help">Changes both axes; includes longitude and Earth's rotation.</span></label><div class="house-engine-actions"><button type="button" data-house-example="clean">Aligned cardinal axes</button><button type="button" data-house-example="split">Split-house example</button><button type="button" data-house-example="mc9">MC in ninth house</button></div></div><div class="house-engine-status">Model obliquity: 23.4367°. Latitude: ±65° (nonpolar comparison). DSC and IC oppose ASC and MC exactly.</div></section>`
+  return `<section class="house-engine-panel"><div class="house-engine-head"><div><h3>House Systems Playground</h3></div><p>One hypothetical sky, eight house systems. No birth data required.</p></div><div class="house-engine-grid"><label>Latitude <output id="houseLatitudeOutput">${houseTeachLatitude.toFixed(2)}°</output><input id="houseTeachLatitude" type="range" min="-65" max="65" step="any" value="${houseTeachLatitude}"><span class="hs-control-help">Changes Ascendant, not Midheaven.</span></label><label>Local sidereal angle <output id="houseSiderealOutput">${houseTeachSidereal.toFixed(2)}°</output><input id="houseTeachSidereal" type="range" min="0" max="360" step="any" value="${houseTeachSidereal}"><span class="hs-control-help">Changes both axes; includes longitude and Earth's rotation.</span></label><div class="house-engine-actions"><button type="button" data-house-example="clean">Aligned cardinal axes</button><button type="button" data-house-example="split">Split-house example</button><button type="button" data-house-example="mc9">MC in ninth house</button></div></div><div class="house-engine-status">Model obliquity: 23.4367°. Latitude: ±65° (nonpolar comparison). DSC and IC oppose ASC and MC exactly.</div></section>`
 }
 function bindHouseTeachingPanel(){
   const latitude=grid.querySelector('#houseTeachLatitude'),sidereal=grid.querySelector('#houseTeachSidereal');
