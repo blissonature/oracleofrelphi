@@ -22,7 +22,7 @@ try{
    const visual=async(selector,panel)=>page.evaluate(({selector,panel})=>{
      const button=document.querySelector(selector),parent=document.querySelector(panel),s=getComputedStyle(button),r=button.getBoundingClientRect(),p=parent.getBoundingClientRect(),svg=button.querySelector('svg'),g=svg.getBoundingClientRect(),style=getComputedStyle(svg);
      const properties=['fontFamily','fontSize','fontWeight','lineHeight','paddingTop','paddingRight','paddingBottom','paddingLeft','borderTopWidth','borderTopStyle','borderTopLeftRadius','backgroundColor','color','textAlign','display','alignItems','justifyContent','gap','boxSizing','minHeight'];
-     return {style:Object.fromEntries(properties.map(k=>[k,s[k]])),token:s.getPropertyValue('--sky-filter-control-font').trim(),left:r.left-p.left,right:p.right-r.right,height:r.height,icon:[g.width,g.height,style.display],iconRight:r.right-g.right};
+     return {style:Object.fromEntries(properties.map(k=>[k,s[k]])),token:s.getPropertyValue('--sky-filter-control-font').trim(),left:r.left-p.left-parent.clientLeft,right:p.left+parent.clientLeft+parent.clientWidth-r.right,height:r.height,icon:[g.width,g.height,style.display],iconRight:r.right-g.right};
    },{selector,panel});
    await page.mouse.move(0,0);
    const learnVisual=await visual('[data-core-explore]','#skyFoundationLearnCore');
