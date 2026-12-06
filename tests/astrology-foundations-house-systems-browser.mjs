@@ -23,7 +23,7 @@ try{
   for(const name of ['Whole Sign','Equal House','Porphyry','Placidus','Regiomontanus','Campanus','Alcabitius','Koch']){
    await act(results.locator('[data-system="'+name+'"]'));
    assert.equal(await rows.count(),12,name);
-   const actual=await rows.locator('td:nth-child(1)').allTextContents();
+   const actual=await rows.locator('td:nth-child(2)').allTextContents();
    const expected=await page.evaluate(name=>{
     const latitude=Number(document.querySelector('#houseTeachLatitude').value),siderealDegrees=Number(document.querySelector('#houseTeachSidereal').value),obliquityDegrees=23.4367;
     const input={latitude,siderealDegrees,obliquityDegrees};
@@ -42,8 +42,8 @@ try{
   }
   assert.deepEqual(await getAngles(),initial,'Switching methods must preserve the same sky');
   await latitude.fill('-40');const changed=await getAngles();
-  assert.notEqual(changed[0],initial[0]);assert.equal(changed[1],initial[1],'MC must not vary with latitude');
-  await sidereal.fill('45');assert.notEqual((await getAngles())[1],changed[1],'MC must vary with sidereal angle');
+  assert.notEqual(changed[0],initial[0]);assert.equal(changed[2],initial[2],'MC must not vary with latitude');
+  await sidereal.fill('45');assert.notEqual((await getAngles())[2],changed[2],'MC must vary with sidereal angle');
   await act(page.locator('[data-house-example="mc9"]'));
   assert.match(await results.locator('.hs-angle-list').innerText(),/MC.*Aries 0°00′/s);
   assert.match(await rows.nth(8).innerText(),/Aries 0°00′/);
