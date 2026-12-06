@@ -73,8 +73,8 @@ try{
    const houseInputs=houseMenu.locator('[data-house-target="1"]');
    assert.equal(await houseInputs.count(),initialMode==='comparison'?3:1);
    if(initialMode==='comparison'){
-     const a1=houseMenu.locator('[data-house-target="1"][data-house-kind="a"]'),b1=houseMenu.locator('[data-house-target="1"][data-house-kind="b"]');
-     const a2=houseMenu.locator('[data-house-target="2"][data-house-kind="a"]');
+     const a1=houseMenu.locator('[data-house-target="1"][data-house-choice="a"]'),b1=houseMenu.locator('[data-house-target="1"][data-house-choice="b"]');
+     const a2=houseMenu.locator('[data-house-target="2"][data-house-choice="a"]');
      await a1.uncheck();await a2.uncheck();assert.equal(await a1.isChecked(),false);assert.equal(await a2.isChecked(),false);assert.equal(await b1.isChecked(),true);
      await a1.check();await a2.check();
    }
@@ -91,6 +91,17 @@ try{
      await activate(aspect.locator('[data-learn-aspect-step="-1"]'));await verifyAspect('semi-sextile');
      await activate(aspect.locator('[data-aspect-filter-toggle]'));await menu.waitFor({state:'visible'});await step.uncheck();await menu.locator('[data-aspect-matrix-aspect="all"][data-aspect-matrix-scope="all"]').check();await activate(aspect.locator('[data-aspect-filter-toggle]'));
      assert.equal(await page.locator('#skyFoundationLearnCore .sky-foundation-slot').innerText(),'Sky Card');
+     // Observe real oscillator starts without replacing any application controller.
+     await page.evaluate(()=>{window.__testToneStarts=0;const start=OscillatorNode.prototype.start;OscillatorNode.prototype.start=function(...args){window.__testToneStarts++;return start.apply(this,args)}});
+     const sound=page.locator('#skyFoundationLearnCore [data-core-sound]'),tile=page.locator('#skyFoundationLearnCore [data-core-select-sign]').first();
+     await activate(sound);await page.waitForFunction(()=>window.RelphiSkyCoreTones?.enabled===true);
+     await activate(tile);await page.waitForFunction(()=>window.__testToneStarts>0);
+     assert.equal(await tile.getAttribute('aria-expanded'),'true');
+     const starts=await page.evaluate(()=>window.__testToneStarts);
+     await activate(tile);await page.waitForFunction(()=>document.querySelector('#skyFoundationLearnCore [data-core-select-sign]')?.getAttribute('aria-expanded')==='false');
+     await page.waitForTimeout(100);
+     assert.equal(await page.evaluate(()=>window.__testToneStarts),starts,'Collapse must not restart tones');
+     await activate(sound);
      const core=page.locator('#skyFoundationLearnCore'),editor=page.locator('#skyFoundationA .sky-where-when-editor');
      await activate(core.locator('[data-core-explore]'));
      await editor.waitFor({state:'visible'});
