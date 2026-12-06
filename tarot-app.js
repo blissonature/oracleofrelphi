@@ -921,6 +921,7 @@
   }
   function boardSnapshot() {
     return {
+      rowSacredMethod: String(state.rowSacredMethod || ''),
       shortList: (state.shortList || []).slice(),
       shortListPositionLabels: (state.shortListPositionLabels || []).slice(),
       shortListPositionCardIds: (state.shortListPositionCardIds || []).slice(),
@@ -999,6 +1000,8 @@
     state.rowCardTransforms = cloneBoardValue(snapshot.rowCardTransforms, {});
     state.rowActiveLayout = cloneBoardValue(snapshot.rowActiveLayout, null);
     state.rowPositionMeta = Array.isArray(snapshot.rowPositionMeta) ? cloneBoardValue(snapshot.rowPositionMeta, []) : [];
+    // Migrate legacy saved readings; new snapshots always carry an explicit method.
+    state.rowSacredMethod = has('rowSacredMethod') ? String(snapshot.rowSacredMethod || '') : String(state.rowActiveLayout?.relphiCraftedPath || state.rowPositionMeta.find(meta=>meta?.craftedPath)?.craftedPath || (state.rowActiveLayout ? (state.rowActiveLayout.id==='see-what-surfaces-active'?'surface':state.rowActiveLayout.source==='custom'?'bespoke':'templates') : state.shortListPositionLabels.some(Boolean)?'bespoke':state.shortList.length?'free':''));
     state.rowLayoutDesignMode = !!snapshot.rowLayoutDesignMode && !(state.shortList || []).length;
     state.rowLayoutLocked = !!snapshot.rowLayoutLocked || !!(state.shortList || []).length;
     state.rowCenterOpen = false;
@@ -1035,6 +1038,7 @@
   function drawingBoardHasContent(snapshot) {
     if (!snapshot || typeof snapshot !== 'object') return false;
     return !!(
+      !!snapshot.rowSacredMethod ||
       (snapshot.shortList || []).length ||
       (snapshot.shortListPositionLabels || []).some(Boolean) ||
       (snapshot.shortListPositionCardIds || []).some(Boolean) ||
@@ -1058,7 +1062,7 @@
     if (!drawingBoardPersistenceReady || drawingBoardRestoring) return false;
     const snapshot = { version:1, savedAt:new Date().toISOString(), ...boardSnapshot() };
     try {
-      if (!drawingBoardHasContent(snapshot)) {
+      if (!drawingBoardHasContent(snapshot) && !snapshot.rowAllowRepeats && snapshot.rowAllowReversals !== false) {
         localStorage.removeItem(DRAWING_BOARD_STORAGE_KEY);
         return true;
       }
@@ -1103,8 +1107,9 @@
   function restoreDrawingBoardSession() {
     const snapshot = storedDrawingBoardSnapshot();
     drawingBoardRestoring = true;
-    if (drawingBoardHasContent(snapshot)) {
+    if (snapshot) {
       restoreBoardSnapshot(snapshot);
+      if(state.rowSacredMethod)window.RelphiDrawingBoardFlow?.onRestore?.();
       state.shortListUndo = [];
       state.shortListRedo = [];
       refreshShortListViews();
@@ -1166,7 +1171,8 @@
   function commitShortList(next, options = {}) {
     next = next.filter(Boolean);
     if (shortListSame(state.shortList, next)) return;
-    if (next.length && state.rowLayoutDesignMode) return;
+    if (next.length && (state.rowLayoutDesignMode || window.RelphiDrawingBoardFlow?.canDraw?.() === false)) return;
+    if (next.length && !state.rowSacredMethod) state.rowSacredMethod = 'free';
     const nextManual=rowCardManualForNextList(next, options.newCardsManual !== false);
     pushBoardUndo();
     if (next.length) {
@@ -1198,6 +1204,7 @@
   }
 
   function clearDrawingBoardNative() {
+    if(state.rowSacredMethod || window.RelphiDrawingBoardFlow?.canDraw?.() === false)return false;
     pushBoardUndo();
     state.shortListName = '';
     state.shortListNotes = '';
@@ -1238,13 +1245,17 @@
   function undoShortList() {
     if (!state.shortListUndo.length) return;
     state.shortListRedo.push(boardSnapshot());
+    const method=state.rowSacredMethod;
     restoreBoardSnapshot(state.shortListUndo.pop());
+    state.rowSacredMethod=method;
     refreshShortListViews();
   }
   function redoShortList() {
     if (!state.shortListRedo.length) return;
     state.shortListUndo.push(boardSnapshot());
+    const method=state.rowSacredMethod;
     restoreBoardSnapshot(state.shortListRedo.pop());
+    state.rowSacredMethod=method;
     refreshShortListViews();
   }
   function shortListCards(scope='active') {
@@ -2394,6 +2405,7 @@
   }
 
   function drawRandomRowCard() {
+    if(window.RelphiDrawingBoardFlow?.canDraw?.() === false)return;
     if (state.rowLayoutDesignMode) {
       const status = $('downloadStatus');
       if (status) status.textContent = 'Finish the layout design before drawing cards.';
@@ -2438,6 +2450,7 @@
     return String(event?.dataTransfer?.getData('application/x-relphi-card-id') || event?.dataTransfer?.getData('text/x-relphi-card-id') || '').trim();
   }
   function placeCardInRow(cardId, targetIndex) {
+    if(window.RelphiDrawingBoardFlow?.canDraw?.() === false)return;
     if (state.rowLayoutDesignMode) return;
     cardId = String(cardId || '').trim();
     if (!cardById(cardId)) return;
@@ -2952,9 +2965,10 @@
       rowTableImage:String(source.rowTableImage || '')
     };
   }
-  function restoreDrawingBoardOptionsSnapshot(snapshot) {
+  function restoreDrawingBoardOptionsSnapshot(snapshot, {clearHistory=false}={}) {
     if (!snapshot || typeof snapshot !== 'object') return false;
     restoreBoardSnapshot(cloneBoardValue(snapshot, {}));
+    if(clearHistory){state.shortListUndo=[];state.shortListRedo=[];}
     customCardArtStore = { ...(state.customCardArt || {}) };
     writeCustomCardArtStore(customCardArtStore);
     refreshShortListViews();
@@ -2991,6 +3005,7 @@
   window.RelphiDrawingBoardOptionsBridge = Object.freeze({
     zoomLimits:Object.freeze({ min:CARD_ROW_ZOOM_MIN, max:CARD_ROW_ZOOM_MAX }),
     capture() { return cloneBoardValue(boardSnapshot(), {}); },
+    readingMethod() { return String(state.rowSacredMethod || ''); },
     restore:restoreDrawingBoardOptionsSnapshot,
     changedFrom:drawingBoardOptionsChangedFrom,
     saveAndClear:saveDrawingBoardOptionsAndClear
@@ -4875,6 +4890,7 @@
       return null;
     },
     drawCardForBoard(scope = 'full') {
+      if(window.RelphiDrawingBoardFlow?.canDraw?.() === false)return null;
       const pool=rowDrawPool(scope || 'full',{ignoreUsed:true});
       if(!pool.length)return null;
       const card=pool[randomInt(pool.length)];
@@ -4909,6 +4925,7 @@
       return true;
     },
     showOpeningPacket(packet) {
+      if(window.RelphiDrawingBoardFlow?.canDraw?.() === false)return false;
       const ids=Array.isArray(packet)?packet.filter(id=>cardById(id)):[];
       if(!ids.length)return false;
       // Replace the lone Significator display with its actual IHVH packet,
@@ -4919,6 +4936,7 @@
       return true;
     },
     addCardToBoard(cardId, scope = 'full') {
+      if(window.RelphiDrawingBoardFlow?.canDraw?.() === false)return false;
       const id=String(cardId || '').trim();
       if (!cardById(id)) return false;
       if (!rowDrawPool(scope || 'full',{ignoreUsed:true}).some(card=>card.card_id===id)) return false;

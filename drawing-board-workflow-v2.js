@@ -22,7 +22,6 @@
   let boardOpen = false;
   let initialized = false;
   let optionsSession = null;
-  let craftedReadingActive = false;
   let focusIndex = -1;
   let suppressStripClickUntil = 0;
   let pendingFocusIndex = null;
@@ -41,10 +40,9 @@
   let settingsBaseline = null;
   let freeSettingsSession = null;
   let boardSetupConfirmed = false;
-  let activeCraftedPath = '';
   let boardConfigurationOpen = false;
   let boardBackgroundMode = '';
-  let sacredResumeGateHandled = false;
+  let sacredResumeGateHandled = true;
   const BOARD_TRANSFORM_LOCKS_KEY = 'relphiBoardTransformLocksV1';
   const BOARD_CARD_CONTROLS_FREE_KEY = 'relphiBoardCardControlsFreeV1';
   const BOARD_CARD_CONTROLS_BESPOKE_KEY = 'relphiBoardCardControlsBespokeV1';
@@ -56,27 +54,26 @@
   function prefabBridge() { return window.RelphiDrawingBoardPrefabsBridge || null; }
   function optionsBridge() { return window.RelphiDrawingBoardOptionsBridge || null; }
   function ledgerBridge() { return window.RelphiTarotLedgerBridge || null; }
-  function persistedCraftedPath(root=panel()) {
-    const snap=currentSnapshot()||{};
-    return String(
-      activeCraftedPath ||
-      snap.rowActiveLayout?.relphiCraftedPath ||
-      snap.rowPositionMeta?.find?.(meta=>meta?.craftedPath)?.craftedPath ||
-      ''
-    );
-  }
+  function readingMethod(){return optionsBridge()?.readingMethod?.()||'';}
+  function persistedCraftedPath(){const method=readingMethod();return method==='free'?'':method;}
+  function craftedReadingActive(){return !!persistedCraftedPath();}
+  function readingActive(){return !!readingMethod();}
+  function configuringCrafted(){return settingsOpen&&settingsMode==='crafted';}
+  function canDraw(){return !configuringCrafted()&&sacredResumeGateHandled;}
+  const READING_METHOD_TITLES=Object.freeze({free:'Free Reading',bespoke:'Bespoke Reading',templates:'Template Reading',blocks:'Building Blocks Reading',surface:'See What Surfaces',astro:'Astrological Tarot Reading'});
+  // Native bridge persists the method. This workflow owns transitions and permissions.
+  window.RelphiDrawingBoardFlow=Object.freeze({canDraw,onRestore(){sacredResumeGateHandled=false;}});
   function zoomToolbarVisibleForState(root=panel()) {
     if(!root)return true;
-    if(settingsOpen){
-      if(settingsMode==='free')return true;
-      return String(optionsSession?.path||activeCraftedPath||'')==='bespoke';
+    if(configuringCrafted()){
+      return String(optionsSession?.path||persistedCraftedPath()||'')==='bespoke';
     }
-    if(craftedReadingActive||boardHasCraftedStructure(root))return persistedCraftedPath(root)==='bespoke';
+    if(craftedReadingActive()||boardHasCraftedStructure(root))return persistedCraftedPath(root)==='bespoke';
     return true;
   }
   function cardControlsPath(root=panel()) {
-    if(settingsOpen) return settingsMode==='free' ? 'free' : (String(optionsSession?.path||activeCraftedPath||'')==='bespoke' ? 'bespoke' : '');
-    if(craftedReadingActive||boardHasCraftedStructure(root)) return persistedCraftedPath(root)==='bespoke' ? 'bespoke' : '';
+    if(configuringCrafted())return optionsSession?.path==='bespoke'?'bespoke':'';
+    if(craftedReadingActive()||boardHasCraftedStructure(root)) return persistedCraftedPath(root)==='bespoke' ? 'bespoke' : '';
     return 'free';
   }
   function cardControlsEnabled(root=panel()){
@@ -92,11 +89,11 @@
     try{localStorage.setItem(key,String(!!enabled));}catch(_){}
     return true;
   }
-  function bespokeEditingAllowed(){ return (optionsSession?.path || activeCraftedPath || 'bespoke') === 'bespoke'; }
+  function bespokeEditingAllowed(){ return (optionsSession?.path || persistedCraftedPath() || 'bespoke') === 'bespoke'; }
   function transformEditingAllowed(root=panel()) {
     if(!root||!cardControlsEnabled(root))return false;
-    if(settingsOpen)return settingsMode==='free' || String(optionsSession?.path||activeCraftedPath||'')==='bespoke';
-    if(craftedReadingActive||boardHasCraftedStructure(root))return persistedCraftedPath(root)==='bespoke';
+    if(configuringCrafted())return optionsSession?.path==='bespoke';
+    if(craftedReadingActive()||boardHasCraftedStructure(root))return persistedCraftedPath(root)==='bespoke';
     return true;
   }
   function syncTransformEditingAvailability(root=panel()) {
@@ -125,7 +122,7 @@
     const bridge=optionsBridge(),snap=bridge?.capture?.();
     if(!bridge||!snap)return false;
     const craftedPath=String(path||'');
-    activeCraftedPath=craftedPath;
+    snap.rowSacredMethod=craftedPath;
     if(snap.rowActiveLayout)snap.rowActiveLayout={...snap.rowActiveLayout,relphiCraftedPath:craftedPath};
     if(Array.isArray(snap.rowPositionMeta))snap.rowPositionMeta=snap.rowPositionMeta.map(meta=>({...meta,craftedPath}));
     bridge.restore(snap);
@@ -784,12 +781,12 @@
     settingsBaseline={
       snapshot:clone(currentSnapshot()||{}),
       stickers:showPositionStickers,
-      craftedReadingActive:!!craftedReadingActive,
+      method:readingMethod(),
       surfaceReadingSession:clone(surfaceReadingSession),
       recursionSession:clone(recursionSession),
       recursionPortalLevel:Number(recursionPortalLevel)||0
     };
-    settingsMode=(craftedReadingActive||boardHasCraftedStructure(root))?'crafted':'free';
+    settingsMode='free';
     freeSettingsSession={draft:freeSettingsDraftFromState()};
   }
 
@@ -857,14 +854,15 @@
     }
     reset.title='Restore default settings';
     reset.setAttribute('aria-label','Restore default settings');
-    reset.disabled=!boardCanReset(root);
+    reset.hidden=readingActive()||configuringCrafted();
+    reset.disabled=reset.hidden||!boardCanReset(root);
     topActions.appendChild(reset);
     if(clear){
       clear.textContent='Clear';
       clear.title='Clear the cards without changing settings';
       clear.setAttribute('aria-label','Clear the cards without changing settings');
     }
-    const freeMode=!(craftedReadingActive||boardHasCraftedStructure(root));
+    const freeMode=!craftedReadingActive();
     bar.classList.toggle('relphi-board-free-mode',freeMode);
     if(undo)undo.hidden=!freeMode;
     if(redo)redo.hidden=!freeMode;
@@ -895,12 +893,26 @@
     }
     const body=settingsPanel.querySelector('.relphi-board-settings-body');
     if(body && modeSwitch.parentElement!==body)body.appendChild(modeSwitch);
+    modeSwitch.hidden=true;
+    const left=bar.querySelector('.relphi-board-command-left');
+    let crafted=bar.querySelector('#relphiCraftedCommand');
+    if(!crafted){crafted=document.createElement('button');crafted.type='button';crafted.id='relphiCraftedCommand';crafted.textContent='Crafted';left.appendChild(crafted);}
+    crafted.hidden=readingActive()||settingsOpen;
+    let conclude=bar.querySelector('#relphiConcludeReading');
+    if(!conclude){conclude=document.createElement('button');conclude.type='button';conclude.id='relphiConcludeReading';conclude.textContent='Conclude';topActions.appendChild(conclude);}
+    conclude.hidden=!readingActive();
+    const title=bar.querySelector('.relphi-board-command-title strong');
+    if(title)title.textContent=READING_METHOD_TITLES[readingMethod()]||'Drawing Board';
+    if(draw)draw.hidden=configuringCrafted();
+    if(clear)clear.hidden=configuringCrafted();
+    if(undo)undo.hidden=!freeMode||configuringCrafted();
+    if(redo)redo.hidden=!freeMode||configuringCrafted();
     // Settings is an overlay: anchor it immediately below the command bar
     // without allowing it to participate in the board's vertical layout.
     const commandBottom=Math.max(0,bar.offsetTop+bar.offsetHeight);
     settingsPanel.style.setProperty('--relphi-settings-top',commandBottom+'px');
 
-    reset.disabled=!boardCanReset(root);
+    reset.disabled=reset.hidden||!boardCanReset(root);
 
     [...root.querySelectorAll('.relphi-global-board-actions')].forEach(node=>node.remove());
     settingsPanel.hidden=!settingsOpen;
@@ -922,7 +934,7 @@
   function boardConfigurationAllowed(root=panel()) {
     if(!root||!settingsOpen)return false;
     if(settingsMode==='free')return true;
-    return String(optionsSession?.path||activeCraftedPath||'')==='bespoke';
+    return String(optionsSession?.path||persistedCraftedPath()||'')==='bespoke';
   }
 
   function renderBoardConfiguration(root=panel()) {
@@ -930,7 +942,7 @@
     const body=settingsPanel?.querySelector('.relphi-board-settings-body');
     if(!settingsPanel||!body)return;
     const drawer=settingsMode==='free' ? null : body.querySelector('.relphi-reading-options-drawer');
-    const bespokeAppearanceHost=settingsMode==='crafted' && String(optionsSession?.path||activeCraftedPath||'')==='bespoke'
+    const bespokeAppearanceHost=settingsMode==='crafted' && String(optionsSession?.path||persistedCraftedPath()||'')==='bespoke'
       ? drawer?.querySelector('.relphi-bespoke-appearance-host')
       : null;
     const host=settingsMode==='free'
@@ -1144,7 +1156,7 @@
     const free=document.createElement('section');
     free.className='relphi-free-settings';
     draft.stickers=false;
-    free.innerHTML='<div class="relphi-free-settings-fields"><label class="relphi-free-pack">Sub-pack<select id="relphiFreePack">'+packOptions(draft.pack||'full')+'</select></label>'+keywordDraftMarkup(draft)+'<div class="relphi-free-toggles"><label><input id="relphiFreeReversals" type="checkbox" '+(draft.reversals!==false?'checked':'')+'> Reversals</label><label><input id="relphiFreeRepeats" type="checkbox" '+(draft.repeats?'checked':'')+'> Repeats</label></div></div><div class="relphi-board-settings-footer"><button type="button" id="relphiCancelFreeSettings">Cancel</button><button type="button" id="relphiConfirmFreeSettings" class="primary">Confirm</button></div>';
+    free.innerHTML='<div class="relphi-free-settings-fields" '+(craftedReadingActive()?'hidden':'')+'><label class="relphi-free-pack">Sub-pack<select id="relphiFreePack">'+packOptions(draft.pack||'full')+'</select></label>'+keywordDraftMarkup(draft)+'<div class="relphi-free-toggles"><label><input id="relphiFreeReversals" type="checkbox" '+(draft.reversals!==false?'checked':'')+'> Reversals</label><label><input id="relphiFreeRepeats" type="checkbox" '+(draft.repeats?'checked':'')+'> Repeats</label></div></div><div class="relphi-board-settings-footer"><button type="button" id="relphiCancelFreeSettings">Cancel</button><button type="button" id="relphiConfirmFreeSettings" class="primary">Confirm</button></div>';
     modeSwitch.insertAdjacentElement('afterend',free);
     renderBoardConfiguration(root);
 
@@ -1189,9 +1201,9 @@
   function openBoardSettings(root=panel()) {
     if(!root)return;
     if(settingsOpen){cancelBoardSettings(root);return;}
+    settingsMode='free';
     settingsOpen=true;
     ensureSettingsTransaction(root);
-    if(settingsMode==='crafted'&&!optionsSession)beginOptionsSession();
     renderBoardSettings(root);
     // The popover is anchored below the board command bar; bring its header
     // into view instead of opening a screen-covering modal at the scroll point.
@@ -1201,16 +1213,8 @@
   }
 
   function switchSettingsMode(mode,root=panel()) {
-    if(!settingsOpen||!root)return;
-    settingsMode=mode==='crafted'?'crafted':'free';
-    if(settingsMode==='crafted'){
-      if(!optionsSession)beginOptionsSession();
-    }else{
-      optionsSession=null;
-      if(!freeSettingsSession)freeSettingsSession={draft:freeSettingsDraftFromState()};
-    }
-    syncZoomToolbarVisibility(root);
-    renderBoardSettings(root);
+    if(mode==='crafted')return openOptions(root);
+    return openBoardSettings(root);
   }
 
   function cancelBoardSettings(root=panel()) {
@@ -1222,7 +1226,7 @@
     boardConfigurationOpen=false;
     root.querySelector('.relphi-reading-options-drawer')?.remove();
     root.querySelector('.relphi-free-settings')?.remove();
-    setBoardMode(root,craftedReadingActive||boardHasCraftedStructure(root)?'crafted':'board');
+    setBoardMode(root,craftedReadingActive()||boardHasCraftedStructure(root)?'crafted':'board');
     ensureBoardChrome(root);
     syncZoomToolbarVisibility(root);
   }
@@ -1231,17 +1235,9 @@
     if(!root||!freeSettingsSession)return;
     const draft=clone(freeSettingsSession.draft);
     draft.stickers=false;
-    if(craftedReadingActive||boardHasCraftedStructure(root)){
-      clearCraftedStructure(root);
-      craftedReadingActive=false;
-      surfaceReadingSession=null;
-      recursionSession=null;
-      recursionPortalLevel=0;
-    }
-    applyDrawSettings(draft);
-    writeStickerVisibility(false);
+    if(!craftedReadingActive()){applyDrawSettings(draft);writeStickerVisibility(false);}
     boardSetupConfirmed=true;
-    activeCraftedPath='';
+
     settingsOpen=false;
     boardConfigurationOpen=false;
     settingsMode='free';
@@ -1249,10 +1245,10 @@
     freeSettingsSession=null;
     settingsBaseline=null;
     root.querySelector('.relphi-free-settings')?.remove();
-    setBoardMode(root,'board');
+    setBoardMode(root,craftedReadingActive()?'crafted':'board');
     ensureBoardChrome(root);
     syncZoomToolbarVisibility(root);
-    showBoardToast('Free Draw settings confirmed.',{title:'Drawing Board',duration:2600});
+    showBoardToast('Drawing Board settings confirmed.',{title:'Drawing Board',duration:2600});
     setTimeout(()=>enhance(panel()),0);
   }
 
@@ -1265,10 +1261,9 @@
 
   function beginOptionsSession() {
     if (optionsSession) return;
-    const draft=draftFromState();
-    const crowleyActive=draft.templateId==='crowley-harmonic-divination-12'||draft.basedOnTemplateId==='crowley-harmonic-divination-12';
-    const path=crowleyActive?'templates':(activeCraftedPath||'');
-    if(crowleyActive)activeCraftedPath='templates';
+    const draft=cleanDraftForOptionsPath(draftFromState());
+    draft.labels=[''];
+    const path='bespoke';
     if(path==='bespoke' && !draft.templateId) draft.templateName='Unnamed Template';
     // Each Crafted path owns its own draft. Browsing a template must never
     // overwrite Bespoke questions; "Modify a copy" is the explicit bridge.
@@ -1276,7 +1271,7 @@
     if(path)pathDrafts[path]=clone(draft);
     // Settings always reopen visually collapsed. Keep the last configured path
     // in state, but never imply that Bespoke (or any other path) was reopened.
-    optionsSession = { baseline:currentSnapshot(), draft, path, pathCollapsed:true, pathSeedDraft:cleanDraftForOptionsPath(draft), pathDrafts, building:{element:'',planet:'',aspect:'',sign:'',house:'',need:''}, suggestions:[], suggestionPacks:[], surfaceSelected:{} };
+    optionsSession = { baseline:currentSnapshot(), draft, path, pathCollapsed:false, pathSeedDraft:cleanDraftForOptionsPath(draft), pathDrafts, building:{element:'',planet:'',aspect:'',sign:'',house:'',need:''}, suggestions:[], suggestionPacks:[], surfaceSelected:{} };
   }
   function optionsStructuralChanged(session = optionsSession) {
     if (!session) return false;
@@ -1290,13 +1285,7 @@
   }
 
   function interruptedSacredReading(root=panel()) {
-    if(!root)return false;
-    const path=persistedCraftedPath(root);
-    if(!path)return false;
-    const snap=currentSnapshot()||{};
-    const hasLayout=!!snap.rowActiveLayout?.id || (Array.isArray(snap.rowPositionMeta)&&snap.rowPositionMeta.length>0);
-    const hasReferents=Array.isArray(snap.shortListPositionLabels)&&snap.shortListPositionLabels.some(label=>String(label||'').trim());
-    return hasLayout || hasReferents;
+    return !!root&&readingActive();
   }
 
   function removeSacredResumeGate(root=panel()) {
@@ -1308,9 +1297,8 @@
     if(!root)return false;
     removeSacredResumeGate(root);
     sacredResumeGateHandled=true;
-    craftedReadingActive=true;
-    if(!activeCraftedPath)activeCraftedPath=persistedCraftedPath(root);
-    setBoardMode(root,'crafted');
+
+    setBoardMode(root,craftedReadingActive()?'crafted':'board');
     syncZoomToolbarVisibility(root);
     enhance(root);
     requestAnimationFrame(()=>requestAnimationFrame(zoomExtents));
@@ -1318,18 +1306,8 @@
   }
 
   function concludeSacredReading(root=panel()) {
-    if(!root)return false;
-    removeSacredResumeGate(root);
-    if(!resetBoardGlobal(root,{openSettings:false}))return false;
-    sacredResumeGateHandled=true;
-    const reconcile=()=>{
-      const live=panel();
-      if(!live)return;
-      ensureBoardChrome(live);
-      const reset=live.querySelector('#relphiResetBoard');
-      if(reset)reset.disabled=!boardCanReset(live);
-    };
-    requestAnimationFrame(()=>requestAnimationFrame(reconcile));
+    if(!root||!readingActive())return false;
+    if(!resetBoardGlobal(root,{openSettings:false,conclude:true}))return false;
     showBoardToast('The Sacred Reading has been concluded.',{title:'Reading concluded',duration:4200});
     return true;
   }
@@ -1337,7 +1315,7 @@
   function installSacredResumeGate(root=panel()) {
     if(!root||sacredResumeGateHandled||!interruptedSacredReading(root))return false;
     if(root.querySelector('.relphi-sacred-resume-gate'))return true;
-    craftedReadingActive=false;
+
     settingsOpen=false;
     optionsSession=null;
     root.querySelector('.relphi-reading-options-drawer')?.remove();
@@ -2729,6 +2707,7 @@
       try{
         const skyA=await astrologyResolveSource(session.astrologySkyASource||'here-now');
         const skyB=mode==='AB'?await astrologyResolveSource(session.astrologySkyBSource||'here-now'):null;
+        if(optionsSession!==session||session.path!=='astro'||!configuringCrafted())return;
         session.astrologyResolved={mode,skyA,skyB,houseSystem:session.astrologyHouseSystem||'whole-sign',resolvedAt:new Date().toISOString()};
         session.astrologyQuestionSelection={};
         session.astrologyAnalysis=astrologyAnalyzeResolved(skyA,skyB);
@@ -3083,15 +3062,17 @@
     return resetBoardGlobal(root);
   }
 
-  function resetBoardGlobal(root = panel(), {openSettings=true} = {}) {
-    if(!root)return false;
+  function resetBoardGlobal(root = panel(), {openSettings=false,conclude=false} = {}) {
+    if(!root||(!conclude&&readingActive()))return false;
+    const previous=currentSnapshot();
+    if(!previous||!optionsBridge())return false;
     openTool='';
     surfaceReadingSession=null;
     recursionSession=null;
     recursionPortalLevel=0;
     pendingFocusIndex=null;
     attuneIndex=-1;
-    craftedReadingActive=false;
+
     optionsSession=null;
     document.querySelector('.relphi-surface-question-composer')?.remove();
     root.querySelector('.relphi-board-toast')?.remove();
@@ -3101,14 +3082,15 @@
     settingsOpen=!!openSettings;
     settingsMode='free';
     boardSetupConfirmed=false;
-    activeCraftedPath='';
-    clearCraftedStructure(root);
+
+    if(!clearCraftedStructure(root))return false;
     const defaults=blankDraft();
+    if(conclude){defaults.repeats=!!previous.rowAllowRepeats;defaults.reversals=previous.rowAllowReversals!==false;}
     applyDrawSettings(defaults);
     writeStickerVisibility(false);
     const bridge=optionsBridge();
     const resetSnapshot=bridge?.capture?.();
-    if(bridge&&resetSnapshot){
+    if(bridge&&resetSnapshot&&!conclude){
       const background=boardBackgroundDefault();
       resetSnapshot.rowEnvelopeColor='#f3f0ea';
       resetSnapshot.rowEnvelopeImage='';
@@ -3143,7 +3125,7 @@
       settingsBaseline={
         snapshot:clone(currentSnapshot()||{}),
         stickers:false,
-        craftedReadingActive:false,
+        method:'',
         surfaceReadingSession:null,
         recursionSession:null,
         recursionPortalLevel:0
@@ -3178,7 +3160,7 @@
     const bridge=optionsBridge();if(!bridge)return false;
     const snap=bridge.capture();if(!snap)return false;
     Object.assign(snap,{
-      shortList:[],shortListSelection:[],shortListPositionLabels:[],shortListPositionCardIds:[],
+      rowSacredMethod:'',shortList:[],shortListSelection:[],shortListPositionLabels:[],shortListPositionCardIds:[],
       rowEnvelopeLayout:{},rowCardTransforms:{},rowPositionMeta:[],rowActiveLayout:null,
       rowLayoutLocked:false,rowLayoutDesignMode:false,rowCardReversals:{},rowCardManual:[],
       rowDrawDeck:[],rowDrawDeckSignature:'',shortListName:'',shortListNotes:'',
@@ -3186,12 +3168,12 @@
       rowAllowRepeats:false,rowAllowReversals:true,rowZoom:1,rowPanX:0,rowPanY:0,rowTransformTarget:0,
       cardRowBoardOpen:true
     });
-    bridge.restore(snap);
+    bridge.restore(snap,{clearHistory:true});
     surfaceReadingSession=null;recursionSession=null;recursionPortalLevel=0;
     pendingFocusIndex=null;attuneIndex=-1;
-    activeCraftedPath='';
+
     removeSacredResumeGate(root);
-    sacredResumeGateHandled=false;
+    sacredResumeGateHandled=true;
     syncZoomToolbarVisibility(root);
     return true;
   }
@@ -3215,14 +3197,15 @@
     cancelBoardSettings(root);
   }
   function openOptions(root = panel()) {
-    if(!root)return;
-    if(!settingsOpen){
-      settingsOpen=true;
-      ensureSettingsTransaction(root);
-    }
+    if(!root||readingActive())return false;
+    if(settingsOpen)cancelBoardSettings(root);
+    settingsOpen=true;
+    ensureSettingsTransaction(root);
     settingsMode='crafted';
-    if(!optionsSession)beginOptionsSession();
+    beginOptionsSession();
     renderBoardSettings(root);
+    root.querySelector('[data-position-label="0"]')?.focus();
+    return true;
   }
 
   function expandBespokeDraftForLaunch(draft) {
@@ -3794,7 +3777,7 @@
   function openAttune(index) {
     const root=panel();
     const item=focusItem(index,root);
-    if (!(surfaceReadingSession || recursionActive() || craftedReadingActive) || !root || !isEmptyItem(item)) return false;
+    if (!canDraw() || !(surfaceReadingSession || recursionActive() || craftedReadingActive()) || !root || !isEmptyItem(item)) return false;
     closeFocus({acknowledge:true});
     closeAttune();
     attuneIndex=index;
@@ -4229,7 +4212,7 @@
         session.conclusionOffered=false;
         session.followupDecisionPending=false;
         session.composerOpen=false;
-        craftedReadingActive=true;
+
         optionsSession=null;
         composer.remove();
         setBoardMode(root,'crafted');
@@ -4412,9 +4395,7 @@
         onAction:()=>{
           const active=panel();
           if(!active)return;
-          zoomExtents();
-          if(surfaceReadingSession)surfaceReadingSession.conclusionOffered=true;
-          showBoardToast('The reading is concluded. The completed spread remains at zoom extents for review.',{title:'Reading concluded',duration:5200});
+          concludeSacredReading(active);
         }
       });
     },0);
@@ -4463,13 +4444,13 @@
   function launchConfiguredReading(root,draft) {
     const bridge=optionsBridge(),prefabs=prefabBridge(),prefab=adaptiveReadingPrefab(draftPrefab(draft));
     const snap=bridge?.capture();
-    const craftedPath=String(optionsSession?.path||activeCraftedPath||'');
-    if(!snap||!prefabs||!prefab.positions.length)return false;
-    craftedReadingActive=true;
+    const craftedPath=String(optionsSession?.path||persistedCraftedPath()||'');
+    if(!snap||!prefabs||!prefab.positions.length||readingActive())return false;
+    const baseline=clone(snap);
     sacredResumeGateHandled=true;
-    Object.assign(snap,{shortList:[],shortListSelection:[],shortListPositionLabels:[],shortListPositionCardIds:[],rowEnvelopeLayout:{},rowCardTransforms:{},rowPositionMeta:[],rowActiveLayout:null,rowLayoutLocked:false,rowLayoutDesignMode:false,rowCardReversals:{},rowCardManual:[],rowDrawDeck:[],rowDrawDeckSignature:''});
-    bridge.restore(snap);
-    if(!prefabs.applyLayout(prefab)){craftedReadingActive=false;return false;}
+    Object.assign(snap,{rowSacredMethod:craftedPath,shortList:[],shortListSelection:[],shortListPositionLabels:[],shortListPositionCardIds:[],rowEnvelopeLayout:{},rowCardTransforms:{},rowPositionMeta:[],rowActiveLayout:null,rowLayoutLocked:false,rowLayoutDesignMode:false,rowCardReversals:{},rowCardManual:[],rowDrawDeck:[],rowDrawDeckSignature:''});
+    bridge.restore(snap,{clearHistory:true});
+    if(!prefabs.applyLayout(prefab)){bridge.restore(baseline);return false;}
     applyTemplateAppearance(prefab,root);
     stampCraftedPath(craftedPath,root);
     const sacredCardSource=optionsSession?.sacredCardSource==='physical'?'physical':'digital';
@@ -4510,9 +4491,11 @@
   }
 
   function applyOptions(root = panel()) {
-    if (!optionsSession || !root) return;
+    if (!optionsSession || !root || readingActive() || !configuringCrafted()) return;
     const session=optionsSession;
+    if(!session.path||session.pathCollapsed)return;
     let draft=clone(session.draft);
+    if(session.path==='bespoke'&&(!draft.labels.length||draft.labels.some(label=>!String(label||'').trim()))){showBoardToast('Enter a question before confirming.',{title:'Bespoke'});return;}
     if(session.path==='bespoke'){
       const expanded=expandBespokeDraftForLaunch(draft);
       if(!expanded.draft){
@@ -4561,7 +4544,8 @@
       const bridge=optionsBridge();
       const snap=bridge?.capture?.();
       if(!bridge||!snap)return;
-      Object.assign(snap,{shortList:[],shortListSelection:[],shortListPositionLabels:[],shortListPositionCardIds:[],rowEnvelopeLayout:{},rowCardTransforms:{},rowPositionMeta:[],rowCardReversals:{},rowCardManual:[],rowDrawDeck:[],rowDrawDeckSignature:'',rowLayoutLocked:false,rowLayoutDesignMode:false,rowActiveLayout:{...clone(method),positions:[]}});
+      sacredResumeGateHandled=true;
+      Object.assign(snap,{rowSacredMethod:'templates',shortList:[],shortListSelection:[],shortListPositionLabels:[],shortListPositionCardIds:[],rowEnvelopeLayout:{},rowCardTransforms:{},rowPositionMeta:[],rowCardReversals:{},rowCardManual:[],rowDrawDeck:[],rowDrawDeckSignature:'',rowLayoutLocked:false,rowLayoutDesignMode:false,rowActiveLayout:{...clone(method),positions:[]}});
       bridge.restore(snap);
       optionsSession=null;
       markSettingsConfirmed();
@@ -5135,7 +5119,7 @@
     requestAnimationFrame(()=>zoomExtents());
     if (acknowledge && isCrossingPosition(leaving)) acknowledgeCelticCrossing();
     if(surfaceReadingSession && panel()){
-      craftedReadingActive=true;
+
       optionsSession=null;
       setBoardMode(panel(),'crafted');
       if(acknowledge && advanceSurface && leaving>=0){
@@ -5156,7 +5140,7 @@
     const leaving=focusIndex;
     if (leaving>=0 && leaving!==next && isCrossingPosition(leaving)) acknowledgeCelticCrossing();
     if (cardAt(next)) openFocus(next);
-    else if (surfaceReadingSession || recursionActive() || craftedReadingActive) openAttune(next);
+    else if (surfaceReadingSession || recursionActive() || craftedReadingActive()) openAttune(next);
     else drawInto(focusItem(next),next);
   }
   function navigateFocusBy(delta) {
@@ -5178,7 +5162,7 @@
   function isEmptyItem(item) { return !!item && !item.querySelector('[data-row-card]') && item.classList.contains('card-row-placeholder-item'); }
   function drawInto(item, suppliedIndex) {
     const root=panel();
-    if (!root || activeDraw || !isEmptyItem(item) || currentPrefabState().designMode) return;
+    if (!root || !canDraw() || activeDraw || !isEmptyItem(item) || currentPrefabState().designMode) return;
     const draw=root.querySelector('#drawRandomRowCard');
     if (!draw || draw.disabled) return;
     const targetIndex=Number.isInteger(suppliedIndex)?suppliedIndex:Number(item.dataset.rowIndex);
@@ -5228,7 +5212,7 @@
     return orderedNativePositionIndices().find(index=>!cardAt(index,root) && isEmptyItem(focusItem(index,root))) ?? null;
   }
   function drawNextLogical(root=panel()) {
-    if (!root || activeDraw) return;
+    if (!root || !canDraw() || activeDraw) return;
     if (recursionActive()) {
       const session=ensureRecursionSession();
       const next=recursionNextCardIndex(session?.level||1);
@@ -5243,7 +5227,7 @@
       return;
     }
     const next=nextUndrawnNativeIndex(root);
-    if (next!=null) { if (surfaceReadingSession || craftedReadingActive) openAttune(next); else drawInto(focusItem(next,root),next); return; }
+    if (next!=null) { if (surfaceReadingSession || craftedReadingActive()) openAttune(next); else drawInto(focusItem(next,root),next); return; }
     if (configuredPositionCount()>0) return;
     const draw=root.querySelector('#drawRandomRowCard');
     if (!draw || draw.disabled) return;
@@ -5266,96 +5250,12 @@
       });
     });
   }
-  function installBoardCapture(root) {
-    const board=root.querySelector('.card-row-board');
-    if (!board || board.dataset.relphiUnifiedCapture==='true') return;
-    board.dataset.relphiUnifiedCapture='true';
-    board.addEventListener('click',event=>{
-      const item=event.target.closest('.card-row-item[data-row-index]');
-      if (!item || !board.contains(item)) return;
-      if (event.target.closest('button,input,textarea,select,label,[contenteditable="true"],[data-row-transform-handle]')) return;
-      const index=Number(item.dataset.rowIndex);
-      if (!Number.isInteger(index)) return;
-      if (item.querySelector('[data-row-card]')) {
-        event.preventDefault(); openFocus(index); return;
-      }
-      if (isEmptyItem(item)) {
-        event.preventDefault(); event.stopImmediatePropagation();
-        if (surfaceReadingSession || recursionActive() || craftedReadingActive) openAttune(index); else drawInto(item,index);
-      }
-    },true);
-  }
+
   function ensureGlobalBoardActions(root) {
     return ensureBoardChrome(root);
   }
 
-  function installTopActions(root) {
-    ensureBoardChrome(root);
-    const settings=root.querySelector('#relphiBoardSettingsButton');
-    if(settings && settings.dataset.relphiSettingsBound!=='true'){
-      settings.dataset.relphiSettingsBound='true';
-      settings.addEventListener('click',event=>{event.preventDefault();event.stopImmediatePropagation();openBoardSettings(root);},true);
-    }
 
-    const boardTab=root.querySelector('#drawingBoardBoardTab');
-    if(boardTab){
-      boardTab.textContent='Free';
-      boardTab.setAttribute('aria-label','Free settings');
-      if(boardTab.dataset.relphiUnifiedBoardTab!=='true'){
-        boardTab.dataset.relphiUnifiedBoardTab='true';
-        boardTab.addEventListener('click',event=>{event.preventDefault();event.stopImmediatePropagation();switchSettingsMode('free',root);},true);
-      }
-    }
-
-    const options=root.querySelector('#drawingBoardOptionsButton');
-    if(options){
-      options.textContent='Crafted';
-      options.setAttribute('aria-label','Crafted settings');
-      options.setAttribute('aria-expanded',String(settingsOpen&&settingsMode==='crafted'));
-      options.onclick=null;
-      if(options.dataset.relphiUnifiedOptions!=='true'){
-        options.dataset.relphiUnifiedOptions='true';
-        options.addEventListener('click',event=>{event.preventDefault();event.stopImmediatePropagation();switchSettingsMode('crafted',root);},true);
-      }
-    }
-
-    const draw=root.querySelector('#drawRandomRowCard');
-    if(draw && draw.dataset.relphiUnifiedDraw!=='true'){
-      draw.dataset.relphiUnifiedDraw='true';
-      draw.addEventListener('click',event=>{
-        if(!activeDraw && (surfaceReadingSession || recursionActive() || craftedReadingActive)){
-          const next=recursionActive()?recursionNextCardIndex(ensureRecursionSession()?.level||1):nextUndrawnNativeIndex(root);
-          if(next!=null){
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            openAttune(next);
-            return;
-          }
-        }
-        const freeDraw=!(surfaceReadingSession || recursionActive() || craftedReadingActive || boardHasCraftedStructure(root));
-        pendingFocusIndex=currentCardCount(root);
-        if(freeDraw){
-          const before=currentCardCount(root);
-          requestAnimationFrame(()=>requestAnimationFrame(()=>{
-            const live=panel();if(!live||currentCardCount(live)<=before)return;
-            const bridge=optionsBridge(),snap=bridge?.capture?.();
-            if(bridge&&snap){
-              const count=currentCardCount(live),scale=1;
-              snap.rowEnvelopeLayout={...(snap.rowEnvelopeLayout||{})};
-              snap.rowCardTransforms={...(snap.rowCardTransforms||{})};
-              for(let i=0;i<count;i++){
-                snap.rowEnvelopeLayout[i]={x:i*CARD_W*scale,y:0};
-                snap.rowCardTransforms[i]={...(snap.rowCardTransforms[i]||{}),scale,rotation:0,zIndex:i+1};
-              }
-              bridge.restore(snap);
-            }
-            requestAnimationFrame(()=>requestAnimationFrame(zoomExtents));
-          }));
-        }
-      },true);
-    }
-    ensureBoardChrome(root);
-  }
 
   function markSemanticPositions(root) {
     const snap=currentSnapshot() || {};
@@ -5381,7 +5281,7 @@
 
   let freeAutoLayoutBusy=false;
   function fitFreeReadingGrid(root=panel()) {
-    if(freeAutoLayoutBusy || !root || settingsOpen || craftedReadingActive || boardHasCraftedStructure(root))return false;
+    if(freeAutoLayoutBusy || !root || settingsOpen || craftedReadingActive() || boardHasCraftedStructure(root))return false;
     const bridge=optionsBridge(),snap=bridge?.capture?.();
     if(!snap)return false;
     const count=Array.isArray(snap.shortList)?snap.shortList.length:0;
@@ -5428,11 +5328,7 @@
     const trigger=document.getElementById('relphiOpenDrawingBoardCurrent');
     if (!initialized) initialized=true;
     boardOpen=trigger?.getAttribute('aria-expanded')==='true';
-    if(!activeCraftedPath){
-      const snap=currentSnapshot()||{};
-      activeCraftedPath=String(snap.rowActiveLayout?.relphiCraftedPath||snap.rowPositionMeta?.find?.(meta=>meta?.craftedPath)?.craftedPath||'');
-    }
-    setBoardMode(root,settingsOpen&&settingsMode==='crafted'?'referents':(craftedReadingActive||boardHasCraftedStructure(root))?'crafted':'board');
+    setBoardMode(root,settingsOpen&&settingsMode==='crafted'?'referents':(craftedReadingActive()||boardHasCraftedStructure(root))?'crafted':'board');
     if (!boardOpen) {
       root.hidden=true;
       if (trigger) { trigger.textContent='Open Drawing Board'; trigger.setAttribute('aria-expanded','false'); }
@@ -5447,7 +5343,6 @@
     updateLayoutClasses(root);
     installRecursionBoard(root);
     ensureBoardChrome(root);
-    installTopActions(root);
     installPermanentControls(root);
     installBespokeContinuation(root);
     syncZoomToolbarVisibility(root);
@@ -5455,7 +5350,6 @@
     installReadingTextArea(root);
     installExportArea(root);
     installLockedLayoutPointerGuards(root);
-    installBoardCapture(root);
     if(settingsOpen)renderBoardSettings(root);
     else {
       root.querySelector('.relphi-reading-options-drawer')?.remove();
@@ -5526,7 +5420,7 @@
   function installBespokeContinuation(root=panel()) {
     if(!root)return;
     root.querySelector('.relphi-bespoke-continue')?.remove();
-    const bespoke=bespokeEditingAllowed(root)&&craftedReadingActive;
+    const bespoke=bespokeEditingAllowed(root)&&craftedReadingActive();
     const draw=root.querySelector('#drawRandomRowCard');
     if(draw&&bespoke){
       const complete=nextUndrawnNativeIndex(root)==null;
@@ -5558,6 +5452,8 @@
       setBoardOpen(!boardOpen);
       return;
     }
+    const command=event.target.closest?.('#shortListPanel #relphiCraftedCommand,#shortListPanel #relphiConcludeReading');
+    if(command&&root?.contains(command)){event.preventDefault();event.stopImmediatePropagation();if(command.id==='relphiCraftedCommand')openOptions(root);else concludeSacredReading(root);return;}
     const settingsTrigger=event.target.closest?.('#shortListPanel #relphiBoardSettingsButton');
     if(settingsTrigger&&root?.contains(settingsTrigger)){
       event.preventDefault();
@@ -5594,6 +5490,7 @@
       return;
     }
     const drawTrigger=event.target.closest?.('#shortListPanel #drawRandomRowCard');
+    if(drawTrigger&&root?.contains(drawTrigger)&&!canDraw()){event.preventDefault();event.stopImmediatePropagation();return;}
     if (drawTrigger && root?.contains(drawTrigger) && !activeDraw) {
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -5602,7 +5499,7 @@
     }
     const item=event.target.closest?.('#shortListPanel .card-row-board>.card-row-item[data-row-index]');
     const positionSticker=event.target.closest?.('#shortListPanel .card-row-position-panel');
-    if(positionSticker&&root?.contains(positionSticker)&&(craftedReadingActive||surfaceReadingSession||recursionActive()||boardHasCraftedStructure(root))){
+    if(positionSticker&&root?.contains(positionSticker)&&(craftedReadingActive()||surfaceReadingSession||recursionActive()||boardHasCraftedStructure(root))){
       // Once a reading has begun, its questions/referents are part of the reading record.
       // A sticker click must not fall through to legacy/custom-layout question editing.
       event.preventDefault();
@@ -5619,7 +5516,8 @@
         }
         if (isEmptyItem(item)) {
           event.preventDefault(); event.stopImmediatePropagation();
-          if (surfaceReadingSession || recursionActive() || craftedReadingActive || boardHasCraftedStructure(root)) openAttune(index); else drawInto(item,index);
+          if(!canDraw())return;
+          if (surfaceReadingSession || recursionActive() || craftedReadingActive() || boardHasCraftedStructure(root)) openAttune(index); else drawInto(item,index);
           return;
         }
       }
@@ -5637,9 +5535,8 @@
     // Clear first: clearCraftedStructure restores a snapshot whose board-open
     // state may predate this launch. Open only after the reset so the launch
     // cannot be hidden again by that restore.
-    if(currentCardCount(root)||boardHasCraftedStructure(root))clearCraftedStructure(root);
+    if(readingActive()||settingsOpen)return false;
     setBoardOpen(true);
-    activeCraftedPath='bespoke';
     optionsSession=null;
     beginOptionsSession();
     optionsSession.path='bespoke';
@@ -5665,7 +5562,7 @@
   function appendBespokeQuestion(question) {
     const root=panel(),bridge=optionsBridge();
     const text=String(question||'').trim();
-    if(!root||!bridge||!text||!bespokeEditingAllowed(root))return false;
+    if(!root||!bridge||!text||!craftedReadingActive()||persistedCraftedPath()!=='bespoke'||!canDraw())return false;
     const snap=bridge.capture();if(!snap)return false;
     const labels=Array.isArray(snap.shortListPositionLabels)?snap.shortListPositionLabels.slice():[];
     if(labels.length>=MAX_POSITIONS)return false;
@@ -5678,12 +5575,11 @@
     snap.rowPositionMeta=positions.map((item,index)=>{
       snap.rowEnvelopeLayout[index]={x:item.transform.x*CANVAS_W,y:item.transform.y*CANVAS_H};
       snap.rowCardTransforms[index]={scale:item.transform.scale,rotation:item.transform.rotation||0,zIndex:item.transform.zIndex||1};
-      return {...(originalMeta[index]||{}),id:item.id,drawScope:originalMeta[index]?.drawScope||'full',allowReversals:originalMeta[index]?.allowReversals??true,allowRepeats:originalMeta[index]?.allowRepeats??false,cardCount:1,craftedPath:'bespoke',questionText:labels[index],openTransform:null};
+      return {...(originalMeta[index]||{}),id:item.id,drawScope:originalMeta[index]?.drawScope||snap.rowDrawScope||'full',allowReversals:originalMeta[index]?.allowReversals??(snap.rowAllowReversals!==false),allowRepeats:originalMeta[index]?.allowRepeats??!!snap.rowAllowRepeats,cardCount:1,craftedPath:'bespoke',questionText:labels[index],openTransform:null};
     });
     snap.rowActiveLayout={version:1,id:'custom-active',name:String(snap.rowActiveLayout?.name||'Bespoke'),cardCount:labels.length,source:'custom',editable:true,basedOn:snap.rowActiveLayout?.basedOn||null,relphiCraftedPath:'bespoke',positions:positions.map((item,index)=>({...item,drawOrder:index+1,drawScope:snap.rowPositionMeta[index].drawScope,allowReversals:snap.rowPositionMeta[index].allowReversals,allowRepeats:snap.rowPositionMeta[index].allowRepeats,cardCount:1})),rules:{allowReversals:snap.rowAllowReversals!==false,allowRepeats:!!snap.rowAllowRepeats,drawScope:snap.rowDrawScope||'full'}};
     snap.rowLayoutLocked=false;
     bridge.restore(snap);
-    craftedReadingActive=true;activeCraftedPath='bespoke';
     setBoardMode(root,'crafted');
     setTimeout(()=>{const live=panel();if(!live)return;markSemanticPositions(live);updateLayoutClasses(live);zoomExtents();const next=nextUndrawnNativeIndex(live);if(next!=null)openAttune(next);},0);
     return true;
@@ -5711,8 +5607,8 @@
     add?.addEventListener('click',()=>{
       const question=String(input?.value||'').trim();
       if(!question)return;
-      close();
-      appendBespokeQuestion(question);
+      if(appendBespokeQuestion(question))close();
+      else {let error=modal.querySelector('[role="alert"]');if(!error){error=document.createElement('p');error.setAttribute('role','alert');add.parentElement.before(error);}error.textContent='Could not add a clarifier to this reading.';}
     });
     document.body.appendChild(modal);
     requestAnimationFrame(()=>input?.focus());
