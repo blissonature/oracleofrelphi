@@ -3092,7 +3092,7 @@
     qsa('.card-row-item[data-row-index]', board).forEach(item => {
       item.addEventListener('pointerdown', event => {
         if (event.button !== 0) return;
-        if (event.target.closest?.('input, textarea, select, label, [data-row-transform-handle], .card-row-position-editor, .or-card-layer, .relphi-info-layer, .relphi-info-scroll')) return;
+        if (event.target.closest?.('button, a, input, textarea, select, label, [data-row-transform-handle], .card-row-position-editor, .or-card-layer, .relphi-info-layer, .relphi-info-scroll')) return;
         event.preventDefault();
         event.stopPropagation();
         const index = Number(item.dataset.rowIndex) || 0;
@@ -3412,22 +3412,6 @@
     bindCardRowEnvelopeMovement(wrap);
     bindCardRowWorkspacePan(wrap);
     bindCardRowDirectTransform(wrap);
-    // Keep the per-card orientation toggle independent from board dragging/transform layers.
-    // This delegated capture handler catches the small flip control before card selection,
-    // panning, or transform affordances can swallow the click.
-    wrap.addEventListener('pointerdown', event => {
-      const button = event.target.closest?.('[data-row-reverse]');
-      if (!button || !wrap.contains(button)) return;
-      event.preventDefault();
-      event.stopPropagation();
-    }, { capture:true });
-    wrap.addEventListener('click', event => {
-      const button = event.target.closest?.('[data-row-reverse]');
-      if (!button || !wrap.contains(button)) return;
-      event.preventDefault();
-      event.stopPropagation();
-      toggleRowCardReversal(button.dataset.rowReverse);
-    }, { capture:true });
     const clear = $('clearShortList');
     if (clear) clear.addEventListener('click', (event) => {
       event.preventDefault();

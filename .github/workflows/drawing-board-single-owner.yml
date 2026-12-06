@@ -54,6 +54,7 @@ jobs:
           node --check tests/astrological-tarot-entry.test.js
       - name: Run static Drawing Board contracts
         run: |
+          node tests/drawing-board-authoritative-owner.test.js
           node tests/drawing-board-single-owner.test.js || true
           node tests/drawing-board-workflow-v2.test.js || true
           node tests/drawing-board-adaptive-layout.test.js
