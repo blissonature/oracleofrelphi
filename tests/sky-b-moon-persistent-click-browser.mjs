@@ -24,6 +24,29 @@ try{
  },{a:fixture(0),b:fixture(17)});
  await page.goto('http://127.0.0.1:4173/sky-chart.html',{waitUntil:'domcontentloaded'});
  await page.waitForSelector('#skyFoundationRoot[aria-busy="false"]',{timeout:30000});
+ // All four canonical angle identities must drive the same preview-only hover path.
+ for(const slot of ['A','B']){
+   const tab=page.locator('#skyFoundation'+slot+' [data-sky-drawer-tab="placements"]');
+   if(await tab.getAttribute('aria-expanded')!=='true')await tab.click();
+   for(const id of ['asc','dsc','mc','ic']){
+     const row=page.locator('#skyFoundation'+slot+' .sky-foundation-row[data-placement="'+id+'"]');
+     const wheelAngle=page.locator('#skyFoundationWheelMount [data-interactive="placement"][data-sky="'+slot+'"][data-placement="'+id+'"]').first();
+     await row.waitFor({state:'visible'});
+     assert.equal(await row.getAttribute('data-interactive'),'placement',slot+':'+id+' must be an interactive ledger row');
+     await page.mouse.move(10,10);
+     const count=await page.locator('#skyFoundationRelationshipCount').getAttribute('data-match-count');
+     await row.hover();
+     await page.waitForFunction(({slot,id})=>{
+       const f=window.RelphiSkyFoundationInteractions?.captureFocus?.();
+       return f?.hoverState?.kind==='placement'&&f.hoverState.sky===slot&&f.hoverState.value===id;
+     },{slot,id});
+     assert.equal(await wheelAngle.evaluate(n=>n.classList.contains('is-hovered')),true,slot+':'+id+' wheel highlight');
+     assert.equal(await page.locator('#skyFoundationRelationshipCount').getAttribute('data-match-count'),count,'Hover must not change relationship count');
+     await page.mouse.move(10,10);
+     await page.waitForFunction(()=>!window.RelphiSkyFoundationInteractions?.captureFocus?.()?.hoverState);
+     console.log('PASS placement angle hover '+slot+':'+id);
+   }
+ }
  const moon=page.locator('#skyFoundationWheelMount [data-interactive="placement"][data-sky="B"][data-placement="moon"]').first();
  await moon.waitFor({timeout:15000});
  await page.evaluate(()=>{
