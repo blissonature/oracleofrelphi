@@ -4,17 +4,22 @@
 
   function appendScript(src, onload, onerror) {
     const base = src.split('?')[0];
-    const existing = document.querySelector('script[src^="' + base + '"]');
+    const existing = document.querySelector('script[src^="' + base + '"],script[data-preview-source^="' + base + '"]');
     if (existing) {
       if (onload) setTimeout(onload, 0);
       return existing;
     }
     const script = document.createElement('script');
     script.async = false;
-    script.src = src;
+    const revision = new URLSearchParams(location.search).get('ref');
+    const preview = location.pathname === '/drawing-board-preview/tarot.html' && /^[0-9a-f]{40}$/i.test(revision || '');
+    if (!preview) script.src = src;
     if (onload) script.addEventListener('load', onload, { once:true });
     if (onerror) script.addEventListener('error', onerror, { once:true });
-    document.body.appendChild(script);
+    if (preview) {
+      script.dataset.previewSource = src;
+      fetch('https://raw.githubusercontent.com/blissonature/oracleofrelphi/'+revision+'/'+src).then(response=>{if(!response.ok)throw new Error(src+' '+response.status);return response.text();}).then(source=>{script.src=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));document.body.appendChild(script);}).catch(error=>{console.error(error);if(onerror)onerror(error);});
+    } else document.body.appendChild(script);
     return script;
   }
 
@@ -176,9 +181,10 @@
         requestAnimationFrame(function () { window.RelphiTarotCardSelectionScroll?.scrollFromLocation(); });
       });
       appendScript('drawing-board-workflow-v2.js?v=137', function () {
-        appendScript('relphi-sky-connector-v1.js?v=2');
+        appendScript('relphi-sky-connector-v1.js?v=3', function () {
         appendScript('drawing-board-crowley-harmonic-v1.js?v=6', function () {
           window.dispatchEvent(new Event('relphi:tarot-enhancements-ready'));
+        });
         });
       });
     }
