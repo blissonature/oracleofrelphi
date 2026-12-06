@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'drawing-board-preview/drawing-board.html'
+      - 'drawing-board-preview/tarot.html'
+      - 'tarot-app.js'
       - 'drawing-board.html'
       - 'drawing-board-workflow-v2.js'
       - 'drawing-board-workflow-v2.css'
@@ -18,28 +20,40 @@ permissions:
 
 jobs:
   preview-smoke:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Validate revision-specific preview route
-        run: |
-          set -euo pipefail
-          grep -Fq 'raw.githack.com/blissonature/oracleofrelphi/' drawing-board-preview/drawing-board.html
-          if grep -Eq 'cdn.jsdelivr.net|raw.githubusercontent.com|document.write|assetBase' drawing-board-preview/drawing-board.html; then
-            echo 'Preview loader must not fetch/cross-rewrite page HTML or resolve jsDelivr versions.'
-            exit 1
-          fi
-          REF="${{ github.event.pull_request.head.sha }}"
-          URL="https://raw.githack.com/blissonature/oracleofrelphi/${REF}/drawing-board.html"
-          echo "Checking pinned live Drawing Board: ${URL}"
-          curl --retry 4 --retry-delay 3 --retry-all-errors --connect-timeout 12 --max-time 55 -fsSL "${URL}" -o /tmp/drawing-board-preview.html
-          grep -Fq 'id="drawingBoardFrame"' /tmp/drawing-board-preview.html
-          grep -Fq 'standaloneDrawingBoard=1' /tmp/drawing-board-preview.html
-          echo 'Direct revision preview returned Drawing Board HTML successfully.'
       - name: Install browser runner
         run: |
           npm install --no-save playwright@1.55.0
           npx playwright install --with-deps chromium
+      - name: Verify first-party commit preview in Chromium
+        env:
+          PREVIEW_REF: ${{ github.event.pull_request.head.sha }}
+        run: |
+          node <<'JS'
+          const assert=require('node:assert/strict');
+          const {chromium}=require('playwright');
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            try {
+              const url='https://www.oracleofrelphi.com/drawing-board-preview/tarot.html?ref='+process.env.PREVIEW_REF+'&board=workflow-v2&standaloneDrawingBoard=1#tarot';
+              for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
+                const page=await browser.newPage({viewport});
+                page.on('pageerror',error=>console.error(error));
+                await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000});
+                await page.locator('#relphiCraftedCommand').waitFor({state:'visible',timeout:60000});
+                assert.equal(await page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.readingMethod()),'');
+                await page.locator('#relphiCraftedCommand').click();
+                await page.locator('#relphiPositionLabels [data-position-label="0"]').waitFor({state:'visible'});
+                assert.equal(await page.locator('#drawRandomRowCard').isVisible(),false);
+                await page.locator('#relphiCancelOptions').click();
+                console.log('First-party preview verified at '+viewport.width+'px: '+url);
+                await page.close();
+              }
+            }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          JS
       - name: Verify icon-only Download in Chromium
         run: |
           python3 -m http.server 8000 --bind 127.0.0.1 >/tmp/relphi-download-browser.log 2>&1 &
