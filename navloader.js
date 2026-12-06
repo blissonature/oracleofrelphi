@@ -4,7 +4,7 @@
 
   function appendScript(src, onload, onerror) {
     const base = src.split('?')[0];
-    const existing = document.querySelector('script[src^="' + base + '"],script[data-preview-source^="' + base + '"]');
+    const existing = document.querySelector('script[src^="' + base + '"],script[data-preview-source^="' + base + '"],script[data-preview-js^="' + base + '"]');
     if (existing) {
       if (onload) setTimeout(onload, 0);
       return existing;
@@ -18,7 +18,7 @@
     if (onerror) script.addEventListener('error', onerror, { once:true });
     if (preview) {
       script.dataset.previewSource = src;
-      fetch('https://raw.githubusercontent.com/blissonature/oracleofrelphi/'+revision+'/'+src).then(response=>{if(!response.ok)throw new Error(src+' '+response.status);return response.text();}).then(source=>{script.src=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));document.body.appendChild(script);}).catch(error=>{console.error(error);if(onerror)onerror(error);});
+      (async()=>{let error;for(let attempt=0;attempt<3;attempt++){try{const response=await fetch('https://raw.githubusercontent.com/blissonature/oracleofrelphi/'+revision+'/'+src,{signal:AbortSignal.timeout(15000)});if(!response.ok)throw new Error(src+' '+response.status);return await response.text();}catch(e){error=e;}}throw error;})().then(source=>{script.src=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));document.body.appendChild(script);}).catch(error=>{console.error(error);if(onerror)onerror(error);});
     } else document.body.appendChild(script);
     return script;
   }
