@@ -508,12 +508,17 @@ html[data-sky-last-mode="comparison"] #skyFoundationFocus > .sky-chart-filter-ba
 #skyChartBrandPanel .sky-mode-icons button:focus-visible{outline:2px solid #c9211e;outline-offset:2px}
 #skyChartBrandPanel .sky-mode-icons button[aria-pressed="false"]:hover{border-color:#a99e92;background:#f3ede5}
 @media(max-width:350px){#skyChartBrandPanel{padding-inline:8px;gap:4px}#skyChartBrandPanel .sky-mode-icons{gap:3px}}
-/* The Learn invitation is a separate build/load action, not a mode selector. */
-:is(#skyFoundationLearnCore,#skyFoundationA) .sky-sky-mode-selector{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:4px 10px;align-items:center;padding:0;align-self:center}
-:is(#skyFoundationLearnCore,#skyFoundationA) .sky-sky-mode-selector button{appearance:none;border:1px solid #d5cbc0;border-radius:9px;background:#fffdf8;color:#332e2a;font:var(--sky-filter-control-font);padding:9px 12px;min-height:36px;cursor:pointer;text-align:center;line-height:1.35;box-sizing:border-box}
+/* One invitation component for Learn → Explore and Explore → Compare.
+   The Sky Card has no inner panel padding; its invitation supplies that inset. */
+:is(#skyFoundationLearnCore,#skyFoundationA) .sky-sky-mode-selector{display:grid;grid-template-columns:minmax(0,1fr);width:100%;min-width:0;box-sizing:border-box;align-self:stretch}
+:is(#skyFoundationLearnCore,#skyFoundationA) .sky-sky-mode-selector button{appearance:none;display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;min-width:0;margin:0;border:1px solid #d5cbc0;border-radius:9px;background:#fff;color:#332e2a;font:var(--sky-filter-control-font);padding:9px 12px;min-height:36px;cursor:pointer;text-align:left;line-height:1.35;box-sizing:border-box}
+:is(#skyFoundationLearnCore,#skyFoundationA) .sky-sky-mode-selector button svg{display:block;width:20px;height:20px;flex:none}
 :is(#skyFoundationLearnCore,#skyFoundationA) .sky-sky-mode-selector[hidden],:is(#skyFoundationLearnCore,#skyFoundationA) .sky-sky-mode-selector button[hidden]{display:none}
 :is(#skyFoundationLearnCore,#skyFoundationA) .sky-sky-mode-selector button:disabled{opacity:.45;cursor:default;text-decoration:none}
 :is(#skyFoundationLearnCore,#skyFoundationA) .sky-sky-mode-selector button:focus-visible{outline:2px solid #c9211e;outline-offset:2px}
+:is(#skyFoundationLearnCore,#skyFoundationA) .sky-sky-mode-selector button:not(:disabled):hover{box-shadow:0 2px 6px #332e2a22;border-color:#a99e92}
+#skyFoundationLearnCore [data-core-invitation]{width:100%;box-sizing:border-box;margin:0 0 12px}
+#skyFoundationA [data-compare-invitation]{padding:10px 10px 12px}
 @media(max-width:620px){
   #skyChartBrandPanel .sky-chart-page-brand h1{font-size:1rem}
   #skyChartBrandPanel .sky-chart-page-brand p{font-size:.65rem}
@@ -569,14 +574,8 @@ html:not([data-sky-last-mode="learn"]) #skyFoundationLearnCore,#skyFoundationLea
 #skyFoundationLearnCore .sky-core-house-tile:hover,#skyFoundationLearnCore .sky-core-house-tile:focus-visible,#skyFoundationLearnCore .sky-core-house-tile.is-selected{background:#f4f0e9;border-color:#655d56}
 #skyFoundationLearnCore .sky-core-house-tile:focus-visible{outline:2px solid #655d56;outline-offset:-2px}
 #skyFoundationLearnCore [data-core-title]{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
-#skyFoundationLearnCore [data-core-invitation]{display:grid;gap:7px;margin:0 0 12px}
-:is(#skyFoundationLearnCore,#skyFoundationA) .sky-sky-mode-selector{display:grid;grid-template-columns:minmax(0,1fr);width:100%;justify-content:stretch;justify-items:stretch;align-self:stretch}
-#skyFoundationLearnCore [data-core-invitation]{width:100%;box-sizing:border-box}
-#skyFoundationA [data-compare-invitation]{box-sizing:border-box;margin:0 0 8px}
 html[data-sky-last-mode="learn"][data-sky-where-when-editing-slots="A"] #skyFoundationA{display:block;grid-area:core}
 html[data-sky-last-mode="learn"][data-sky-where-when-editing-slots="A"] #skyFoundationLearnCore{display:none}
-:is(#skyFoundationLearnCore,#skyFoundationA) .sky-sky-mode-selector button{width:100%;background:#fff;display:flex;align-items:center;justify-content:space-between;gap:4px}:is(#skyFoundationLearnCore,#skyFoundationA) .sky-sky-mode-selector button svg{flex:none}
-:is(#skyFoundationLearnCore,#skyFoundationA) .sky-sky-mode-selector button:not(:disabled):hover{box-shadow:0 2px 6px #332e2a22;border-color:#a99e92}
 #skyFoundationLearnCore [data-core-ascendant-instruction]:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:4px;margin:0 0 4px;padding:2px 2px 2px 9px;border:1px solid #ded8d0;border-radius:8px;background:#f4f0e9;color:var(--sky-filter-control-color,#514941);font:var(--sky-filter-control-font);line-height:1.4}
 #skyFoundationLearnCore [data-core-ascendant-instruction] p{margin:0;min-width:0;overflow-wrap:break-word}
 #skyFoundationLearnCore [data-core-dismiss-ascendant-note]{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer}

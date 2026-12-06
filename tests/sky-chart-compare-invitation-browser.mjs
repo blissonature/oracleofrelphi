@@ -18,6 +18,15 @@ try{
    const raw=slot=>page.evaluate(slot=>window.RelphiSkyWorkingStorage.getItem('relphiSkyChart'+slot),slot);
    const mode=async m=>{await page.waitForFunction(m=>window.RelphiSkyStartupMode.readMode()===m&&document.querySelector('#skyFoundationRoot')?.getAttribute('aria-busy')==='false',m)};
    assert.equal(await button.isVisible(),false);
+   // Compare real computed styles and panel-relative geometry, not merely CSS class names.
+   const visual=async(selector,panel)=>page.evaluate(({selector,panel})=>{
+     const button=document.querySelector(selector),parent=document.querySelector(panel),s=getComputedStyle(button),r=button.getBoundingClientRect(),p=parent.getBoundingClientRect(),svg=button.querySelector('svg'),g=svg.getBoundingClientRect(),style=getComputedStyle(svg);
+     const properties=['fontFamily','fontSize','fontWeight','lineHeight','paddingTop','paddingRight','paddingBottom','paddingLeft','borderTopWidth','borderTopStyle','borderTopLeftRadius','backgroundColor','color','textAlign','display','alignItems','justifyContent','gap','boxSizing','minHeight'];
+     return {style:Object.fromEntries(properties.map(k=>[k,s[k]])),token:s.getPropertyValue('--sky-filter-control-font').trim(),left:r.left-p.left,right:p.right-r.right,height:r.height,icon:[g.width,g.height,style.display],iconRight:r.right-g.right};
+   },{selector,panel});
+   await page.mouse.move(0,0);
+   const learnVisual=await visual('[data-core-explore]','#skyFoundationLearnCore');
+   assert.ok(learnVisual.token,'Learn uses the shared font token');
    await act(page.locator('[data-core-explore]'));await editorA.waitFor({state:'visible'});
    assert.equal(await button.isVisible(),false);
    if(source==='load'){
@@ -36,6 +45,13 @@ try{
    await page.waitForFunction(()=>document.querySelector('[data-card-compare-moment] use')?.getBBox().width>0);
    assert.equal(await button.count(),1);assert.equal(await b.locator('[data-card-compare-moment]').count(),0);
    const bounds=await button.boundingBox();assert.ok(bounds.width>100&&bounds.height>=36&&bounds.x>=0&&bounds.x+bounds.width<=viewport.width+1,'Compare invitation fits the viewport');
+   await page.mouse.move(0,0);
+   const compareVisual=await visual('[data-card-compare-moment]','#skyFoundationA');
+   assert.deepEqual(compareVisual.style,learnVisual.style,'Invitations have identical computed typography, surface, border and padding');
+   assert.equal(compareVisual.token,learnVisual.token,'Same inherited font token');
+   assert.deepEqual(compareVisual.icon,learnVisual.icon,'Identical chevron size');
+   for(const prop of ['left','right','height','iconRight'])assert.ok(Math.abs(compareVisual[prop]-learnVisual[prop])<=1.5,prop+' invitation geometry: '+JSON.stringify({learn:learnVisual[prop],compare:compareVisual[prop]}));
+   console.log('PASS invitation visual parity',viewport.width,source,JSON.stringify(compareVisual));
    const before=await raw('A');assert.ok(before);assert.equal(await raw('B'),null);
    await act(button);await mode('comparison');await editorB.waitFor({state:'visible'});
    await button.waitFor({state:'hidden'});
