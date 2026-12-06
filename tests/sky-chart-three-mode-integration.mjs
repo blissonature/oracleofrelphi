@@ -36,6 +36,25 @@ try{
      assert.ok(b.x>=-1&&b.x+b.width<=viewport.width+1,'Brand panel fits viewport');
    };
    await assertStructure();
+   const copy=focus.getByRole('button',{name:'Copy Zodiac Wheel snapshot'}),download=focus.getByRole('button',{name:'Download wheel snapshot'});
+   await copy.waitFor({state:'visible'});await download.waitFor({state:'visible'});
+   const measure=async()=>focus.evaluate(el=>{
+     const visible=selector=>[...el.querySelectorAll(selector)].filter(n=>n.getBoundingClientRect().width>0&&getComputedStyle(n).display!=='none');
+     const filter=visible('.sky-chart-aspect-filter-value,.sky-chart-house-summary-choices,.sky-chart-placement-summary-choices,.sky-chart-zodiac-filter-value,[data-house-system-filter]');
+     const presentation=visible('[data-relationship-display-value],#skyChartWheelCopy,#skyChartWheelExport');
+     return {panel:el.getBoundingClientRect().toJSON(),filters:filter.map(n=>n.getBoundingClientRect().toJSON()),actions:presentation.map(n=>n.getBoundingClientRect().toJSON())};
+   });
+   const [d,c,x]=await Promise.all([display.boundingBox(),copy.boundingBox(),download.boundingBox()]);
+   assert.ok(d.x+d.width<=c.x+1&&c.x+c.width<=x.x+1,'Display, Copy and Download are adjacent in order');
+   assert.ok(Math.abs(d.y+d.height-c.y-c.height)<3&&Math.abs(d.y+d.height-x.y-x.height)<3,'Presentation controls share their baseline');
+   const geometry=await measure();
+   console.log('Focus layout',initialMode,viewport.width,JSON.stringify(geometry));
+   if(!mobile&&initialMode==='learn'){
+     const fields=await focus.locator('.sky-chart-filter-bar > .sky-chart-aspect-filter,.sky-chart-filter-bar > .sky-chart-house-filter,.sky-chart-filter-bar > .sky-chart-zodiac-filter').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON()));
+     assert.equal(fields.length,3);
+     assert.ok(fields.every(b=>b.width<=120&&Math.abs(b.bottom-(d.y+d.height))<3),'Learn selectors and presentation controls share one compact row');
+   }
+   assert.ok(geometry.filters.every(b=>b.x>=geometry.panel.x-1&&b.right<=geometry.panel.right+1),'Selectors fit panel');
    await activate(display);
    await page.locator('#skyRelationshipDisplayPopover').waitFor({state:'visible'});
    await activate(display);

@@ -183,11 +183,10 @@
     if(learn){field?.remove();return true;}
     const display=slot.querySelector(':scope>[data-relationship-display-control]');
     const wheelActions=slot.querySelector(':scope>.sky-export-wheel-slot');
-    if(field&&field.parentElement!==slot)slot.insertBefore(field,wheelActions||null);
+    const anchor=display||wheelActions||null;
     if(field){
       field.hidden=learn;
-      field.style.order='20';
-      if(display&&field.previousElementSibling!==display)slot.insertBefore(field,display.nextSibling);
+      if(field.parentElement!==slot||(anchor&&field.nextElementSibling!==anchor))slot.insertBefore(field,anchor);
       return true;
     }
     field=document.createElement('div');field.className='sky-orb-number-field';field.dataset.orbField='true';field.hidden=learn;
@@ -206,9 +205,8 @@
       return button;
     };
     stepper.append(input,stepButton(1,'Increase Harmonic Window'),stepButton(-1,'Decrease Harmonic Window'));
-    field.append(caption,stepper);field.style.order='20';
-    if(display)slot.insertBefore(field,display.nextSibling);
-    else slot.insertBefore(field,wheelActions||null);
+    field.append(caption,stepper);
+    slot.insertBefore(field,anchor);
     input.addEventListener('input',()=>driveFromInput(input,false));
     input.addEventListener('change',()=>driveFromInput(input,true));
     input.addEventListener('blur',()=>driveFromInput(input,true));

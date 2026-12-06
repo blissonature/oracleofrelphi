@@ -121,7 +121,7 @@ function setMode(mode,{announce=true}={}){
 }
 
 function installStyles(){if(document.getElementById(STYLE_ID))return;const style=document.createElement('style');style.id=STYLE_ID;style.textContent=`
-#skyFoundationFocus .sky-relationship-display-control{position:relative;display:grid;align-items:end;min-width:0;color:var(--sky-filter-label-color);font:var(--sky-filter-label-font);order:10}
+#skyFoundationFocus .sky-relationship-display-control{position:relative;display:grid;align-items:end;min-width:0;color:var(--sky-filter-label-color);font:var(--sky-filter-label-font)}
 #skyFoundationFocus .sky-relationship-display-head{position:relative!important;display:grid!important;grid-template-columns:minmax(0,1fr) var(--sky-filter-chevron-width)!important;grid-template-rows:auto var(--sky-filter-height)!important;align-items:end!important;gap:var(--sky-filter-label-gap) 0!important;min-width:0!important;height:auto!important;padding:0!important;border:0!important;background:transparent!important}
 #skyFoundationFocus .sky-relationship-display-label{grid-column:1/-1;grid-row:1;min-width:0!important;padding:0!important;white-space:nowrap!important;color:var(--sky-filter-label-color)!important;font:var(--sky-filter-label-font)!important}
 #skyFoundationFocus .sky-relationship-display-value{display:flex!important;align-items:center!important;grid-column:1/-1;grid-row:2;width:auto!important;min-width:68px!important;max-width:130px!important;height:var(--sky-filter-height)!important;box-sizing:border-box!important;margin:0!important;padding:var(--sky-filter-control-padding)!important;padding-right:var(--sky-filter-chevron-width)!important;border:var(--sky-filter-border)!important;border-radius:var(--sky-filter-radius)!important;background:var(--sky-filter-surface)!important;color:var(--sky-filter-control-color)!important;font:var(--sky-filter-control-font)!important;overflow:hidden!important;text-align:left!important;cursor:pointer!important}
@@ -179,7 +179,7 @@ function ensureControl(){
   if(stray&&stray.parentElement!==slot)stray.remove();
   let owner=slot.querySelector(':scope>[data-relationship-display-control]');
   if(owner&&!owner.querySelector('[data-shared-display-layer]')&&!(portalOwner===owner&&popover()?.querySelector('[data-shared-display-layer]'))){owner.remove();owner=null}
-  if(!owner){owner=createControl();slot.appendChild(owner)}
+  if(!owner){owner=createControl();slot.insertBefore(owner,slot.querySelector(':scope>.sky-export-wheel-slot')||null)}
   syncControl();
   return true;
 }

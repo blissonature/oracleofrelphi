@@ -163,14 +163,14 @@
       focusHeading.appendChild(controls);
     }
 
-    // The Focus header owns the three mutually exclusive experiences.
-    let modes = focusHeading.querySelector(':scope > .sky-sky-mode-selector');
+    // Mode navigation occupies its own line when visible; the controls share a compact row.
+    let modes = focusPanel.querySelector(':scope > .sky-sky-mode-selector');
     if (!modes) {
       modes = document.createElement('nav');
       modes.className = 'sky-sky-mode-selector';
       modes.setAttribute('aria-label', 'Sky Chart mode');
       modes.innerHTML = '<button type="button" data-sky-experience="learn">Learn astrology foundations</button><button type="button" data-sky-experience="single">Explore a place and time</button><button type="button" data-sky-experience="comparison">Compare two moments</button>';
-      focusHeading.insertBefore(modes,focusHeading.querySelector('.sky-focus-heading-controls'));
+      focusPanel.prepend(modes);
       modes.addEventListener('click', event => {
         const button=event.target.closest('[data-sky-experience]');
         if(!button||button.disabled)return;
@@ -192,7 +192,7 @@
       button.textContent=target==='comparison'?(currentMode==='learn'?'Compare two moments':'Compare to another place and time'):target==='single'?(currentMode==='comparison'?'Explore one sky':'Explore a place and time or compare moments'):'Learn astrology foundations';
       button.title=button.disabled?'Choose a place and time first':'';
     });
-    if (bar && bar.parentElement !== focusPanel) focusPanel.appendChild(bar);
+    if (bar && (bar.parentElement !== focusPanel || bar.nextElementSibling !== focusHeading)) focusPanel.insertBefore(bar,focusHeading);
     const focusOwner=comparison;
     if(focusPanel.parentElement!==focusOwner||focusOwner.firstElementChild!==focusPanel)focusOwner.prepend(focusPanel);
     comparison.querySelector(':scope > .sky-foundation-heading')?.remove();
@@ -209,7 +209,6 @@
     if (relationshipHeading && relationshipHeading.nextElementSibling !== relationshipControls) relationshipHeading.after(relationshipControls);
     if (list && relationshipControls.nextElementSibling !== list) relationshipControls.after(list);
 
-    if (focusHeading && focusPanel.firstElementChild !== focusHeading) focusPanel.prepend(focusHeading);
   }
 
   function syncLearnFilters(bar) {

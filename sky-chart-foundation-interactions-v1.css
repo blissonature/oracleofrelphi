@@ -111,39 +111,63 @@
 }
 
 #skyFoundationFocus {
-  display:grid;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:flex-end;
+  gap:8px;
   min-width:0;
   overflow:visible;
+  padding:8px 10px;
+  box-sizing:border-box;
   border:1px solid rgba(31,27,24,.18);
   border-radius:16px;
   background:#fffdf8;
 }
 
-#skyFoundationFocus .sky-chart-filter-bar {
-  border-bottom:0;
-  background:transparent;
-  padding:7px 10px 10px;
+#skyFoundationFocus > .sky-sky-mode-selector:not([hidden]) {
+  flex:1 0 100%;
 }
+
+#skyFoundationFocus > .sky-chart-filter-bar {
+  display:flex;
+  flex:0 1 auto;
+  flex-wrap:wrap;
+  align-items:flex-end;
+  gap:6px;
+  min-width:0;
+  max-width:100%;
+  border:0;
+  background:transparent;
+  padding:0;
+}
+
+#skyFoundationFocus > .sky-chart-filter-bar > :is(.sky-chart-aspect-filter,.sky-chart-placement-filter,.sky-chart-house-filter,.sky-chart-zodiac-filter,label:has([data-house-system-filter])) {
+  flex:0 1 112px;
+  width:112px;
+  min-width:0;
+  max-width:100%;
+}
+
+#skyFoundationFocus > .sky-chart-filter-bar > .sky-chart-zodiac-filter {flex-basis:94px;width:94px}
+#skyFoundationFocus > .sky-chart-filter-bar > label:has([data-house-system-filter]) {flex-basis:108px;width:108px}
+html[data-sky-last-mode="comparison"] #skyFoundationFocus > .sky-chart-filter-bar > .sky-chart-aspect-filter {flex-basis:190px;width:190px}
+html[data-sky-last-mode="comparison"] #skyFoundationFocus > .sky-chart-filter-bar > :is(.sky-chart-placement-filter,.sky-chart-house-filter) {flex-basis:156px;width:156px}
 
 .sky-foundation-focus-heading {
   display:flex;
-  align-items:center;
-  column-gap:12px;
-  row-gap:8px;
-  min-height:44px;
-  padding:6px 10px;
-  border-bottom:1px solid rgba(31,27,24,.11);
-  background:transparent;
+  flex:0 1 auto;
+  align-items:flex-end;
+  min-width:0;
+  max-width:100%;
+  margin-left:auto;
 }
-
 
 .sky-focus-heading-controls {
   display:flex;
-  align-items:center;
+  align-items:flex-end;
   justify-content:flex-end;
-  gap:9px;
+  gap:6px;
   min-width:0;
-  margin-left:auto;
   flex-wrap:wrap;
 }
 
@@ -162,7 +186,7 @@
   white-space:nowrap;
 }
 
-.sky-focus-title{font:800 .82rem/1.2 system-ui,sans-serif;margin:0 auto 0 0;align-self:center;color:#332e2a}
+.sky-focus-title{font:800 .82rem/1.2 system-ui,sans-serif;margin:0;align-self:center;color:#332e2a}
 .sky-harmonic-stepper{display:inline-grid;grid-template-columns:minmax(0,1fr) 16px;grid-template-rows:1fr 1fr;flex:none;width:100%;height:var(--sky-filter-height);box-sizing:border-box;border:1px solid rgba(31,27,24,.18);border-radius:9px;background:#fff;overflow:hidden}
 .sky-harmonic-stepper:focus-within,.sky-harmonic-stepper:hover{border-color:#6b625a}
 .sky-harmonic-step-button{appearance:none;display:grid;place-items:center;grid-column:2;min-width:0;min-height:0;padding:0;border:0;border-radius:0;background:transparent;color:#625b55;cursor:pointer}
@@ -501,12 +525,8 @@
    Keep rows in the DOM so blank-space clear restores their original order. */
 #skyFoundationRelationshipList > .sky-foundation-relationship-row.is-wheel-selection-excluded {display:none!important}
 
-/* Focus keeps mode navigation and presentation controls together. */
-#skyFoundationFocus .sky-foundation-focus-heading{
-  display:flex;flex-wrap:wrap;gap:6px 12px;align-items:end;
-}
+/* Shared mode navigation appearance. */
 :is(#skyFoundationFocus,#skyFoundationLearnCore) .sky-sky-mode-selector{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:4px 10px;align-items:center;padding:0;align-self:center}
-#skyFoundationFocus .sky-focus-heading-controls{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:end;gap:5px;flex:1 1 auto}
 :is(#skyFoundationFocus,#skyFoundationLearnCore) .sky-sky-mode-selector button{appearance:none;border:1px solid #d5cbc0;border-radius:9px;background:#fffdf8;color:#332e2a;font:var(--sky-filter-control-font);padding:9px 12px;min-height:36px;cursor:pointer;text-align:center;line-height:1.35;box-sizing:border-box}
 :is(#skyFoundationFocus,#skyFoundationLearnCore) .sky-sky-mode-selector[hidden],:is(#skyFoundationFocus,#skyFoundationLearnCore) .sky-sky-mode-selector button[hidden]{display:none}
 :is(#skyFoundationFocus,#skyFoundationLearnCore) .sky-sky-mode-selector button:disabled{opacity:.45;cursor:default;text-decoration:none}
@@ -514,7 +534,7 @@
 @media(max-width:620px){
   #skyChartBrandPanel .sky-chart-page-brand h1{font-size:1rem}
   #skyChartBrandPanel .sky-chart-page-brand p{font-size:.65rem}
-  #skyFoundationFocus .sky-focus-heading-controls{gap:4px}
+  #skyFoundationFocus .sky-focus-heading-controls{gap:5px}
 }
 /* Learn angles use the full Placement row primitive; the two steppers
    explicitly flank the Ascendant on the same grid row at every width. */
@@ -601,7 +621,6 @@ html[data-sky-last-mode="learn"][data-sky-where-when-editing-slots="A"] #skyFoun
 @media(min-width:1050px){
   html[data-sky-last-mode="learn"] #skyFoundationRoot{--learn-workspace-height:clamp(340px,calc(100svh - 190px),780px)}
   html[data-sky-last-mode="learn"] #skyFoundationComparison{grid-template-rows:auto var(--learn-workspace-height)}
-  html[data-sky-last-mode="learn"] #skyFoundationFocus>.sky-chart-filter-bar{background:transparent;align-items:end;grid-template-columns:repeat(3,minmax(0,1fr))}
   html[data-sky-last-mode="learn"] #skyFoundationLearnCore{min-height:0;overflow-x:auto;overflow-y:scroll;scrollbar-gutter:stable;max-height:calc(var(--learn-workspace-height) + 140px)}
   html[data-sky-last-mode="learn"] #skyFoundationWheelMount{min-height:0;height:100%;padding:0;box-sizing:border-box;align-self:stretch}
   html[data-sky-last-mode="learn"] #skyFoundationWheelMount > svg.sky-foundation-wheel{width:min(100%,var(--learn-workspace-height));max-height:100%;height:auto}
@@ -615,11 +634,10 @@ html[data-sky-last-mode="learn"][data-sky-where-when-editing-slots="A"] #skyFoun
 
 /* Learn uses the canonical Focus controls without Sky A/B-specific fields. */
 #skyFoundationFocus .sky-chart-filter-bar > label:has(> [data-filter="sign"]){display:none}
-#skyFoundationFocus .sky-chart-filter-bar[data-learn-focus="true"]{grid-template-columns:repeat(3,minmax(0,1fr))}
 #skyFoundationFocus .sky-chart-filter-bar[data-learn-focus="true"] > label:has(> [data-filter="placement"]),
 #skyFoundationFocus .sky-chart-filter-bar[data-learn-focus="true"] > label:has(> [data-house-system-filter]){display:none}
 #skyFoundationFocus .sky-chart-filter-bar[data-learn-focus="true"] > label:has(> [data-filter="sign"]){display:none}
 @media(max-width:1049px){html[data-sky-last-mode="learn"] #skyFoundationWheelMount > svg.sky-foundation-wheel{max-height:clamp(230px,calc(100svh - 16rem),600px);width:min(100%,clamp(230px,calc(100svh - 16rem),600px));height:auto}}
-@media(max-width:620px){#skyFoundationFocus .sky-chart-filter-bar[data-learn-focus="true"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){#skyFoundationFocus > .sky-chart-filter-bar{flex:1 1 100%}#skyFoundationFocus > .sky-chart-filter-bar > :is(.sky-chart-aspect-filter,.sky-chart-placement-filter,.sky-chart-house-filter,.sky-chart-zodiac-filter,label:has([data-house-system-filter])){flex-grow:1}}
 
 
