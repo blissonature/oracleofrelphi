@@ -348,7 +348,7 @@
     :is(.sky-export-icon-button,.sky-wheel-copy-button):is(:hover,:focus-visible){outline:none;border-color:#2462d0;box-shadow:0 0 0 2px rgba(36,98,208,.12)}
     :is(.sky-export-icon-button,.sky-wheel-copy-button):disabled{opacity:.7;cursor:wait}
     .sky-export-icon-button[data-export-ready="true"]{border-color:#2462d0;color:#2462d0}
-    #skyFoundationFocus .sky-export-wheel-slot{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex:none}.sky-relationship-heading-actions{display:flex;align-items:center;gap:6px}.sky-relationship-heading-actions button{margin:0}
+    #skyFoundationFocus .sky-export-wheel-slot{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex:none}
     #${STATUS_ID}{flex:1 0 100%;display:grid;gap:4px;color:#665e57;text-align:right;font:650 .58rem/1.2 system-ui,sans-serif}#${STATUS_ID}:empty{display:none}#${STATUS_ID}[data-error="true"]{color:#b81712}#${STATUS_ID}[data-busy="true"]{margin-top:4px;padding:8px 10px;border-radius:10px;background:#f6f0e8;color:#3e3833;font-size:.68rem;font-weight:800}.sky-export-status-line{display:block}.sky-export-factoid{display:block;color:#625a53;font-weight:650;line-height:1.35}.sky-export-factoid strong{color:#3e3833;font-weight:900}
     .sky-wheel-export-stage{position:relative;background:#fffdf8;color:#2d2824;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.sky-wheel-export-stage>#skyFoundationWheelMount{position:absolute}
     .sky-export-brand{position:absolute;z-index:4;top:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:11px;min-width:248px;padding:7px 12px;border-radius:12px;background:rgba(255,253,248,.96);box-shadow:0 1px 8px rgba(31,27,24,.08)}
@@ -390,8 +390,7 @@
     if(state&&state.previousElementSibling!==presentation)presentation.insertAdjacentElement('afterend',state);
   }
   function ensureRelationshipControl(){
-    const heading=document.querySelector('#skyFoundationRelationships>.sky-foundation-relationships-heading');if(!heading)return;
-    let actions=heading.querySelector('.sky-relationship-heading-actions');if(!actions){actions=document.createElement('span');actions.className='sky-relationship-heading-actions';const copy=[...heading.querySelectorAll('button')].find(b=>/^copy$/i.test(b.textContent.trim()));if(copy){heading.insertBefore(actions,copy);actions.appendChild(copy)}else heading.appendChild(actions)}
+    const actions=document.querySelector('#skyFoundationRelationships>.sky-foundation-relationships-heading>.sky-relationship-heading-actions');if(!actions)return;
     if(!actions.querySelector(`#${REL_ID}`)){const b=button(REL_ID,'Download Relationships snapshot');b.dataset.relationshipExportOwner='columns-v2';actions.appendChild(b)}
   }
   function invalidate(){pendingIOS=null;document.querySelectorAll('.sky-export-icon-button[data-export-ready]').forEach(b=>delete b.dataset.exportReady)}

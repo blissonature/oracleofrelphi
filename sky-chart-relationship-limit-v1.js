@@ -48,13 +48,14 @@ function installStyles(){
   style.id='skyRelationshipLimitV1Styles';
   style.textContent=`
 .sky-chart-result-limit-hidden{display:none!important}
+#skyFoundationRelationships .sky-relationship-limit-control[hidden]{display:none}
 #skyFoundationRelationships .sky-relationship-limit-control{display:inline-flex;align-items:center;gap:5px;min-width:0;white-space:nowrap}
 #skyFoundationRelationships .sky-relationship-limit-control>select,
 #skyFoundationRelationships .sky-relationship-limit-control>input{
   height:29px;box-sizing:border-box;margin:0;border:1px solid rgba(31,27,24,.18);border-radius:9px;background:#fff;color:#332e2a;
   font:800 .67rem/1 system-ui,sans-serif
 }
-#skyFoundationRelationships .sky-relationship-limit-control>select{width:76px;min-width:76px;padding:0 20px 0 8px;cursor:pointer}
+#skyFoundationRelationships .sky-relationship-limit-control>select{width:62px;min-width:62px;padding:0 5px;cursor:pointer}
 #skyFoundationRelationships .sky-relationship-limit-control>input{
   appearance:textfield;-moz-appearance:textfield;width:64px;min-width:64px;padding:0 8px;text-align:center
 }
@@ -74,21 +75,7 @@ function placeMatchCount(actions){
   if(count.parentElement!==actions||count.nextElementSibling!==pill)actions.insertBefore(count,pill||null);
 }
 function ensureHeadingActions(){
-  const heading=document.querySelector('#skyFoundationRelationships .sky-foundation-relationships-heading');
-  if(!heading)return null;
-  let actions=heading.querySelector(':scope>.sky-relationship-heading-actions');
-  if(!actions){
-    actions=document.createElement('span');
-    actions.className='sky-relationship-heading-actions';
-    const clear=heading.querySelector(':scope>#skyFoundationClearIsolation');
-    heading.insertBefore(actions,clear||null);
-    const copy=heading.querySelector(':scope>.sky-relationship-copy-button');
-    const download=heading.querySelector(':scope>#skyChartRelationshipsExport');
-    if(copy)actions.appendChild(copy);
-    if(download)actions.appendChild(download);
-  }
-  placeMatchCount(actions);
-  return actions;
+  return document.querySelector('#skyFoundationRelationships > .sky-foundation-relationships-heading > .sky-relationship-heading-actions');
 }
 function ensureControl(){
   installStyles();

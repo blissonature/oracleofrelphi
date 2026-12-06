@@ -67,6 +67,18 @@ try{
    assert.equal(await configTab.getAttribute('aria-selected'),'true');
    await activate(relTab);await relationships.waitFor({state:'visible'});assert.equal(await configurations.isHidden(),true);
    assert.equal(await relTab.getAttribute('aria-selected'),'true');
+   const toolbar=relationships.locator('.sky-relationship-heading-actions'),sortSelect=toolbar.locator('[data-relationship-sort]'),matchCount=toolbar.locator('#skyFoundationRelationshipCount'),relCopy=toolbar.locator('.sky-relationship-copy-button'),relDownload=toolbar.locator('#skyChartRelationshipsExport'),max=toolbar.locator('[data-relationship-limit-preset]');
+   assert.equal(await relationships.locator('.sky-foundation-relationships-heading h2').count(),0);
+   await Promise.all([sortSelect,matchCount,relCopy,relDownload,max].map(n=>n.waitFor({state:'visible'})));
+   const bounds=await Promise.all([sortSelect,matchCount,relCopy,relDownload].map(n=>n.boundingBox()));
+   const bar=await toolbar.boundingBox();
+   assert.ok(bounds[0].width<=149,'Sort has a compact width');
+   assert.ok(bounds.every((b,i)=>i===0||b.x>=bounds[i-1].x+bounds[i-1].width-1),'Sort, count, Copy and Download appear in order without overlap');
+   assert.ok(bounds.every(b=>Math.abs(b.y+b.height/2-(bounds[0].y+bounds[0].height/2))<2),'Four primary controls share one row');
+   assert.ok(bounds.every(b=>b.x>=bar.x-1&&b.x+b.width<=bar.x+bar.width+1),'Toolbar fits panel');
+   const original=await sortSelect.inputValue(),alternate=await sortSelect.locator('option').evaluateAll((opts,original)=>opts.find(o=>o.value!==original).value,original);
+   await sortSelect.selectOption(alternate);assert.equal(await sortSelect.inputValue(),alternate);await sortSelect.selectOption(original);
+   console.log('PASS compact relationship toolbar',initialMode,viewport.width,JSON.stringify(bounds));
    const houseFilter=focus.locator('[data-house-filter="combined"]');
    await activate(houseFilter.locator('[data-house-filter-toggle]'));
    const houseMenu=page.locator('#skyChartHousePopover');await houseMenu.waitFor({state:'visible'});

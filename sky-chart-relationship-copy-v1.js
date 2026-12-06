@@ -60,25 +60,17 @@
 
   function ensureButton(){
     installStyles();
-    const heading=document.querySelector('#skyFoundationRelationships .sky-foundation-relationships-heading');
-    if(!heading)return null;
-    const actions=heading.querySelector('.sky-relationship-heading-actions');
-    let button=heading.querySelector('.sky-relationship-copy-button');
-    if(button){
-      if(actions&&button.parentElement!==actions)actions.insertBefore(button,actions.querySelector('#skyChartRelationshipsExport')||null);
-      return button;
-    }
+    const actions=document.querySelector('#skyFoundationRelationships>.sky-foundation-relationships-heading>.sky-relationship-heading-actions');
+    if(!actions)return null;
+    let button=actions.querySelector('.sky-relationship-copy-button');
+    if(button)return button;
     button=document.createElement('button');
     button.type='button';
     button.className='sky-relationship-copy-button';
     button.textContent='Copy';
     button.setAttribute('aria-label','Copy visible relationships grouped by sky scope with active filter context');
     button.title='Copy visible relationships';
-    if(actions)actions.insertBefore(button,actions.querySelector('#skyChartRelationshipsExport')||null);
-    else{
-      const clear=heading.querySelector('#skyFoundationClearIsolation');
-      heading.insertBefore(button,clear||null);
-    }
+    actions.insertBefore(button,actions.querySelector('#skyChartRelationshipsExport')||null);
     button.addEventListener('click',async event=>{
       event.preventDefault();event.stopPropagation();
       const rows=visibleRows();
