@@ -191,6 +191,7 @@
           document.querySelector('#skyFoundationLearnCore [data-core-explore]')?.click();
           return;
         }
+        if(chosen==='comparison'&&startup.hasStoredSkyA()&&window.RelphiSkySlotControls?.addSkyB?.())return;
         const mode=startup.writeMode(chosen==='comparison'&&!startup.hasStoredSkyA()?'single':chosen);
         window.dispatchEvent(new CustomEvent('relphi:sky-experience-changed',{detail:{mode}}));
       });

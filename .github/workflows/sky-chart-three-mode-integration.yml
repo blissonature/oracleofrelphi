@@ -6,6 +6,7 @@ on:
       - 'sky-chart*.js'
       - 'sky-chart.html'
       - 'tests/sky-chart-three-mode-integration.mjs'
+      - 'tests/sky-chart-compare-invitation-browser.mjs'
       - 'tests/sky-chart-swap-skies-browser.mjs'
       - '.github/workflows/sky-chart-three-mode-integration.yml'
   pull_request:
@@ -13,6 +14,7 @@ on:
       - 'sky-chart*.js'
       - 'sky-chart.html'
       - 'tests/sky-chart-three-mode-integration.mjs'
+      - 'tests/sky-chart-compare-invitation-browser.mjs'
       - 'tests/sky-chart-swap-skies-browser.mjs'
       - '.github/workflows/sky-chart-three-mode-integration.yml'
 jobs:
@@ -28,6 +30,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: |
           python3 -m http.server 4173 >/tmp/three-mode-http.log 2>&1 &
+          node tests/sky-chart-compare-invitation-browser.mjs
           node tests/sky-chart-three-mode-integration.mjs --branding-only
           node tests/sky-chart-three-mode-integration.mjs --core-note-only
           node tests/sky-chart-swap-skies-browser.mjs

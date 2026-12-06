@@ -35,30 +35,23 @@
   }
 
   function startAddSkyB(){
-    if(!window.RelphiSkyStartupMode?.hasStoredSkyA?.()||skyBPresent()||document.documentElement.dataset.skyBEditing==='true')return;
-    // A hidden/stale B payload must not suppress the user's Add Sky B control
-    // or silently restore an old comparison. Add Sky B always starts a fresh B workflow.
-    if(hasStoredSkyB()){
-      try{window.RelphiSkyWorkingStorage.removeItem(SKY_B_KEY)}catch(_){}
-      dispatchSkyBStorage(null);
-    }
-    const internal=document.querySelector('#skyFoundationComparison [data-add-sky-b]');
-    if(internal){internal.click();return}
-
-    const root=document.documentElement;
-    root.dataset.skyBEditing='true';
     const startup=window.RelphiSkyStartupMode;
-    startup.writeMode('comparison');
-
-    const panel=document.getElementById('skyFoundationB');
-    if(panel)panel.hidden=false;
-    window.RelphiSkyCardShell?.ensure?.('B',null);
-    window.RelphiSkyCardShell?.openDrawer?.('B','where');
-
-    requestAnimationFrame(()=>{
-      if(document.querySelector('#skyFoundationB .sky-where-when-editor'))return;
-      window.dispatchEvent(new CustomEvent('relphi:sky-drawer-opened',{detail:{slot:'B',drawer:'where'}}));
-    });
+    if(!startup?.hasStoredSkyA?.())return false;
+    // A prior committed B belongs to the visitor. Re-enter comparison without
+    // discarding it; only a genuinely empty B needs the builder.
+    const hasB=hasStoredSkyB(),root=document.documentElement;
+    const mode=startup.writeMode('comparison');
+    if(!hasB){
+      root.dataset.skyBEditing='true';
+      const panel=document.getElementById('skyFoundationB');
+      if(panel)panel.hidden=false;
+      window.RelphiSkyCardShell?.ensure?.('B',null);
+      window.RelphiSkyCardShell?.openDrawer?.('B','where');
+      if(!window.RelphiSkyWhereWhenTransaction?.slots?.().includes('B'))window.RelphiSkyWhereWhen?.editSaved?.('B');
+    }
+    window.dispatchEvent(new CustomEvent('relphi:sky-experience-changed',{detail:{mode}}));
+    schedule();
+    return true;
   }
   function releaseSkyBWhereWhen(){
     const transaction=window.RelphiSkyWhereWhenTransaction;
@@ -256,8 +249,23 @@
     schedule();return true;
   }
   function ensureAddControl(){
-    // Sky B is created by Compare, never from Sky A's card header.
-    document.querySelector('#skyFoundationA > .sky-foundation-heading [data-card-add-sky-b]')?.remove();
+    const root=window.RelphiSkyCardShell?.get?.('A')?.root;
+    if(!root)return;
+    let invitation=root.querySelector(':scope > [data-compare-invitation]');
+    if(!invitation){
+      invitation=document.createElement('nav');
+      invitation.className='sky-sky-mode-selector';invitation.dataset.compareInvitation='true';
+      invitation.setAttribute('aria-label','Compare Sky A');
+      invitation.hidden=true;
+      const button=document.createElement('button');button.type='button';button.dataset.cardCompareMoment='true';
+      const label=document.createElement('span');label.textContent='Compare to another moment';
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 20 20');svg.setAttribute('width','20');svg.setAttribute('height','20');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
+      const use=document.createElementNS('http://www.w3.org/2000/svg','use');use.setAttribute('href',location.href.split('#')[0]+'#relphi-chevron-right');svg.appendChild(use);button.append(label,svg);
+      button.addEventListener('click',startAddSkyB);invitation.appendChild(button);root.prepend(invitation);
+    }
+    const visible=window.RelphiSkyStartupMode?.readMode?.()==='single'&&window.RelphiSkyStartupMode?.hasStoredSkyA?.()===true&&!window.RelphiSkyWhereWhenTransaction?.active?.();
+    // Avoid a mutation loop: the slot controller observes hidden attributes.
+    if(invitation.hidden===visible)invitation.hidden=!visible;
   }
   function ensureCloseAControl(){
     const heading=document.querySelector('#skyFoundationA > .sky-foundation-heading');
