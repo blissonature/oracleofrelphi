@@ -27,13 +27,13 @@ function tarotActivations(s=state()){
   const cards=Array.isArray(window.RELPHI_TAROT_CARDS)?window.RELPHI_TAROT_CARDS:[],byPlanet=new Map(),ledger=new Map();
   cards.forEach(card=>{const p=String(card?.astrology?.planet||'').trim().toLowerCase();if(p&&!byPlanet.has(p))byPlanet.set(p,card)});
   const add=(card,kind,reason,hit)=>{if(!card)return;const id=card.card_id;if(!ledger.has(id))ledger.set(id,{cardId:id,cardName:card.name||'',hits:[]});ledger.get(id).hits.push({kind,reason,...hit})};
-  placementEntries(sky).forEach(([key,item])=>{if(!item||typeof item!=='object'||Array.isArray(item))return;const lon=longitude(item);if(!Number.isFinite(lon))return;const planet=placementName(key,item),signIndex=Math.floor(lon/30),degree=lon-signIndex*30,decan=Math.min(2,Math.floor(degree/10)),sign=SIGNS[signIndex],hit={planet,longitude:lon,sign,degree,decan:decan+1};
+  placementEntries(sky).forEach(([key,item])=>{if(!item||typeof item!=='object'||Array.isArray(item))return;const lon=longitude(item);if(!Number.isFinite(lon))return;const planet=placementName(key,item),signIndex=Math.floor(lon/30),degree=lon-signIndex*30,decan=Math.min(2,Math.floor(degree/10)),sign=SIGNS[signIndex],hit={planet,longitude:lon,sign,degree,decan:decan+1,house:(Number.isInteger(Number(item.house??item.houseNumber))&&Number(item.house??item.houseNumber)>=1&&Number(item.house??item.houseNumber)<=12)?Number(item.house??item.houseNumber):null};
     const position=planet+' in '+sign+' at '+Math.floor(degree)+'°'+String(Math.floor((degree%1)*60)).padStart(2,'0')+'′';
     add(byPlanet.get(planet.toLowerCase()),'direct','Direct placement: '+position+'.',hit);
     add(byPlanet.get(SIGN_RULERS[signIndex].toLowerCase()),'sign-ruler',SIGN_RULERS[signIndex]+' rules '+sign+', the sign occupied by '+planet+'.',hit);
     add(byPlanet.get(DECAN_RULERS[signIndex][decan].toLowerCase()),'decan-ruler',DECAN_RULERS[signIndex][decan]+' rules decan '+(decan+1)+' of '+sign+', occupied by '+planet+'.',hit);
     if(EXALTATIONS[signIndex])add(byPlanet.get(EXALTATIONS[signIndex].toLowerCase()),'exaltation',EXALTATIONS[signIndex]+' is exalted in '+sign+', occupied by '+planet+'.',hit);
-    const decanCard=cards.find(card=>{const cs=String(card?.astrology?.sign||'').toLowerCase(),span=String(card?.astrology?.degree_span||card?.astrology?.zodiac_range||'');if(cs!==sign.toLowerCase())return false;const first=Number((span.match(/(\\d+)/)||[])[1]);return Number.isFinite(first)&&Math.floor(first/10)===decan});
+    const decanCard=cards.find(card=>{const cs=String(card?.astrology?.sign||'').toLowerCase(),span=String(card?.astrology?.degree_span||card?.astrology?.zodiac_range||'');if(card.card_type!=='Pip'||cs!==sign.toLowerCase())return false;const first=Number((span.match(/(\d+)/)||[])[1]);return Number.isFinite(first)&&Math.floor(first/10)===decan});
     add(decanCard,'decan-card',position+' falls in '+sign+' decan '+(decan+1)+'.',hit);
   });
   return Array.from(ledger.values()).map(entry=>({...entry,hitCount:entry.hits.length})).sort((a,b)=>b.hitCount-a.hitCount||a.cardName.localeCompare(b.cardName));
