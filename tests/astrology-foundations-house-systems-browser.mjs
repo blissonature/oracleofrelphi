@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 const browser=await chromium.launch({headless:true});
 const url='http://127.0.0.1:4173/astrology-foundations.html';
 try{
- for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
+ for(const viewport of [{width:1280,height:900},{width:1366,height:768},{width:390,height:844}]){
   const mobile=viewport.width<600;
   const context=await browser.newContext({viewport,hasTouch:mobile,isMobile:mobile});
   const page=await context.newPage(),errors=[];
@@ -18,6 +18,7 @@ try{
   assert.equal(await page.locator('script[src*="relphi-house-systems.js"]').count(),1);
   assert.equal(await results.locator('[data-system]').count(),8);
   const getAngles=()=>results.locator('.hs-angle-list span').allTextContents();
+  const assertLayout=async(name)=>{const geometry=await page.evaluate(()=>{const selectors=['.house-engine-panel','.house-system-buttons','.house-system-stage','.house-system-data','.house-system-sidebar'];return {viewport:innerHeight,scrollWidth:document.documentElement.scrollWidth,viewportWidth:innerWidth,rects:selectors.map(s=>document.querySelector(s).getBoundingClientRect().toJSON())}});assert.ok(geometry.scrollWidth<=geometry.viewportWidth+1,'No horizontal page overflow');if(!mobile){const bottom=Math.max(...geometry.rects.map(r=>r.bottom));console.log('Layout',viewport.width,viewport.height,name,Math.round(bottom));assert.ok(bottom<=viewport.height+1,'All house-system panels above fold: '+bottom+' > '+viewport.height);assert.ok(Math.abs(geometry.rects[2].top-geometry.rects[3].top)<2&&Math.abs(geometry.rects[3].top-geometry.rects[4].top)<2,'Wheel, table and explanations share a row')}else{assert.ok(geometry.rects.every(r=>r.left>=-1&&r.right<=geometry.viewportWidth+1),'Mobile panels fit viewport')}};
   const initial=await getAngles();
   await act(page.locator('[data-house-example="split"]'));
   for(const name of ['Whole Sign','Equal House','Porphyry','Placidus','Regiomontanus','Campanus','Alcabitius','Koch']){
@@ -33,6 +34,8 @@ try{
    },name);
    assert.deepEqual(actual,expected,name+' table must use actual shared calculation');
    assert.equal(await results.locator('svg .hs-cusp-line').count(),12);
+   assert.equal(await results.locator('.hs-width-bar').count(),12);
+   await page.evaluate(()=>scrollTo(0,0));await assertLayout(name);
    assert.ok((await results.locator('svg').first().boundingBox()).width<=viewport.width+1);
    if(name!=='Whole Sign'){
     const overlay=results.locator('[data-house-overlay]');
