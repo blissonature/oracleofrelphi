@@ -5,7 +5,26 @@
   window.__relphiCopyIconConventionV2=true;
   window.__relphiCopyIconConventionV1=true;
   const SVG_NS='http://www.w3.org/2000/svg';
-  const SOURCE='relphi-icons.svg#relphi-copy';
+  const SOURCE='#relphi-copy';
+  // External SVG use is same-origin restricted. Import the one master sprite
+  // into this document, including when the exact preview has a remote base.
+  let spritePromise=null;
+  function mountSprite(){
+    if(spritePromise)return spritePromise;
+    const ref=new URLSearchParams(location.search).get('ref')||'';
+    const exact=/(^|\/)sky-chart-preview\/sky-chart\.html$/.test(location.pathname)&&/^[0-9a-f]{40}$/i.test(ref);
+    const url=exact?'https://raw.githubusercontent.com/blissonature/oracleofrelphi/'+ref+'/relphi-icons.svg':new URL('relphi-icons.svg?v=20261206-comparison-chevron',document.baseURI).href;
+    spritePromise=fetch(url).then(response=>{if(!response.ok)throw Error('Icon sprite HTTP '+response.status);return response.text()}).then(xml=>{
+      const source=new DOMParser().parseFromString(xml,'image/svg+xml');
+      if(source.querySelector('parsererror')||!source.querySelector('symbol#relphi-copy'))throw Error('Invalid master icon sprite');
+      const svg=document.importNode(source.documentElement,true);
+      svg.id='relphi-master-icon-sprite';svg.setAttribute('width','0');svg.setAttribute('height','0');svg.style.position='absolute';svg.style.pointerEvents='none';
+      document.body.prepend(svg);
+
+    }).catch(error=>{spritePromise=null;console.error('Master icon sprite unavailable',error)});
+    return spritePromise;
+  }
+  const localSource=()=>location.href.split('#')[0]+SOURCE;
   const KNOWN=[
     '.sky-relationship-copy-button',
     '.sky-wheel-copy-button',
@@ -29,7 +48,7 @@
     svg.setAttribute('aria-hidden','true');
     svg.setAttribute('focusable','false');
     const use=document.createElementNS(SVG_NS,'use');
-    use.setAttribute('href',SOURCE);
+    use.setAttribute('href',localSource());
     svg.appendChild(use);
     return svg;
   }
@@ -80,7 +99,7 @@
     const valid=[...button.querySelectorAll('svg.relphi-copy-icon')].filter(node=>
       node.parentElement===button&&
       node.querySelectorAll('use').length===1&&
-      node.querySelector('use')?.getAttribute('href')===SOURCE
+      node.querySelector('use')?.getAttribute('href')===localSource()
     );
     const keep=valid[0]||icon();
     for(const node of [...button.querySelectorAll('svg')]){
@@ -92,7 +111,7 @@
     const mount=card.querySelector('.copy-icon');
     if(!mount)return;
     const standard=mount.querySelector(':scope > svg.relphi-copy-icon > use');
-    if(standard?.getAttribute('href')===SOURCE)return;
+    if(standard?.getAttribute('href')===localSource())return;
     mount.replaceChildren(icon());
   }
   function hydrate(){
@@ -106,6 +125,7 @@
     requestAnimationFrame(hydrate);
   }
   function start(){
+    mountSprite();
     hydrate();
     new MutationObserver(records=>{
       for(const record of records){
@@ -124,6 +144,6 @@
     }).observe(document.body,{childList:true,characterData:true,subtree:true});
     ['relphi:sky-foundation-ready','relphi:sky-foundation-interactions-ready','relphi:drawing-board-rendered'].forEach(event=>window.addEventListener(event,schedule));
   }
-  window.RelphiCopyIcon=Object.freeze({hydrate:schedule,source:SOURCE});
+  window.RelphiCopyIcon=Object.freeze({hydrate:schedule,source:localSource()});
   document.readyState==='loading'?document.addEventListener('DOMContentLoaded',start,{once:true}):start();
 })();

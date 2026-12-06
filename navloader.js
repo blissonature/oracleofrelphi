@@ -172,7 +172,7 @@
       appendScript('tarot-search-list-v1.js?v=1');
       appendScript('tarot-reversed-copy-v1.js?v=2');
       appendScript('tarot-custom-subpacks-v1.js?v=2');
-      appendScript('tarot-card-selection-scroll-v1.js?v=2', function () {
+      appendScript('tarot-card-selection-scroll-v1.js?v=20261202-ledger-history', function () {
         requestAnimationFrame(function () { window.RelphiTarotCardSelectionScroll?.scrollFromLocation(); });
       });
       appendScript('drawing-board-workflow-v2.js?v=136', function () {
@@ -194,8 +194,8 @@
     }
     if (/(^|\/)astrology-foundations\.html$/.test(location.pathname)) {
       loadCanonicalGlyphRuntime(function () {
-        appendScript('astrology-foundations-canonical-glyphs-v1.js?v=2');
-        appendScript('relphi-inline-glyph-consumer-v1.js?v=2');
+        appendScript('astrology-foundations-canonical-glyphs-v1.js?v=20261206-tile-fit');
+        appendScript('relphi-inline-glyph-consumer-v1.js?v=20261206-tile-fit');
       });
     }
     if (/(^|\/)(mythic-atlas|constellations)\.html$/.test(location.pathname)) {
@@ -219,7 +219,7 @@
     ensureCanonicalCopyIcon();
     loadEnhancements();
     if (document.querySelector('.menu-container')) return initMenu();
-    fetch('nav.html?v=14').then(function (response) { if (!response.ok) throw new Error('Could not load nav.html'); return response.text(); }).then(injectNav).catch(fallbackNav);
+    fetch('nav.html?v=15').then(function (response) { if (!response.ok) throw new Error('Could not load nav.html'); return response.text(); }).then(injectNav).catch(fallbackNav);
   }
 
   if (isTarotContext()) refreshDrawingBoardControlAssets();

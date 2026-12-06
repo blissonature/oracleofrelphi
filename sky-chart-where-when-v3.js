@@ -25,6 +25,9 @@ function installStyles(){
   style.textContent=`
     .sky-where-when-editor{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
     .sky-where-when-scroll-body{min-height:0;overflow:auto;padding-bottom:.2rem}
+    .sky-time-label-line{display:flex;align-items:center;gap:.4rem;justify-content:space-between}
+    .sky-time-mode-toggle{appearance:none;background:none;border:0;padding:0;color:#241f1b;font:750 .66rem/1 system-ui,sans-serif;cursor:pointer}
+    .sky-time-mode-toggle [data-time-active]{text-decoration:underline;text-underline-offset:2px}
     .sky-where-when-here-now-row{display:flex;align-items:center;padding:.62rem .62rem .18rem}
     .sky-where-when-here-now{border-radius:999px}
     [data-ww-when] .sky-where-when-now-row{display:flex;align-items:center;justify-content:space-between;gap:.45rem}
@@ -64,8 +67,8 @@ function installStyles(){
   `;
   document.head.appendChild(style);
 }
-function readJson(key,fallback){try{const raw=localStorage.getItem(key);return raw?JSON.parse(raw):fallback}catch(_){return fallback}}
-function writeJson(key,value){localStorage.setItem(key,JSON.stringify(value))}
+function readJson(key,fallback){try{const raw=window.RelphiSkyWorkingStorage.getItem(key);return raw?JSON.parse(raw):fallback}catch(_){return fallback}}
+function writeJson(key,value){window.RelphiSkyWorkingStorage.setItem(key,JSON.stringify(value))}
 function payload(slot){return readJson(SLOT_KEYS[slot],null)}
 function profileFor(slot){const value=payload(slot);return window.RelphiSkyCardShell?.profile?.(value)||(value?.calcProfile&&typeof value.calcProfile==='object'?value.calcProfile:{})}
 function completeProfile(p){return!!(p&&(p.instant||p.dateTime)&&p.location&&p.timeZone&&Number.isFinite(Number(p.latitude))&&Number.isFinite(Number(p.longitude)))}
@@ -123,14 +126,14 @@ function confirmationMarkup(selected){
 function editorMarkup(slot,p){
   const selected=currentSelection(slot,p);
   cardState[slot].selected=selected;
-  const dateTime=String(p.dateTime||''),date=dateTime.slice(0,10),time=dateTime.slice(11,16),disabled=selected?'':' disabled';
+  const dateTime=String(p.dateTime||''),date=dateTime.slice(0,10),time=dateTime.match(/T(\d\d:\d\d(?::\d\d)?)/)?.[1]||'',disabled=selected?'':' disabled';
   const savedMetadata=payload(slot)?.metadata||{};
   const here=selected?.source==='current-location',now=!p.timeUnknown&&(savedMetadata.liveNowOrigin==='use-now'||!!savedMetadata.capturedNowAt);
   const moment=now?String(savedMetadata.capturedNowAt||savedMetadata.liveNowAt||p.instant||''):'';
   const nowMoment=Number.isFinite(Date.parse(moment))?moment:'';
   return `<form class="sky-where-when-editor" data-slot="${slot}" data-now-instant="${escapeHtml(nowMoment)}">
     <div class="sky-where-when-scroll-body">
-      <div class="sky-where-when-main-actions"><button class="sky-where-when-button secondary sky-where-when-one-click" type="button" data-ww-action="here-and-now"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6v5h-5M4 18v-5h5M18 10A7 7 0 0 0 6 7L4 9M6 14a7 7 0 0 0 12 3l2-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>1-Click Here and Now</span></button><button class="sky-quick-copy-button sky-where-when-copy" type="button" data-copy-where-when aria-label="Copy Where and When for Sky ${slot}" title="Copy Where and When">Copy</button></div>
+      
       <fieldset class="sky-where-when-section sky-where-when-mode" data-ww-where><legend>Where</legend>
         <div class="sky-ww-mode-row"><span class="sky-ww-mode-primary"><label class="sky-ww-choice"><input data-ww-field="here" type="checkbox"${here?' checked':''}><span>Here</span></label><button class="sky-ww-refresh" type="button" data-ww-action="refresh-here" aria-label="Refresh current location" title="Refresh current location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6v5h-5M4 18v-5h5M18 10A7 7 0 0 0 6 7L4 9M6 14a7 7 0 0 0 12 3l2-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></div>
         <p class="sky-ww-mode-value" data-ww-here-value${here?'':' hidden'}>${escapeHtml(here?selected.canonical:'')}</p>
@@ -139,13 +142,13 @@ function editorMarkup(slot,p){
       <fieldset class="sky-where-when-section sky-where-when-mode" data-ww-when><legend>When</legend>
         <div class="sky-ww-mode-row sky-ww-when-row"><span class="sky-ww-mode-primary"><label class="sky-ww-choice"><input data-ww-field="now" type="checkbox"${now?' checked':''}><span>Now</span></label><button class="sky-ww-refresh" type="button" data-ww-action="refresh-now" aria-label="Refresh current instant" title="Capture current instant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6v5h-5M4 18v-5h5M18 10A7 7 0 0 0 6 7L4 9M6 14a7 7 0 0 0 12 3l2-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span><label class="sky-time-unknown-option sky-ww-unknown"><input data-ww-field="time-unknown" type="checkbox"${p.timeUnknown?' checked':''}><span>Time unknown</span></label></div>
         <p class="sky-ww-mode-value sky-ww-clock" data-ww-now-value${now?'':' hidden'} role="timer" aria-live="off"></p>
-        <div class="sky-ww-manual" data-ww-manual-when${now?' hidden':''}><div class="sky-where-when-grid"><label class="sky-where-when-label">Date<input class="sky-where-when-input" data-ww-field="date" type="date" value="${escapeHtml(date)}"></label><label class="sky-where-when-label">Local time<input class="sky-where-when-input" data-ww-field="time" type="time" value="${escapeHtml(time)}"${p.timeUnknown?' disabled':''}></label></div></div>
+        <div class="sky-ww-manual" data-ww-manual-when${now?' hidden':''}><div class="sky-where-when-grid"><label class="sky-where-when-label">Date<input class="sky-where-when-input" data-ww-field="date" type="date" value="${escapeHtml(date)}"></label><label class="sky-where-when-label"><span class="sky-time-label-line"><span>Time</span><button class="sky-time-mode-toggle" data-ww-action="toggle-time-mode" type="button" aria-label="Switch between Local and UTC time"><span data-time-selected="local">Local</span> / <span data-time-selected="utc">UTC</span></button></span><input class="sky-where-when-input" data-ww-field="time" type="text" value="${escapeHtml(time)}"${p.timeUnknown?' disabled':''}></label></div></div>
       </fieldset>
       <details class="sky-where-when-advanced"><summary>Advanced settings</summary><div class="sky-where-when-advanced-body"><label class="sky-where-when-label">Time zone<input class="sky-where-when-input" data-ww-field="timezone" type="text" readonly value="${escapeHtml(selected?.timezone||p.timeZone||'')}"></label><div class="sky-where-when-coordinate-grid"><label class="sky-where-when-label">Latitude<input class="sky-where-when-input" data-ww-field="latitude" type="number" step="0.00001" min="-90" max="90" value="${escapeHtml(displayCoordinate(selected?.latitude??p.latitude))}"></label><label class="sky-where-when-label">Longitude<input class="sky-where-when-input" data-ww-field="longitude" type="number" step="0.00001" min="-180" max="180" value="${escapeHtml(displayCoordinate(selected?.longitude??p.longitude))}"></label></div><div data-ww-paste-inference-host></div></div></details>
       <p class="sky-where-when-status" data-update-now-status aria-live="polite"></p>
       <div class="sky-where-when-heptagram-slot" data-ww-heptagram-slot="${slot}"></div>
     </div>
-    <div class="sky-where-when-footer"><div class="sky-where-when-footer-actions"><button class="sky-where-when-button secondary sky-where-when-cancel" type="button" data-ww-action="cancel">Cancel</button><button class="sky-where-when-button primary" type="submit"${disabled}>Use This Where and When</button></div></div>
+    <div class="sky-where-when-footer"><div class="sky-where-when-footer-actions"><button class="sky-where-when-button secondary sky-where-when-cancel" type="button" data-ww-action="cancel">${window.RelphiSkyStartupMode?.readMode?.()==='learn'?'Back':'Cancel'}</button><button class="sky-where-when-button primary" type="submit"${disabled}>Use This Where and When</button></div></div>
   </form>`;
 }
 
@@ -153,14 +156,15 @@ function editorMarkup(slot,p){
 // Only a confirmed search result or selected Here location counts as "Where".
 function shareText(slot){
   if(!SLOT_KEYS[slot])return'';
-  const form=formFor(slot);if(!form)return'';
+  const form=formFor(slot);
   const chart=payload(slot)||{},selected=cardState[slot].selected;
+  if(!form){const p=profileFor(slot);return [String(chart.name||chart.title||'Sky '+slot)+' — Where and When','Where: '+String(p.location||'Not selected'),'Date and time: '+String(p.dateTime||'Not set')+(p.timeUnknown?' (time unknown)':''),'Time zone: '+String(p.timeZone||'Not set')].join('\n')}
   const name=String(panel(slot)?.querySelector('.sky-foundation-name')?.textContent||chart.name||chart.title||`Sky ${slot}`).trim()||`Sky ${slot}`;
   const date=String(form.querySelector('[data-ww-field="date"]')?.value||'').trim();
   const time=String(form.querySelector('[data-ww-field="time"]')?.value||'').trim();
   const zone=String(selected?.timezone||form.querySelector('[data-ww-field="timezone"]')?.value||'').trim();
   const unknown=modeValue(form,'time-unknown'),now=modeValue(form,'now');
-  const displayTime=unknown?'Unknown':time?(now?`${time} (captured Now)`:time):'Not set';
+  const displayTime=unknown?'Unknown':time?(now?`${time} (captured Now)`:time.length===5?`${time} (seconds unspecified)`:time):'Not set';
   return [`${name} — Where and When`,
     `Where: ${String(selected?.canonical||'').trim()||'Not selected'}`,
     `Date: ${date||'Not set'}`,
@@ -181,6 +185,24 @@ function syncModes(slot){
   if(now)updateNowFields(slot);
   window.RelphiSkyWhereWhenDraftHeptagram?.render?.(slot,0);
 }
+function toggleTimeMode(slot){
+  const form=formFor(slot),selected=cardState[slot].selected,DateTime=window.luxon?.DateTime;
+  if(!form)return;
+  const current=form.dataset.timeMode==='utc'?'utc':'local',next=current==='local'?'utc':'local';
+  const date=form.querySelector('[data-ww-field="date"]'),time=form.querySelector('[data-ww-field="time"]');
+  if(!modeValue(form,'time-unknown')&&date?.value&&time?.value&&DateTime&&selected?.timezone){
+    const from=current==='local'?selected.timezone:'UTC',to=next==='local'?selected.timezone:'UTC';
+    const moment=DateTime.fromISO(date.value+'T'+time.value,{zone:from,setZone:true});
+    if(!moment.isValid){status(slot,'The current time could not be converted.',true);return}
+    const converted=moment.setZone(to);if(!converted.isValid){status(slot,'The selected time zone could not be resolved.',true);return}
+    date.value=converted.toFormat('yyyy-MM-dd');time.value=converted.toFormat(time.value.length===8?'HH:mm:ss':'HH:mm');
+    time.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  form.dataset.timeMode=next;
+  form.querySelectorAll('[data-time-selected]').forEach(node=>{if(node.dataset.timeSelected===next)node.setAttribute('data-time-active','true');else node.removeAttribute('data-time-active')});
+  form.querySelector('[data-sky-time-entry]')?.setAttribute('aria-label',next==='utc'?'UTC time':'Local time');
+  window.RelphiSkyWhereWhenDraftHeptagram?.render?.(slot,0);
+}
 function updateNowFields(slot){
   const form=formFor(slot);if(!form||!modeValue(form,'now'))return;
   const selected=cardState[slot].selected,DateTime=window.luxon?.DateTime;
@@ -189,10 +211,10 @@ function updateNowFields(slot){
   const instant=DateTime.fromISO(form.dataset.nowInstant,{setZone:true});
   if(!instant?.isValid)return;
   const timezone=selected?.timezone||DateTime.local().zoneName;
-  const local=instant.setZone(timezone);if(!local?.isValid)return;
+  const local=instant.setZone(form.dataset.timeMode==='utc'?'UTC':timezone);if(!local?.isValid)return;
   const date=form.querySelector('[data-ww-field="date"]'),time=form.querySelector('[data-ww-field="time"]'),summary=form.querySelector('[data-ww-now-value]');
   if(date)date.value=local.toFormat('yyyy-MM-dd');
-  if(time)time.value=local.toFormat('HH:mm');
+  if(time){time.value=local.toFormat('HH:mm:ss');time.dispatchEvent(new Event('change',{bubbles:true}))}
   if(summary)summary.textContent='Captured · '+local.toFormat('ccc, LLL d · h:mm:ss a')+' · '+timezone;
 }
 async function checkHere(slot){
@@ -229,7 +251,7 @@ function updateMode(slot,kind,checked){
     delete form.dataset.nowInstant;
     const date=form.querySelector('[data-ww-field="date"]'),time=form.querySelector('[data-ww-field="time"]');
     if(date&&form.dataset.manualDate)date.value=form.dataset.manualDate;
-    if(time&&form.dataset.manualTime)time.value=form.dataset.manualTime;
+    if(time){time.value=form.dataset.manualTime??time.value;time.dispatchEvent(new Event('change',{bubbles:true}))}
     status(slot,'Custom date and time selected.');
   }
   syncModes(slot);
@@ -262,13 +284,14 @@ function openEditor(slot,focus=false){
   keepCommittedHeptagramInSummary(slot);
   window.RelphiSkyCardShell.setEditorExpanded(slot,true);
   syncModes(slot);
-  // A persisted 'Here' tag is not a fresh geolocation result for this editing session.
-  if(formFor(slot)?.querySelector('[data-ww-field="here"]')?.checked)void checkHere(slot);
+  formFor(slot)?.querySelector('[data-time-selected="local"]')?.setAttribute('data-time-active','true');
+  // A saved Here location is a historical stamp. Recapture only on explicit Refresh.
   window.dispatchEvent(new CustomEvent('relphi:sky-where-when-editor-ready',{detail:{slot,form:formFor(slot)}}));
   if(focus)requestAnimationFrame(()=>formFor(slot)?.querySelector('[data-ww-field="location-query"]')?.focus());
 }
-function clearEditor(slot){const refs=shell(slot);if(!refs)return;restoreHeptagram(slot);window.RelphiSkyCardShell.setEditorExpanded(slot,false);refs.editor.replaceChildren();cardState[slot].busy=false}
+function clearEditor(slot){const refs=shell(slot);if(!refs)return;cardState[slot].searchRequest=null;restoreHeptagram(slot);window.RelphiSkyCardShell.setEditorExpanded(slot,false);refs.editor.replaceChildren();cardState[slot].busy=false}
 function closeEditor(slot){if(!transactionState.editing.has(slot))return;clearEditor(slot);finishWhereWhen(slot,false)}
+function cancelActiveEdits(){[...transactionState.editing].forEach(closeEditor)}
 
 function localDateTimeToInstant(date,time,timeZone){
   if(!window.luxon?.DateTime)throw new Error('Time-zone conversion is unavailable.');
@@ -296,19 +319,20 @@ function calculateUnknownTimeSky(slot,selected,date){
   delete metadata.capturedNowAt;delete metadata.liveContinuous;delete metadata.liveNowOrigin;delete metadata.liveNowAt;delete metadata.liveAgeAnchorAt;delete metadata.liveNowLatitude;delete metadata.liveNowLongitude;
   delete metadata.savedSkyId;delete metadata.savedSkyName;delete metadata.savedSkyLoadedAt;delete metadata.name;delete metadata.title;
   delete priorProfile.name;delete priorProfile.title;
-  return{...existing,name:`Sky ${slot}`,title:`Sky ${slot}`,displayName:`Sky ${slot}`,skyName:`Sky ${slot}`,saved:false,placements,houseCusps:[],metadata,calcProfile:{...priorProfile,dateTime:date,instant:'',timeUnknown:true,moonRange:{start:moonStart,end:moonEnd},latitude:String(selected.latitude),longitude:String(selected.longitude),location:selected.canonical,locationQuery:selected.query||selected.canonical,timeZone:selected.timezone,whereWhenSource:selected.source||'manual',houseSystem:'none',houseCusps:[],cusps:[],source:'where-when-v3'},savedAt:new Date().toISOString()};
+  return{...existing,name:`Sky ${slot}`,title:`Sky ${slot}`,displayName:`Sky ${slot}`,skyName:`Sky ${slot}`,saved:false,placements,houseCusps:[],metadata,calcProfile:{...priorProfile,dateTime:date,instant:'',timePrecision:'unknown',timeUnknown:true,moonRange:{start:moonStart,end:moonEnd},latitude:String(selected.latitude),longitude:String(selected.longitude),location:selected.canonical,locationQuery:selected.query||selected.canonical,timeZone:selected.timezone,whereWhenSource:selected.source||'manual',houseSystem:'none',houseCusps:[],cusps:[],source:'where-when-v3'},savedAt:new Date().toISOString()};
 }
 function calculateSky(slot,selected,date,time,options={}){
   if(options.timeUnknown===true)return calculateUnknownTimeSky(slot,selected,date);
   const supplied=String(options.instant||'').trim();
   const dt=supplied?window.luxon?.DateTime?.fromISO(supplied,{setZone:true})?.setZone(selected.timezone):localDateTimeToInstant(date,time,selected.timezone);
   if(!dt?.isValid)throw new Error('The current instant could not be converted to the selected location.');
+  const timePrecision=supplied||/^\d\d:\d\d:\d\d$/.test(time)?'second':'minute';
   const instant=dt.toUTC().toJSDate(),placements={};
   BODIES.forEach(name=>{placements[name]=placementObject(name,astronomyLongitude(name,instant))});
   const asc=ascendantLongitude(instant,selected.latitude,selected.longitude),mc=midheavenLongitude(instant,selected.longitude);
   placements.Ascendant=placementObject('Ascendant',asc);placements.Midheaven=placementObject('Midheaven',mc);
   const storedHouseSystem=String(profileFor(slot).houseSystem||'').trim();
-  const houseSystem=localStorage.getItem(SHARED_HOUSE_KEY)||(storedHouseSystem&&storedHouseSystem!=='none'?storedHouseSystem:'whole-sign');
+  const houseSystem=window.RelphiSkyWorkingStorage.getItem(SHARED_HOUSE_KEY)||(storedHouseSystem&&storedHouseSystem!=='none'?storedHouseSystem:'whole-sign');
   const houses=window.RelphiHouseSystems.calculateCusps({system:houseSystem,ascendant:asc,midheaven:mc,siderealDegrees:siderealDegrees(instant,selected.longitude),obliquityDegrees:obliquity(instant),latitude:selected.latitude});
   const existing=options.replaceExisting?{}:(payload(slot)||{}),metadata=existing.metadata&&typeof existing.metadata==='object'?{...existing.metadata}:{},priorProfile=existing.calcProfile&&typeof existing.calcProfile==='object'?{...existing.calcProfile}:{},liveOrigin=String(options.liveOrigin||'');
   // A known-time calculation must not inherit unknown-time state from the prior working copy.
@@ -332,7 +356,7 @@ function calculateSky(slot,selected,date,time,options={}){
     delete metadata.capturedNowAt;
     metadata.liveContinuous=options.continuousNow===true;
     metadata.name='Now';metadata.title='Now';metadata.liveNowOrigin='use-now';metadata.liveNowAt=dt.toUTC().toISO();metadata.liveAgeAnchorAt=metadata.liveNowAt;metadata.liveNowLatitude=String(selected.latitude);metadata.liveNowLongitude=String(selected.longitude);
-    return{...existing,name:'Now',title:'Now',displayName:'Now',skyName:'Now',saved:false,placements,houseCusps:houses.cusps,metadata,calcProfile:{...priorProfile,name:'Now',title:'Now',dateTime:dt.toFormat("yyyy-MM-dd'T'HH:mm"),instant:metadata.liveNowAt,timeUnknown:false,latitude:String(selected.latitude),longitude:String(selected.longitude),location:selected.canonical,locationQuery:selected.query||selected.canonical,timeZone:selected.timezone,whereWhenSource:selected.source||'manual',houseSystem:houses.system||houseSystem,houseCusps:houses.cusps,cusps:houses.cusps,houseSystemNote:houses.note,source:'where-when-v3',liveNowOrigin:'use-now',liveNowAt:metadata.liveNowAt},savedAt:new Date().toISOString()};
+    return{...existing,name:'Now',title:'Now',displayName:'Now',skyName:'Now',saved:false,placements,houseCusps:houses.cusps,metadata,calcProfile:{...priorProfile,name:'Now',title:'Now',dateTime:dt.toFormat("yyyy-MM-dd'T'HH:mm:ss"),instant:metadata.liveNowAt,timePrecision:'second',timeUnknown:false,latitude:String(selected.latitude),longitude:String(selected.longitude),location:selected.canonical,locationQuery:selected.query||selected.canonical,timeZone:selected.timezone,whereWhenSource:selected.source||'manual',houseSystem:houses.system||houseSystem,houseCusps:houses.cusps,cusps:houses.cusps,houseSystemNote:houses.note,source:'where-when-v3',liveNowOrigin:'use-now',liveNowAt:metadata.liveNowAt},savedAt:new Date().toISOString()};
   }
   delete metadata.liveContinuous;delete metadata.liveNowOrigin;delete metadata.liveNowAt;delete metadata.liveAgeAnchorAt;delete metadata.liveNowLatitude;delete metadata.liveNowLongitude;delete metadata.liveNowMigrated;
   if(options.snapshotNow){
@@ -341,9 +365,9 @@ function calculateSky(slot,selected,date,time,options={}){
   }else delete metadata.capturedNowAt;
   metadata.liveNowDisabled=true;metadata.liveNowDisabledReason=options.snapshotNow?'fixed-now-snapshot':'custom-where-when';
   delete priorProfile.liveNowOrigin;delete priorProfile.liveNowAt;
-  return{...existing,name:options.snapshotNow?'Now':`Sky ${slot}`,title:options.snapshotNow?'Now':`Sky ${slot}`,displayName:options.snapshotNow?'Now':`Sky ${slot}`,skyName:options.snapshotNow?'Now':`Sky ${slot}`,saved:false,placements,houseCusps:houses.cusps,metadata,calcProfile:{...priorProfile,dateTime:options.snapshotNow?dt.toFormat("yyyy-MM-dd'T'HH:mm"):`${date}T${time}`,instant:dt.toUTC().toISO(),timeUnknown:false,latitude:String(selected.latitude),longitude:String(selected.longitude),location:selected.canonical,locationQuery:selected.query||selected.canonical,timeZone:selected.timezone,whereWhenSource:selected.source||'manual',houseSystem:houses.system||houseSystem,houseCusps:houses.cusps,cusps:houses.cusps,houseSystemNote:houses.note,source:'where-when-v3'},savedAt:new Date().toISOString()};
+  return{...existing,name:options.snapshotNow?'Now':`Sky ${slot}`,title:options.snapshotNow?'Now':`Sky ${slot}`,displayName:options.snapshotNow?'Now':`Sky ${slot}`,skyName:options.snapshotNow?'Now':`Sky ${slot}`,saved:false,placements,houseCusps:houses.cusps,metadata,calcProfile:{...priorProfile,dateTime:dt.toFormat(timePrecision==='second'?"yyyy-MM-dd'T'HH:mm:ss":"yyyy-MM-dd'T'HH:mm"),instant:dt.toUTC().toISO(),timePrecision,timeUnknown:false,latitude:String(selected.latitude),longitude:String(selected.longitude),location:selected.canonical,locationQuery:selected.query||selected.canonical,timeZone:selected.timezone,whereWhenSource:selected.source||'manual',houseSystem:houses.system||houseSystem,houseCusps:houses.cusps,cusps:houses.cusps,houseSystemNote:houses.note,source:'where-when-v3'},savedAt:new Date().toISOString()};
 }
-function dispatchSlotChange(slot){try{window.dispatchEvent(new StorageEvent('storage',{key:SLOT_KEYS[slot],newValue:localStorage.getItem(SLOT_KEYS[slot]),storageArea:localStorage}))}catch(_){const event=new Event('storage');Object.defineProperty(event,'key',{value:SLOT_KEYS[slot]});window.dispatchEvent(event)}}
+function dispatchSlotChange(slot){try{window.dispatchEvent(new StorageEvent('storage',{key:SLOT_KEYS[slot],newValue:window.RelphiSkyWorkingStorage.getItem(SLOT_KEYS[slot]),storageArea:localStorage}))}catch(_){const event=new Event('storage');Object.defineProperty(event,'key',{value:SLOT_KEYS[slot]});window.dispatchEvent(event)}}
 function normalizePacket(packet){
   if(!packet||typeof packet!=='object')return null;
   const next={...packet},inferred=next.source==='placement-inference'||String(next.query||'').trim()===INFERENCE_MARKER;
@@ -351,26 +375,60 @@ function normalizePacket(packet){
   return next;
 }
 async function searchLocation(slot){
-  const card=panel(slot),input=card?.querySelector('[data-ww-field="location-query"]'),resultsNode=card?.querySelector('.sky-location-results'),query=input?.value.trim()||'';
-  if(!query){status(slot,'Type a location first.',true);input?.focus();return}
-  status(slot,`Searching for ${query}…`);resultsNode?.replaceChildren();
-  try{
-    const url=new URL('https://geocoding-api.open-meteo.com/v1/search');url.searchParams.set('name',query);url.searchParams.set('count','7');url.searchParams.set('language','en');url.searchParams.set('format','json');
-    const response=await fetch(url.toString(),{headers:{Accept:'application/json'}});if(!response.ok)throw new Error(`Location search returned ${response.status}.`);
-    const data=await response.json(),results=Array.isArray(data.results)?data.results:[];if(!results.length)throw new Error('No matching location was found. Try a city plus state, region, or country.');
+  const form=formFor(slot),input=form?.querySelector('[data-ww-field="location-query"]'),resultsNode=form?.querySelector('.sky-location-results'),query=input?.value.trim()||'';
+  if(!form||!query){status(slot,'Type a location first.',true);input?.focus();return}
+  const request={};cardState[slot].searchRequest=request;
+  const active=()=>form.isConnected&&cardState[slot].searchRequest===request&&input.value.trim()===query&&!modeValue(form,'here');
+  status(slot,'Searching for '+query+'…');resultsNode.replaceChildren();
+  const json=async url=>{const response=await fetch(url.toString(),{headers:{Accept:'application/json'},signal:AbortSignal.timeout(6500)});if(!response.ok)throw new Error('Location lookup failed.');return response.json()};
+  const valid=p=>p.canonical&&Number.isFinite(p.latitude)&&Number.isFinite(p.longitude)&&window.luxon?.IANAZone?.isValidZone(p.timezone);
+  const canonical=parts=>parts.map(v=>String(v||'').trim()).filter((v,i,list)=>v&&list.indexOf(v)===i).join(', ');
+  const cityUrl=new URL('https://geocoding-api.open-meteo.com/v1/search');
+  cityUrl.searchParams.set('name',query);cityUrl.searchParams.set('count','7');cityUrl.searchParams.set('language','en');cityUrl.searchParams.set('format','json');
+  const placeUrl=new URL('https://nominatim.openstreetmap.org/search');
+  placeUrl.searchParams.set('q',query);placeUrl.searchParams.set('format','jsonv2');placeUrl.searchParams.set('addressdetails','1');placeUrl.searchParams.set('limit','7');placeUrl.searchParams.set('accept-language','en');
+  const cities=json(cityUrl).then(data=>(Array.isArray(data.results)?data.results:[]).map(result=>({source:'search',query,canonical:canonical([result.name,result.admin1,result.country]),latitude:Number(result.latitude),longitude:Number(result.longitude),timezone:String(result.timezone||'')})).filter(valid)).catch(()=>[]);
+  const precise=json(placeUrl).then(async results=>{
+    const settled=await Promise.allSettled((Array.isArray(results)?results:[]).map(async result=>{
+      const latitude=Number(result.lat),longitude=Number(result.lon);
+      if(!Number.isFinite(latitude)||!Number.isFinite(longitude))return null;
+      const zoneUrl=new URL('https://api.open-meteo.com/v1/forecast');
+      zoneUrl.searchParams.set('latitude',String(latitude));zoneUrl.searchParams.set('longitude',String(longitude));zoneUrl.searchParams.set('timezone','auto');zoneUrl.searchParams.set('forecast_days','1');
+      const zone=await json(zoneUrl);
+      return {source:'search',query,canonical:String(result.display_name||result.name||''),latitude,longitude,timezone:String(zone.timezone||'')};
+    }));
+    return settled.filter(r=>r.status==='fulfilled'&&r.value&&valid(r.value)).map(r=>r.value);
+  }).catch(()=>[]);
+  // Append independently resolved results without replacing a result beneath
+  // the pointer. A slow or failed provider cannot discard another provider's results.
+  const seen=new Set();
+  function append(packets){
+    if(!active())return;
     const fragment=document.createDocumentFragment();
-    results.forEach((result,index)=>{
-      const canonical=[result.name,result.admin1,result.country].map(v=>String(v||'').trim()).filter((v,i,list)=>v&&list.indexOf(v)===i).join(','+' '),button=document.createElement('button');
-      button.type='button';button.className='sky-location-result';button.dataset.wwAction='select-location';button.dataset.locationIndex=String(index);button.innerHTML=`<strong>${escapeHtml(canonical)}</strong><span>${displayCoordinate(result.latitude)}, ${displayCoordinate(result.longitude)} · ${escapeHtml(result.timezone||'Time zone unavailable')}</span>`;
-      button.__locationPacket={source:'search',query,canonical,latitude:Number(result.latitude),longitude:Number(result.longitude),timezone:String(result.timezone||'')};fragment.appendChild(button);
-    });
-    resultsNode.appendChild(fragment);status(slot,'Choose the canonical location that matches what you meant.');
-  }catch(error){status(slot,error.message||'Location search failed.',true)}
+    for(const packet of packets){
+      const key=packet.canonical.toLowerCase()+'|'+packet.latitude.toFixed(5)+'|'+packet.longitude.toFixed(5);
+      if(seen.has(key))continue;seen.add(key);
+      const button=document.createElement('button');
+      button.type='button';button.className='sky-location-result';button.dataset.wwAction='select-location';button.dataset.locationIndex=String(seen.size-1);
+      button.innerHTML='<strong>'+escapeHtml(packet.canonical)+'</strong><span>'+displayCoordinate(packet.latitude)+', '+displayCoordinate(packet.longitude)+' · '+escapeHtml(packet.timezone)+'</span>';
+      button.__locationPacket=packet;fragment.appendChild(button);
+    }
+    resultsNode.appendChild(fragment);
+    if(seen.size)status(slot,'Choose the canonical location that matches what you meant.');
+  }
+  await Promise.all([cities.then(append),precise.then(append)]);
+  if(active()&&!seen.size)status(slot,'No complete location results were available. Try again or use a city name.',true);
 }
 function selectLocation(slot,source){
   const packet=normalizePacket(source?.__locationPacket||source);
+  const oldSelected=cardState[slot].selected,oldForm=formFor(slot),oldDate=oldForm?.querySelector('[data-ww-field="date"]'),oldTime=oldForm?.querySelector('[data-ww-field="time"]');
+  const oldMode=oldForm?.dataset.timeMode==='utc'?'utc':'local';
   if(!packet||!Number.isFinite(Number(packet.latitude))||!Number.isFinite(Number(packet.longitude))||!packet.timezone){status(slot,'That result did not include a complete coordinate and time-zone packet.',true);return false}
-  packet.latitude=Number(packet.latitude);packet.longitude=Number(packet.longitude);cardState[slot].selected=packet;
+  if(oldSelected?.timezone&&oldDate?.value&&oldTime?.value&&!modeValue(oldForm,'time-unknown')&&oldMode==='local'&&oldSelected.timezone!==packet.timezone){
+    const m=window.luxon?.DateTime?.fromISO(oldDate.value+'T'+oldTime.value,{zone:oldSelected.timezone,setZone:true})?.setZone(packet.timezone);
+    if(m?.isValid){oldDate.value=m.toFormat('yyyy-MM-dd');oldTime.value=m.toFormat(oldTime.value.length===8?'HH:mm:ss':'HH:mm');oldTime.dispatchEvent(new Event('change',{bubbles:true}))}
+  }
+  packet.latitude=Number(packet.latitude);packet.longitude=Number(packet.longitude);cardState[slot].searchRequest=null;cardState[slot].selected=packet;
   const card=panel(slot),queryInput=card?.querySelector('[data-ww-field="location-query"]');if(queryInput){queryInput.value=packet.source==='current-location'?'':packet.query||'';queryInput.classList.toggle('is-current-location',packet.source==='current-location')}
   card?.querySelector('.sky-location-results')?.replaceChildren();
   const confirmation=card?.querySelector('.sky-location-confirmation');
@@ -387,12 +445,11 @@ function selectLocation(slot,source){
 async function reversePacket(latitude,longitude){
   const reverseUrl=new URL('https://api.bigdatacloud.net/data/reverse-geocode-client');reverseUrl.searchParams.set('latitude',String(latitude));reverseUrl.searchParams.set('longitude',String(longitude));reverseUrl.searchParams.set('localityLanguage','en');
   const zoneUrl=new URL('https://api.open-meteo.com/v1/forecast');zoneUrl.searchParams.set('latitude',String(latitude));zoneUrl.searchParams.set('longitude',String(longitude));zoneUrl.searchParams.set('timezone','auto');zoneUrl.searchParams.set('forecast_days','1');
-  // Prefer the geographic time zone, but keep both optional network reads on
-  // a short deadline. The current position and device time zone are available
-  // without either external lookup.
+  // The geographic time-zone provider is preferred. A place-name lookup is
+  // optional and must never hold the one-click calculation indefinitely.
   const[reverseResult,zoneResult]=await Promise.allSettled([
-    fetch(reverseUrl.toString(),{headers:{Accept:'application/json'},signal:AbortSignal.timeout(400)}).then(response=>{if(!response.ok)throw new Error('Place-name lookup failed.');return response.json()}),
-    fetch(zoneUrl.toString(),{headers:{Accept:'application/json'},signal:AbortSignal.timeout(1500)}).then(response=>{if(!response.ok)throw new Error('Time-zone lookup failed.');return response.json()})
+    fetch(reverseUrl.toString(),{headers:{Accept:'application/json'},signal:AbortSignal.timeout(1000)}).then(response=>{if(!response.ok)throw new Error('Place-name lookup failed.');return response.json()}),
+    fetch(zoneUrl.toString(),{headers:{Accept:'application/json'},signal:AbortSignal.timeout(6000)}).then(response=>{if(!response.ok)throw new Error('Time-zone lookup failed.');return response.json()})
   ]);
   // When Open-Meteo is unreachable, the device's IANA time zone can be used
   // for a current-location sky, with its weaker provenance explicitly stored.
@@ -405,16 +462,18 @@ async function reversePacket(latitude,longitude){
   const canonical=[String(reverse.city||'').trim()||reverse.locality,reverse.principalSubdivision,reverse.countryName].map(v=>String(v||'').trim()).filter((v,i,list)=>v&&list.indexOf(v)===i).join(', ')||`${displayCoordinate(latitude)}, ${displayCoordinate(longitude)}`;
   return{canonical,timezone,timeZoneSource:timezone===remoteZone?'coordinate-service':'browser-fallback'};
 }
-// Let the browser reuse a location fix up to five minutes old. Obtaining a
-// new device location is slower than the ephemeris calculation on many phones.
-function currentPosition(){return new Promise((resolve,reject)=>{if(!navigator.geolocation)return reject(new Error('Current location is unavailable in this browser.'));navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:false,timeout:6000,maximumAge:300000})})}
-async function currentLocationPacket(){
-  const shared=window.RelphiSkyLocationSearch?.currentLocationPacket;
-  if(typeof shared==='function'){const packet=await shared();return{...packet,source:'current-location'}}
-  const position=await currentPosition(),latitude=Number(position.coords.latitude),longitude=Number(position.coords.longitude),resolved=await reversePacket(latitude,longitude);
-  return{source:'current-location',query:'My current location',canonical:resolved.canonical||`${displayCoordinate(latitude)}, ${displayCoordinate(longitude)}`,latitude,longitude,timezone:resolved.timezone,timeZoneSource:resolved.timeZoneSource};
+function currentPosition(){return new Promise((resolve,reject)=>{if(!navigator.geolocation)return reject(new Error('Current location is unavailable in this browser.'));navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:false,timeout:12000,maximumAge:0})})}
+let currentLocationRequest=null;
+function currentLocationPacket(){
+  if(currentLocationRequest)return currentLocationRequest;
+  currentLocationRequest=(async()=>{
+    const position=await currentPosition(),latitude=Number(position.coords.latitude),longitude=Number(position.coords.longitude),resolved=await reversePacket(latitude,longitude);
+    return{source:'current-location',query:'My current location',canonical:resolved.canonical||`${displayCoordinate(latitude)}, ${displayCoordinate(longitude)}`,latitude,longitude,timezone:resolved.timezone,timeZoneSource:resolved.timeZoneSource};
+  })().finally(()=>{currentLocationRequest=null});
+  return currentLocationRequest;
 }
 function finishCommitted(slot,detail={}){
+  if(slot==='A'&&window.RelphiSkyStartupMode?.readMode?.()==='learn')window.RelphiSkyStartupMode.writeMode('single');
   clearEditor(slot);
   dispatchSlotChange(slot);
   finishWhereWhen(slot,true);
@@ -424,38 +483,59 @@ function finishCommitted(slot,detail={}){
 }
 async function submitCalculated(slot,form,options={}){
   const selected=cardState[slot].selected; if(modeValue(form,'now'))updateNowFields(slot);
-  const date=form.querySelector('[data-ww-field="date"]')?.value||'',time=form.querySelector('[data-ww-field="time"]')?.value||'',timeUnknown=!modeValue(form,'now')&&form.querySelector('[data-ww-field="time-unknown"]')?.checked===true;
+  let date=form.querySelector('[data-ww-field="date"]')?.value||'',time=form.querySelector('[data-ww-field="time"]')?.value||'';
+  const timeUnknown=!modeValue(form,'now')&&form.querySelector('[data-ww-field="time-unknown"]')?.checked===true;
+  if(form.dataset.timeMode==='utc'&&!timeUnknown&&date&&time&&cardState[slot].selected?.timezone){const m=window.luxon?.DateTime?.fromISO(date+'T'+time,{zone:'UTC',setZone:true})?.setZone(cardState[slot].selected.timezone);if(m?.isValid){date=m.toFormat('yyyy-MM-dd');time=m.toFormat(time.length===8?'HH:mm:ss':'HH:mm')}}
   if(!selected)return status(slot,'Choose a canonical location first.',true);
   if(!date||(!timeUnknown&&!time))return status(slot,timeUnknown?'Enter the local date.':'Enter both the local date and local time.',true);
   setBusy(slot,true);status(slot,'Calculating placements and Planetary Hours…');
   try{
     const isNow=modeValue(form,'now');
-    const effectiveOptions=isNow?{...options,timeUnknown:false,liveOrigin:'',instant:form.dataset.nowInstant,snapshotNow:true}:{...options,timeUnknown};
+    const effectiveOptions=isNow?{...options,timeUnknown:false,liveOrigin:'',instant:form.dataset.nowInstant,snapshotNow:true,replaceExisting:options.quickCreate===true}:{...options,timeUnknown};
+    const previous=payload(slot),savedId=String(previous?.metadata?.savedSkyId||'');
+    const oldRecord=savedId?window.RelphiSkyLibraryRecords?.library()?.find(record=>window.RelphiSkyLibraryRecords.ref(record)===savedId):null;
     const nextPayload=calculateSky(slot,selected,date,time,effectiveOptions);
     if(selected.timeZoneSource)nextPayload.calcProfile.timeZoneSource=selected.timeZoneSource;
     // Chiron is optional when the local ephemeris cannot cover this date.
     status(slot,'Calculating Chiron…');
     if(window.RelphiChironEphemeris)await window.RelphiChironEphemeris.completePayload(nextPayload);
+    // Cancellation removes the draft form; a late result cannot commit into a later draft.
+    if(!form.isConnected||!transactionState.editing.has(slot))return false;
     // A sky without Chiron remains valid; never synthesize a position.
-    writeJson(SLOT_KEYS[slot],nextPayload);
+    let finalPayload=nextPayload;
+    if(oldRecord&&!options.quickCreate){
+      const generated=window.RelphiSkySuggestedName?.preferred?.(nextPayload)||oldRecord.name;
+      const name=oldRecord?.metadata?.nameIsDefault===true?generated:oldRecord.name;
+      const result=window.RelphiSkyLibraryRecords?.saveSky?.({sky:nextPayload,updateId:savedId,name,defaultName:generated});
+      if(result?.duplicate){
+        setBusy(slot,false);status(slot,'An identical saved sky was found. Review the merge.');
+        window.RelphiSkySaveNameDialog?.reviewDuplicateForEdit?.(slot,savedId,result.duplicate);
+        return;
+      }
+      if(!result?.ok)throw new Error(result?.message||'The permanent sky correction could not be saved.');
+      finalPayload=result.record;
+    }
+    writeJson(SLOT_KEYS[slot],finalPayload);
     const committed=payload(slot),profile=committed?.calcProfile||{};
     if(String(profile.location||'')!==String(selected.canonical||''))throw new Error('The new Where and When did not persist.');
     finishCommitted(slot,{source:'where-when',dateTime:timeUnknown?date:`${date}T${time}`,location:selected.canonical});
+    if(!oldRecord)window.RelphiSkyWorkingStorage?.remember?.(committed);
     if(!timeUnknown)scheduleSummary(slot,true);
     if(effectiveOptions.snapshotNow){
-      try{localStorage.removeItem(`relphiSkyLiveAgeAnchor${slot}`)}catch(_){}
+      try{window.RelphiSkyWorkingStorage.removeItem(`relphiSkyLiveAgeAnchor${slot}`)}catch(_){}
       window.dispatchEvent(new CustomEvent('relphi:sky-live-origin-changed',{detail:{slot,origin:null,reason:'fixed-now-snapshot'}}));
       window.dispatchEvent(new CustomEvent('relphi:sky-name-updated',{detail:{slot,name:'Now',source:'fixed-now-snapshot'}}));
     }
-  }catch(error){setBusy(slot,false);status(slot,error.message||'The Sky could not be calculated.',true)}
+    return true;
+  }catch(error){if(form.isConnected){setBusy(slot,false);status(slot,error.message||'The Sky could not be calculated.',true)}return false}
 }
 async function submitForm(slot,form,options={}){
   const pasted=window.RelphiSkyWhereWhenPasteInference;
   if(pasted?.hasPaste?.(form)){
     const handled=await pasted.commit(form,{requestedLiveOrigin:options.liveOrigin||''});
-    if(handled)return;
+    if(handled||!form.isConnected)return;
   }
-  await submitCalculated(slot,form,options);
+  return await submitCalculated(slot,form,options);
 }
 function enableKnownTime(form){
   const unknown=form.querySelector('[data-ww-field="time-unknown"]');
@@ -468,7 +548,7 @@ async function currentLocalTime(slot){
   const selected=cardState[slot].selected,form=formFor(slot);if(!selected||!form)return status(slot,'Choose a location first.',true);
   const now=window.luxon?.DateTime?.now(),local=now?.isValid?now.setZone(selected.timezone):null;if(!local?.isValid)return status(slot,'The current instant could not be converted to that location.',true);
   enableKnownTime(form);
-  form.querySelector('[data-ww-field="date"]').value=local.toFormat('yyyy-MM-dd');form.querySelector('[data-ww-field="time"]').value=local.toFormat('HH:mm');window.RelphiSkyWhereWhenDraftHeptagram?.render?.(slot,0);
+  form.querySelector('[data-ww-field="date"]').value=local.toFormat('yyyy-MM-dd');form.querySelector('[data-ww-field="time"]').value=local.toFormat('HH:mm:ss');window.RelphiSkyWhereWhenDraftHeptagram?.render?.(slot,0);
   await submitForm(slot,form,{snapshotNow:true,instant:now.toUTC().toISO()});
 }
 async function useHere(slot,button){
@@ -479,6 +559,7 @@ async function useHere(slot,button){
   status(slot,'Finding your current browser location…');
   try{
     const packet=await currentLocationPacket();
+    if(!form.isConnected)return;
     if(!selectLocation(slot,packet))throw new Error('Current browser location could not be applied.');
     if(dateField)dateField.value=dateValue;
     if(timeField)timeField.value=timeValue;
@@ -506,8 +587,8 @@ async function hereAndNow(slot){
     updateNowFields(slot);
     syncModes(slot);
     setBusy(slot,false);
-    await submitForm(slot,form,{snapshotNow:true,instant:form.dataset.nowInstant});
-  }catch(error){setBusy(slot,false);status(slot,error?.code===1?'Location permission was denied.':error?.message||'Here and Now could not be resolved.',true)}
+    return await submitForm(slot,form,{snapshotNow:true,instant:form.dataset.nowInstant,quickCreate:true})===true;
+  }catch(error){if(form.isConnected){setBusy(slot,false);status(slot,error?.code===1?'Location permission was denied.':error?.message||'Here and Now could not be resolved.',true)}}
 }
 
 function weekdayRuler(instant,timeZone){return WEEKDAY_RULERS[window.luxon.DateTime.fromJSDate(instant).setZone(timeZone).weekday]||'sun'}
@@ -536,13 +617,13 @@ async function drawHeptagram(svg,p){
   for(let index=0;index<7;index++){const from=heptagramPoint(WEEK_PATH[index],118),to=heptagramPoint(WEEK_PATH[index+1],118);line(svg,from,to,`sky-ph-week-segment ${index<weekIndex?'past':'future'}`);if(index===weekIndex)partialLine(svg,from,to,dayFraction,'sky-ph-week-segment current')}
   rows.forEach((row,index)=>{const from=heptagramPoint(row.ruler,78),to=heptagramPoint(rows[(index+1)%rows.length].ruler,78);line(svg,from,to,`sky-ph-hour-segment ${index<currentIndex?'past':'future'}`);if(index===currentIndex)partialLine(svg,from,to,hourFraction,'sky-ph-hour-segment current')});
   CHALDEAN.forEach(key=>{const point=heptagramPoint(key,118),group=svgElement('g',{class:`sky-ph-planet sky-ph-${key}${key===dayKey?' is-day-ruler':''}${key===current.ruler?' is-hour-ruler':''}`,style:`color:${PLANETS[key].color}`});group.append(svgElement('circle',{cx:point.x,cy:point.y,r:18,class:`sky-ph-node${key===dayKey?' day':''}${key===current.ruler?' hour':''}`}),svgElement('g',{transform:`translate(${point.x} ${point.y})`,class:'sky-ph-node-glyph'}));svg.appendChild(group)});
-  window.RelphiSkyHeptagramGeometry.correct(svg);await window.RelphiSkyHeptagramCanonical.correct(svg);svg.dataset.canonicalSourceReady='true';window.dispatchEvent(new CustomEvent('relphi:sky-heptagram-source-ready',{detail:{svg}}));
+  window.RelphiSkyHeptagramGeometry.correct(svg);await window.RelphiSkyHeptagramCanonical.correct(svg);svg.dataset.canonicalSourceReady='true';window.dispatchEvent(new CustomEvent('relphi:sky-heptagram-source-ready',{detail:{svg}}));return {dayKey,hourKey:current.ruler};
 }
-function planetaryHoursHref(p){const params=new URLSearchParams();params.set('phShare','1');params.set('lat',String(p.latitude));params.set('lon',String(p.longitude));params.set('tz',String(p.timeZone||''));if(p.location)params.set('loc',String(p.location));let instant='';if(p.instant){const date=new Date(p.instant);if(Number.isFinite(date.getTime()))instant=date.toISOString()}if(!instant&&p.dateTime&&window.luxon?.DateTime){const dt=window.luxon.DateTime.fromISO(String(p.dateTime),{zone:String(p.timeZone||'UTC'),setZone:true});if(dt.isValid)instant=dt.toUTC().toISO()}if(instant)params.set('dt',instant);return'planetaryhours.html#'+params.toString()}
-function summarySignature(p){return[p.instant||p.dateTime,p.latitude,p.longitude,p.timeZone].join('|')}
+function planetaryHoursHref(p){const params=new URLSearchParams();params.set('phShare','1');params.set('lat',String(p.latitude));params.set('lon',String(p.longitude));params.set('tz',String(p.timeZone||''));if(p.location)params.set('loc',String(p.location));let instant='';if(p.instant){const date=new Date(p.instant);if(Number.isFinite(date.getTime()))instant=date.toISOString()}if(!instant&&p.dateTime&&window.luxon?.DateTime){const dt=window.luxon.DateTime.fromISO(String(p.dateTime),{zone:String(p.timeZone||'UTC'),setZone:true});if(dt.isValid)instant=dt.toUTC().toISO()}if(instant)params.set('dt',instant);return new URL('/planetaryhours.html#'+params.toString(),window.location.origin).href}
+function summarySignature(p){return[p.instant||p.dateTime,p.latitude,p.longitude,p.timeZone,p.location].join('|')}
 async function renderSummary(slot,force=false){
   const state=cardState[slot];if(state.rendering){state.rerender=true;return}state.rendering=true;
-  try{do{state.rerender=false;const p=profileFor(slot),refs=shell(slot);if(!refs)break;if(p?.timeUnknown===true||!completeProfile(p)){refs.summary.hidden=true;state.summarySignature='';refs.heptagram.replaceChildren();delete refs.heptagram.dataset.canonicalSourceReady;break}refs.summary.hidden=false;const signature=summarySignature(p);if(!force&&signature===state.summarySignature&&refs.heptagram.dataset.canonicalSourceReady==='true')continue;state.summarySignature=signature;refs.heptagram.setAttribute('viewBox',window.matchMedia?.('(max-width:620px)')?.matches?'0 -8 360 368':'0 0 360 360');try{await drawHeptagram(refs.heptagram,p)}catch(error){state.summarySignature='';console.error(error)}}while(state.rerender)}finally{state.rendering=false}
+  try{do{state.rerender=false;const p=profileFor(slot),refs=shell(slot);if(!refs)break;const jump=refs.heptagram.closest('[data-sky-heptagram-frame]');const label=refs.summary.querySelector('[data-planetary-rulers]');if(p?.timeUnknown===true||!completeProfile(p)){refs.summary.hidden=true;jump?.removeAttribute('href');label?.remove();state.summarySignature='';refs.heptagram.replaceChildren();delete refs.heptagram.dataset.canonicalSourceReady;break}refs.summary.hidden=false;const signature=summarySignature(p);if(!force&&signature===state.summarySignature&&refs.heptagram.dataset.canonicalSourceReady==='true')continue;state.summarySignature=signature;refs.heptagram.setAttribute('viewBox',window.matchMedia?.('(max-width:620px)')?.matches?'0 -8 360 368':'0 0 360 360');try{const rulers=await drawHeptagram(refs.heptagram,p);const next=window.RelphiSkyWhereWhenDraftHeptagram.rulerLabel(rulers.dayKey,rulers.hourKey);label?.remove();refs.summary.insertBefore(next,jump);jump.href=planetaryHoursHref(p)}catch(error){jump?.removeAttribute('href');label?.remove();refs.summary.hidden=true;state.summarySignature='';console.error(error)}}while(state.rerender)}finally{state.rendering=false}
 }
 function scheduleSummary(slot,force=false){const state=cardState[slot];if(state.rendering){state.rerender=true;return}void renderSummary(slot,force)}
 
@@ -561,7 +642,7 @@ function freezeLegacyLiveSky(slot){
   metadata.liveNowDisabled=true;metadata.liveNowDisabledReason='fixed-now-snapshot';
   const calcProfile={...value.calcProfile};delete calcProfile.liveNowOrigin;delete calcProfile.liveNowAt;
   writeJson(SLOT_KEYS[slot],{...value,metadata,calcProfile});
-  try{localStorage.removeItem(`relphiSkyLiveAgeAnchor${slot}`)}catch(_){}
+  try{window.RelphiSkyWorkingStorage.removeItem(`relphiSkyLiveAgeAnchor${slot}`)}catch(_){}
 }
 window.RelphiSkyWhereWhen=Object.freeze({
   form:formFor,
@@ -570,12 +651,24 @@ window.RelphiSkyWhereWhen=Object.freeze({
   status,
   setBusy,
   profile:profileFor,
-  shareText
+  planetaryHoursHref,
+  shareText,
+  editSaved:slot=>openEditor(slot,false),
+  cancelActiveEdits
 });
 
 document.addEventListener('click',event=>{
+  const quick=event.target.closest?.('[data-sky-oneclick-external]');
+  if(quick){event.preventDefault();const slot=quick.dataset.skyOneclickExternal;
+    const old=window.RelphiSkyWorkingStorage.getItem(SLOT_KEYS[slot]);
+    let occupied=false;try{const prior=JSON.parse(old||'null');occupied=!!Object.keys(prior?.placements||prior?.positions||{}).length}catch(_){}
+    if(!formFor(slot))openEditor(slot,false);
+    void hereAndNow(slot).then(success=>{if(success&&occupied)window.RelphiSkySlotControls?.offerUndo?.(slot,old,'Sky '+slot+' updated to Here and Now')});
+    return;
+  }
+  const edit=event.target.closest?.('[data-sky-where-edit]');if(edit){event.preventDefault();if(!transactionState.editing.has(edit.dataset.slot))openEditor(edit.dataset.slot,false);return}
   const actionNode=event.target.closest?.('[data-ww-action]');if(!actionNode)return;const slot=eventSlot(actionNode);if(!slot)return;const action=actionNode.dataset.wwAction;
-  if(action==='cancel')closeEditor(slot);else if(action==='search-location')void searchLocation(slot);else if(action==='select-location')selectLocation(slot,actionNode);else if(action==='refresh-here'){const toggle=formFor(slot)?.querySelector('[data-ww-field="here"]');if(toggle&&!toggle.checked){toggle.checked=true;syncModes(slot)}void checkHere(slot)}else if(action==='refresh-now')refreshNow(slot);else if(action==='use-here')void useHere(slot,actionNode);else if(action==='use-now')void currentLocalTime(slot);else if(action==='here-and-now')void hereAndNow(slot);
+  if(action==='cancel')closeEditor(slot);else if(action==='toggle-time-mode')toggleTimeMode(slot);else if(action==='search-location')void searchLocation(slot);else if(action==='select-location')selectLocation(slot,actionNode);else if(action==='refresh-here'){const toggle=formFor(slot)?.querySelector('[data-ww-field="here"]');if(toggle&&!toggle.checked){toggle.checked=true;syncModes(slot)}void checkHere(slot)}else if(action==='refresh-now')refreshNow(slot);else if(action==='use-here')void useHere(slot,actionNode);else if(action==='use-now')void currentLocalTime(slot);else if(action==='here-and-now')void hereAndNow(slot);
 });
 document.addEventListener('change',event=>{
   const modeToggle=event.target.closest?.('[data-ww-field="here"],[data-ww-field="now"]');
@@ -592,16 +685,21 @@ document.addEventListener('change',event=>{
   window.RelphiSkyWhereWhenDraftHeptagram?.render?.(slot,0);
 });
 document.addEventListener('submit',event=>{const form=event.target.closest?.('.sky-where-when-editor');if(!form)return;event.preventDefault();void submitForm(form.dataset.slot,form)});
-document.addEventListener('input',event=>{const input=event.target.closest?.('[data-ww-field="location-query"]');if(input)input.classList.remove('is-current-location')});
+document.addEventListener('input',event=>{const input=event.target.closest?.('[data-ww-field="location-query"]');if(input){input.classList.remove('is-current-location');const slot=eventSlot(input);if(slot){cardState[slot].searchRequest=null;formFor(slot)?.querySelector('.sky-location-results')?.replaceChildren()}}});
 document.addEventListener('keydown',event=>{if(event.key!=='Enter')return;const input=event.target.closest?.('[data-ww-field="location-query"]');if(!input)return;event.preventDefault();const slot=eventSlot(input);if(slot)void searchLocation(slot)});
-window.addEventListener('relphi:sky-drawer-preparing',event=>{const{slot,drawer}=event.detail||{};if(drawer==='where'&&SLOT_KEYS[slot])openEditor(slot,false)});
-window.addEventListener('relphi:sky-drawer-opened',event=>{const{slot,drawer}=event.detail||{};if(drawer==='where'&&SLOT_KEYS[slot]&&!transactionState.editing.has(slot))openEditor(slot,false)});
+function maybeOpenEditor(slot){
+  if(!SLOT_KEYS[slot]||transactionState.editing.has(slot))return;
+  if(payload(slot)?.metadata?.savedSkyId)return;
+  openEditor(slot,false);
+}
+window.addEventListener('relphi:sky-drawer-preparing',event=>{const{slot,drawer}=event.detail||{};if(drawer==='where')maybeOpenEditor(slot)});
+window.addEventListener('relphi:sky-drawer-opened',event=>{const{slot,drawer}=event.detail||{};if(drawer==='where')maybeOpenEditor(slot)});
 window.addEventListener('relphi:sky-drawer-closed',event=>{const{slot,drawer}=event.detail||{};if(drawer==='where'&&SLOT_KEYS[slot]&&transactionState.editing.has(slot))closeEditor(slot)});
 function readPlanetaryHoursHandoff(){
   const params=new URLSearchParams(location.search);
   if(params.get('source')!=='planetary-hours')return null;
   const dateTime=String(params.get('datetime')||'').trim(),latitude=Number(params.get('lat')),longitude=Number(params.get('lon')),timeZone=String(params.get('tz')||'').trim();
-  const match=dateTime.match(/^(\d{4}-\d\d-\d\d)T(\d\d:\d\d)/);
+  const match=dateTime.match(/^(\d{4}-\d\d-\d\d)T(\d\d:\d\d(?::\d\d)?)/);
   if(!match||!Number.isFinite(latitude)||!Number.isFinite(longitude)||!timeZone)return null;
   const locationName=String(params.get('loc')||'').trim()||`${displayCoordinate(latitude)}, ${displayCoordinate(longitude)}`;
   return{date:match[1],time:match[2],dateTime:`${match[1]}T${match[2]}`,latitude,longitude,timeZone,location:locationName,name:String(params.get('name')||'').trim()};
@@ -662,11 +760,11 @@ if(handoff.name){nextPayload.name=handoff.name;nextPayload.title=handoff.name;ne
 // Chiron is optional when the local ephemeris cannot cover this date.
 if(window.RelphiChironEphemeris)await window.RelphiChironEphemeris.completePayload(nextPayload);
 // A sky without Chiron remains valid; never synthesize a position.
-if(choice.clearBoth){localStorage.removeItem(SLOT_KEYS.A);localStorage.removeItem(SLOT_KEYS.B)}
+if(choice.clearBoth){window.RelphiSkyWorkingStorage.removeItem(SLOT_KEYS.A);window.RelphiSkyWorkingStorage.removeItem(SLOT_KEYS.B)}
 writeJson(SLOT_KEYS[slot],nextPayload);
 const hasB=!choice.clearBoth&&(slot==='B'||slotHasPlacements('B'));
 if(window.RelphiSkyStartupMode){
-window.RelphiSkyStartupMode.writeMode(hasB?'comparison':'single');
+window.RelphiSkyStartupMode.writeMode(hasB||window.RelphiSkyStartupMode.readMode()==='comparison'?'comparison':'single');
 window.RelphiSkyStartupMode.syncRoot();
 }
 if(choice.clearBoth)dispatchSlotChange('B');

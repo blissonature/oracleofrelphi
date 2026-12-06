@@ -81,16 +81,16 @@
     const style = document.createElement('style');
     style.id = 'relphi-vertex-angles-style-v1';
     style.textContent = [
-      '#vertexAnglesTool{display:grid;gap:1rem}',
+      '#vertexAnglesTool{display:grid;gap:.4rem}',
       '#vertexAnglesTool *{box-sizing:border-box}',
-      '#vertexAnglesTool .va-intro{max-width:850px;margin:0 auto;text-align:center;line-height:1.5;color:#333}',
-      '#vertexAnglesTool .va-mode-row{display:flex;flex-wrap:wrap;justify-content:center;gap:.45rem}',
-      '#vertexAnglesTool .va-mode-row button,#vertexAnglesTool .va-build button,#vertexAnglesTool .va-campanus,#vertexAnglesTool .va-view-control,#vertexAnglesTool .va-example{font:inherit;font-weight:800;border:1.5px solid #111;border-radius:999px;background:#fff;color:#111;padding:.55rem .82rem;cursor:pointer;min-height:2.65rem}',
+      '#vertexAnglesTool .va-intro{max-width:980px;margin:0 auto;text-align:center;line-height:1.3;color:#333;font-size:.8rem}',
+      '#vertexAnglesTool .va-mode-row{display:flex;flex-wrap:wrap;justify-content:center;gap:.25rem}',
+      '#vertexAnglesTool .va-mode-row button,#vertexAnglesTool .va-build button,#vertexAnglesTool .va-campanus,#vertexAnglesTool .va-view-control,#vertexAnglesTool .va-example{font:750 .76rem/1.15 system-ui,sans-serif;border:1px solid #111;border-radius:8px;background:#fff;color:#111;padding:.4rem .55rem;cursor:pointer;min-height:32px}',
       '#vertexAnglesTool .va-mode-row button[aria-pressed="true"],#vertexAnglesTool .va-build button[aria-current="step"],#vertexAnglesTool .va-mode-row button:hover,#vertexAnglesTool .va-mode-row button:focus,#vertexAnglesTool .va-build button:hover,#vertexAnglesTool .va-build button:focus,#vertexAnglesTool .va-campanus:hover,#vertexAnglesTool .va-campanus:focus,#vertexAnglesTool .va-view-control:hover,#vertexAnglesTool .va-view-control:focus,#vertexAnglesTool .va-example:hover,#vertexAnglesTool .va-example:focus{background:#111;color:#fff;outline:none}',
-      '#vertexAnglesTool .va-shell{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(270px,.65fr);gap:1rem;align-items:start}',
-      '#vertexAnglesTool .va-stage,#vertexAnglesTool .va-detail,#vertexAnglesTool .va-family{background:#fff;border:1px solid rgba(17,17,17,.14);border-radius:1.1rem;padding:.9rem}',
-      '#vertexAnglesTool .va-stage{min-width:0;display:grid;gap:.55rem}',
-      '#vertexAnglesTool .va-three-stage{position:relative;width:100%;height:clamp(23rem,52vw,35rem);min-height:23rem;border-radius:.9rem;overflow:hidden;background:radial-gradient(circle at 50% 38%,#fff 0,#fbfaf8 64%,#f1ece6 100%);border:1px solid rgba(17,17,17,.08);touch-action:none}',
+      '#vertexAnglesTool .va-shell{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(300px,1fr);gap:.5rem;align-items:start}',
+      '#vertexAnglesTool .va-stage,#vertexAnglesTool .va-detail,#vertexAnglesTool .va-family{background:#fff;border:1px solid rgba(17,17,17,.14);border-radius:10px;padding:.5rem}',
+      '#vertexAnglesTool .va-stage{min-width:0;display:grid;gap:.3rem}',
+      '#vertexAnglesTool .va-three-stage{position:relative;width:100%;height:clamp(19rem,47vh,26rem);min-height:0;border-radius:.9rem;overflow:hidden;background:radial-gradient(circle at 50% 38%,#fff 0,#fbfaf8 64%,#f1ece6 100%);border:1px solid rgba(17,17,17,.08);touch-action:none}',
       '#vertexAnglesTool .va-three-stage canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}',
       '#vertexAnglesTool .va-three-stage canvas.is-dragging{cursor:grabbing}',
       '#vertexAnglesTool .va-three-status{position:absolute;inset:0;display:grid;place-items:center;padding:1rem;text-align:center;font-weight:800;color:#555}',
@@ -106,25 +106,25 @@
       '#vertexAnglesTool .va-stage-tools{display:flex;align-items:center;justify-content:space-between;gap:.55rem;flex-wrap:wrap}',
       '#vertexAnglesTool .va-stage-hint{margin:0;color:#555;font-size:.82rem;line-height:1.35;flex:1 1 16rem}',
       '#vertexAnglesTool .va-view-controls{display:flex;gap:.3rem;flex-wrap:wrap}',
-      '#vertexAnglesTool .va-view-control{min-height:2.1rem;padding:.32rem .52rem;font-size:.82rem}',
-      '#vertexAnglesTool .va-detail{display:grid;gap:.7rem}',
+      '#vertexAnglesTool .va-view-control{min-height:2.1rem;padding:.32rem .52rem;font-size:.82rem}#vertexAnglesTool .va-view-control[data-va-rotate]:not([data-va-rotate="reset"]){display:grid;place-items:center;width:34px;padding:0}#vertexAnglesTool .va-view-control svg{display:block;width:20px;height:20px;pointer-events:none}',
+      '#vertexAnglesTool .va-detail{display:grid;gap:.3rem;text-align:left;font-size:.8rem}',
       '#vertexAnglesTool .va-eyebrow{margin:0;color:#dc1f18;font-size:.76rem;font-weight:900;text-transform:uppercase;letter-spacing:.09em}',
-      '#vertexAnglesTool .va-detail h3{margin:0;font-size:1.22rem;line-height:1.18}',
-      '#vertexAnglesTool .va-detail p{margin:0;line-height:1.48;color:#333}',
-      '#vertexAnglesTool .va-formula{border-left:4px solid #dc1f18;background:#faf3f0;border-radius:.65rem;padding:.65rem .75rem;font-weight:900;line-height:1.35}',
-      '#vertexAnglesTool .va-geo-controls{display:grid;gap:.65rem;padding:.75rem;border:1px solid rgba(17,17,17,.1);border-radius:.9rem;background:#fbfaf8}',
+      '#vertexAnglesTool .va-detail h3{margin:0;font-size:1rem;line-height:1.2}',
+      '#vertexAnglesTool .va-detail p{margin:0;line-height:1.3;color:#333}',
+      '#vertexAnglesTool .va-formula{border-left:4px solid #dc1f18;background:#faf3f0;border-radius:8px;padding:.35rem .45rem;font-weight:900;line-height:1.35}',
+      '#vertexAnglesTool .va-geo-controls{display:grid;gap:.3rem;padding:.4rem;border:1px solid rgba(17,17,17,.1);border-radius:.9rem;background:#fbfaf8}',
       '#vertexAnglesTool .va-geo-controls h4{margin:0;font-size:.9rem}',
       '#vertexAnglesTool .va-control{display:grid;gap:.25rem}',
       '#vertexAnglesTool .va-control-head{display:flex;justify-content:space-between;gap:.5rem;align-items:baseline;font-size:.84rem;font-weight:800}',
       '#vertexAnglesTool .va-control output{color:#dc1f18;font-weight:900}',
       '#vertexAnglesTool .va-control input[type="range"]{width:100%;accent-color:#dc1f18}',
-      '#vertexAnglesTool .va-control-note{margin:0!important;font-size:.78rem;line-height:1.35!important;color:#666!important}',
+      '#vertexAnglesTool .va-control-note{margin:0;font-size:.72rem;line-height:1.25;color:#666}',
       '#vertexAnglesTool .va-example{justify-self:start;min-height:2.15rem;padding:.35rem .58rem;font-size:.8rem}',
-      '#vertexAnglesTool .va-build{display:grid;gap:.45rem;margin-top:.15rem}',
+      '#vertexAnglesTool .va-build{display:grid;gap:.25rem;margin-top:.1rem}',
       '#vertexAnglesTool .va-build-label{font-size:.78rem;font-weight:900;text-transform:uppercase;letter-spacing:.07em;color:#555}',
       '#vertexAnglesTool .va-build-row{display:flex;flex-wrap:wrap;gap:.35rem}',
-      '#vertexAnglesTool .va-build button{padding:.45rem .65rem;min-height:2.35rem;font-size:.84rem}',
-      '#vertexAnglesTool .va-family{display:grid;gap:.75rem}',
+      '#vertexAnglesTool .va-build button{padding:.3rem .45rem;min-height:32px;font-size:.76rem}',
+      '#vertexAnglesTool .va-family{display:block;text-align:left}#vertexAnglesTool .va-family summary{font-size:.82rem;font-weight:750;cursor:pointer}#vertexAnglesTool .va-family[open] summary{margin-bottom:.4rem}',
       '#vertexAnglesTool .va-family h3{margin:0;text-align:center}',
       '#vertexAnglesTool .va-family-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem}',
       '#vertexAnglesTool .va-family-card{border:1px solid rgba(17,17,17,.12);border-radius:.9rem;padding:.7rem;background:#fff}',
@@ -190,10 +190,10 @@
             '<div class="va-stage-tools">',
               '<p class="va-stage-hint">Drag to orbit the camera · pinch or scroll to zoom · tap a plotted point to isolate its axis.</p>',
               '<div class="va-view-controls" role="group" aria-label="Orbit the camera around the three-dimensional model">',
-                '<button class="va-view-control" type="button" data-va-rotate="left" aria-label="Orbit camera left">←</button>',
-                '<button class="va-view-control" type="button" data-va-rotate="up" aria-label="Orbit camera up">↑</button>',
-                '<button class="va-view-control" type="button" data-va-rotate="down" aria-label="Orbit camera down">↓</button>',
-                '<button class="va-view-control" type="button" data-va-rotate="right" aria-label="Orbit camera right">→</button>',
+                '<button class="va-view-control" type="button" data-va-rotate="left" aria-label="Orbit camera left" title="Orbit camera left"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><use href="relphi-icons.svg?v=20261206-comparison-chevron#relphi-chevron-left"></use></svg></button>',
+                '<button class="va-view-control" type="button" data-va-rotate="up" aria-label="Orbit camera up" title="Orbit camera up"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><use href="relphi-icons.svg?v=20261206-comparison-chevron#relphi-chevron-up"></use></svg></button>',
+                '<button class="va-view-control" type="button" data-va-rotate="down" aria-label="Orbit camera down" title="Orbit camera down"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><use href="relphi-icons.svg?v=20261206-comparison-chevron#relphi-chevron-down"></use></svg></button>',
+                '<button class="va-view-control" type="button" data-va-rotate="right" aria-label="Orbit camera right" title="Orbit camera right"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><use href="relphi-icons.svg?v=20261206-comparison-chevron#relphi-chevron-right"></use></svg></button>',
                 '<button class="va-view-control" type="button" data-va-rotate="reset">Reset view</button>',
               '</div>',
             '</div>',
@@ -237,15 +237,15 @@
             '</div>',
           '</aside>',
         '</div>',
-        '<section class="va-family" aria-label="Three intersection families">',
-          '<h3>The same construction, repeated three times</h3>',
+        '<details class="va-family" aria-label="Three intersection families">',
+          '<summary>The same construction, repeated three times</summary>',
           '<div class="va-family-grid">',
             '<article class="va-family-card"><strong>Horizon</strong><span>Eastern and western ecliptic crossings.</span><code>ecliptic ∩ horizon = ASC ↔ DSC</code></article>',
             '<article class="va-family-card"><strong>Local meridian</strong><span>Upper and lower meridian crossings.</span><code>ecliptic ∩ meridian = MC ↔ IC</code></article>',
             '<article class="va-family-card"><strong>Prime vertical</strong><span>Western and eastern prime-vertical crossings.</span><code>ecliptic ∩ prime vertical = Vx ↔ Anti-Vx</code></article>',
           '</div>',
           '<div class="va-campanus-wrap"><p><strong>Coherence link:</strong> Campanus house construction also uses the prime vertical. The same blue Earth-anchored great circle therefore belongs to both the Vertex lesson and the house-system lesson.</p><button class="va-campanus" type="button" id="vaOpenCampanus">See Campanus in House Systems</button></div>',
-        '</section>',
+        '</details>',
       '</section>'
     ].join('');
   }
@@ -892,9 +892,10 @@
     });
     const tab = tabs.querySelector('[data-kind="angles"]');
     tab?.setAttribute('aria-pressed', 'true');
+    grid.closest('.foundation-page').dataset.foundationKind='angles';
     title.textContent = 'Vertex & Local Angles';
     if (note) {
-      note.hidden = false;
+      note.hidden = true;
       note.textContent = 'Orbit an Earth-anchored three-dimensional celestial sphere and trace how the ecliptic produces ASC/DSC, MC/IC, and Vertex/Anti-Vertex from three local great circles.';
     }
     focus = 'all';

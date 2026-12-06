@@ -217,7 +217,7 @@ if (fs.existsSync(navloaderPath)) {
     "appendScript('relphi-glyph-component-v1.js?v=33'",
     "appendScript('relphi-glyph-source-integrity-v1.js?v=2'",
     "appendScript('relphi-inline-glyph-consumer-v1.js?v=3'",
-    "appendScript('astrology-foundations-canonical-glyphs-v1.js?v=2'"
+    "appendScript('astrology-foundations-canonical-glyphs-v1.js?v=20261206-tile-fit'"
   ]) {
     if (!nav.includes(snippet)) fail(`navloader lost required single-canon route: ${snippet}`);
   }

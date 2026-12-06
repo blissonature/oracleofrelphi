@@ -7,23 +7,11 @@
 
   const SLOTS = ['A','B'];
   const HOUSES = Array.from({ length:12 }, (_, index) => String(index + 1));
-  const HOUSE_DESCRIPTIONS = Object.freeze({
-    '1':'self, body, approach',
-    '2':'money, possessions, worth',
-    '3':'communication, siblings, local life',
-    '4':'home, family, roots',
-    '5':'pleasure, creativity, children',
-    '6':'work, health, routine',
-    '7':'partners, bonds, agreements',
-    '8':'loss, death, other people’s resources',
-    '9':'travel, belief, higher learning',
-    '10':'career, reputation, public life',
-    '11':'friends, groups, hopes',
-    '12':'solitude, sorrow, hidden things'
-  });
+  const HOUSE_DESCRIPTIONS = window.RelphiHouseMedallion.descriptions;
   const STORAGE_KEY = 'relphiSkyHouseFilterV1';
-  const state = { A:new Set(HOUSES), B:new Set(HOUSES) };
-  try { const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null'); if(saved&&typeof saved==='object'){ ['A','B'].forEach(slot=>{ if(Array.isArray(saved[slot])) state[slot]=new Set(saved[slot].map(String).filter(id=>HOUSES.includes(id))); }); } } catch (_) {}
+  const learn=()=>window.RelphiSkyStartupMode?.usesSignAspects?.();
+  const state = { A:new Set(HOUSES), B:new Set(HOUSES), learn:new Set(HOUSES) };
+  try { const saved=JSON.parse(window.RelphiSkyWorkingStorage.getItem(STORAGE_KEY)||'null'); if(saved&&typeof saved==='object'){ ['A','B','learn'].forEach(slot=>{ if(Array.isArray(saved[slot])) state[slot]=new Set(saved[slot].map(String).filter(id=>HOUSES.includes(id))); }); } } catch (_) {}
   let queued = false;
   let portalOwner = null;
   let countTimer = 0;
@@ -33,10 +21,10 @@
   function bActive() {
     try { window.RelphiSkyStartupMode?.syncRoot?.(); } catch (_) {}
     const html = document.documentElement;
-    return html.dataset.skyBEditing === 'true' || html.dataset.skyBPresent === 'true';
+    return window.RelphiSkyStartupMode.compareMode();
   }
-  function activeSlots() { return bActive() ? SLOTS : ['A']; }
-  function activeKinds() { return bActive() ? ['all','a','b'] : ['all','a']; }
+  function activeSlots() { return learn()?['learn']:bActive() ? SLOTS : ['A']; }
+  function activeKinds() { return learn()?['all']:bActive() ? ['all','a','b'] : ['all']; }
 
   function filterBar() { return (document.querySelector('#skyFoundationFocus .sky-chart-filter-bar')||document.querySelector('#skyFoundationRelationships .sky-chart-filter-bar')); }
   function control() { return document.querySelector('[data-house-filter="combined"]'); }
@@ -53,6 +41,7 @@
   }
 
   function combinedSummary() {
+    if(learn())return summary('learn');
     const a = summary('A');
     if (!bActive()) return a;
     const b = summary('B');
@@ -88,7 +77,7 @@
     input.dataset.houseScope = scope;
     input.dataset.houseTarget = target;
     input.dataset.houseChoice = kind;
-    input.setAttribute('aria-label', `${rowLabel}: ${kind === 'all' ? 'All skies' : `Sky ${kind.toUpperCase()}`}`);
+    input.setAttribute('aria-label', `${rowLabel}: ${!bActive()?'Show':kind === 'all' ? 'All skies' : `Sky ${kind.toUpperCase()}`}`);
     const text = document.createElement('span');
     text.textContent = kind === 'all' ? 'All' : kind.toUpperCase();
     label.append(input, text);
@@ -132,9 +121,10 @@
     const list = document.createElement('div');
     list.className = 'sky-chart-house-list';
     list.dataset.houseList = 'combined';
+    list.dataset.houseScopeCount = String(activeKinds().length);
     const header = document.createElement('div');
     header.className = 'sky-chart-house-list-header';
-    header.innerHTML = bActive() ? '<strong>House</strong><span>All</span><span>A</span><span>B</span>' : '<strong>House</strong><span>All</span><span>A</span>';
+    header.innerHTML = learn()?'<strong>House</strong><span>Show</span>':bActive() ? '<strong>House</strong><span>All</span><span>A</span><span>B</span>' : '<strong>House</strong><span>Show</span>';
     list.append(header, row('all','all','All houses','master'));
     HOUSES.forEach(house => list.appendChild(row('house', house, HOUSE_DESCRIPTIONS[house], 'house', `House ${house}: ${HOUSE_DESCRIPTIONS[house]}`)));
     body.appendChild(list);
@@ -155,6 +145,7 @@
   }
 
   function visible(node) {
+    if(learn()&&(node?.dataset?.learnRelationship==='true'||node?.dataset?.learnRelation==='true')){const asc=Number(document.documentElement.dataset.skyLearnAscendant||0);return ['left','right'].some(side=>state.learn.has(String((Number(node.dataset[side+'Sign'])-asc+12)%12+1)))}
     const slots = relationshipSlots(node);
     return endpointVisible(node, 'left', slots.left) && endpointVisible(node, 'right', slots.right);
   }
@@ -180,6 +171,7 @@
     }), 0);
   }
 
+  let lastPublishedSelection='';
   function apply() {
     document.querySelectorAll('.sky-foundation-relationship-row, [data-layer="aspects"] > .sky-foundation-aspect').forEach(node => {
       node.classList.toggle('sky-chart-house-multiselect-hidden', !visible(node));
@@ -189,8 +181,9 @@
     document.documentElement.dataset.skyAHouseSelection = `${state.A.size}/${HOUSES.length}`;
     document.documentElement.dataset.skyBHouseSelection = `${state.B.size}/${HOUSES.length}`;
     updateCount();
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ A:Array.from(state.A), B:Array.from(state.B) })); } catch (_) {}
-    window.dispatchEvent(new CustomEvent('relphi:sky-house-multiselect-changed', { detail:{ A:Array.from(state.A), B:Array.from(state.B) } }));
+    try { window.RelphiSkyWorkingStorage.setItem(STORAGE_KEY, JSON.stringify({ A:Array.from(state.A), B:Array.from(state.B),learn:Array.from(state.learn) })); } catch (_) {}
+    const detail={A:[...state.A].sort(),B:[...state.B].sort(),learn:[...state.learn].sort()},signature=JSON.stringify(detail);
+    if(signature!==lastPublishedSelection){lastPublishedSelection=signature;window.dispatchEvent(new CustomEvent('relphi:sky-house-multiselect-changed',{detail}));}
   }
 
   function handleChange(event) {
@@ -210,7 +203,7 @@
     if (!isOpen(owner) || !menu?.classList.contains('is-portaled') || !head) return;
     const rect = head.getBoundingClientRect();
     const margin = 8;
-    const width = Math.min(430, Math.max(280, window.innerWidth - margin * 2));
+    const width = Math.min(bActive()?430:350, Math.max(0, window.innerWidth - margin * 2));
     const left = Math.min(window.innerWidth - width - margin, Math.max(margin, rect.left + rect.width / 2 - width / 2));
     menu.style.width = `${width}px`;
 
@@ -223,7 +216,7 @@
     const style = getComputedStyle(menu);
     const borderHeight = (parseFloat(style.borderTopWidth) || 0) + (parseFloat(style.borderBottomWidth) || 0);
     const naturalHeight = Math.ceil(menu.scrollHeight + borderHeight);
-    const availableHeight = Math.max(220, window.innerHeight - margin * 2);
+    const availableHeight = Math.max(80, window.innerHeight - margin * 2 - 64);
     const needsScroll = naturalHeight > availableHeight;
     const renderedHeight = needsScroll ? availableHeight : naturalHeight;
 
@@ -284,8 +277,6 @@
   function ensure() {
     const bar = filterBar();
     if (!bar) return false;
-    bar.querySelector('[data-filter="houseA"]')?.closest('label')?.remove();
-    bar.querySelector('[data-filter="houseB"]')?.closest('label')?.remove();
     let owner = bar.querySelector('[data-house-filter="combined"]');
     if (!owner) owner = createControl();
     if (!owner.isConnected) {
@@ -305,8 +296,9 @@
   }
   function refresh() {
     queued = false;
-    if (whereWhenEditing() || !ensure()) return;
-    const scopeSignature = bActive() ? 'A+B' : 'A';
+    if (whereWhenEditing()&&!window.RelphiSkyStartupMode?.usesSignAspects?.()) return;
+    if(!ensure())return;
+    const scopeSignature = learn()?'learn':bActive() ? 'A+B' : 'A';
     if (scopeSignature !== lastScopeSignature) {
       lastScopeSignature = scopeSignature;
       const owner = control();
@@ -321,7 +313,7 @@
     position();
   }
   function schedule() {
-    if (queued || whereWhenEditing()) return;
+    if (queued || (whereWhenEditing()&&!window.RelphiSkyStartupMode?.usesSignAspects?.())) return;
     queued = true;
     requestAnimationFrame(refresh);
   }
@@ -338,7 +330,7 @@
       if (records.every(record => record.target?.closest?.('.sky-chart-house-filter'))) return;
       schedule();
     }).observe(root, { childList:true, subtree:true });
-    ['relphi:sky-foundation-ready','relphi:sky-foundation-interactions-ready','relphi:sky-placement-multiselect-changed','relphi:sky-aspect-multiselect-changed','relphi:sky-single-sky-aspects-rendered','relphi:sky-b-removed','relphi:sky-b-restored'].forEach(name => window.addEventListener(name, schedule));
+    ['relphi:sky-foundation-ready','relphi:sky-foundation-interactions-ready','relphi:sky-placement-multiselect-changed','relphi:sky-aspect-multiselect-changed','relphi:sky-single-sky-aspects-rendered','relphi:sky-b-removed','relphi:sky-b-restored','relphi:sky-experience-changed','relphi:sky-learn-ascendant-changed'].forEach(name => window.addEventListener(name, schedule));
     window.addEventListener('relphi:sky-foundation-filter-changed', filterChanged);
     document.addEventListener('change', handleChange);
     document.addEventListener('pointerdown', event => {

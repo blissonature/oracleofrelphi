@@ -35,7 +35,7 @@
   // legacy rows still retain house medallions or stale house numbers.
   function includeExportHouse(slot){
     if(slot!=='A'&&slot!=='B')return false;
-    let sky=null;try{sky=JSON.parse(localStorage.getItem('relphiSkyChart'+slot)||'null')}catch(_){}
+    let sky=null;try{sky=JSON.parse(window.RelphiSkyWorkingStorage.getItem('relphiSkyChart'+slot)||'null')}catch(_){}
     if(!sky)return false;
     const p=sky.calcProfile||{};
     return p.timeUnknown!==true&&sky.timeUnknown!==true&&String(p.houseSystem||sky.houseSystem||'').toLowerCase()!=='none';
@@ -60,25 +60,17 @@
 
   function ensureButton(){
     installStyles();
-    const heading=document.querySelector('#skyFoundationRelationships .sky-foundation-relationships-heading');
-    if(!heading)return null;
-    const actions=heading.querySelector('.sky-relationship-heading-actions');
-    let button=heading.querySelector('.sky-relationship-copy-button');
-    if(button){
-      if(actions&&button.parentElement!==actions)actions.insertBefore(button,actions.querySelector('#skyChartRelationshipsExport')||null);
-      return button;
-    }
+    const actions=document.querySelector('#skyFoundationRelationships>.sky-foundation-relationships-heading>.sky-relationship-heading-actions');
+    if(!actions)return null;
+    let button=actions.querySelector('.sky-relationship-copy-button');
+    if(button)return button;
     button=document.createElement('button');
     button.type='button';
     button.className='sky-relationship-copy-button';
     button.textContent='Copy';
     button.setAttribute('aria-label','Copy visible relationships grouped by sky scope with active filter context');
     button.title='Copy visible relationships';
-    if(actions)actions.insertBefore(button,actions.querySelector('#skyChartRelationshipsExport')||null);
-    else{
-      const clear=heading.querySelector('#skyFoundationClearIsolation');
-      heading.insertBefore(button,clear||null);
-    }
+    actions.insertBefore(button,actions.querySelector('#skyChartRelationshipsExport')||null);
     button.addEventListener('click',async event=>{
       event.preventDefault();event.stopPropagation();
       const rows=visibleRows();
@@ -109,7 +101,7 @@
     );
     const stored=small?.dataset?.relationshipCoordinate?.trim();
     if(stored)return stored;
-    const match=String(small?.textContent||'').match(/\d{1,2}°\d{2}′/);
+    const match=String(small?.textContent||'').match(/\d{1,2}°\d{2}′(?:\d{2}″)?/);
     return match?.[0]||'';
   }
 
@@ -152,11 +144,11 @@
   }
   function housePhrase(slot,houses){
     if(!houses.length||houses.length===ALL_HOUSES.length)return'';
-    return houses.length===1?`Sky ${slot} · House ${houses[0]}`:`Sky ${slot} · Houses ${houses.join(', ')}`;
+    const prefix=window.RelphiSkyStartupMode.compareMode()?'Sky '+slot+' · ':'';return prefix+(houses.length===1?'House '+houses[0]:'Houses '+houses.join(', '));
   }
   function copyContext(){
     if(selectedIsolation?.kind==='house'&&selectedIsolation?.mode==='selected'&&['A','B'].includes(selectedIsolation.sky)){
-      return includeExportHouse(selectedIsolation.sky)?`Sky ${selectedIsolation.sky} · House ${selectedIsolation.value}`:'';
+      return includeExportHouse(selectedIsolation.sky)?(window.RelphiSkyStartupMode.compareMode()?'Sky '+selectedIsolation.sky+' · ':'')+'House '+selectedIsolation.value:'';
     }
     const a=normalizedHouses(houseSelections.A),b=normalizedHouses(houseSelections.B);
     return [includeExportHouse('A')?housePhrase('A',a):'',includeExportHouse('B')?housePhrase('B',b):''].filter(Boolean).join(' · ');
@@ -164,17 +156,19 @@
   function serializeBlock(rows){
     const sections=groupedRows(rows).map(({group,rows:sectionRows})=>{
       const lines=sectionRows.map(serializeRow).filter(Boolean);
-      return lines.length?`${group.title}\n${lines.join('\n')}`:'';
+      return lines.length?`${window.RelphiSkyStartupMode.scopeTitle(group.title)}\n${lines.join('\n')}`:'';
     }).filter(Boolean);
     if(!sections.length)return'';
     const context=copyContext(),heading=context?`Relationships — ${context}`:'Relationships';
     return `${heading}\n\n${sections.join('\n\n')}`;
   }
 
-  async function writeClipboard(text){
+  async function writeClipboard(text,canWrite=()=>true){
+    if(!canWrite())return false;
     try{
       if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);return true}
     }catch(_){}
+    if(!canWrite())return false;
     const textarea=document.createElement('textarea');
     textarea.value=text;
     textarea.setAttribute('readonly','');
@@ -201,7 +195,8 @@
     longPress=null;
   }
   async function commitLongPress(state,event){
-    if(!state||state.copied||!state.row.isConnected)return false;
+    if(!state||state.copied||!state.row.isConnected||longPress!==state||document.hidden||!document.hasFocus())return false;
+    if(state.copyPromise)return state.copyPromise;
     const text=serializeRow(state.row);
     if(!text)return false;
     suppressClickUntil=Date.now()+900;
@@ -210,16 +205,20 @@
       event.preventDefault();
       event.stopPropagation();
     }
-    const copied=await writeClipboard(text);
-    if(!copied)return false;
-    state.copied=true;
-    state.row.dataset.relationshipLongPressCopied='true';
-    window.setTimeout(()=>{if(state.row.isConnected)delete state.row.dataset.relationshipLongPressCopied},900);
-    try{window.getSelection?.()?.removeAllRanges()}catch(_){}
-    return true;
+    state.copyPromise=(async()=>{
+      const copied=await writeClipboard(text,()=>longPress===state&&state.row.isConnected&&!document.hidden&&document.hasFocus());
+      if(!copied)return false;
+      state.copied=true;
+      state.row.dataset.relationshipLongPressCopied='true';
+      window.setTimeout(()=>{if(state.row.isConnected)delete state.row.dataset.relationshipLongPressCopied},900);
+      try{window.getSelection?.()?.removeAllRanges()}catch(_){}
+      return true;
+    })();
+    return state.copyPromise;
   }
   function beginLongPress(event){
     if(event.button!==0&&!['touch','pen'].includes(event.pointerType))return;
+    if(document.hidden||!document.hasFocus())return;
     const row=relationshipRow(event.target);
     if(!row||row.hidden||row.getAttribute('aria-hidden')==='true'||getComputedStyle(row).display==='none')return;
     clearLongPress();
@@ -238,6 +237,7 @@
   }
   function moveLongPress(event){
     if(!longPress||event.pointerId!==longPress.pointerId||longPress.copied)return;
+    if(event.pointerType==='mouse'&&!(event.buttons&1)){clearLongPress();return}
     const dx=(Number(event.clientX)||0)-longPress.x,dy=(Number(event.clientY)||0)-longPress.y;
     if(Math.hypot(dx,dy)>LONG_PRESS_MOVE_PX)clearLongPress();
   }
@@ -247,7 +247,7 @@
     window.clearTimeout(state.timer);
     if(!state.copied&&event.timeStamp-state.startedAt>=LONG_PRESS_MS)await commitLongPress(state,event);
     const copied=state.copied;
-    longPress=null;
+    if(longPress===state)longPress=null;
     if(copied){
       event.preventDefault();
       event.stopPropagation();
@@ -275,6 +275,13 @@
       return;
     }
     clearLongPress();
+  },{capture:true});
+  // A screen-capture overlay or another application may take the pointer without
+  // delivering pointerup. Never let the abandoned gesture write to the clipboard.
+  window.addEventListener('blur',clearLongPress);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearLongPress()});
+  document.addEventListener('pointerout',event=>{
+    if(longPress?.pointerId===event.pointerId&&event.relatedTarget===null)clearLongPress();
   },{capture:true});
   document.addEventListener('click',suppressLongPressClick,{capture:true});
   document.addEventListener('contextmenu',event=>{

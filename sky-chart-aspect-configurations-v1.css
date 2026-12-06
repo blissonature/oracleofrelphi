@@ -20,7 +20,7 @@
 .sky-chart-configuration-title,
 .sky-chart-configuration-choice{
   display:grid;
-  grid-template-columns:minmax(0,1fr) 148px;
+  grid-template-columns:minmax(0,1fr) calc(var(--configuration-scope-count,1) * var(--configuration-check-width,37px));
   align-items:center;
 }
 .sky-chart-configuration-title{
@@ -37,7 +37,7 @@
 .sky-chart-configuration-title-choices,
 .sky-chart-configuration-choices{
   display:grid;
-  grid-template-columns:repeat(4,37px);
+  grid-template-columns:repeat(var(--configuration-scope-count,1),var(--configuration-check-width,37px));
   align-self:stretch;
   border-left:1px solid rgba(31,27,24,.1);
 }
@@ -112,30 +112,8 @@
   stroke-width:6.5;
   filter:drop-shadow(0 0 2px #fffdf8);
 }
-@media(max-width:410px){
-  .sky-chart-configuration-title,.sky-chart-configuration-choice{grid-template-columns:minmax(0,1fr) 136px}
-  .sky-chart-configuration-title-choices,.sky-chart-configuration-choices{grid-template-columns:repeat(4,34px)}
-  .sky-chart-configuration-title-choices>span{font-size:.52rem}
-}
-html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-configuration-title,
-html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-configuration-choice{
-  grid-template-columns:minmax(0,1fr) 74px;
-}
-html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-configuration-title-choices,
-html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-configuration-choices{
-  grid-template-columns:repeat(2,37px);
-}
-@media(max-width:620px){
-  html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-configuration-title,
-  html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-configuration-choice{
-    grid-template-columns:minmax(0,1fr) 68px;
-  }
-  html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-configuration-title-choices,
-  html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-configuration-choices{
-    grid-template-columns:repeat(2,34px);
-  }
-}
-
+.sky-chart-configuration-section[data-configuration-scope-count="4"]{--configuration-scope-count:4}
+@media(max-width:410px){.sky-chart-configuration-section{--configuration-check-width:34px}.sky-chart-configuration-title-choices>span{font-size:.52rem}}
 
 /* Detected configuration results: sits between the wheel and Relationships. */
 .sky-configuration-results-panel{

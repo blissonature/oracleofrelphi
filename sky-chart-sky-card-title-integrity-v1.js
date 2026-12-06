@@ -10,7 +10,7 @@
   window.__relphiSkyCardTitleIntegrityV6=true;
 
   const KEYS={A:'relphiSkyChartA',B:'relphiSkyChartB'};
-  const GENERIC=new Set(['','current sky','sky a','sky b','standalone sky','comparison','unnamed sky','untitled sky','new sky','where and when','unsaved sky']);
+  const GENERIC=new Set(['','current sky','sky a','sky b','standalone sky','comparison','unnamed sky','untitled sky','new sky','where and when','build or load a sky','unsaved sky']);
   const STYLE_ID='skyCardStableTitleV5';
   const STEP_MS=5*60*1000;
   let queued=false,timer=0;
@@ -29,13 +29,13 @@
       }
       #skyFoundationA>.sky-foundation-heading>.sky-card-title-stable>.sky-saved-name-trigger,
       #skyFoundationB>.sky-foundation-heading>.sky-card-title-stable>.sky-saved-name-trigger{
-        width:100%!important;min-width:0!important
+        display:block;width:100%;min-width:0;pointer-events:none;cursor:default
       }
     `;
     document.head.appendChild(style);
   }
 
-  function read(slot){try{return JSON.parse(localStorage.getItem(KEYS[slot])||'null')}catch(_){return null}}
+  function read(slot){try{return JSON.parse(window.RelphiSkyWorkingStorage.getItem(KEYS[slot])||'null')}catch(_){return null}}
   function normalize(value){return String(value||'').trim().toLowerCase().replace(/\s+/g,' ')}
   function metadata(value){return value?.metadata&&typeof value.metadata==='object'?value.metadata:{}}
   function profile(value){return value?.calcProfile&&typeof value.calcProfile==='object'?value.calcProfile:{}}
@@ -103,7 +103,7 @@
     return[moment,place].filter(Boolean).join(' · ');
   }
   function nameFor(slot,value){
-    if(!hasPlacements(value))return settingsName(value)||'Where and When';
+    if(!hasPlacements(value))return settingsName(value)||'Build or Load a Sky';
     const matched=resolvedSavedIdentity(slot);
     if(matched?.saved&&matched.name)return matched.name;
     const m=metadata(value),p=profile(value),savedName=String(m.savedSkyName||'').trim();
@@ -115,7 +115,7 @@
     // A working Where/When result may have a deliberately supplied name; keep
     // that name, but never promote generic editor or empty-sky labels to identity.
     if(named)return named;
-    return settingsName(value)||'Where and When';
+    return settingsName(value)||'Build or Load a Sky';
   }
 
   function heading(slot){return document.querySelector(`#skyFoundation${slot}>.sky-foundation-heading`)}
@@ -131,10 +131,10 @@
     let button=host.querySelector(':scope > [data-saved-sky-trigger]');
     if(!button){
       host.replaceChildren();button=document.createElement('button');button.type='button';button.className='sky-saved-name-trigger';button.dataset.savedSkyTrigger=slot;
+      button.addEventListener('click',()=>window.RelphiSkyCardShell?.openDrawer?.(slot,'where'));
       button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-expanded','false');
       const label=document.createElement('span');label.className='sky-saved-name-label';
-      const chevron=document.createElement('span');chevron.className='sky-saved-name-chevron';chevron.setAttribute('aria-hidden','true');
-      button.append(label,chevron);host.appendChild(button);
+      button.append(label);host.appendChild(button);
     }
     return button;
   }
@@ -145,8 +145,7 @@
     if(label&&label.textContent!==name)label.textContent=name;
     button.classList.toggle('is-saved',isSaved);
     button.classList.toggle('is-dirty',!!matched?.dirty);
-    button.title=`${name} · open Sky menu`;
-    button.setAttribute('aria-label',`${name}. Open Sky menu for Sky ${slot}.`);
+    button.title=name;
   }
   function nextLiveDelay(){
     const now=Date.now();let soon=Infinity;

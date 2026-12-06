@@ -4,7 +4,7 @@
   'use strict';
   if (!/(^|\/)astrology-foundations\.html$/.test(location.pathname)) return;
 
-  const VALID_TABS = new Set(['houses','signs','planets','moon','aspects','tonic','systems','ancient','orders','wheel']);
+  const VALID_TABS = new Set(['houses','signs','planets','moon','aspects','tonic','systems','ancient','orders','wheel','angles']);
   const REPAIRS = [
     [/Â·/g,'·'],[/â†’/g,'→'],[/â€”/g,'—'],[/â€“/g,'–'],[/â€™/g,'’'],
     [/â€œ/g,'“'],[/â€/g,'”'],[/â€¦/g,'…'],[/â—Ž/g,'◎'],[/â˜/g,'☍'],

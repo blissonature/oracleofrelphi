@@ -50,7 +50,7 @@ function packet(slot){
   if(!date||!time||!timeZone||latitudeRaw===''||longitudeRaw==='')return null;
   const latitude=Number(latitudeRaw),longitude=Number(longitudeRaw);if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||latitude<-90||latitude>90||longitude<-180||longitude>180)return null;
   const DateTime=window.luxon?.DateTime;if(!DateTime)return null;const now=form.querySelector('[data-ww-field="now"]')?.checked===true;const held=String(form.dataset.nowInstant||'');const local=now?DateTime.fromISO(held,{setZone:true}).setZone(timeZone):DateTime.fromISO(`${date}T${time}`,{zone:timeZone,setZone:true});if(!local.isValid)return null;
-  return{date:now?local.toFormat('yyyy-MM-dd'):date,time:now?local.toFormat('HH:mm'):time,timeZone,latitude,longitude,location:canonicalLocation(form),instant:local.toUTC().toJSDate(),instantIso:local.toUTC().toISO()};
+  return{date:now?local.toFormat('yyyy-MM-dd'):date,time:now?local.toFormat('HH:mm:ss'):time,timeZone,latitude,longitude,location:canonicalLocation(form),instant:local.toUTC().toJSDate(),instantIso:local.toUTC().toISO()};
 }
 function solarNoonDate(localDate,timeZone){return window.luxon.DateTime.fromISO(`${localDate}T12:00`,{zone:timeZone,setZone:true}).toJSDate()}
 function solarFrame(p){
@@ -74,7 +74,7 @@ function buildPreview(p){
   for(let index=0;index<7;index++)line(root,point(CHALDEAN[index],142),point(CHALDEAN[(index+1)%7],142),'sky-ph-hour-segment future');
   partialLine(root,point(current.ruler,142),point(CHALDEAN[(CHALDEAN.indexOf(current.ruler)+1)%7],142),hourFraction,'sky-ph-hour-segment current');CHALDEAN.forEach(key=>root.appendChild(planetGroup(key,dayKey,current.ruler)));root.dataset.planetaryDay=dayKey;root.dataset.planetaryHour=current.ruler;return root;
 }
-function planetaryHoursHref(p){const params=new URLSearchParams();params.set('phShare','1');params.set('lat',String(p.latitude));params.set('lon',String(p.longitude));params.set('tz',p.timeZone);if(p.location)params.set('loc',p.location);if(p.instantIso)params.set('dt',p.instantIso);return'planetaryhours.html#'+params.toString()}
+function planetaryHoursHref(p){return window.RelphiSkyWhereWhen.planetaryHoursHref({...p,instant:p.instantIso})}
 function rulerLabel(dayKey,hourKey){
   const label=document.createElement('div');label.className='sky-ww-planetary-rulers';label.dataset.planetaryRulers='true';
   const title=key=>key.charAt(0).toUpperCase()+key.slice(1);
@@ -102,6 +102,6 @@ function start(){
   installStyle();document.addEventListener('input',event=>{const form=event.target.closest?.('.sky-where-when-editor');if(form&&event.target.matches?.('[data-ww-field]'))schedule(form.dataset.slot,35)},true);document.addEventListener('change',event=>{const form=event.target.closest?.('.sky-where-when-editor');if(form&&event.target.matches?.('[data-ww-field]'))schedule(form.dataset.slot,10)},true);
   window.addEventListener('relphi:sky-where-when-editor-ready',event=>schedule(event.detail?.slot,0));window.addEventListener('relphi:sky-drawer-closed',event=>{if(event.detail?.drawer==='where'){const slot=event.detail?.slot;clearTimeout(timers[slot]);renderToken[slot]=(renderToken[slot]||0)+1}});
 }
-window.RelphiSkyWhereWhenDraftHeptagram=Object.freeze({render:schedule,refresh:()=>['A','B'].forEach(slot=>schedule(slot,0)),renderNow,buildPreview});
+window.RelphiSkyWhereWhenDraftHeptagram=Object.freeze({render:schedule,refresh:()=>['A','B'].forEach(slot=>schedule(slot,0)),renderNow,buildPreview,rulerLabel});
 document.readyState==='loading'?document.addEventListener('DOMContentLoaded',start,{once:true}):start();
 })();

@@ -11,6 +11,7 @@ const HIDDEN=['sky-foundation-single-sky-cross-hidden','sky-chart-filter-hidden'
  'sky-chart-aspect-multiselect-hidden','sky-chart-sign-filter-hidden','sky-chart-semantic-hidden'];
 
 function belongsTo(node,slot){
+ if(node.dataset.learnRelationship==='true'||node.dataset.learnRelation==='true')return false;
  const mode=String(node.dataset.relationshipMode||'').toUpperCase();
  const left=String(node.dataset.leftSky||'').toUpperCase();
  const right=String(node.dataset.rightSky||'').toUpperCase();
@@ -23,6 +24,7 @@ function belongsTo(node,slot){
  return false;
 }
 function updateCount(){
+ if(window.RelphiSkyStartupMode?.usesSignAspects?.())return;
  const rows=[...document.querySelectorAll('#skyFoundationRelationshipList > .sky-foundation-relationship-row')];
  const visible=rows.filter(row=>!row.hidden&&!HIDDEN.some(name=>row.classList.contains(name))&&getComputedStyle(row).display!=='none').length;
  const count=document.getElementById('skyFoundationRelationshipCount');

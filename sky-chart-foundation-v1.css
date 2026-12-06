@@ -1,4 +1,14 @@
-/* Part 1: stable three-panel Sky Chart foundation. */
+/* Sky Chart workspace: adjacent equal-width cards, followed by the shared wheel/results workspace. */
+/* The standalone page header owns identity; Focus owns chart configuration. */
+body.sky-chart-page .tarot-app-shell{max-width:min(1600px,calc(100vw - 32px));margin:0 auto 2rem}
+body.sky-chart-page #chartPanel{margin:0;padding:.45rem}
+#skyChartBrandPanel{box-sizing:border-box;width:100%;margin:0 0 10px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+body.sky-chart-page .sky-chart-page-brand{display:flex;align-items:flex-start;gap:8px;min-width:0;color:#211d19;text-align:left}
+.sky-chart-page-brand h1{font:800 1.15rem/1.1 system-ui,sans-serif;margin:0}
+.sky-chart-page-brand .red{color:var(--relphi-red)}
+.sky-chart-page-brand p{font:600 .76rem/1.2 system-ui,sans-serif;margin:0}
+@media(max-width:620px){body.sky-chart-page .tarot-app-shell{max-width:calc(100vw - 16px);margin-top:0}body.sky-chart-page #chartPanel{padding:.2rem}}
+
 body.sky-chart-page.sky-foundation-active #chartPanel > :not(#skyFoundationRoot) {
   display:none !important;
 }
@@ -8,8 +18,8 @@ body.sky-chart-page.sky-foundation-active #chartPanel > :not(#skyFoundationRoot)
   --sky-b:#2462d0;
   --sky-silver-glow:drop-shadow(0 0 2px rgba(255,255,255,.98)) drop-shadow(0 1px 2.2px rgba(80,88,98,.42));
   display:grid;
-  grid-template-columns:minmax(220px,270px) minmax(520px,1fr) minmax(220px,270px);
-  grid-template-areas:"a comparison b";
+  grid-template-columns:repeat(2,minmax(205px,min(18%,260px))) minmax(0,1fr);
+  grid-template-areas:"a b comparison";
   align-items:start;
   gap:14px;
   width:100%;
@@ -26,9 +36,15 @@ body.sky-chart-page.sky-foundation-active #chartPanel > :not(#skyFoundationRoot)
   box-shadow:0 6px 20px rgba(40,30,20,.06);
 }
 
+#skyFoundationFocus { grid-area:focus; }
 #skyFoundationA { grid-area:a; border-top:4px solid var(--sky-a); }
 #skyFoundationComparison { grid-area:comparison; }
 #skyFoundationB { grid-area:b; border-top:4px solid var(--sky-b); }
+#skyComparisonSwap{display:grid;place-items:center;grid-area:a;justify-self:end;align-self:start;transform:translateX(calc(50% + 7px));margin-top:144px;z-index:3;width:24px;height:24px;border:1px solid #c8bdb2;border-radius:50%;background:#fffdf8;color:#28211c;cursor:pointer;padding:0}
+#skyComparisonSwap[hidden]{display:none}
+#skyComparisonSwap svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#skyComparisonSwap:focus-visible{outline:2px solid #2462d0;outline-offset:2px}
+
 
 .sky-foundation-heading {
   display:flex;
@@ -82,6 +98,27 @@ body.sky-chart-page.sky-foundation-active #chartPanel > :not(#skyFoundationRoot)
   border-bottom:1px solid rgba(31,27,24,.075);
 }
 .sky-foundation-row:last-child { border-bottom:0; }
+/* A date-only Moon has a range, not a single coordinate. Give its identity
+   and uncertainty their own lines rather than squeezing them into point columns. */
+.sky-foundation-ledger > .sky-foundation-row--range {
+  grid-template-columns:26px minmax(0,1fr);
+  grid-template-rows:auto auto auto;
+  column-gap:7px;
+  row-gap:3px;
+  padding-top:7px;
+  padding-bottom:7px;
+}
+.sky-foundation-row--range > svg { grid-column:1; grid-row:1; }
+.sky-foundation-row--range > .sky-foundation-row-name {
+  grid-column:2; grid-row:1; white-space:normal; overflow:visible; text-overflow:clip;
+}
+.sky-foundation-row--range > .sky-foundation-coordinate {
+  grid-column:2; grid-row:2; white-space:normal; overflow-wrap:anywhere;
+}
+.sky-foundation-range-note {
+  grid-column:2; grid-row:3; color:#655d56; font:500 .64rem/1.35 system-ui,sans-serif;
+}
+
 .sky-foundation-row > svg {
   display:block;
   width:23px;
@@ -160,26 +197,26 @@ body.sky-chart-page.sky-foundation-active #chartPanel > :not(#skyFoundationRoot)
   opacity:1 !important;
 }
 
-@media(max-width:1120px) {
+@media(max-width:1279px) {
   #skyFoundationRoot {
-    grid-template-columns:minmax(195px,230px) minmax(460px,1fr) minmax(195px,230px);
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-areas:"comparison comparison" "a b";
     gap:10px;
   }
+  #skyComparisonSwap{transform:translateX(calc(50% + 5px))}
 }
-
 @media(max-width:900px) {
-  #skyFoundationRoot {
-    grid-template-columns:1fr 1fr;
-    grid-template-areas:"a b" "comparison comparison";
-  }
   #skyFoundationWheelMount { min-height:360px; }
 }
 
 @media(max-width:620px) {
   #skyFoundationRoot {
     grid-template-columns:1fr;
-    grid-template-areas:"a" "b" "comparison";
+    grid-template-areas:"comparison" "a" "b";
   }
+  html[data-sky-last-mode="comparison"] #skyFoundationRoot:has(#skyComparisonSwap:not([hidden])){grid-template-areas:"comparison" "a" "swap" "b"}
+  #skyComparisonSwap{grid-area:swap;justify-self:center;transform:none;margin:0;width:32px;height:32px}
+  #skyComparisonSwap svg{transform:rotate(90deg)}
   #skyFoundationWheelMount { min-height:300px; padding:4px; }
   #skyFoundationWheelMount .sky-foundation-aspect {
     stroke-width:1.05;

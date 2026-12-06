@@ -35,19 +35,6 @@
     ) || null;
   }
 
-  function rowVisible(row) {
-    if (!row) return false;
-    // The foundation controller hides unmatched relationship rows during wheel
-    // exploration. This is NOT a filter that should erase their aspect lines:
-    // nonmatching lines remain on the wheel, dimmed by .has-isolation.
-    const exploring = !!document.querySelector('#skyFoundationWheelMount > .sky-foundation-wheel.has-isolation');
-    if (row.hidden && !exploring) return false;
-    if (HIDDEN_CLASSES.some(className => row.classList.contains(className))) return false;
-    // The HTML [hidden] attribute sets computed display:none; during isolation
-    // that is only list presentation, never permission to hide wheel geometry.
-    return (exploring && row.hidden) || getComputedStyle(row).display !== 'none';
-  }
-
   function clearAutomaticSelection() {
     if (explicitSelectionStarted) return;
 
@@ -74,39 +61,12 @@
     if (applying) return;
     applying = true;
 
-    const rows = new Map(
-      Array.from(document.querySelectorAll(
-        '.sky-foundation-relationship-row[data-relation-index]'
-      )).map(row => [row.dataset.relationIndex, row])
-    );
-
-    let visibleRows = 0;
-    let visibleLines = 0;
-
-    rows.forEach(row => {
-      if (rowVisible(row)) visibleRows += 1;
-    });
-
-    document.querySelectorAll(
-      '.sky-foundation-aspect[data-relation-index]'
-    ).forEach(line => {
-      const visible = rowVisible(rows.get(line.dataset.relationIndex));
-      if (line.hidden === visible) line.hidden = !visible;
-      line.classList.toggle('sky-chart-relationship-filter-hidden', !visible);
-      if (line.getAttribute('aria-hidden') !== (visible ? 'false' : 'true')) line.setAttribute('aria-hidden', visible ? 'false' : 'true');
-      const display = visible ? '' : 'none';
-      const pointerEvents = visible ? '' : 'none';
-      if (line.style.getPropertyValue('display') !== display || line.style.getPropertyPriority('display') !== (visible ? '' : 'important')) {
-        line.style.setProperty('display', display, visible ? '' : 'important');
-      }
-      if (line.style.getPropertyValue('pointer-events') !== pointerEvents || line.style.getPropertyPriority('pointer-events') !== (visible ? '' : 'important')) {
-        line.style.setProperty('pointer-events', pointerEvents, visible ? '' : 'important');
-      }
-      if (visible) visibleLines += 1;
-    });
-
-    document.documentElement.dataset.skyVisibleRelationshipRows = String(visibleRows);
-    document.documentElement.dataset.skyVisibleRelationshipLines = String(visibleLines);
+    // Diagnostics only. Explicit filter owners determine line eligibility;
+    // list presentation (focus, ranking and result cap) cannot hide geometry.
+    const rows = [...document.querySelectorAll('.sky-foundation-relationship-row[data-relation-index]')];
+    const lines = [...document.querySelectorAll('.sky-foundation-aspect[data-relation-index]')];
+    document.documentElement.dataset.skyVisibleRelationshipRows = String(rows.filter(row => !row.hidden && getComputedStyle(row).display !== 'none').length);
+    document.documentElement.dataset.skyVisibleRelationshipLines = String(lines.filter(line => !line.hidden && getComputedStyle(line).display !== 'none').length);
 
     clearAutomaticSelection();
     applying = false;

@@ -22,7 +22,7 @@ const ASPECTS=Object.freeze([
 const BY_ID=new Map(ASPECTS.map(aspect=>[aspect.id,aspect]));
 let activeWindow=DEFAULT_WINDOW;
 try{
-  const stored=localStorage.getItem(WINDOW_STORAGE_KEY);
+  const stored=window.RelphiSkyWorkingStorage.getItem(WINDOW_STORAGE_KEY);
   if(stored!==null&&String(stored).trim()!==''){
     const saved=Number(stored);
     if(Number.isFinite(saved)&&saved>=0)activeWindow=Math.min(MAX_WINDOW,saved);
@@ -42,7 +42,7 @@ function syncVisibleControls(sourceInput=null){
 function setWindow(value,sourceInput=null){
   const next=clampWindow(value),changed=next!==activeWindow;
   activeWindow=next;
-  try{localStorage.setItem(WINDOW_STORAGE_KEY,String(activeWindow))}catch(_){}
+  try{window.RelphiSkyWorkingStorage.setItem(WINDOW_STORAGE_KEY,String(activeWindow))}catch(_){}
   document.documentElement.dataset.skyHarmonicWindow=String(activeWindow);
   syncVisibleControls(sourceInput);
   if(changed)window.dispatchEvent(new CustomEvent('relphi:sky-harmonic-window-model-changed',{detail:{harmonicWindow:activeWindow}}));
@@ -55,7 +55,7 @@ function harmonicWindowInput(target){
 function stepWindow(input,direction){
   const current=Number(String(input?.value??activeWindow).trim().replace(',','.'));
   const base=Number.isFinite(current)?current:activeWindow;
-  const next=clampWindow(Math.round((base+direction*WINDOW_STEP)*100)/100);
+  const next=clampWindow(Math.max(0,Math.round((base+direction*WINDOW_STEP)*100)/100));
   if(input)input.value=String(next);
   return setWindow(next,input);
 }
@@ -69,10 +69,13 @@ document.addEventListener('keydown',event=>{
 // The [data-filter="orb"] control is the stable MAXIMUM candidate ceiling used
 // to build the relationship pool. Reading it must never mutate the user's live
 // Harmonic Window.
-function windowFromControl(){
-  const input=document.querySelector('[data-filter="orb"]');
-  const raw=String(input?.value??'').trim().replace(',','.');
-  return raw!==''?clampWindow(raw):MAX_WINDOW;
+function windowFromControl(){return MAX_WINDOW}
+function relationshipIdentity(node){
+  const d=node?.dataset||{},mode=String(d.relationshipMode||'A-B').toUpperCase();
+  const l=String(d.leftSky|| (mode==='B-B'?'B':'A')).toUpperCase(),r=String(d.rightSky||(mode==='A-A'?'A':'B')).toUpperCase();
+  const left=String(d.leftPlacement||'').trim(),right=String(d.rightPlacement||'').trim(),aspect=String(d.aspect||'').trim();
+  if(!left||!right||!aspect)return '';
+  const pair=l===r?[left,right].sort():[left,right];return l+':'+pair[0]+'|'+aspect+'|'+r+':'+pair[1];
 }
 function metrics(distance,aspectLike,windowValue){
   const aspect=typeof aspectLike==='string'?BY_ID.get(aspectLike):aspectLike;
@@ -102,5 +105,5 @@ function motion(metricsLike,leftVelocity,rightVelocity){
 }
 function relation(left,right,aspect,distance,windowValue){const m=metrics(distance,aspect,windowValue);if(!m||!m.active)return null;const temporal=motion(m,left?.angularVelocity??left?.velocity??left?.item?.angularVelocity??left?.item?.velocity??left?.item?.speed,right?.angularVelocity??right?.velocity??right?.item?.angularVelocity??right?.item?.velocity??right?.item?.speed);return{left,right,aspect,distance,orb:m.ordinaryOrb,...m,temporal}}
 window.addEventListener('relphi:sky-orb-limit-changed',event=>{const value=event.detail?.harmonicWindow??event.detail?.orb;if(value!=null)setWindow(value)});
-window.RelphiHarmonicOrb=Object.freeze({theorem:'ordinary orb × fundamental harmonic order = harmonic phase error',defaultWindow:DEFAULT_WINDOW,maxWindow:MAX_WINDOW,windowStep:WINDOW_STEP,aspects:ASPECTS,byId:id=>BY_ID.get(String(id||''))||null,clampWindow,setWindow,getWindow,stepWindow,syncVisibleControls,windowFromControl,metrics,motion,relation});
+window.RelphiHarmonicOrb=Object.freeze({theorem:'ordinary orb × fundamental harmonic order = harmonic phase error',defaultWindow:DEFAULT_WINDOW,maxWindow:MAX_WINDOW,windowStep:WINDOW_STEP,aspects:ASPECTS,byId:id=>BY_ID.get(String(id||''))||null,clampWindow,setWindow,getWindow,stepWindow,syncVisibleControls,windowFromControl,relationshipIdentity,metrics,motion,relation});
 })();

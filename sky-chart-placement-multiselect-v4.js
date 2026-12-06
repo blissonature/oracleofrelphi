@@ -47,12 +47,12 @@
   function ruleKey(scope,target,choice){return [scope,target,choice].join('|')}
   function loadLogic(){
     try{
-      const raw=JSON.parse(localStorage.getItem(LOGIC_KEY)||'{}');
+      const raw=JSON.parse(window.RelphiSkyWorkingStorage.getItem(LOGIC_KEY)||'{}');
       Object.entries(raw||{}).forEach(([key,value])=>{if(LOGIC_STATES.includes(value)&&value)logicRules.set(key,value)});
     }catch(_){}
   }
   function saveLogic(){
-    try{localStorage.setItem(LOGIC_KEY,JSON.stringify(Object.fromEntries(logicRules)))}catch(_){}
+    try{window.RelphiSkyWorkingStorage.setItem(LOGIC_KEY,JSON.stringify(Object.fromEntries(logicRules)))}catch(_){}
   }
   loadLogic();
 
@@ -87,16 +87,16 @@
   function bActive(){
     try{window.RelphiSkyStartupMode?.syncRoot?.()}catch(_){}
     const html=document.documentElement;
-    return html.dataset.skyBEditing==='true'||html.dataset.skyBPresent==='true';
+    return window.RelphiSkyStartupMode.readMode()==='comparison';
   }
   function activeSlots(){return bActive()?SLOTS:['A']}
-  function activeKinds(){return bActive()?['all','a','b']:['all','a']}
+  function activeKinds(){return bActive()?['all','a','b']:['a']}
   function filterBar(){return (document.querySelector('#skyFoundationFocus .sky-chart-filter-bar')||document.querySelector('#skyFoundationRelationships .sky-chart-filter-bar'))}
   function control(){return document.querySelector('[data-placement-filter="combined"]')}
   function popover(){return document.getElementById('skyChartPlacementPopover')}
   function isOpen(owner){return !!owner?.classList.contains('is-open')}
 
-  function readPayload(slot){try{return JSON.parse(localStorage.getItem(KEYS[slot])||'null')}catch(_){return null}}
+  function readPayload(slot){try{return JSON.parse(window.RelphiSkyWorkingStorage.getItem(KEYS[slot])||'null')}catch(_){return null}}
   function placementSource(payload){
     if(!payload||typeof payload!=='object')return[];
     const known=[payload.placements,payload.positions,payload.points,payload.bodies].find(value=>value&&typeof value==='object');
@@ -209,7 +209,7 @@
   }
   function updateChoice(button,rowLabel=rowLabelFor(button.dataset.placementScope,button.dataset.placementTarget)){
     const scope=button.dataset.placementScope,target=button.dataset.placementTarget,choice=button.dataset.placementChoice;
-    const value=logicState(scope,target,choice),scopeLabel=choice==='all'?'All skies':`Sky ${choice.toUpperCase()}`;
+    const value=logicState(scope,target,choice),scopeLabel=!bActive()?'Placement':choice==='all'?'All skies':`Sky ${choice.toUpperCase()}`;
     button.dataset.logicState=value||'neutral';
     button.textContent=value?value.toUpperCase():'';
     button.title=`${rowLabel} · ${scopeLabel} · ${value?value.toUpperCase():'Neutral'}`;
@@ -226,7 +226,7 @@
     return out;
   }
   function ruleSummary(rule){
-    const prefix=rule.choice==='all'?'':rule.choice.toUpperCase()+' ';
+    const prefix=!bActive()||rule.choice==='all'?'':rule.choice.toUpperCase()+' ';
     return`${prefix}${rowLabelFor(rule.scope,rule.target)} ${rule.op.toUpperCase()}`;
   }
   function combinedSummary(){
@@ -249,6 +249,7 @@
     const list=document.createElement('div');
     list.className='sky-chart-placement-list';
     list.dataset.placementList='combined';
+    list.dataset.placementScopeCount=String(activeKinds().length);
     const header=document.createElement('div');
     header.className='sky-chart-placement-list-header';
     header.dataset.placementListHeader='true';
@@ -260,7 +261,7 @@
     activeKinds().forEach(kindName=>{
       const heading=document.createElement('span');
       heading.className=`sky-chart-placement-list-header-choice sky-chart-placement-list-header-choice-${kindName}`;
-      heading.textContent=kindName==='all'?'All':kindName.toUpperCase();
+      heading.textContent=!bActive()?'Focus':kindName==='all'?'All':kindName.toUpperCase();
       headerChoices.appendChild(heading);
     });
     header.append(headerLabel,headerChoices);
@@ -312,6 +313,7 @@
   }
   function ruleMatchesRow(rule,row){return rowEndpoints(row).some(endpoint=>ruleMatchesEndpoint(rule,endpoint))}
   function relationshipMatches(row){
+    if(window.RelphiSkyStartupMode?.usesSignAspects?.()&&row?.dataset?.learnRelationship==='true')return true;
     const rules=activeRules();
     if(!rules.length)return true;
     const notRules=rules.filter(rule=>rule.op==='not');
@@ -397,7 +399,7 @@
     const left=Math.min(window.innerWidth-width-margin,Math.max(margin,rect.left+rect.width/2-width/2));
     const below=window.innerHeight-rect.bottom-margin;
     const above=rect.top-margin;
-    const maxHeight=Math.max(220,Math.min(560,Math.max(below,above)));
+    const maxHeight=Math.max(80,Math.min(560,window.innerHeight-88,Math.max(below,above)));
     const top=below<280&&above>below?Math.max(margin,rect.top-maxHeight-6):Math.min(window.innerHeight-maxHeight-margin,rect.bottom+6);
     Object.assign(menu.style,{width:`${width}px`,maxHeight:`${maxHeight}px`,left:`${left}px`,top:`${Math.max(margin,top)}px`});
   }
@@ -460,6 +462,11 @@
   function ensure(){
     const bar=filterBar();
     if(!bar)return false;
+    if(window.RelphiSkyStartupMode?.usesSignAspects?.()){
+      const owner=bar.querySelector('[data-placement-filter="combined"]');
+      if(owner){close(owner);owner.remove();}
+      return false;
+    }
     removeLegacyControls(bar);
     let owner=bar.querySelector('[data-placement-filter="combined"]');
     if(!owner)owner=createControl();
@@ -477,7 +484,8 @@
   function whereWhenEditing(){return document.documentElement.dataset.skyWhereWhenEditing==='true'}
   function refresh(){
     refreshQueued=false;
-    if(whereWhenEditing()||!ensure())return;
+    if(whereWhenEditing()&&!window.RelphiSkyStartupMode?.usesSignAspects?.())return;
+    if(!ensure())return;
     const scopeSignature=bActive()?'A+B':'A',scopeChanged=scopeSignature!==lastScopeSignature;
     lastScopeSignature=scopeSignature;
 

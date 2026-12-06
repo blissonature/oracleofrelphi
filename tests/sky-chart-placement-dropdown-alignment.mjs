@@ -17,8 +17,8 @@ function centers(nodes){return nodes.map(node=>{const r=node.getBoundingClientRe
 
 const browser=await chromium.launch({headless:true});
 try{
-  for(const mode of ['comparison','single']){
-    const context=await browser.newContext({viewport:{width:1280,height:900}});
+  for(const viewport of [{width:1280,height:900},{width:390,height:844}])for(const mode of ['comparison','single']){
+    const context=await browser.newContext({viewport});
     const page=await context.newPage();
     const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
@@ -41,7 +41,7 @@ try{
       const list=document.querySelector('[data-placement-list="combined"]');
       const header=list?.querySelector(':scope>.sky-chart-placement-list-header');
       const sample=list?.querySelector(':scope>.sky-chart-placement-list-item-group')||list?.querySelector(':scope>.sky-chart-placement-list-item-placement');
-      const kinds=mode==='comparison'?['all','a','b']:['all','a'];
+      const kinds=mode==='comparison'?['all','a','b']:['a'];
       const headerNodes=kinds.map(kind=>header?.querySelector(`.sky-chart-placement-list-header-choice-${kind}`));
       const inputNodes=kinds.map(kind=>sample?.querySelector(`button[data-placement-choice="${kind}"]`));
       const center=node=>{const r=node?.getBoundingClientRect();return r?r.left+r.width/2:NaN};
@@ -60,11 +60,16 @@ try{
         headerChoicesGrid:getComputedStyle(headerChoices).gridTemplateColumns,
         rowChoicesDisplay:getComputedStyle(rowChoices).display,
         rowChoicesGrid:getComputedStyle(rowChoices).gridTemplateColumns,
+        scopeCount:Number(list.dataset.placementScopeCount),
+        rightGap:sample.getBoundingClientRect().right-rowChoices.getBoundingClientRect().right,
+        lastGap:rowChoices.getBoundingClientRect().right-(rowChoices.lastElementChild?.getBoundingClientRect().right||0),
+        headerTrackCount:getComputedStyle(headerChoices).gridTemplateColumns.split(' ').length,
+        rowTrackCount:getComputedStyle(rowChoices).gridTemplateColumns.split(' ').length,
         rowChoiceWidths:[...sample.querySelectorAll('.sky-chart-placement-choice')].map(node=>node.getBoundingClientRect().width)
       };
     },mode);
 
-    const expectedKinds=mode==='comparison'?['All','A','B']:['All','A'];
+    const expectedKinds=mode==='comparison'?['All','A','B']:['Focus'];
     console.log(mode,JSON.stringify(result));
     assert.equal(result.headerCount,expectedKinds.length,`${mode}: header should contain exactly the active scope columns`);
     assert.deepEqual(result.headerKinds,expectedKinds,`${mode}: Placement header labels should be canonical`);
@@ -72,6 +77,10 @@ try{
       assert.ok(Number.isFinite(value)&&Number.isFinite(result.inputCenters[index]),`${mode}: scope center must be measurable`);
       assert.ok(Math.abs(value-result.inputCenters[index])<=1,`${mode}: ${expectedKinds[index]} header must align over its logic-control column`);
     });
+    assert.equal(result.scopeCount,expectedKinds.length);
+    assert.equal(result.headerTrackCount,expectedKinds.length);
+    assert.equal(result.rowTrackCount,expectedKinds.length);
+    assert.ok(Math.abs(result.rightGap)<2&&Math.abs(result.lastGap)<=4,JSON.stringify(result));
     assert.equal(result.aVisible,true,`${mode}: A header must stay visible`);
     assert.equal(result.bPresent,mode==='comparison',`${mode}: B header presence must follow Sky B`);
     assert.deepEqual(errors,[],`${mode}: page should not raise errors`);

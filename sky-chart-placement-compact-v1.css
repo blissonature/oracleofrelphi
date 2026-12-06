@@ -1,15 +1,18 @@
-/* Compact expanded placement logic list: one name column and three scope columns. */
+/* Compact placement list: the controller declares the actual number of scope columns. */
 .sky-chart-placement-filter-popover{
   width:min(350px,calc(100vw - 20px))!important;
   padding:7px!important;
 }
 .sky-chart-placement-list{
   border-radius:8px;
+  --placement-scope-count:1;
+  --placement-scope-width:34px;
 }
+.sky-chart-placement-list[data-placement-scope-count="3"]{--placement-scope-count:3}
 .sky-chart-placement-list-header,
 .sky-chart-placement-list-item{
   display:grid;
-  grid-template-columns:minmax(0,1fr) 102px;
+  grid-template-columns:minmax(0,1fr) calc(var(--placement-scope-count) * var(--placement-scope-width));
   align-items:center;
 }
 .sky-chart-placement-list-header{
@@ -31,7 +34,7 @@
 .sky-chart-placement-list-header-choices,
 .sky-chart-placement-list-choices{
   display:grid;
-  grid-template-columns:repeat(3,34px);
+  grid-template-columns:repeat(var(--placement-scope-count),minmax(0,1fr));
   align-self:stretch;
   border-left:1px solid rgba(31,27,24,.1);
 }
@@ -68,8 +71,8 @@
   font-size:.65rem;
 }
 .sky-chart-placement-list-item .sky-chart-placement-choice{
-  width:34px;
-  min-width:34px;
+  width:var(--placement-scope-width);
+  min-width:0;
   padding:3px 0!important;
   gap:0!important;
 }
@@ -154,38 +157,7 @@
   height:14px;
   min-width:14px;
 }
-/* The controller renders only the active scope columns. Keep single-sky rows and
-   their header on the same two-column scope grid instead of reserving an empty B slot. */
-html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-placement-list-header,
-html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-placement-list-item{
-  grid-template-columns:minmax(0,1fr) 68px;
-}
-html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-placement-list-header-choices,
-html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-placement-list-choices{
-  grid-template-columns:repeat(2,34px);
-}
 @media(max-width:410px){
-  .sky-chart-placement-filter-popover{
-    width:min(330px,calc(100vw - 16px))!important;
-  }
-  .sky-chart-placement-list-header,
-  .sky-chart-placement-list-item{
-    grid-template-columns:minmax(0,1fr) 96px;
-  }
-  .sky-chart-placement-list-header-choices,
-  .sky-chart-placement-list-choices{
-    grid-template-columns:repeat(3,32px);
-  }
-  html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-placement-list-header,
-  html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-placement-list-item{
-    grid-template-columns:minmax(0,1fr) 64px;
-  }
-  html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-placement-list-header-choices,
-  html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-placement-list-choices{
-    grid-template-columns:repeat(2,32px);
-  }
-  .sky-chart-placement-list-item .sky-chart-placement-choice{
-    width:32px;
-    min-width:32px;
-  }
+  .sky-chart-placement-filter-popover{width:min(330px,calc(100vw - 16px))!important}
+  .sky-chart-placement-list{--placement-scope-width:32px}
 }

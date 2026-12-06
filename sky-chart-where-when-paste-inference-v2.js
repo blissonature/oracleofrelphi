@@ -27,7 +27,7 @@ const norm=value=>((Number(value)%360)+360)%360;
 const signed=value=>{const n=norm(value);return n>180?n-360:n};
 const angularDistance=(a,b)=>Math.abs(((Number(a)-Number(b)+180)%360+360)%360-180);
 const keyName=value=>String(value||'').toLowerCase().replace(/\s+/g,'');
-const read=slot=>{try{return JSON.parse(localStorage.getItem(KEYS[slot])||'null')}catch(_){return null}};
+const read=slot=>{try{return JSON.parse(window.RelphiSkyWorkingStorage.getItem(KEYS[slot])||'null')}catch(_){return null}};
 
 function installStyle(){
   if(document.getElementById('skyWhereWhenPasteInferenceV2Styles'))return;
@@ -142,6 +142,7 @@ async function resolveFromCoordinates(form){
   const button=form.querySelector('[data-ww-infer-paste]');if(button){button.disabled=true;button.textContent='Inferring…'}setPasteStatus(form,'');
   try{
     const place=await reversePacket(latitude,longitude),packet={source:'coordinates',query:`${displayCoordinate(latitude)}, ${displayCoordinate(longitude)}`,canonical:place.canonical,latitude,longitude,timezone:place.timezone};
+    if(!form.isConnected)return;
     choosePacket(form,packet);const state=ensurePasteState(form);if(state){state.packet=packet;state.whereWhenSource='coordinates';state.inferredFromPlacements=false;state.confidence=null}window.RelphiSkyWhereWhenDraftHeptagram?.render?.(form.dataset.slot,0);
   }catch(error){setPasteStatus(form,error.message||'Where and When could not be inferred from those coordinates.',true)}finally{if(button?.isConnected){button.disabled=false;button.textContent='Infer Where and When'}}
 }
@@ -151,6 +152,7 @@ async function inferFromPaste(form){
   try{
     const estimate=await inferMoment(state.parsed);if(estimate.rms>1.25)throw new Error('These placements do not match one astronomical sky. For progressions or other derived charts, enter the Where and When manually.');
     const place=await reversePacket(estimate.latitude,estimate.longitude),local=window.luxon?.DateTime?.fromJSDate(estimate.date)?.setZone(place.timezone);if(!local?.isValid)throw new Error('The inferred instant could not be converted to the inferred time zone.');
+    if(!form.isConnected)return;
     const packet={source:'placement-inference',query:'',canonical:place.canonical,latitude:estimate.latitude,longitude:estimate.longitude,timezone:place.timezone};choosePacket(form,packet);
     const date=form.querySelector('[data-ww-field="date"]'),time=form.querySelector('[data-ww-field="time"]');if(date)date.value=local.toFormat('yyyy-MM-dd');if(time)time.value=local.toFormat('HH:mm');[date,time].forEach(node=>{fire(node,'input');fire(node,'change')});
     state.packet=packet;state.whereWhenSource='placement-inference';state.inferredFromPlacements=true;state.confidence=estimate.confidence;setPasteStatus(form,'');window.RelphiSkyWhereWhenDraftHeptagram?.render?.(form.dataset.slot,0);
@@ -168,12 +170,12 @@ function buildPastedPayload(slot,form,state){
   const dt=window.luxon?.DateTime?.fromISO(`${date}T${time}`,{zone:timezone,setZone:true});if(!dt?.isValid)throw new Error('The local time is not valid.');
   const packet=state.packet||packetFromForm(form);if(!packet?.canonical)throw new Error('Choose a locality or infer it from coordinates before confirming.');
   const placements=JSON.parse(JSON.stringify(state.parsed.placements));if(placements.Ascendant&&!placements.Descendant)placements.Descendant=placementObject('Descendant',placements.Ascendant.longitude+180);if(placements.Midheaven&&!placements.IC)placements.IC=placementObject('IC',placements.Midheaven.longitude+180);
-  const system=localStorage.getItem(SHARED_HOUSE_KEY)||existing.calcProfile?.houseSystem||'whole-sign',asc=placements.Ascendant?.longitude,mc=placements.Midheaven?.longitude;let houses=null;
+  const system=window.RelphiSkyWorkingStorage.getItem(SHARED_HOUSE_KEY)||existing.calcProfile?.houseSystem||'whole-sign',asc=placements.Ascendant?.longitude,mc=placements.Midheaven?.longitude;let houses=null;
   if(Number.isFinite(asc)&&Number.isFinite(mc)&&window.RelphiHouseSystems&&window.Astronomy){houses=window.RelphiHouseSystems.calculateCusps({system,ascendant:asc,midheaven:mc,siderealDegrees:siderealDegrees(dt.toUTC().toJSDate(),longitude),obliquityDegrees:obliquity(dt.toUTC().toJSDate()),latitude});if(Array.isArray(houses?.cusps)&&houses.cusps.length===12)Object.values(placements).forEach(item=>{if(Number.isFinite(Number(item?.longitude)))item.house=houseFor(item.longitude,houses.cusps)})}
   const metadata=existing.metadata&&typeof existing.metadata==='object'?{...existing.metadata}:{};delete metadata.savedSkyId;delete metadata.savedSkyName;delete metadata.savedSkyLoadedAt;delete metadata.liveNowOrigin;delete metadata.liveNowAt;delete metadata.liveAgeAnchorAt;delete metadata.liveNowLatitude;delete metadata.liveNowLongitude;metadata.liveNowDisabled=true;metadata.liveNowDisabledReason='pasted-placements';metadata.placementSource='astroseek-paste';metadata.whereWhenSource=state.whereWhenSource||packet.source||'manual';
   const profile=existing.calcProfile&&typeof existing.calcProfile==='object'?{...existing.calcProfile}:{};delete profile.liveNowOrigin;delete profile.liveNowAt;
   const source=state.inferredFromPlacements?'astroseek-paste-inference':'astroseek-paste',whereWhenSource=state.whereWhenSource||packet.source||'manual';
-  const calcProfile={...profile,dateTime:`${date}T${time}`,instant:dt.toUTC().toISO(),latitude:String(latitude),longitude:String(longitude),location:packet.canonical,locationQuery:packet.source==='placement-inference'?'':(packet.query||packet.canonical),timeZone:timezone,whereWhenSource,houseSystem:houses?.system||system,houseCusps:houses?.cusps||profile.houseCusps||[],cusps:houses?.cusps||profile.cusps||[],houseSystemNote:houses?.note,source,inferredFromPlacements:!!state.inferredFromPlacements};
+  const calcProfile={...profile,dateTime:`${date}T${time}`,instant:dt.toUTC().toISO(),timePrecision:time.length===8?'second':'minute',latitude:String(latitude),longitude:String(longitude),location:packet.canonical,locationQuery:packet.source==='placement-inference'?'':(packet.query||packet.canonical),timeZone:timezone,whereWhenSource,houseSystem:houses?.system||system,houseCusps:houses?.cusps||profile.houseCusps||[],cusps:houses?.cusps||profile.cusps||[],houseSystemNote:houses?.note,source,inferredFromPlacements:!!state.inferredFromPlacements};
   return{...existing,name:existing.name||`Sky ${slot}`,saved:false,placements,houseCusps:houses?.cusps||existing.houseCusps||[],metadata,calcProfile,savedAt:new Date().toISOString()};
 }
 function hasPaste(form){return!!form?.querySelector('[data-ww-paste-placements]')?.value.trim()}
@@ -183,7 +185,7 @@ async function commit(form){
   let state=form.__relphiPasteImport;if(!state||state.raw!==raw){state={raw,parsed,packet:packetFromForm(form),whereWhenSource:'manual',inferredFromPlacements:false,confidence:null};form.__relphiPasteImport=state}else state.parsed=parsed;
   const slot=form.dataset.slot,submit=form.querySelector('button[type="submit"]');if(submit){submit.disabled=true;submit.textContent='Saving…'}
   try{
-    const next=buildPastedPayload(slot,form,state);localStorage.setItem(KEYS[slot],JSON.stringify(next));const saved=read(slot);if(!saved?.calcProfile?.dateTime||!saved?.placements?.Sun)throw new Error('The pasted sky did not persist.');
+    const next=buildPastedPayload(slot,form,state);window.RelphiSkyWorkingStorage.setItem(KEYS[slot],JSON.stringify(next));const saved=read(slot);if(!saved?.calcProfile?.dateTime||!saved?.placements?.Sun)throw new Error('The pasted sky did not persist.');
     if(!window.RelphiSkyWhereWhen?.finishExternalCommit)throw new Error('Where and When commit service is unavailable.');
     window.RelphiSkyWhereWhen.finishExternalCommit(slot,{source:state.inferredFromPlacements?'astroseek-paste-inference':'astroseek-paste',dateTime:saved.calcProfile.dateTime,location:saved.calcProfile.location});
   }catch(error){setPasteStatus(form,error.message||'The pasted sky could not be saved.',true);if(submit?.isConnected){submit.disabled=false;submit.textContent='Use This Where and When'}}

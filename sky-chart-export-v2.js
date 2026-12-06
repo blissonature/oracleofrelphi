@@ -30,7 +30,7 @@
 
   const isIOS=()=>/iPad|iPhone|iPod/i.test(String(navigator.userAgent||''))||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot',"'":'&#39;'}[c]));
-  function read(slot){try{return JSON.parse(localStorage.getItem(slot==='A'?'relphiSkyChartA':'relphiSkyChartB')||'null')}catch(_){return null}}
+  function read(slot){try{return JSON.parse(window.RelphiSkyWorkingStorage.getItem(slot==='A'?'relphiSkyChartA':'relphiSkyChartB')||'null')}catch(_){return null}}
   function safeName(value,fallback){return String(value||fallback).trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,48)||fallback}
   function rawSkyName(slot){const value=read(slot)||{},m=value.metadata&&typeof value.metadata==='object'?value.metadata:{};return m.savedSkyName||value.name||value.displayName||value.skyName||value.title||`Sky ${slot}`}
   function resolvedSkyName(slot){
@@ -139,7 +139,7 @@
     if(!origin)return'';
     const label=cleanLabel(origin.label||origin.value);
     if(!label)return'';
-    const sky=origin.sky==='A'||origin.sky==='B'?'Sky '+origin.sky:'';
+    const sky=window.RelphiSkyStartupMode.compareMode()&&['A','B'].includes(origin.sky)?'Sky '+origin.sky:'';
     return 'Selected: '+[sky,label].filter(Boolean).join(' · ');
   }
   function wheelContextSummary(){
@@ -177,10 +177,10 @@
     box.className=`sky-export-fingerprint sky-export-fingerprint-${side}${single?' sky-export-fingerprint-single':''}`;
     box.dataset.sky=slot;
     box.dataset.exportSkyIdentifier='fingerprint';
-    box.setAttribute('aria-label',`Sky ${slot} fingerprint identifier`);
+    box.setAttribute('aria-label',window.RelphiSkyStartupMode.slotLabel(slot)+' fingerprint identifier');
     const label=document.createElement('span');
     label.className='sky-export-fingerprint-label';
-    label.textContent=`Sky ${slot}`;
+    label.textContent=single?'':window.RelphiSkyStartupMode.slotLabel(slot);
     const triptych=document.createElement('span');
     triptych.className='sky-export-fingerprint-triptych';
     triptych.append(
@@ -276,7 +276,7 @@
     const frame=document.createElement('div');frame.className='sky-relationships-export-frame';const groups=document.createElement('div');groups.className='sky-relationships-export-groups';
     groupedRelationshipRows(visibleRows).forEach(({group,rows})=>{
       const section=document.createElement('section');section.className=`sky-relationships-export-group ${group.className}`;
-      const title=document.createElement('div');title.className='sky-relationships-export-group-title';title.textContent=group.title;
+      const title=document.createElement('div');title.className='sky-relationships-export-group-title';title.textContent=window.RelphiSkyStartupMode.scopeTitle(group.title);
       const grid=document.createElement('div');grid.className='sky-relationships-export-grid';rows.forEach(row=>grid.appendChild(row.cloneNode(true)));
       section.append(title,grid);groups.appendChild(section);
     });
@@ -342,9 +342,13 @@
     ['skyChartExportV2Styles','skyChartExportV3Styles'].forEach(id=>document.getElementById(id)?.remove());
     const style=document.createElement('style');style.id='skyChartExportV4Styles';style.textContent=`
     @keyframes skyExportSpin{to{transform:rotate(360deg)}}
-    .sky-export-icon-button{appearance:none;display:grid;place-items:center;width:30px;height:30px;padding:0;border:1px solid rgba(31,27,24,.2);border-radius:999px;background:#fff;color:#2d2824;cursor:pointer}.sky-export-icon-button svg{width:17px;height:17px}.sky-export-icon-button .sky-export-spinner{animation:skyExportSpin .8s linear infinite}.sky-export-icon-button:hover,.sky-export-icon-button:focus-visible{outline:none;border-color:#2462d0;box-shadow:0 0 0 2px rgba(36,98,208,.12)}.sky-export-icon-button:disabled{opacity:.82;cursor:wait}.sky-export-icon-button[data-export-ready="true"]{border-color:#2462d0;color:#2462d0}
-    .sky-wheel-copy-button{appearance:none;height:30px;padding:0 .72rem;border:1px solid rgba(31,27,24,.18);border-radius:999px;background:#fff;color:#332e2a;font:800 .68rem/1 system-ui,sans-serif;cursor:pointer;white-space:nowrap}.sky-wheel-copy-button:hover,.sky-wheel-copy-button:focus-visible{outline:none;border-color:#6b625a;background:#fffdfa}.sky-wheel-copy-button:disabled{opacity:.7;cursor:wait}
-    #skyFoundationFocus .sky-focus-heading-controls{flex:1 1 auto}#skyFoundationFocus .sky-export-wheel-slot{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-left:auto;order:999}.sky-relationship-heading-actions{display:flex;align-items:center;gap:6px}.sky-relationship-heading-actions button{margin:0}
+    .sky-export-icon-button,.sky-wheel-copy-button{appearance:none;display:grid;place-items:center;box-sizing:border-box;flex:0 0 auto;width:var(--relphi-icon-control-size);height:var(--relphi-icon-control-size);padding:0;border:1px solid rgba(31,27,24,.2);border-radius:50%;background:#fff;color:#2d2824;cursor:pointer}
+    .sky-export-icon-button svg,.sky-wheel-copy-button svg{display:block;width:var(--relphi-icon-size);height:var(--relphi-icon-size)}
+    .sky-export-icon-button .sky-export-spinner{animation:skyExportSpin .8s linear infinite}
+    :is(.sky-export-icon-button,.sky-wheel-copy-button):is(:hover,:focus-visible){outline:none;border-color:#2462d0;box-shadow:0 0 0 2px rgba(36,98,208,.12)}
+    :is(.sky-export-icon-button,.sky-wheel-copy-button):disabled{opacity:.7;cursor:wait}
+    .sky-export-icon-button[data-export-ready="true"]{border-color:#2462d0;color:#2462d0}
+    #skyFoundationFocus .sky-export-wheel-slot{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex:none}
     #${STATUS_ID}{flex:1 0 100%;display:grid;gap:4px;color:#665e57;text-align:right;font:650 .58rem/1.2 system-ui,sans-serif}#${STATUS_ID}:empty{display:none}#${STATUS_ID}[data-error="true"]{color:#b81712}#${STATUS_ID}[data-busy="true"]{margin-top:4px;padding:8px 10px;border-radius:10px;background:#f6f0e8;color:#3e3833;font-size:.68rem;font-weight:800}.sky-export-status-line{display:block}.sky-export-factoid{display:block;color:#625a53;font-weight:650;line-height:1.35}.sky-export-factoid strong{color:#3e3833;font-weight:900}
     .sky-wheel-export-stage{position:relative;background:#fffdf8;color:#2d2824;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.sky-wheel-export-stage>#skyFoundationWheelMount{position:absolute}
     .sky-export-brand{position:absolute;z-index:4;top:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:11px;min-width:248px;padding:7px 12px;border-radius:12px;background:rgba(255,253,248,.96);box-shadow:0 1px 8px rgba(31,27,24,.08)}
@@ -372,23 +376,21 @@
     const controls=document.querySelector('#skyFoundationFocus>.sky-foundation-focus-heading .sky-focus-heading-controls');if(!controls)return;
     document.querySelector('#skyFoundationComparison>.sky-foundation-heading .sky-export-wheel-slot')?.remove();
     document.querySelector('#skyFoundationComparison>.sky-foundation-heading .sky-snapshot-actions')?.remove();
-    let slot=controls.querySelector('.sky-export-wheel-slot');
-    if(!slot){slot=document.createElement('span');slot.className='sky-export-wheel-slot';controls.appendChild(slot)}
+    const presentation=controls.querySelector(':scope>.sky-focus-presentation');if(!presentation)return;
+    let slot=presentation.querySelector(':scope>.sky-export-wheel-slot');
+    if(!slot){slot=document.createElement('span');slot.className='sky-export-wheel-slot';presentation.appendChild(slot)}
     if(!slot.querySelector(`#${WHEEL_COPY_ID}`)){
       const copy=document.createElement('button');copy.type='button';copy.id=WHEEL_COPY_ID;copy.className='sky-wheel-copy-button';copy.textContent='Copy';copy.setAttribute('aria-label','Copy Zodiac Wheel snapshot');copy.title='Copy Zodiac Wheel snapshot to clipboard';copy.addEventListener('click',()=>copyWheel(copy));slot.appendChild(copy);
     }
     if(!slot.querySelector(`#${WHEEL_ID}`)){const b=button(WHEEL_ID,'Download wheel snapshot');b.addEventListener('click',()=>exportKind('wheel',b));slot.appendChild(b)}
     let state=controls.querySelector(`#${STATUS_ID}`);if(!state){state=document.createElement('span');state.id=STATUS_ID;state.setAttribute('role','status');state.setAttribute('aria-live','polite');controls.appendChild(state)}
-    // This controller can initialize before Display and Harmonic Window arrive.
-    // Restore semantic DOM order after later controllers mount, rather than
-    // depending on CSS order: Display → Harmonic Window → Copy/Download → Status.
-    const harmonic=controls.querySelector(':scope>[data-orb-field="true"]');
-    if(harmonic&&slot.previousElementSibling!==harmonic)harmonic.insertAdjacentElement('afterend',slot);
-    if(state&&state.previousElementSibling!==slot)slot.insertAdjacentElement('afterend',state);
+    // Mount after Display so the three presentation actions stay adjacent.
+    const display=presentation.querySelector(':scope>[data-relationship-display-control]');
+    if(display&&slot.previousElementSibling!==display)display.insertAdjacentElement('afterend',slot);
+    if(state&&state.previousElementSibling!==presentation)presentation.insertAdjacentElement('afterend',state);
   }
   function ensureRelationshipControl(){
-    const heading=document.querySelector('#skyFoundationRelationships>.sky-foundation-relationships-heading');if(!heading)return;
-    let actions=heading.querySelector('.sky-relationship-heading-actions');if(!actions){actions=document.createElement('span');actions.className='sky-relationship-heading-actions';const copy=[...heading.querySelectorAll('button')].find(b=>/^copy$/i.test(b.textContent.trim()));if(copy){heading.insertBefore(actions,copy);actions.appendChild(copy)}else heading.appendChild(actions)}
+    const actions=document.querySelector('#skyFoundationRelationships>.sky-foundation-relationships-heading>.sky-relationship-heading-actions');if(!actions)return;
     if(!actions.querySelector(`#${REL_ID}`)){const b=button(REL_ID,'Download Relationships snapshot');b.dataset.relationshipExportOwner='columns-v2';actions.appendChild(b)}
   }
   function invalidate(){pendingIOS=null;document.querySelectorAll('.sky-export-icon-button[data-export-ready]').forEach(b=>delete b.dataset.exportReady)}

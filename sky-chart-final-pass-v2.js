@@ -7,9 +7,6 @@
 
   const KEYS = { A:'relphiSkyChartA', B:'relphiSkyChartB' };
   const SIGNS = ['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
-  // Only preserve points that this layer cannot safely recalculate. Lilith is intentionally excluded:
-  // carrying an old Lilith into a newly dated sky makes the new sky inherit the prior sky-state's apogee.
-  const PRESERVE = ['Vertex'];
   const HOUSE_SYSTEMS = {
     'whole-sign':'Whole Sign', 'equal-house':'Equal House', porphyry:'Porphyry', placidus:'Placidus',
     alcabitius:'Alcabitius', regiomontanus:'Regiomontanus', campanus:'Campanus', koch:'Koch'
@@ -19,9 +16,7 @@
     quintile:'Quintile', square:'Square', trine:'Trine', 'tri-octile':'Tri-Octile',
     'bi-quintile':'Bi-Quintile', quincunx:'Quincunx', opposition:'Opposition'
   };
-  const filters = { aspect:'all', placement:'all', houseA:'all', houseB:'all' };
-  const baseSetItem = Storage.prototype.setItem;
-  let enriching = false;
+  const filters = { aspect:'all', placement:'all', sign:'all' };
   let queued = false;
   let mutationTimer = 0;
 
@@ -45,7 +40,7 @@
   }
 
   function read(slot) {
-    try { return JSON.parse(localStorage.getItem(KEYS[slot]) || 'null'); }
+    try { return JSON.parse(window.RelphiSkyWorkingStorage.getItem(KEYS[slot]) || 'null'); }
     catch (_) { return null; }
   }
 
@@ -93,278 +88,15 @@
     return 12;
   }
 
-  function previousPlacement(previous, names) {
-    const source = previous?.placements && typeof previous.placements === 'object' ? previous.placements : {};
-    return find(source, names);
-  }
-
-  function enrichPayload(value, previous) {
-    if (!value || typeof value !== 'object' || !hasBaseSky(value)) return value;
-    const source = placements(value);
-    const profile = value.calcProfile && typeof value.calcProfile === 'object' ? value.calcProfile : {};
-    const asc = find(source, ['Ascendant','ASC','Rising']);
-    const mc = find(source, ['Midheaven','MC']);
-    const sun = find(source, ['Sun']);
-    const moon = find(source, ['Moon']);
-
-    if (asc && Number.isFinite(Number(asc.longitude))) source.Descendant = placementObject('Descendant', Number(asc.longitude) + 180);
-    if (mc && Number.isFinite(Number(mc.longitude))) source.IC = placementObject('IC', Number(mc.longitude) + 180);
-
-    const instant = new Date(profile.instant || profile.dateTime || Date.now());
-    if (!Number.isNaN(instant.getTime())) {
-      source['North Node'] = placementObject('North Node', meanNodeLongitude(instant));
-      source['South Node'] = placementObject('South Node', Number(source['North Node'].longitude) + 180);
-    }
-
-    if (profile.timeUnknown === true) {
-      [
-        ['Ascendant','ASC','Rising','AC'],
-        ['Descendant','DSC','DC'],
-        ['Midheaven','Medium Coeli','MC'],
-        ['IC','Imum Coeli'],
-        ['Vertex'],
-        ['Anti-Vertex','Anti Vertex','Antivertex','AVx'],
-        ['Part of Fortune','Fortune','POF','Pars Fortunae']
-      ].forEach(names => {
-        const entry=findEntry(source,names);
-        if(entry)delete source[entry[0]];
-      });
-      value.houseCusps=[];
-      profile.houseCusps=[];
-      profile.cusps=[];
-      profile.houseSystem='none';
-    } else {
-      PRESERVE.forEach(name => {
-        if (find(source, [name])) return;
-        const prior = previousPlacement(previous, [name]);
-        if (prior) source[name] = { ...prior };
-      });
-    }
-
-    const vertex = find(source, ['Vertex']);
-    const antiVertexEntry = findEntry(source, ['Anti-Vertex','Anti Vertex','Antivertex','AVx']);
-    if (vertex && Number.isFinite(Number(vertex.longitude))) {
-      const key = antiVertexEntry?.[0] || 'Anti-Vertex';
-      source[key] = placementObject('Anti-Vertex', Number(vertex.longitude) + 180);
-      source[key].source = 'vertex-opposition';
-    } else if (antiVertexEntry?.[1]?.source === 'vertex-opposition') {
-      delete source[antiVertexEntry[0]];
-    }
-
-    if (asc && sun && moon && Number.isFinite(Number(asc.longitude)) && Number.isFinite(Number(sun.longitude)) && Number.isFinite(Number(moon.longitude))) {
-      let isDay = true;
-      try {
-        if (window.SunCalc && Number.isFinite(Number(profile.latitude)) && Number.isFinite(Number(profile.longitude))) {
-          isDay = window.SunCalc.getPosition(instant, Number(profile.latitude), Number(profile.longitude)).altitude > 0;
-        }
-      } catch (_) {}
-      source['Part of Fortune'] = placementObject(
-        'Part of Fortune',
-        isDay
-          ? Number(asc.longitude) + Number(moon.longitude) - Number(sun.longitude)
-          : Number(asc.longitude) + Number(sun.longitude) - Number(moon.longitude)
-      );
-    }
-
-    const rawCusps = profile.houseCusps || profile.cusps || value.houseCusps || value.cusps;
-    if (Array.isArray(rawCusps) && rawCusps.length === 12 && rawCusps.every(item => Number.isFinite(Number(item)))) {
-      const cusps = rawCusps.map(norm);
-      value.houseCusps = cusps;
-      value.calcProfile = { ...profile, houseCusps:cusps, cusps };
-      Object.values(source).forEach(item => {
-        if (Number.isFinite(Number(item?.longitude))) item.house = houseFor(Number(item.longitude), cusps);
-      });
-    }
-    return value;
-  }
-
-  Storage.prototype.setItem = function (key, raw) {
-    if (!enriching && this === localStorage && Object.values(KEYS).includes(String(key))) {
-      try {
-        const next = JSON.parse(String(raw));
-        const previous = JSON.parse(localStorage.getItem(String(key)) || 'null');
-        enriching = true;
-        return baseSetItem.call(this, key, JSON.stringify(enrichPayload(next, previous)));
-      } catch (_) {
-        // Fall through to the existing storage pipeline for non-JSON values.
-      } finally {
-        enriching = false;
-      }
-    }
-    return baseSetItem.call(this, key, raw);
-  };
-
   function dispatch(slot) {
     try {
       window.dispatchEvent(new StorageEvent('storage', {
-        key:KEYS[slot], newValue:localStorage.getItem(KEYS[slot]), storageArea:localStorage
+        key:KEYS[slot], newValue:window.RelphiSkyWorkingStorage.getItem(KEYS[slot]), storageArea:localStorage
       }));
     } catch (_) {
       const event = new Event('storage');
       Object.defineProperty(event, 'key', { value:KEYS[slot] });
       window.dispatchEvent(event);
-    }
-  }
-
-  function completeStored(slot, emit) {
-    const current = read(slot);
-    if (!current || !hasBaseSky(current)) return false;
-    const before = JSON.stringify(current);
-    const after = JSON.stringify(enrichPayload(current, current));
-    if (before === after) return false;
-    localStorage.setItem(KEYS[slot], after);
-    if (emit) dispatch(slot);
-    return true;
-  }
-
-  function panel(slot) {
-    return document.getElementById(slot === 'A' ? 'skyFoundationA' : 'skyFoundationB');
-  }
-
-  function addHeaderActions(slot) {
-    const actions = panel(slot)?.querySelector('.sky-where-when-actions');
-    if (!actions || actions.querySelector('[data-final-now]')) return;
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'sky-where-when-action';
-    button.dataset.finalNow = slot;
-    button.textContent = 'Update to Now';
-    button.addEventListener('click', () => updateToNow(slot, button));
-    actions.prepend(button);
-  }
-
-  function currentPosition() {
-    return new Promise((resolve, reject) => {
-      if (!navigator.geolocation) return reject(new Error('Current location is unavailable in this browser.'));
-      navigator.geolocation.getCurrentPosition(resolve, reject, {
-        enableHighAccuracy:false, timeout:12000, maximumAge:0
-      });
-    });
-  }
-
-  async function currentLocationPacket() {
-    const position = await currentPosition();
-    const latitude = Number(position.coords.latitude);
-    const longitude = Number(position.coords.longitude);
-    const [placeResponse, zoneResponse] = await Promise.all([
-      fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(latitude)}&lon=${encodeURIComponent(longitude)}&zoom=10&addressdetails=1`, { headers:{ Accept:'application/json' } }),
-      fetch(`https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(latitude)}&longitude=${encodeURIComponent(longitude)}&timezone=auto&current=temperature_2m`, { headers:{ Accept:'application/json' } })
-    ]);
-    const place = placeResponse.ok ? await placeResponse.json() : {};
-    const zone = zoneResponse.ok ? await zoneResponse.json() : {};
-    const address = place.address || {};
-    const canonical = place.display_name || [
-      address.city || address.town || address.village || address.county,
-      address.state,
-      address.country
-    ].filter(Boolean).join(', ') || `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
-    const timezone = String(zone.timezone || '');
-    if (!timezone) throw new Error('The current location did not resolve to an IANA time zone.');
-    return { query:'My current location', canonical, latitude, longitude, timezone };
-  }
-
-  function selectCurrentLocation(slot, packet) {
-    const card = panel(slot);
-    const results = card?.querySelector('.sky-location-results');
-    if (!results) return false;
-    const choice = document.createElement('button');
-    choice.type = 'button';
-    choice.className = 'sky-location-result';
-    choice.dataset.wwAction = 'select-location';
-    choice.innerHTML = `<strong>${packet.canonical}</strong><span>${packet.latitude.toFixed(5)}, ${packet.longitude.toFixed(5)} · ${packet.timezone}</span>`;
-    choice.__locationPacket = packet;
-    results.replaceChildren(choice);
-    choice.click();
-    const latitude = Number(card.querySelector('[data-ww-field="latitude"]')?.value);
-    const longitude = Number(card.querySelector('[data-ww-field="longitude"]')?.value);
-    const timezone = card.querySelector('[data-ww-field="timezone"]')?.value;
-    return Math.abs(latitude - packet.latitude) < 1e-5 && Math.abs(longitude - packet.longitude) < 1e-5 && timezone === packet.timezone;
-  }
-
-  function waitForStored(slot, predicate, timeout = 20000) {
-    return new Promise((resolve, reject) => {
-      const started = Date.now();
-      const check = () => {
-        const value = read(slot);
-        if (value && predicate(value)) return resolve(value);
-        if (Date.now() - started >= timeout) return reject(new Error('The updated Sky record did not finish saving.'));
-        setTimeout(check, 40);
-      };
-      check();
-    });
-  }
-
-  async function updateToNow(slot, button) {
-    const originalLabel = button?.textContent || 'Update to Now';
-    if (button) { button.disabled = true; button.textContent = 'Finding Here and Now…'; }
-    try {
-      const packet = await currentLocationPacket();
-      panel(slot)?.querySelector('[data-ww-action="edit"]')?.click();
-      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      if (!selectCurrentLocation(slot, packet)) throw new Error('The current location could not be applied to the Where and When editor.');
-
-      const now = window.luxon?.DateTime?.now().setZone(packet.timezone);
-      if (!now?.isValid) throw new Error('The current local time could not be resolved.');
-      const dateValue = now.toFormat('yyyy-MM-dd');
-      const timeValue = now.toFormat('HH:mm');
-      const card = panel(slot);
-      const date = card?.querySelector('[data-ww-field="date"]');
-      const time = card?.querySelector('[data-ww-field="time"]');
-      if (!date || !time) throw new Error('The Where and When date fields are unavailable.');
-      date.value = dateValue;
-      time.value = timeValue;
-      card.querySelector('.sky-where-when-editor')?.requestSubmit();
-
-      await waitForStored(slot, value => {
-        const profile = value.calcProfile || {};
-        const source = value.placements || {};
-        return profile.location === packet.canonical &&
-          profile.timeZone === packet.timezone &&
-          Math.abs(Number(profile.latitude) - packet.latitude) < 1e-5 &&
-          Math.abs(Number(profile.longitude) - packet.longitude) < 1e-5 &&
-          String(profile.dateTime || '').startsWith(`${dateValue}T${timeValue}`) &&
-          ['Descendant','IC','North Node','South Node','Part of Fortune'].every(name => source[name]);
-      });
-    } catch (error) {
-      console.error(error);
-      const statusNode = panel(slot)?.querySelector('.sky-where-when-status');
-      if (statusNode) {
-        statusNode.textContent = error?.code === 1 ? 'Location permission was denied.' : error.message || 'Here and Now could not be set.';
-        statusNode.classList.add('is-error');
-      }
-    } finally {
-      if (button?.isConnected) { button.disabled = false; button.textContent = originalLabel; }
-    }
-  }
-
-  function addEditorControls(slot) {
-    const card = panel(slot);
-    const where = card?.querySelector('.sky-where-when-section');
-    const advanced = card?.querySelector('.sky-where-when-advanced-body');
-    advanced?.querySelector('[data-house-system]')?.remove();
-    if (!where || where.querySelector('[data-current-location]')) return;
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'sky-where-when-button secondary';
-    button.dataset.currentLocation = slot;
-    button.textContent = 'My current location';
-    button.addEventListener('click', () => useCurrentLocation(slot, button));
-    where.querySelector('.sky-where-search-row')?.insertAdjacentElement('afterend', button);
-  }
-
-  async function useCurrentLocation(slot, button) {
-    button.disabled = true;
-    button.textContent = 'Requesting location…';
-    try {
-      const packet = await currentLocationPacket();
-      if (!selectCurrentLocation(slot, packet)) throw new Error('Current location could not be applied.');
-      button.textContent = 'Current location applied';
-    } catch (error) {
-      console.error(error);
-      button.textContent = error?.code === 1 ? 'Location permission denied' : 'My current location';
-    } finally {
-      button.disabled = false;
-      if (button.textContent === 'Requesting location…') button.textContent = 'My current location';
     }
   }
 
@@ -392,7 +124,7 @@
     Object.values(source).forEach(item => {
       if (Number.isFinite(Number(item?.longitude))) item.house = houseFor(Number(item.longitude), result.cusps);
     });
-    localStorage.setItem(KEYS[slot], JSON.stringify(value));
+    window.RelphiSkyWorkingStorage.setItem(KEYS[slot], JSON.stringify(value));
     dispatch(slot);
   }
 
@@ -409,10 +141,9 @@
   }
 
   function ensureFocusStructure(relationshipPanel, bar) {
-    if (!relationshipPanel || !bar) return;
-
+    const root = document.getElementById('skyFoundationRoot');
     const comparison = document.getElementById('skyFoundationComparison');
-    if (!comparison) return;
+    if (!root || !comparison) return;
 
     let focusPanel = document.getElementById('skyFoundationFocus');
     if (!focusPanel) {
@@ -420,7 +151,7 @@
       focusPanel.id = 'skyFoundationFocus';
       focusPanel.className = 'sky-foundation-focus-panel';
       focusPanel.setAttribute('aria-label', 'Focus');
-      focusPanel.innerHTML = '<header class="sky-foundation-focus-heading"><h2>Focus</h2><span class="sky-focus-heading-controls" aria-label="Focus display controls"></span></header>';
+      focusPanel.innerHTML = '<header class="sky-foundation-focus-heading"><span class="sky-focus-heading-controls" aria-label="Focus display controls"><h2 class="sky-focus-title">Focus</h2><span class="sky-focus-presentation"></span></span></header>';
     }
 
     const focusHeading = focusPanel.querySelector(':scope > .sky-foundation-focus-heading');
@@ -428,17 +159,55 @@
       const controls = document.createElement('span');
       controls.className = 'sky-focus-heading-controls';
       controls.setAttribute('aria-label', 'Focus display controls');
+      const title=document.createElement('h2');title.className='sky-focus-title';title.textContent='Focus';const presentation=document.createElement('span');presentation.className='sky-focus-presentation';controls.append(title,presentation);
       focusHeading.appendChild(controls);
     }
-    if (bar.parentElement !== focusPanel) focusPanel.appendChild(bar);
 
-    const wheelMount = comparison.querySelector(':scope > #skyFoundationWheelMount');
-    if (wheelMount) {
-      if (focusPanel.parentElement !== comparison || focusPanel.nextElementSibling !== wheelMount) comparison.insertBefore(focusPanel, wheelMount);
-    } else if (!focusPanel.isConnected) {
-      comparison.prepend(focusPanel);
+    // The brand panel owns the persistent, accessible mode navigation.
+    const brand=document.getElementById('skyChartBrandPanel');
+    let modes=brand?.querySelector(':scope > .sky-mode-icons');
+    if(brand&&!modes){
+      modes=document.createElement('nav');
+      modes.className='sky-mode-icons';
+      modes.setAttribute('aria-label','Sky Chart mode');
+      const iconBase=location.href.split('#')[0];
+      const options=[['learn','Learn','relphi-sky-learn'],['single','Standalone Intrasky','relphi-sky-single'],['comparison','Comparison','relphi-sky-comparison']];
+      for(const [mode,label,id] of options){
+        const button=document.createElement('button');button.type='button';button.dataset.skyExperience=mode;button.setAttribute('aria-label',label);button.title=label;
+        const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox',mode==='comparison'?'0 0 34 24':'0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
+        const use=document.createElementNS('http://www.w3.org/2000/svg','use');use.setAttribute('href',iconBase+'#'+id);svg.appendChild(use);button.appendChild(svg);modes.appendChild(button);
+      }
+      brand.appendChild(modes);
+      modes.addEventListener('click',event=>{
+        const button=event.target.closest('[data-sky-experience]');if(!button||button.disabled)return;
+        const startup=window.RelphiSkyStartupMode;if(!startup?.writeMode)return;
+        const chosen=button.dataset.skyExperience,previous=startup.readMode();
+        // The editor can be active while Learn is still the selected mode.
+        // Always cancel through the same owner as the Where and When Back button.
+        if(chosen==='learn')window.RelphiSkyWhereWhen?.cancelActiveEdits?.();
+        if(chosen===previous)return;
+        if(previous==='learn'&&chosen!=='learn'&&!startup.hasStoredSkyA()){
+          // Keep Learn active until a real first sky is committed.
+          document.querySelector('#skyFoundationLearnCore [data-core-explore]')?.click();
+          return;
+        }
+        if(chosen==='comparison'&&startup.hasStoredSkyA()&&window.RelphiSkySlotControls?.addSkyB?.())return;
+        const mode=startup.writeMode(chosen==='comparison'&&!startup.hasStoredSkyA()?'single':chosen);
+        window.dispatchEvent(new CustomEvent('relphi:sky-experience-changed',{detail:{mode}}));
+      });
     }
+    const currentMode=window.RelphiSkyStartupMode?.readMode?.()||'single';
+    const hasA=window.RelphiSkyStartupMode?.hasStoredSkyA?.()===true;
+    modes?.querySelectorAll('[data-sky-experience]').forEach(button=>{
+      const target=button.dataset.skyExperience;
+      button.setAttribute('aria-pressed',String(target===currentMode));
+      button.title=target==='comparison'&&!hasA?'Comparison — build or load the first sky':button.getAttribute('aria-label');
+    });
+    if (bar && (bar.parentElement !== focusPanel || bar.nextElementSibling !== focusHeading)) focusPanel.insertBefore(bar,focusHeading);
+    const focusOwner=comparison;
+    if(focusPanel.parentElement!==focusOwner||focusOwner.firstElementChild!==focusPanel)focusOwner.prepend(focusPanel);
     comparison.querySelector(':scope > .sky-foundation-heading')?.remove();
+    if (!relationshipPanel) return;
 
     let relationshipControls = relationshipPanel.querySelector(':scope > .sky-relationship-controls');
     if (!relationshipControls) {
@@ -451,34 +220,74 @@
     if (relationshipHeading && relationshipHeading.nextElementSibling !== relationshipControls) relationshipHeading.after(relationshipControls);
     if (list && relationshipControls.nextElementSibling !== list) relationshipControls.after(list);
 
-    if (focusHeading && focusPanel.firstElementChild !== focusHeading) focusPanel.prepend(focusHeading);
+  }
+
+  function syncLearnFilters(bar) {
+    const learn=window.RelphiSkyStartupMode?.readMode?.()==='learn';
+    const enteringLearn=learn&&bar.dataset.learnFocus!=='true';
+    bar.dataset.learnFocus=String(learn);
+    for(const selector of ['[data-filter="placement"]','[data-house-system-filter]']){const label=bar.querySelector(selector)?.closest('label');if(label)label.hidden=learn;}
+    for(const name of ['aspect','sign']){const label=bar.querySelector('[data-filter="'+name+'"]')?.closest('label');if(label)label.hidden=true;}
+    if(enteringLearn){
+      filters.aspect='all';filters.sign='all';
+      ['aspect','sign'].forEach(name=>{
+        const select=bar.querySelector('[data-filter="'+name+'"]');
+        if(select)select.value='all';
+      });
+    }
+    const heading=bar.closest('#skyFoundationFocus');
+    heading?.querySelectorAll('.sky-orb-number-field,[data-harmonic-window-input]').forEach(control=>{
+      const field=control.closest('.sky-orb-number-field')||control;
+      if(learn)field.remove();else field.hidden=false;
+    });
+    const select=bar.querySelector('[data-filter="aspect"]');
+    if(select&&select.dataset.learnOptions!==String(window.RelphiSkyStartupMode.usesSignAspects())){
+      const keep=select.value;
+      const options=window.RelphiSkyStartupMode.usesSignAspects()?['all','semi-sextile','sextile','square','trine','quincunx','opposition']:Object.keys(ASPECT_LABELS);
+      select.replaceChildren(...options.map(value=>new Option(ASPECT_LABELS[value],value)));
+      select.value=options.includes(keep)?keep:'all';
+      filters.aspect=select.value;
+      select.dataset.learnOptions=String(window.RelphiSkyStartupMode.usesSignAspects());
+    }
+    const aspectLabel=select?.closest('label');
+    if(aspectLabel?.firstChild?.nodeType===Node.TEXT_NODE)aspectLabel.firstChild.textContent=window.RelphiSkyStartupMode.usesSignAspects()?'Aspects by Sign':'Aspects';
+    if(!learn){
+      if(bar.dataset.previousExperience==='learn'){
+        filters.aspect='all';const aspect=bar.querySelector('[data-filter="aspect"]');if(aspect)aspect.value='all';
+      }
+      filters.sign='all';
+      const sign=bar.querySelector('[data-filter="sign"]');if(sign)sign.value='all';
+    }
+    else{filters.placement='all';const placement=bar.querySelector('[data-filter="placement"]');if(placement)placement.value='all';}
+    bar.dataset.previousExperience=learn?'learn':'natal';
   }
 
   function addFilters() {
     const relationshipPanel = document.getElementById('skyFoundationRelationships');
-    if (!relationshipPanel) return;
     let focusPanel = document.getElementById('skyFoundationFocus');
-    let bar = focusPanel?.querySelector(':scope > .sky-chart-filter-bar') || relationshipPanel.querySelector(':scope > .sky-chart-filter-bar');
+    let bar = focusPanel?.querySelector(':scope > .sky-chart-filter-bar') || relationshipPanel?.querySelector(':scope > .sky-chart-filter-bar');
+    if (!relationshipPanel) {ensureFocusStructure(null,bar);return;}
     if (!bar) {
       bar = document.createElement('div');
       bar.className = 'sky-chart-filter-bar';
     }
     ensureFocusStructure(relationshipPanel, bar);
-    if (bar.dataset.finalFilterOwner === 'true') return;
+    if (bar.dataset.finalFilterOwner === 'true') {syncLearnFilters(bar);window.RelphiSkyZodiacFilter.install(bar);return;}
     bar.dataset.finalFilterOwner = 'true';
     const aspectOptions = Object.entries(ASPECT_LABELS).map(([value, label]) => `<option value="${value}">${label}</option>`).join('');
-    const houses = ['all', ...Array.from({ length:12 }, (_, index) => String(index + 1))]
-      .map(value => `<option value="${value}">${value === 'all' ? 'All' : value}</option>`).join('');
     const current = read('A')?.calcProfile?.houseSystem || read('B')?.calcProfile?.houseSystem || 'whole-sign';
     const systems = Object.entries(HOUSE_SYSTEMS)
       .map(([value, label]) => `<option value="${value}"${value === current ? ' selected' : ''}>${label}</option>`).join('');
-    bar.innerHTML = `<label>Aspects<select data-filter="aspect">${aspectOptions}</select></label><label>Placements<select data-filter="placement"><option value="all">All</option></select></label><label>Sky A House<select data-filter="houseA">${houses}</select></label><label>Sky B House<select data-filter="houseB">${houses}</select></label><label>House System<select data-house-system-filter>${systems}</select></label>`;
+    const signs = ['all',...SIGNS].map(value=>`<option value="${value==='all'?'all':String(SIGNS.indexOf(value))}">${value==='all'?'All':value}</option>`).join('');
+    bar.innerHTML = `<label>Aspects<select data-filter="aspect">${aspectOptions}</select></label><label>Placements<select data-filter="placement"><option value="all">All</option></select></label><label>House System<select data-house-system-filter>${systems}</select></label><label>Signs<select data-filter="sign">${signs}</select></label>`;
+    syncLearnFilters(bar);
     bar.addEventListener('change', event => {
       if (event.target.matches('[data-house-system-filter]')) return changeHouseSystem(event.target);
       if (!event.target.dataset.filter) return;
       filters[event.target.dataset.filter] = event.target.value;
       applyFilters();
     });
+    window.RelphiSkyZodiacFilter.install(bar);
     refreshPlacementFilter();
   }
 
@@ -517,11 +326,10 @@
     });
     document.querySelectorAll('.sky-foundation-relationship-row').forEach(row => {
       const label = String(row.getAttribute('aria-label') || '').toLowerCase();
-      const visible =
+      const visible = window.RelphiSkyStartupMode?.usesSignAspects?.()|| (
         (filters.aspect === 'all' || label.includes(filters.aspect)) &&
         (filters.placement === 'all' || row.dataset.leftPlacement === filters.placement || row.dataset.rightPlacement === filters.placement) &&
-        (filters.houseA === 'all' || row.dataset.leftHouse === filters.houseA) &&
-        (filters.houseB === 'all' || row.dataset.rightHouse === filters.houseB);
+        (filters.sign === 'all' || row.dataset.leftSign === filters.sign || row.dataset.rightSign === filters.sign));
       row.classList.toggle('sky-chart-filter-hidden', !visible);
       (linesByIndex.get(String(row.dataset.relationIndex || '')) || [])
         .forEach(node => node.classList.toggle('sky-chart-filter-hidden', !visible));
@@ -547,11 +355,13 @@
 
   function refresh() {
     queued = false;
-    if (whereWhenEditing()) return;
-    ['A','B'].forEach(slot => {
-      addHeaderActions(slot);
-      addEditorControls(slot);
-    });
+    if (whereWhenEditing() && window.RelphiSkyStartupMode?.readMode?.()!=='learn') {
+      // Keep the shared toolbar and committed-chart controls initialized without touching the draft editor.
+      addFilters();
+      refreshPlacementFilter();
+      applyFilters();
+      return;
+    }
     addFilters();
     refreshPlacementFilter();
     applyFilters();
@@ -561,7 +371,7 @@
   }
 
   function schedule() {
-    if (queued || whereWhenEditing()) return;
+    if (queued) return;
     queued = true;
     requestAnimationFrame(refresh);
   }
@@ -574,10 +384,6 @@
   }
 
   function start() {
-    const changedA = completeStored('A', false);
-    const changedB = completeStored('B', false);
-    if (changedA) dispatch('A');
-    if (changedB) dispatch('B');
     const root = document.getElementById('skyFoundationRoot');
     if (root) new MutationObserver(records => {
       clearTimeout(mutationTimer);
@@ -586,6 +392,8 @@
     }).observe(root, { childList:true, subtree:true });
     window.addEventListener('relphi:sky-foundation-ready', schedule);
     window.addEventListener('relphi:sky-foundation-interactions-ready', schedule);
+    window.addEventListener('relphi:sky-experience-changed', schedule);
+    window.addEventListener('relphi:sky-learn-ascendant-changed', schedule);
     window.addEventListener('storage', schedule);
     schedule();
   }

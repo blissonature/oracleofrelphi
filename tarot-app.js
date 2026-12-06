@@ -309,7 +309,7 @@
   }
 
   const state = {
-    mode: 'idle', query: '', selected: null, currentSpread: [], currentSpreadKey: '', chart: {}, currentSky: {}, lastDateField: null, activeCelticCard: null, revealGuideActive: false, revealGuideEnabled: true, crossedLayout: true, positionStickers: true, transitFilters: { aspect:['conjunction','opposition','trine','square','sextile'], house:'all', sign:'all', placement:'all', orb:'3' }, cardFilters: [], shortList: [], shortListUndo: [], shortListRedo: [], shortListSelection: [], shortListSelectMode: false, shortListPositionLabels: [], shortListPositionCardIds: [], rowDrawScope: 'full', rowTagQuery: '', rowSelectedTags: [], rowTagMatchMode: 'any', rowAllowRepeats: false, rowAllowReversals: true, rowDrawDeck: [], rowDrawDeckSignature: '', rowCardReversals: {}, shortListName: '', shortListNotes: '', rowZoom: 1, rowPanX: 0, rowPanY: 0, rowSnapEnabled: true, rowSnapGrid: 'one-eighth', rowRotationSnapEnabled: true, rowRotationSnapDegrees: 15, rowShuffled: false, rowShuffleCount: 0, resultScale: 'medium', resultZoom: 1, resultLayout: 'auto', resultGlyphsVisible: false, rowEnvelopeLayout: {}, rowCardTransforms: {}, rowTransformTarget: 0, rowEnvelopeColor: '#f3f0ea', rowEnvelopeImage: '', rowEnvelopeArt: {}, rowTableColor: '#7d1f28', rowTableImage: '', rowCustomArtTarget: '', customCardArt: {}, rowActiveLayout: null, rowPositionMeta: [], rowLayoutDesignMode: false, rowLayoutLocked: false, rowCenterOpen: false, chartName: '', chartNotes: '', currentSkyName: '', currentSkyNotes: '', skyChartMode: 'single', skyBuilderUiMode: 'wizard', skyCreatorTarget: 'chart', skyCreatorDrawerAutoClosed: false, skyEntrySource: { chart:'', currentSky:'' }, skyEntryMethod: { chart:'', currentSky:'' }, skyEntryPendingSource: { chart:'', currentSky:'' }, skyLibrarySelection: { chart:'', currentSky:'' }, relationshipFilterOpenMenu:'', cardRowBoardOpen: true, cardRowSettingsOpen: false
+    mode: 'idle', query: '', linkedCardId: null, selected: null, currentSpread: [], currentSpreadKey: '', chart: {}, currentSky: {}, lastDateField: null, activeCelticCard: null, revealGuideActive: false, revealGuideEnabled: true, crossedLayout: true, positionStickers: true, transitFilters: { aspect:['conjunction','opposition','trine','square','sextile'], house:'all', sign:'all', placement:'all', orb:'3' }, cardFilters: [], shortList: [], shortListUndo: [], shortListRedo: [], shortListSelection: [], shortListSelectMode: false, shortListPositionLabels: [], shortListPositionCardIds: [], rowDrawScope: 'full', rowTagQuery: '', rowSelectedTags: [], rowTagMatchMode: 'any', rowAllowRepeats: false, rowAllowReversals: true, rowDrawDeck: [], rowDrawDeckSignature: '', rowCardReversals: {}, shortListName: '', shortListNotes: '', rowZoom: 1, rowPanX: 0, rowPanY: 0, rowSnapEnabled: true, rowSnapGrid: 'one-eighth', rowRotationSnapEnabled: true, rowRotationSnapDegrees: 15, rowShuffled: false, rowShuffleCount: 0, resultScale: 'medium', resultZoom: 1, resultLayout: 'auto', resultGlyphsVisible: false, rowEnvelopeLayout: {}, rowCardTransforms: {}, rowTransformTarget: 0, rowEnvelopeColor: '#f3f0ea', rowEnvelopeImage: '', rowEnvelopeArt: {}, rowTableColor: '#7d1f28', rowTableImage: '', rowCustomArtTarget: '', customCardArt: {}, rowActiveLayout: null, rowPositionMeta: [], rowLayoutDesignMode: false, rowLayoutLocked: false, rowCenterOpen: false, chartName: '', chartNotes: '', currentSkyName: '', currentSkyNotes: '', skyChartMode: 'single', skyBuilderUiMode: 'wizard', skyCreatorTarget: 'chart', skyCreatorDrawerAutoClosed: false, skyEntrySource: { chart:'', currentSky:'' }, skyEntryMethod: { chart:'', currentSky:'' }, skyEntryPendingSource: { chart:'', currentSky:'' }, skyLibrarySelection: { chart:'', currentSky:'' }, relationshipFilterOpenMenu:'', cardRowBoardOpen: true, cardRowSettingsOpen: false
   };
 
   function escapeHtml(value) {
@@ -1112,7 +1112,9 @@
     drawingBoardRestoring = false;
     drawingBoardPersistenceReady = true;
     if (drawingBoardHasContent(snapshot)) {
-      setTimeout(openRestoredDrawingBoard, 0);
+      // Restore the saved contents, but a deep-linked Ledger entry is the
+      // explicit arrival destination, not the Drawing Board.
+      if (!state.linkedCardId) setTimeout(openRestoredDrawingBoard, 0);
       queueDrawingBoardSave();
       return true;
     }
@@ -3841,6 +3843,8 @@
   }
   function searchResults() {
     const raw = state.query.trim().replace(/^\//, '');
+    const exactCard = state.linkedCardId && cardById(state.linkedCardId);
+    if (exactCard && raw === exactCard.name) return [exactCard];
     const query = normalizeSearch(raw);
     if (!query) return [];
     const ordered = orderedCardTokenResults(raw);
@@ -3889,19 +3893,26 @@
   function setSummaryVisible(visible) { const el = $('tarotSummary'); if (el) el.hidden = !visible; }
   function isDedicatedSkyChartPage() { return document.body?.classList?.contains('sky-chart-page'); }
   function historySnapshot() {
-    return { relphiTarot: true, mode:isDedicatedSkyChartPage() ? 'chart' : state.mode, query:state.query };
+    return { relphiTarot: true, mode:isDedicatedSkyChartPage() ? 'chart' : state.mode, query:state.query, linkedCardId:state.linkedCardId||null };
+  }
+  // The preview document has a cross-origin asset <base>. History must use
+  // the actual document URL, not a path resolved against that asset origin.
+  function historyUrl(hash) {
+    const url = new URL(location.href);
+    url.hash = hash;
+    return url.href;
   }
   function pushHistory() {
     if (state.suppressHistory) return;
     const snapshot = historySnapshot();
     const hash = snapshot.mode === 'idle' ? 'tarot' : 'tarot-' + snapshot.mode + (snapshot.query ? '-' + slug(snapshot.query) : '');
-    if (isDedicatedSkyChartPage()) history.replaceState(snapshot, '', location.pathname + location.search + '#' + hash);
-    else history.pushState(snapshot, '', '#' + hash);
+    if (isDedicatedSkyChartPage()) history.replaceState(snapshot, '', historyUrl(hash));
+    else history.pushState(snapshot, '', historyUrl(hash));
   }
   function replaceHistory() {
     const snapshot = historySnapshot();
     const hash = snapshot.mode === 'idle' ? 'tarot' : `tarot-${snapshot.mode}`;
-    history.replaceState(snapshot, '', location.pathname + location.search + '#' + hash);
+    history.replaceState(snapshot, '', historyUrl(hash));
   }
   function showPanel(id) {
     ['browsePanel','visibilityPanel','spreadPanel','datePanel','chartPanel','currentSkyPanel'].forEach(panel => setVisible(panel, false));
@@ -4941,10 +4952,12 @@
 
 
   function showAll() {
+    state.linkedCardId = null;
     state.mode = 'all'; state.query = ''; state.cardFilters = []; $('oracleCommand').value = ''; showPanel('browsePanel'); setVisible('visibilityPanel', false); renderBrowse(); pushHistory();
   }
   function clearToIdle() {
     collapseCardRow();
+    state.linkedCardId = null;
     state.mode = 'idle'; state.query = ''; state.selected = null; state.cardFilters = []; $('oracleCommand').value = ''; showPanel(null); updateSummary([]); hideCommandMenu(); pushHistory();
   }
   function dateInputValueFromDate(date) {
@@ -5008,6 +5021,7 @@
 
   function runSearch(raw, saveHistory = true, preserveFilters = false) {
     const value = (raw ?? $('oracleCommand').value).trim();
+    state.linkedCardId = null;
     if (!value) { clearToIdle(); return; }
     if (value.startsWith('/')) { handleSlash(value); return; }
     if (openSkyChartFromPastedSearch(value)) return;
@@ -5016,6 +5030,7 @@
     state.mode = 'search'; state.query = value; showPanel('browsePanel'); setVisible('visibilityPanel', false); hideCommandMenu(); renderBrowse(); renderBespokeChoice(value); if (saveHistory) pushHistory();
   }
   function clearSearchKeywordsKeepFilters() {
+    state.linkedCardId = null;
     state.query = '';
     if ($('oracleCommand')) $('oracleCommand').value = '';
     updateClearKeywordButtons();
@@ -10483,6 +10498,7 @@ ${notes || ''}`;
 
   function applyHistory(snapshot) {
     state.suppressHistory = true;
+    state.linkedCardId = snapshot?.linkedCardId || null;
     const mode = snapshot?.mode || 'idle';
     if (mode === 'all') { state.mode = 'all'; state.query = ''; $('oracleCommand').value = ''; showPanel('browsePanel'); setVisible('visibilityPanel', false); renderBrowse(); }
     else if (mode === 'search') { state.mode = 'search'; state.query = snapshot.query || ''; $('oracleCommand').value = state.query; showPanel('browsePanel'); renderBrowse(); }
@@ -10499,7 +10515,7 @@ ${notes || ''}`;
     if (!isDedicatedSkyChartPage()) return false;
     applyHistory({ relphiTarot:true, mode:'chart', query:'' });
     const snapshot = historySnapshot();
-    history.replaceState(snapshot, '', location.pathname + location.search + '#tarot-chart');
+    history.replaceState(snapshot, '', historyUrl('tarot-chart'));
     return true;
   }
 
@@ -10648,7 +10664,10 @@ ${notes || ''}`;
 
   function init() {
     const initialHash = window.location.hash;
-    replaceHistory();
+    const arrivalCard = !isDedicatedSkyChartPage() && cardById(new URLSearchParams(location.search).get('card'));
+    // Initialize a deep link in the same history entry after its exact card
+    // has been selected; there is no intermediate empty Ledger history state.
+    if (!arrivalCard) replaceHistory();
     window.addEventListener('popstate', (event) => {
       if (isDedicatedSkyChartPage()) { restoreDedicatedSkyChartView(); return; }
       if (event.state?.relphiTarot) applyHistory(event.state);
@@ -10770,7 +10789,21 @@ ${notes || ''}`;
     if (state.mode !== 'board' && !drawingBoardHasContent(storedDrawingBoardSnapshot())) { collapseCardRow(); setVisible('shortListPanel', false); const boardTrigger=$('relphiOpenDrawingBoardCurrent'); if(boardTrigger){ boardTrigger.textContent='Open Drawing Board'; boardTrigger.setAttribute('aria-expanded','false'); } }
     updateClearKeywordButtons();
     if (isDedicatedSkyChartPage()) requestAnimationFrame(restoreDedicatedSkyChartView);
-    else if (!openDateFromHash(initialHash)) updateSummary([]);
+    else {
+      if (arrivalCard) {
+        state.linkedCardId = arrivalCard.card_id;
+        state.selected = arrivalCard;
+        state.cardFilters = [];
+        state.mode = 'search';
+        state.query = arrivalCard.name;
+        $('oracleCommand').value = state.query;
+        collapseCardRow();
+        setVisible('shortListPanel', false);
+        showPanel('browsePanel');
+        renderBrowse();
+        replaceHistory();
+      } else if (!openDateFromHash(initialHash)) updateSummary([]);
+    }
   }
   document.addEventListener('DOMContentLoaded', init);
 })();

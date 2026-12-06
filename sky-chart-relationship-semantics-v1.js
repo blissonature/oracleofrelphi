@@ -137,6 +137,7 @@ function harmonicWindowLabel(){
   return Number.isFinite(numeric)?String(numeric):String(raw||'').trim();
 }
 function updateCount(rows){
+  if(window.RelphiSkyStartupMode?.usesSignAspects?.())return;
   const semanticallyEligible=rows.filter(row=>!row.classList.contains('sky-chart-semantic-hidden'));
   const scoped=wheelSelectionIndexes
     ?semanticallyEligible.filter(row=>wheelSelectionIndexes.has(String(row.dataset.relationIndex||'')))
