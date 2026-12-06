@@ -142,6 +142,7 @@ async function resolveFromCoordinates(form){
   const button=form.querySelector('[data-ww-infer-paste]');if(button){button.disabled=true;button.textContent='Inferring…'}setPasteStatus(form,'');
   try{
     const place=await reversePacket(latitude,longitude),packet={source:'coordinates',query:`${displayCoordinate(latitude)}, ${displayCoordinate(longitude)}`,canonical:place.canonical,latitude,longitude,timezone:place.timezone};
+    if(!form.isConnected)return;
     choosePacket(form,packet);const state=ensurePasteState(form);if(state){state.packet=packet;state.whereWhenSource='coordinates';state.inferredFromPlacements=false;state.confidence=null}window.RelphiSkyWhereWhenDraftHeptagram?.render?.(form.dataset.slot,0);
   }catch(error){setPasteStatus(form,error.message||'Where and When could not be inferred from those coordinates.',true)}finally{if(button?.isConnected){button.disabled=false;button.textContent='Infer Where and When'}}
 }
@@ -151,6 +152,7 @@ async function inferFromPaste(form){
   try{
     const estimate=await inferMoment(state.parsed);if(estimate.rms>1.25)throw new Error('These placements do not match one astronomical sky. For progressions or other derived charts, enter the Where and When manually.');
     const place=await reversePacket(estimate.latitude,estimate.longitude),local=window.luxon?.DateTime?.fromJSDate(estimate.date)?.setZone(place.timezone);if(!local?.isValid)throw new Error('The inferred instant could not be converted to the inferred time zone.');
+    if(!form.isConnected)return;
     const packet={source:'placement-inference',query:'',canonical:place.canonical,latitude:estimate.latitude,longitude:estimate.longitude,timezone:place.timezone};choosePacket(form,packet);
     const date=form.querySelector('[data-ww-field="date"]'),time=form.querySelector('[data-ww-field="time"]');if(date)date.value=local.toFormat('yyyy-MM-dd');if(time)time.value=local.toFormat('HH:mm');[date,time].forEach(node=>{fire(node,'input');fire(node,'change')});
     state.packet=packet;state.whereWhenSource='placement-inference';state.inferredFromPlacements=true;state.confidence=estimate.confidence;setPasteStatus(form,'');window.RelphiSkyWhereWhenDraftHeptagram?.render?.(form.dataset.slot,0);

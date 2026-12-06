@@ -132,11 +132,27 @@ try{
      await editor.waitFor({state:'visible'});
      assert.match(await page.locator('#skyFoundationA .sky-saved-name-label').innerText(),/Build or Load a Sky/);
      await assertStructure();
-     await activate(editor.locator('[data-ww-action="cancel"]'));
-     await core.waitFor({state:'visible'});
-     await assertStructure();
+     const learn=brand.locator('[data-sky-experience="learn"]');
+     const initial=await page.evaluate(()=>['A','B'].map(s=>window.RelphiSkyWorkingStorage.getItem('relphiSkyChart'+s)));
+     const cancelWithLearn=async()=>{
+       const oldForm=await editor.elementHandle();
+       await editor.locator('[data-ww-field="location-query"]').fill('Uncommitted draft');
+       await activate(learn);
+       await editor.waitFor({state:'detached'});
+       await core.waitFor({state:'visible'});
+       await page.waitForFunction(()=>!window.RelphiSkyWhereWhenTransaction.active()&&document.documentElement.dataset.skyWhereWhenEditing==='false'&&window.RelphiSkyStartupMode.readMode()==='learn');
+       assert.equal(await oldForm.evaluate(n=>n.isConnected),false);
+       assert.deepEqual(await page.evaluate(()=>['A','B'].map(s=>window.RelphiSkyWorkingStorage.getItem('relphiSkyChart'+s))),initial,'Learn must not save or clear either sky');
+       await assertStructure();
+     };
+     await cancelWithLearn();
      await activate(brand.locator('[data-sky-experience="comparison"]'));
-     await editor.waitFor({state:'visible'});await activate(editor.locator('[data-ww-action="cancel"]'));await core.waitFor({state:'visible'});
+     await editor.waitFor({state:'visible'});
+     assert.notEqual(await editor.locator('[data-ww-field="location-query"]').inputValue(),'Uncommitted draft');
+     await cancelWithLearn();
+     // Both mode buttons remain usable after backing out.
+     await activate(brand.locator('[data-sky-experience="single"]'));await editor.waitFor({state:'visible'});await cancelWithLearn();
+     console.log('PASS Learn cancels Explore and Compare Build or Load drafts',viewport.width);
    }else{
      const nav=brand.locator('.sky-mode-icons');await activate(nav.locator('[data-sky-experience="learn"]'));await page.waitForFunction(()=>window.RelphiSkyStartupMode.readMode()==='learn');await page.locator('#skyFoundationLearnCore').waitFor({state:'visible'});
      await activate(nav.locator('[data-sky-experience="'+initialMode+'"]'));await page.waitForFunction(mode=>window.RelphiSkyStartupMode.readMode()===mode,initialMode);await page.waitForFunction(mode=>document.querySelector('#skyChartBrandPanel [aria-pressed="true"]')?.dataset.skyExperience===mode,initialMode);

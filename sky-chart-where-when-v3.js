@@ -291,6 +291,7 @@ function openEditor(slot,focus=false){
 }
 function clearEditor(slot){const refs=shell(slot);if(!refs)return;cardState[slot].searchRequest=null;restoreHeptagram(slot);window.RelphiSkyCardShell.setEditorExpanded(slot,false);refs.editor.replaceChildren();cardState[slot].busy=false}
 function closeEditor(slot){if(!transactionState.editing.has(slot))return;clearEditor(slot);finishWhereWhen(slot,false)}
+function cancelActiveEdits(){[...transactionState.editing].forEach(closeEditor)}
 
 function localDateTimeToInstant(date,time,timeZone){
   if(!window.luxon?.DateTime)throw new Error('Time-zone conversion is unavailable.');
@@ -498,6 +499,8 @@ async function submitCalculated(slot,form,options={}){
     // Chiron is optional when the local ephemeris cannot cover this date.
     status(slot,'Calculating Chiron…');
     if(window.RelphiChironEphemeris)await window.RelphiChironEphemeris.completePayload(nextPayload);
+    // Cancellation removes the draft form; a late result cannot commit into a later draft.
+    if(!form.isConnected||!transactionState.editing.has(slot))return false;
     // A sky without Chiron remains valid; never synthesize a position.
     let finalPayload=nextPayload;
     if(oldRecord&&!options.quickCreate){
@@ -524,13 +527,13 @@ async function submitCalculated(slot,form,options={}){
       window.dispatchEvent(new CustomEvent('relphi:sky-name-updated',{detail:{slot,name:'Now',source:'fixed-now-snapshot'}}));
     }
     return true;
-  }catch(error){setBusy(slot,false);status(slot,error.message||'The Sky could not be calculated.',true);return false}
+  }catch(error){if(form.isConnected){setBusy(slot,false);status(slot,error.message||'The Sky could not be calculated.',true)}return false}
 }
 async function submitForm(slot,form,options={}){
   const pasted=window.RelphiSkyWhereWhenPasteInference;
   if(pasted?.hasPaste?.(form)){
     const handled=await pasted.commit(form,{requestedLiveOrigin:options.liveOrigin||''});
-    if(handled)return;
+    if(handled||!form.isConnected)return;
   }
   return await submitCalculated(slot,form,options);
 }
@@ -556,6 +559,7 @@ async function useHere(slot,button){
   status(slot,'Finding your current browser location…');
   try{
     const packet=await currentLocationPacket();
+    if(!form.isConnected)return;
     if(!selectLocation(slot,packet))throw new Error('Current browser location could not be applied.');
     if(dateField)dateField.value=dateValue;
     if(timeField)timeField.value=timeValue;
@@ -584,7 +588,7 @@ async function hereAndNow(slot){
     syncModes(slot);
     setBusy(slot,false);
     return await submitForm(slot,form,{snapshotNow:true,instant:form.dataset.nowInstant,quickCreate:true})===true;
-  }catch(error){setBusy(slot,false);status(slot,error?.code===1?'Location permission was denied.':error?.message||'Here and Now could not be resolved.',true)}
+  }catch(error){if(form.isConnected){setBusy(slot,false);status(slot,error?.code===1?'Location permission was denied.':error?.message||'Here and Now could not be resolved.',true)}}
 }
 
 function weekdayRuler(instant,timeZone){return WEEKDAY_RULERS[window.luxon.DateTime.fromJSDate(instant).setZone(timeZone).weekday]||'sun'}
@@ -648,7 +652,8 @@ window.RelphiSkyWhereWhen=Object.freeze({
   setBusy,
   profile:profileFor,
   shareText,
-  editSaved:slot=>openEditor(slot,false)
+  editSaved:slot=>openEditor(slot,false),
+  cancelActiveEdits
 });
 
 document.addEventListener('click',event=>{

@@ -182,6 +182,9 @@
         const button=event.target.closest('[data-sky-experience]');if(!button||button.disabled)return;
         const startup=window.RelphiSkyStartupMode;if(!startup?.writeMode)return;
         const chosen=button.dataset.skyExperience,previous=startup.readMode();
+        // The editor can be active while Learn is still the selected mode.
+        // Always cancel through the same owner as the Where and When Back button.
+        if(chosen==='learn')window.RelphiSkyWhereWhen?.cancelActiveEdits?.();
         if(chosen===previous)return;
         if(previous==='learn'&&chosen!=='learn'&&!startup.hasStoredSkyA()){
           // Keep Learn active until a real first sky is committed.
