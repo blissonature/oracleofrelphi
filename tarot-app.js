@@ -4957,6 +4957,11 @@
       btn.addEventListener('click', event => { event.preventDefault(); setCustomCardArt(btn.dataset.detailArtReset, ''); });
     });
   }
+  window.addEventListener('relphi:sky-context-change', () => {
+    if ($('shortListPanel') && !$('shortListPanel').hidden) renderShortList();
+    if (state.selected && $('cardDetail')) renderDetail(state.selected);
+    if (state.mode === 'all' && $('browsePanel') && !$('browsePanel').hidden) renderBrowse();
+  });
   function renderDetail(card) {
     const panel = $('cardDetail');
     panel.innerHTML = cardDetailHtml(card);
