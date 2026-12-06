@@ -119,7 +119,7 @@
   }
   function visibleToolbarHeight(root=panel()) {
     const toolbar=root?.querySelector('.card-row-workspace-toolbar.relphi-board-controller');
-    return toolbar && getComputedStyle(toolbar).display!=='none' ? toolbar.offsetHeight : 0;
+    return toolbar && getComputedStyle(toolbar).display!=='none' ? Math.max(toolbar.offsetHeight, (root.querySelector('.card-row-workspace')?.getBoundingClientRect().bottom||0)-toolbar.getBoundingClientRect().top) : 0;
   }
   function stampCraftedPath(path,root=panel()) {
     const bridge=optionsBridge(),snap=bridge?.capture?.();
@@ -1210,7 +1210,7 @@
       '<button type="button" class="relphi-main-chrome-action" data-main-action="methods" aria-label="Special reading methods">Methods</button>'+
       '<button type="button" class="relphi-main-chrome-action" data-main-action="appearance" aria-label="Board appearance and controls">Board</button>'+
       '<details class="relphi-main-journal" '+(s.openJournal?'open':'')+'>'+
-        '<summary>Questions <span>'+questions.length+'</span>'+(entries.length?' · '+entries.length+' drawn':'')+'</summary>'+
+        '<summary>Questions <span>'+questions.length+'</span></summary>'+
         '<div class="relphi-main-journal-body">'+
           (editable&&questions.length?'<div class="relphi-main-question-tools"><button type="button" data-main-action="select-all">Select all</button>'+
             '<button type="button" data-main-action="copy" aria-label="Copy questions" title="Copy questions"></button>'+
@@ -1220,7 +1220,7 @@
           '<ol class="relphi-main-question-list" aria-label="Reading question list">'+(rows||'<li class="relphi-main-empty">No questions yet.</li>')+'</ol>'+
           '<small class="relphi-main-count-status" aria-live="polite">'+drawInfo+'</small>'+
         '</div></details>'+
-      (!locked?'<button type="button" data-main-action="ready" class="primary relphi-main-ready" aria-label="Ready to draw" '+(!valid?'disabled':'')+'><span>Ready</span><span class="relphi-main-ready-tail"> to draw</span></button>':'')+
+      (!locked&&questions.length?'<button type="button" data-main-action="ready" class="primary relphi-main-ready" aria-label="Ready to draw" '+(!valid?'disabled':'')+'><span>Ready</span><span class="relphi-main-ready-tail"> to draw</span></button>':'')+
     '</div>';
   }
 
@@ -2088,6 +2088,7 @@
   }
 
   function icon(kind) {
+    if (kind === 'copy') return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>';
     if (kind === 'magnet') return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v8a6 6 0 0 0 12 0V5h-4v8a2 2 0 0 1-4 0V5z"></path><path d="M6 9h4M14 9h4"></path></svg>';
     if (kind === 'picture') return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="m4 17 5-5 4 4 2-2 5 5"></path></svg>';
     if (kind === 'fit') return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"></path><path d="m3 8 5-5M21 8l-5-5M3 16l5 5M21 16l-5 5"></path></svg>';
@@ -2240,7 +2241,7 @@
     copy.type='button';
     copy.className='relphi-board-document-button relphi-copy-reading';
     // Icon-only clipboard control; its action remains available through aria-label/title.
-    copy.textContent='';
+    copy.innerHTML=icon('copy');
     copy.disabled=!(ledgerBridge()?.serializeDrawingBoardReading?.()||'').trim();
     copy.title='Copy the reading text';
     copy.setAttribute('aria-label','Copy the reading text');
@@ -2250,7 +2251,7 @@
       if(status)status.textContent=ok?'Copied.':'Copy failed.';
       if(ok){
         copy.textContent='Copied';
-        window.setTimeout(()=>{if(copy.isConnected)copy.textContent='';},1200);
+        window.setTimeout(()=>{if(copy.isConnected)copy.innerHTML=icon('copy');},1200);
       }
     });
     actions.appendChild(copy);
@@ -2271,7 +2272,7 @@
     const snapshotButton=take('snapshotCardRowArrangement','','Snapshot the current board arrangement at zoom extents');
     if(snapshotButton){
       snapshotButton.classList.add('relphi-board-snapshot-button');
-      snapshotButton.innerHTML='<svg class="relphi-snapshot-icon" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><use href="relphi-icons.svg#relphi-snapshot"/></svg>';
+      snapshotButton.innerHTML='<svg class="relphi-snapshot-icon" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><rect x="3" y="6" width="18" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 6l2-3h4l2 3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="13" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
     }
     if(snapshotButton && snapshotButton.dataset.relphiSnapshotBridgeBound!=='true'){
       snapshotButton.dataset.relphiSnapshotBridgeBound='true';
@@ -2309,7 +2310,7 @@
     journal.disabled=true;
     journal.title='Save to Journal — coming soon';
     journal.setAttribute('aria-label','Save to Journal — coming soon');
-    actions.appendChild(journal);
+    // Journal saving is not implemented; do not expose an inert action.
 
     // Copy is the sole text-copy action; these older export variants remain hidden.
     ['downloadRowTextHtml','downloadRowJson','printCardRowImage'].forEach(id=>{
