@@ -1818,7 +1818,7 @@
     const rows=labels.length ? labels : [''];
     return rows.map((label,index)=>{
       const defaults=bespokeDefaultQuestionSettings(draft);
-      const inherited=draft?.positionSettings?.[index] || defaults;
+      const inherited=draft?normalizedBespokeQuestionSettings(draft,index):defaults;
       if(draft && !draft.positionSettings?.[index]){
         draft.positionSettings ||= [];
         draft.positionSettings[index]={
@@ -2482,7 +2482,7 @@
     };
     const apply=patch=>{const indexes=selected();if(!indexes.length)return false;indexes.forEach(i=>write(i,patch));sync();onChange(patch,indexes);return true;};
     all?.addEventListener('change',()=>{host.querySelectorAll('[data-question-select]').forEach(box=>{box.checked=all.checked;});sync();});
-    host.querySelectorAll('[data-question-select]').forEach(box=>box.addEventListener('change',sync));
+    host.addEventListener('change',event=>{if(event.target.matches('[data-question-select]'))sync();});
     c.pack?.addEventListener('change',()=>{if(c.pack.value&&c.pack.value!=='__mixed__')apply({pack:c.pack.value});});
     c.cards?.addEventListener('change',()=>{if(c.cards.value!=='')apply({cardCount:Math.max(1,Math.min(12,Math.trunc(Number(c.cards.value)||1)))});});
     c.link?.addEventListener('change',()=>{if(c.link.value!=='__mixed__')apply({linkTo:c.link.value});});
@@ -2793,6 +2793,7 @@
     const refreshBespokeLabels=()=>{
       if (!labelsList?.isConnected) return;
       labelsList.innerHTML=labelsMarkup(draft.labels,draft);
+      bespokeToolbar?.sync();
       const add=drawer.querySelector('#relphiAddPosition');
       if (add) add.disabled=hasCards || draft.labels.length>=MAX_POSITIONS;
       drawer.querySelector('.relphi-referent-review')?.remove();
@@ -5017,30 +5018,11 @@
       optionsBridge()?.restore?.(snap);
     }
     activeDraw=true;
-    // Focus belongs to the referent slot, not necessarily the append slot used
-    // internally by the native draw.
-    pendingFocusIndex=targetIndex;
-    draw.click();
-    if (targetIndex!==drawnIndex) prefabBridge()?.swapPositionSlots?.(drawnIndex,targetIndex);
-    activeDraw=false;
-    if(surfaceReadingSession){
-      // The draw itself owns this transition. Wait for the native renderer to
-      // put the card in its referent slot, then show that answer. Nothing else
-      // in the surface workflow may advance until the user presses Next.
-      const expected=targetIndex;
-      let attempts=0;
-      const showDrawnAnswer=()=>{
-        const live=panel();
-        if(live && cardAt(expected,live)){
-          pendingFocusIndex=null;
-          closeAttune();
-          openFocus(expected);
-          return;
-        }
-        if(++attempts<40)setTimeout(showDrawnAnswer,50);
-      };
-      setTimeout(showDrawnAnswer,0);
-    } else setTimeout(()=>enhance(panel()),0);
+    try {
+      if(!optionsBridge()?.draw?.())return;
+      if(targetIndex!==drawnIndex)prefabBridge()?.swapPositionSlots?.(drawnIndex,targetIndex);
+    }finally{activeDraw=false;}
+    if(cardAt(targetIndex,panel()))openFocus(targetIndex);
   }
   function nextUndrawnNativeIndex(root=panel()) {
     return orderedNativePositionIndices().find(index=>!cardAt(index,root) && isEmptyItem(focusItem(index,root))) ?? null;
@@ -5065,10 +5047,10 @@
     if (configuredPositionCount()>0) return;
     const draw=root.querySelector('#drawRandomRowCard');
     if (!draw || draw.disabled) return;
+    const target=currentCardCount(root);
     activeDraw=true;
-    pendingFocusIndex=currentCardCount(root);
-    draw.click();
-    activeDraw=false;
+    try{if(!optionsBridge()?.draw?.())return;}finally{activeDraw=false;}
+    if(cardAt(target,panel())){zoomExtents();openFocus(target);}
   }
 
   function installLockedLayoutPointerGuards(root) {
@@ -5221,7 +5203,7 @@
   function clearCardsOnly(root=panel()) {
     const bridge=optionsBridge();
     const trigger=document.getElementById('relphiOpenDrawingBoardCurrent');
-    if (!root || !bridge || !trigger) return false;
+    if (!root || !bridge || !trigger || !canDraw()) return false;
     const snapshot=bridge.capture();
     if (!snapshot) return false;
     boardOpen=true;

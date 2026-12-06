@@ -7,11 +7,11 @@ async function run(browser,viewport,mobile){
   const name=mobile?'mobile':'desktop',context=await browser.newContext({viewport,isMobile:mobile,hasTouch:mobile});
   await context.addInitScript(sky=>localStorage.setItem('relphiSkyLibraryV1',JSON.stringify([sky])),fixture);
   const page=await context.newPage(),errors=[];
-  page.on('pageerror',e=>errors.push(String(e)));
+  page.on('pageerror',e=>{errors.push(String(e));console.error('Browser page error:',e.stack||String(e));});
   const q=s=>page.locator(s),click=async s=>{await q(s).click({timeout:12000});};
   const snap=()=>page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture());
   const method=async value=>{await page.waitForFunction(v=>window.RelphiDrawingBoardOptionsBridge.readingMethod()===v,value,{timeout:10000});};
-  const visible=async s=>{await q(s).waitFor({state:'visible',timeout:12000});};
+  const visible=async s=>{await q(s).first().waitFor({state:'visible',timeout:12000});};
   const absent=async s=>assert.equal(await q(s).isVisible(),false,s+' must not be visible');
   const focusClose=async()=>{await visible('.relphi-focus-close');await click('.relphi-focus-close');};
   const conclude=async()=>{await click('#relphiConcludeReading');await method('');await visible('#relphiCraftedCommand');const s=await snap();assert.equal(s.shortList.length,0);assert.equal(s.shortListPositionLabels.length,0);assert.equal(s.rowActiveLayout,null);assert.equal(await q('#undoShortList').isDisabled(),true);};
@@ -50,13 +50,13 @@ async function run(browser,viewport,mobile){
     console.log(name+' Templates / Building Blocks passed');
     await openCrafted();await selectPath('surface');await q('[data-surface-choice="primordial"]').check();await click('#relphiApplyOptions');await method('surface');await visible('[data-attune-random]');await click('[data-attune-random]');await focusClose();await visible('.relphi-surface-question-composer');assert.equal(await q('.relphi-surface-question-composer .relphi-question-toolbar-settings').count(),1);assert.equal(await q('[data-surface-pack]').count(),0);await q('.relphi-surface-question-composer [data-question-select="0"]').check();await q('.relphi-surface-question-composer #relphiQuestionControllerCards').fill('2');await q('.relphi-surface-question-composer #relphiQuestionControllerCards').press('Tab');await click('[data-surface-done]');await visible('.relphi-attune-reader');assert.equal((await snap()).shortListPositionLabels.length,3);await page.keyboard.press('Escape');await conclude();
     console.log(name+' See What Surfaces / shared follow-up settings passed');
-    await openCrafted();await selectPath('astro');await q('[data-astrology-sky-source="A"]').selectOption('saved:sacred-lifecycle-fixture');await click('#relphiConnectSky');await visible('[data-astrology-question]');await q('[data-astrology-category-master]').uncheck();await q('[data-astrology-question="0"]').check();await q('[data-question-select="0"]').check();await q('#relphiQuestionControllerCards').fill('2');await q('#relphiQuestionControllerCards').press('Tab');await q('#relphiQuestionControllerPack').selectOption('majors');await click('#relphiApplyOptions');await method('astro');s=await snap();assert.equal(s.shortListPositionLabels.length,2);assert.equal(s.rowPositionMeta[0].drawScope,'majors');await visible('[data-sky-choice]');await conclude();
+    await openCrafted();await selectPath('astro');await q('[data-astrology-sky-source="A"]').selectOption('saved:sacred-lifecycle-fixture');await click('#relphiConnectSky');await visible('[data-astrology-question]');for(const box of await q('[data-astrology-question]:checked').all())await box.uncheck();await q('[data-astrology-question="0"]').check();await q('[data-question-select="0"]').check();await q('#relphiQuestionControllerCards').fill('2');await q('#relphiQuestionControllerCards').press('Tab');await q('#relphiQuestionControllerPack').selectOption('majors');await click('#relphiApplyOptions');await method('astro');s=await snap();assert.equal(s.shortListPositionLabels.length,2);assert.equal(s.rowPositionMeta[0].drawScope,'majors');await visible('[data-sky-choice]');await conclude();
     console.log(name+' Astrological Tarot / shared settings / Sky Connector passed');
     await click('#drawRandomRowCard');await method('free');await focusClose();
     await page.reload({waitUntil:'domcontentloaded'});await visible('[data-sacred-reading-resume]');await click('[data-sacred-reading-resume]');await method('free');await absent('#relphiCraftedCommand');await conclude();
     assert.deepEqual(errors,[]);
     console.log(name+' Sacred Reading resume passed');
-  }finally{
+  }catch(error){console.error(name,'failed; page errors:',errors);throw error;}finally{
     fs.mkdirSync('test-results',{recursive:true});await page.screenshot({path:'test-results/sacred-lifecycle-'+name+'.png',fullPage:true}).catch(()=>{});await context.close();
   }
 }

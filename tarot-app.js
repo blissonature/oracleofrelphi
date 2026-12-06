@@ -1243,6 +1243,7 @@
   }
 
   function undoShortList() {
+    if(window.RelphiDrawingBoardFlow?.canDraw?.()===false)return;
     if (!state.shortListUndo.length) return;
     state.shortListRedo.push(boardSnapshot());
     const method=state.rowSacredMethod;
@@ -1251,6 +1252,7 @@
     refreshShortListViews();
   }
   function redoShortList() {
+    if(window.RelphiDrawingBoardFlow?.canDraw?.()===false)return;
     if (!state.shortListRedo.length) return;
     state.shortListUndo.push(boardSnapshot());
     const method=state.rowSacredMethod;
@@ -2437,6 +2439,7 @@
     refreshShortListViews();
     expandCardRow();
     scrollCardRowToEnd();
+    return true;
   }
   function setDragCardPayload(event, cardId, rowIndex = '') {
     if (!event?.dataTransfer || !cardId) return;
@@ -3006,6 +3009,7 @@
     zoomLimits:Object.freeze({ min:CARD_ROW_ZOOM_MIN, max:CARD_ROW_ZOOM_MAX }),
     capture() { return cloneBoardValue(boardSnapshot(), {}); },
     readingMethod() { return String(state.rowSacredMethod || ''); },
+    draw:drawRandomRowCard,
     restore:restoreDrawingBoardOptionsSnapshot,
     changedFrom:drawingBoardOptionsChangedFrom,
     saveAndClear:saveDrawingBoardOptionsAndClear
