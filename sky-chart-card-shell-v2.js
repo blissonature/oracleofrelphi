@@ -22,11 +22,11 @@ function installStyles(){
     .sky-library-icon-button:disabled{opacity:.45;cursor:default}
     .sky-library-icon-button[hidden]{display:none}
     .sky-loaded-caption{font:750 .62rem/1.1 system-ui,sans-serif;color:#514941}
-    .sky-loaded-row{display:flex;align-items:center;gap:.35rem;min-height:30px;padding:.2rem .4rem;border:1px solid rgba(31,27,24,.16);border-radius:7px}
+    .sky-loaded-row{display:flex;align-items:center;gap:.35rem;min-height:30px;padding:.2rem 3px .2rem .4rem;border:1px solid rgba(31,27,24,.16);border-radius:7px}
     .sky-loaded-search{display:flex;align-items:center;gap:.35rem;flex:1;min-width:0}.sky-loaded-search svg{width:16px;height:16px;flex:none}.sky-loaded-search input{width:100%;min-width:0;border:0;background:transparent;color:inherit;font:inherit;padding:.3rem 0;outline:none}.sky-loaded-row:focus-within{border-color:#8b8177}.sky-quick-library{display:grid;gap:4px;padding:4px 0}.sky-quick-library[hidden]{display:none}.sky-quick-library button{width:100%;text-align:left;padding:8px;border:1px solid #d5cbc0;border-radius:7px;background:#fff;color:inherit;cursor:pointer}.sky-quick-library [data-quick-full]{text-align:center}
     .sky-loaded-row button[hidden]{display:none}
     .sky-where-reference{display:grid;gap:.25rem;font:.68rem/1.4 system-ui,sans-serif;color:#241f1b}
-    .sky-where-reference-row{display:flex;align-items:start;gap:.4rem;justify-content:space-between}
+    .sky-where-reference-row{display:flex;align-items:start;gap:.4rem;justify-content:space-between;padding-right:4px}.sky-library-save-warning{color:#92630e;background:#fff7e3;border-color:#c9a65d}.sky-where-reference-value{appearance:none;background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;cursor:pointer}.sky-where-reference-value:focus-visible{outline:2px solid #2462d0;outline-offset:2px}.sky-where-reference-value:hover .sky-where-reference-date{text-decoration:underline}
     .sky-where-reference-value{display:grid;gap:3px;flex:1;min-width:0;overflow-wrap:anywhere}.sky-where-reference-date{font-weight:700;font-size:.76rem;line-height:1.35}.sky-where-reference-place{font-size:.72rem;line-height:1.4}.sky-where-reference-zone{font-size:.65rem;color:#6b625a;line-height:1.3}
     .sky-placement-copy-row{display:flex;justify-content:space-between;align-items:center;gap:.65rem;padding:.42rem .62rem .12rem}
     .sky-placement-copy-title{min-width:0;margin:0;color:#241f1b;font:900 .9rem/1.15 system-ui,sans-serif}
@@ -74,8 +74,8 @@ function markup(slot,hasProfile){
         <div class="sky-where-library-controls">
           <div class="sky-where-library-heading"><strong>Sky Library</strong></div>
           
-          <div class="sky-loaded-row"><label class="sky-loaded-search"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="${iconDocumentHref()}#relphi-browse"/></svg><input type="search" data-sky-loaded-name data-sky-quick-search data-slot="${slot}" placeholder="Load a sky…" aria-label="Search Sky Library" autocomplete="off" aria-expanded="false"></label><div class="sky-loaded-actions"><button type="button" class="sky-library-icon-button" data-sky-loaded-detach data-slot="${slot}" title="Detach sky without deleting it" aria-label="Detach loaded sky from Sky ${slot}" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="${iconDocumentHref()}#relphi-close"/></svg></button><button type="button" class="sky-library-icon-button" data-sky-card-swap title="Swap Sky A and Sky B" aria-label="Swap Sky A and Sky B"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="${iconDocumentHref()}#relphi-swap"/></svg></button></div></div>
-          <div class="sky-where-reference" data-sky-where-reference hidden><div class="sky-where-reference-row"><div class="sky-where-reference-value" data-sky-where-reference-value></div><div class="sky-where-reference-actions"><button type="button" class="sky-library-icon-button" data-sky-where-edit data-slot="${slot}" aria-label="Edit Where and When" title="Edit Where and When"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="${iconDocumentHref()}#relphi-edit"/></svg></button><button type="button" class="sky-quick-copy-button" data-copy-where-when aria-label="Copy Where and When" title="Copy Where and When">Copy</button></div></div></div>
+          <div class="sky-loaded-row"><label class="sky-loaded-search"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="${iconDocumentHref()}#relphi-browse"/></svg><input type="search" data-sky-loaded-name data-sky-quick-search data-slot="${slot}" placeholder="Load a sky…" aria-label="Search Sky Library" autocomplete="off" aria-expanded="false"></label><div class="sky-loaded-actions"><button type="button" class="sky-library-icon-button sky-library-save-warning" data-sky-library-save data-slot="${slot}" title="Unsaved sky — Save to Library" aria-label="Save Sky ${slot} to Library" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 22 20H2Z"/><path d="M12 9v5m0 3v.5"/></svg></button><button type="button" class="sky-library-icon-button" data-sky-loaded-detach data-slot="${slot}" title="Detach sky without deleting it" aria-label="Detach loaded sky from Sky ${slot}" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="${iconDocumentHref()}#relphi-close"/></svg></button></div></div>
+          <div class="sky-where-reference" data-sky-where-reference hidden><div class="sky-where-reference-row"><button type="button" class="sky-where-reference-value" data-sky-where-reference-value data-sky-where-edit data-slot="${slot}" title="Edit Where and When" aria-label="Edit Where and When"></button><div class="sky-where-reference-actions"><button type="button" class="sky-quick-copy-button sky-library-icon-button" data-copy-where-when aria-label="Copy Where and When" title="Copy Where and When">Copy</button></div></div></div>
         </div>
         <section class="sky-where-when-summary" data-sky-where-summary="${slot}"${hasProfile?'':' hidden'}><a class="sky-ph-jump" aria-label="Open this time in Planetary Hours" data-sky-heptagram-frame="${slot}"><svg class="sky-ph-heptagram" data-sky-heptagram="${slot}" data-canonical-source-ready="pending" viewBox="8 8 344 344" role="img" aria-label="Planetary Hours heptagram for Sky ${slot}"></svg></a></section>
         <div class="sky-where-when-editor-mount" id="skyWhereWhenEditor${slot}" data-ww-editor-mount="${slot}" hidden></div>
@@ -126,17 +126,10 @@ function activateDrawer(root,target){
   target.open=true;
 }
 function installDrawerBehavior(slot,root){
-  // The card shell owns the button it creates. The slot controller owns the
-  // operation; the retired library controller is not part of this dependency.
-  const swap=root.querySelector('[data-sky-card-swap]');
-  if(swap&&swap.dataset.skyCardSwapBound!=='true'){
-    swap.dataset.skyCardSwapBound='true';
-    swap.addEventListener('click',event=>{
-      event.preventDefault();
-      event.stopPropagation();
-      const controls=window.RelphiSkySlotControls;
-      if(!controls?.swapSkies?.())controls?.offerNotice?.('The skies could not be swapped.');
-    });
+  const save=root.querySelector('[data-sky-library-save]');
+  if(save&&save.dataset.bound!=='true'){
+    save.dataset.bound='true';
+    save.addEventListener('click',()=>window.RelphiSkySaveNameDialog?.open?.(slot));
   }
   root.querySelectorAll(':scope > .sky-card-fingerprint-tabs > [data-sky-drawer-tab]').forEach(button=>{
     if(button.dataset.skyDrawerTabBound==='true')return;button.dataset.skyDrawerTabBound='true';
@@ -163,7 +156,8 @@ function sync(slot,payload){
   const loaded=current.root.querySelector('[data-sky-loaded-name]'),detach=current.root.querySelector('[data-sky-loaded-detach]');
   if(loaded)loaded.placeholder=assigned?savedName||String(payload.name||'Saved sky'):hasProfile?String(payload?.name||'Working sky'):'Load a sky…';
   if(detach)detach.hidden=!(assigned||hasProfile);
-  const swap=current.root.querySelector('[data-sky-card-swap]');if(swap)swap.disabled=!(window.RelphiSkyStartupMode?.hasStoredSkyA?.()&&window.RelphiSkySlotControls?.hasStoredSkyB?.());
+  const save=current.root.querySelector('[data-sky-library-save]'),identity=window.RelphiSkySavedSkyIdentity?.identity?.(slot);
+  if(save)save.hidden=!(window.RelphiSkyStartupMode?.[slot==='A'?'hasStoredSkyA':'hasStoredSkyB']?.()&&(!assigned||!identity?.saved||identity.dirty));
   const reference=current.root.querySelector('[data-sky-where-reference]'),referenceValue=current.root.querySelector('[data-sky-where-reference-value]');
   if(reference)reference.hidden=!hasProfile;
   if(referenceValue&&hasProfile){
@@ -193,5 +187,6 @@ function openDrawer(slot,name){const current=refs(slot);if(!current)return;activ
 function repair(){['A','B'].forEach(slot=>{const current=refs(slot);if(!current)return;installDrawerBehavior(slot,current.root);current.root.removeAttribute('inert');current.root.dataset.whereEditorExpanded=current.editor&&!current.editor.hidden?'true':'false'})}
 window.RelphiSkyCardShell=Object.freeze({ensure,get:refs,sync,setEditorExpanded,openDrawer,profile,complete,repair});
 window.addEventListener('relphi:sky-session-recovered',repair);
+window.addEventListener('relphi:saved-sky-library-changed',()=>{for(const slot of ['A','B'])sync(slot,window.RelphiSkyStartupMode?.read?.('relphiSkyChart'+slot))});
 installStyles();
 })();
