@@ -816,7 +816,7 @@
     if(!bar){
       bar=document.createElement('div');
       bar.className='relphi-board-commandbar';
-      bar.innerHTML='<div class="relphi-board-command-left"><div class="relphi-board-command-title"><strong>Drawing Board</strong><span class="relphi-board-command-count">0</span></div><button type="button" id="relphiBoardSettingsButton" aria-expanded="false">Settings</button></div>';
+      bar.innerHTML='<div class="relphi-board-command-title"><strong>Drawing Board</strong><span class="relphi-board-command-count">0</span></div><div class="relphi-board-sky-row"></div><div class="relphi-board-command-left"><button type="button" id="relphiBoardSettingsButton" aria-expanded="false">Settings</button></div>';
       summary.insertAdjacentElement('afterend',bar);
     }
     const count=bar.querySelector('.relphi-board-command-count');
@@ -843,7 +843,7 @@
     reset.setAttribute('aria-label','Restore default settings');
     reset.hidden=readingActive()||configuringCrafted();
     reset.disabled=reset.hidden||!boardCanReset(root);
-    topActions.appendChild(reset);
+    bar.querySelector('.relphi-board-command-left').prepend(reset);
     if(clear){
       clear.textContent='Clear';
       clear.title='Clear the cards without changing settings';
@@ -883,7 +883,7 @@
     if(!crafted){crafted=document.createElement('button');crafted.type='button';crafted.id='relphiCraftedCommand';crafted.textContent='Crafted';left.appendChild(crafted);}
     crafted.hidden=readingActive()||settingsOpen;
     let conclude=bar.querySelector('#relphiConcludeReading');
-    if(!conclude){conclude=document.createElement('button');conclude.type='button';conclude.id='relphiConcludeReading';conclude.textContent='Conclude';topActions.appendChild(conclude);}
+    if(!conclude){conclude=document.createElement('button');conclude.type='button';conclude.id='relphiConcludeReading';conclude.textContent='Conclude';left.appendChild(conclude);}
     conclude.hidden=!readingActive();
     const title=bar.querySelector('.relphi-board-command-title strong');
     if(title)title.textContent=READING_METHOD_TITLES[readingMethod()]||'Drawing Board';

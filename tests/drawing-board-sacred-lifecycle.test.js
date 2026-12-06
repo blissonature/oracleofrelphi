@@ -23,6 +23,9 @@ async function run(browser,viewport,mobile){
     if(!(await q('#shortListPanel').isVisible()))await click('#relphiOpenDrawingBoardCurrent');
     await visible('#relphiCraftedCommand');
     await visible('#drawRandomRowCard');
+    const chrome=await page.evaluate(()=>{const rect=id=>document.getElementById(id).getBoundingClientRect();const u=rect('undoShortList'),r=rect('redoShortList'),d=rect('drawRandomRowCard'),c=rect('relphiCraftedCommand');return {gap:r.left-u.right,undo:u.width,redo:r.width,draw:d.width,crafted:c.width,craftedRadius:getComputedStyle(document.getElementById('relphiCraftedCommand')).borderRadius};});
+    assert.ok(chrome.gap>=0&&chrome.gap<=10,JSON.stringify(chrome));
+    assert.ok(chrome.draw<150&&chrome.crafted<150&&chrome.craftedRadius!=='0px',JSON.stringify(chrome));
     await absent('#relphiConcludeReading');assert.equal(await q('#drawingBoardBoardTab').count(),0);
     await q('[data-sky-choice]').selectOption('sacred-lifecycle-fixture');
     await click('#relphiBoardSettingsButton');await visible('#relphiFreeRepeats');
