@@ -2,7 +2,7 @@
 /* The standalone page header owns identity; Focus owns chart configuration. */
 body.sky-chart-page .tarot-app-shell{max-width:min(1600px,calc(100vw - 32px));margin:0 auto 2rem}
 body.sky-chart-page #chartPanel{margin:0;padding:.45rem}
-#skyChartBrandPanel{box-sizing:border-box;width:100%;margin:0 0 10px;padding:8px 12px}
+#skyChartBrandPanel{box-sizing:border-box;width:100%;margin:0 0 10px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 body.sky-chart-page .sky-chart-page-brand{display:flex;align-items:flex-start;gap:8px;min-width:0;color:#211d19;text-align:left}
 .sky-chart-page-brand h1{font:800 1.15rem/1.1 system-ui,sans-serif;margin:0}
 .sky-chart-page-brand .red{color:var(--relphi-red)}

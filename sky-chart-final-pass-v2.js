@@ -163,34 +163,41 @@
       focusHeading.appendChild(controls);
     }
 
-    // Mode navigation occupies its own line when visible; the controls share a compact row.
-    let modes = focusPanel.querySelector(':scope > .sky-sky-mode-selector');
-    if (!modes) {
-      modes = document.createElement('nav');
-      modes.className = 'sky-sky-mode-selector';
-      modes.setAttribute('aria-label', 'Sky Chart mode');
-      modes.innerHTML = '<button type="button" data-sky-experience="learn">Learn astrology foundations</button><button type="button" data-sky-experience="single">Explore a place and time</button><button type="button" data-sky-experience="comparison">Compare two moments</button>';
-      focusPanel.prepend(modes);
-      modes.addEventListener('click', event => {
-        const button=event.target.closest('[data-sky-experience]');
-        if(!button||button.disabled)return;
-        const startup=window.RelphiSkyStartupMode;
-        if(!startup?.writeMode)return;
-        const previous=startup.readMode(),chosen=button.dataset.skyExperience;
+    // The brand panel owns the persistent, accessible mode navigation.
+    const brand=document.getElementById('skyChartBrandPanel');
+    let modes=brand?.querySelector(':scope > .sky-mode-icons');
+    if(brand&&!modes){
+      modes=document.createElement('nav');
+      modes.className='sky-mode-icons';
+      modes.setAttribute('aria-label','Sky Chart mode');
+      const iconBase=location.href.split('#')[0];
+      const options=[['learn','Learn','relphi-sky-learn'],['single','Standalone Intrasky','relphi-sky-single'],['comparison','Comparison','relphi-sky-comparison']];
+      for(const [mode,label,id] of options){
+        const button=document.createElement('button');button.type='button';button.dataset.skyExperience=mode;button.setAttribute('aria-label',label);button.title=label;
+        const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
+        const use=document.createElementNS('http://www.w3.org/2000/svg','use');use.setAttribute('href',iconBase+'#'+id);svg.appendChild(use);button.appendChild(svg);modes.appendChild(button);
+      }
+      brand.appendChild(modes);
+      modes.addEventListener('click',event=>{
+        const button=event.target.closest('[data-sky-experience]');if(!button||button.disabled)return;
+        const startup=window.RelphiSkyStartupMode;if(!startup?.writeMode)return;
+        const chosen=button.dataset.skyExperience,previous=startup.readMode();
+        if(chosen===previous)return;
+        if(previous==='learn'&&chosen!=='learn'&&!startup.hasStoredSkyA()){
+          // Keep Learn active until a real first sky is committed.
+          document.querySelector('#skyFoundationLearnCore [data-core-explore]')?.click();
+          return;
+        }
         const mode=startup.writeMode(chosen==='comparison'&&!startup.hasStoredSkyA()?'single':chosen);
         window.dispatchEvent(new CustomEvent('relphi:sky-experience-changed',{detail:{mode}}));
-
       });
     }
     const currentMode=window.RelphiSkyStartupMode?.readMode?.()||'single';
-    modes.hidden=currentMode==='learn';
     const hasA=window.RelphiSkyStartupMode?.hasStoredSkyA?.()===true;
-    modes.querySelectorAll('[data-sky-experience]').forEach(button=>{
+    modes?.querySelectorAll('[data-sky-experience]').forEach(button=>{
       const target=button.dataset.skyExperience;
-      button.hidden=target===currentMode||(target==='comparison'&&(currentMode==='learn'||!hasA));
-      button.disabled=false;
-      button.textContent=target==='comparison'?(currentMode==='learn'?'Compare two moments':'Compare to another place and time'):target==='single'?(currentMode==='comparison'?'Explore one sky':'Explore a place and time or compare moments'):'Learn astrology foundations';
-      button.title=button.disabled?'Choose a place and time first':'';
+      button.setAttribute('aria-pressed',String(target===currentMode));
+      button.title=target==='comparison'&&!hasA?'Comparison — build or load the first sky':button.getAttribute('aria-label');
     });
     if (bar && (bar.parentElement !== focusPanel || bar.nextElementSibling !== focusHeading)) focusPanel.insertBefore(bar,focusHeading);
     const focusOwner=comparison;
