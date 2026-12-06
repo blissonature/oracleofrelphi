@@ -2913,10 +2913,10 @@ body.relphi-attune-open{overflow:hidden!important}
 }
 
 
-/* Bespoke card options occupy the intentional middle slot in one top row. */
+/* Shared question commands: a compact icon row followed by an optional settings panel. */
 :is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar{
   display:grid!important;
-  grid-template-columns:max-content minmax(0,1fr) max-content!important;
+  grid-template-columns:minmax(0,1fr) max-content!important;
   align-items:center!important;
   gap:.45rem!important;
   width:100%!important;
@@ -2928,8 +2928,13 @@ body.relphi-attune-open{overflow:hidden!important}
 }
 :is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-settings{
   min-width:0!important;
-  display:grid!important;
+  display:grid;
   grid-template-columns:minmax(7.5rem,1.25fr) max-content minmax(6.75rem,.9fr) max-content max-content!important;
+  margin:0 0 .5rem;
+  padding:.5rem;
+  border:1px solid #d8cec5;
+  border-radius:8px;
+  background:#f8f4ef;
   align-items:center!important;
   gap:.34rem!important;
   white-space:nowrap!important;
@@ -2937,6 +2942,9 @@ body.relphi-attune-open{overflow:hidden!important}
   overflow-y:hidden!important;
   scrollbar-width:none!important;
 }
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-settings[hidden]{display:none}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-settings-cog[aria-expanded="true"]{outline:2px solid #a61712;outline-offset:-2px}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-settings-cog>svg{width:1.15rem;height:1.15rem}
 :is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-settings::-webkit-scrollbar{display:none!important}
 :is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-pack{
   min-width:0!important;
@@ -3242,18 +3250,18 @@ body.relphi-attune-open{overflow:hidden!important}
 }
 
 
-/* Mobile Bespoke keeps card settings visible instead of letting the desktop
-   middle toolbar column collapse between Select all and the action buttons. */
+/* Mobile disclosure uses its own full-width panel below the compact commands. */
 @media(max-width:700px){
   :is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar{
-    grid-template-columns:minmax(0,1fr)!important;
-    align-items:stretch!important;
-    gap:.5rem!important;
+    grid-template-columns:minmax(0,1fr) max-content!important;
+    align-items:center!important;
+    gap:.3rem!important;
   }
   :is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar>.relphi-question-select-all{
     justify-self:start!important;
     width:auto!important;
     max-width:100%!important;
+    white-space:normal!important;
   }
   :is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-settings{
     width:100%!important;
@@ -3282,10 +3290,11 @@ body.relphi-attune-open{overflow:hidden!important}
     min-height:2rem!important;
   }
   :is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-actions{
-    width:100%!important;
+    width:auto!important;
     max-width:100%!important;
     justify-content:flex-end!important;
-    flex-wrap:wrap!important;
+    flex-wrap:nowrap!important;
+    gap:.2rem!important;
     overflow:visible!important;
   }
 }
