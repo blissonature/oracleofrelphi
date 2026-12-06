@@ -49,7 +49,37 @@ try{
       await act(grid.locator('[data-element="Fire"]'));assert.equal(await grid.locator('.element-active').count(),3);await glyphBounds('signs-filtered',12);
       await act(grid.locator('[data-element="Fire"]'));await glyphBounds('signs-reset',12);
       if(!mobile){await act(grid.locator('[data-hemisphere-toggle]'));await glyphBounds('signs-south',12);await act(grid.locator('[data-hemisphere-toggle]'));await glyphBounds('signs-north',12);}
-      const reference=grid.locator('.foundation-reference');await act(reference.locator('summary'));assert.equal(await reference.locator('.zodiac-sign-foundation').count(),12);await act(reference.locator('summary'));
+      await act(grid.locator('[data-sign-view="recursive"]'));
+      const workspace=grid.locator('.rec-workspace');
+      const edges=workspace.locator('[data-rec-edge]');
+      const count=async n=>{assert.equal(await edges.count(),n);assert.equal(Number(await workspace.locator('[data-rec-count]').innerText()),n);assert.equal(await workspace.locator('#recursiveRelation option').count(),n);};
+      await count(6);
+      assert.equal(await workspace.locator('[data-rec-sign]').count(),12);
+      await page.waitForFunction(()=>[...document.querySelectorAll('.rec-node')].every(n=>n.querySelector('.relphi-canonical-glyph[data-relphi-atomic-commit="true"]')),{},{timeout:15000});
+      const wheel=await workspace.locator('.rec-wheel').evaluate(svg=>{
+       const signs=[...svg.querySelectorAll('[data-rec-sign]')].map(n=>{const c=n.querySelector('circle'),art=n.querySelector('.relphi-canonical-glyph'),b=art.getBoundingClientRect(),r=svg.getBoundingClientRect();return {i:Number(n.dataset.recSign),x:+c.getAttribute('cx'),y:+c.getAttribute('cy'),width:b.width,height:b.height,contained:b.left>=r.left&&b.top>=r.top&&b.right<=r.right&&b.bottom<=r.bottom}});
+       return signs;
+      });
+      assert.ok(wheel.every(n=>n.contained&&Math.min(n.width,n.height)>4),'Rendered canonical sign artwork fits the wheel');
+      assert.ok(wheel[0].x<180&&wheel[3].y<180&&wheel[6].x>180&&wheel[9].y>180,'Aries starts at left, Cancer at top');
+      await act(workspace.locator('[data-rec-sign="2"]'));assert.equal(await workspace.locator('#recursiveRelation').inputValue(),'2-8');assert.match(await workspace.locator('.rec-detail h4').innerText(),/Distinction/);
+      await act(workspace.locator('[data-rec-step="1"]'));assert.notEqual(await workspace.locator('#recursiveRelation').inputValue(),'2-8');
+      if(!mobile){await workspace.locator('[data-rec-sign="2"]').hover();assert.equal(await workspace.locator('.rec-edge.is-preview').count(),1);}
+      await layout('recursive-opposition');
+      await act(workspace.locator('[data-rec-layer="polarity"]'));await count(12);assert.equal(await workspace.locator('[data-rec-degrees="60"]').count(),12);await layout('recursive-polarity');
+      await act(workspace.locator('[data-rec-layer="aversion"]'));await count(24);assert.equal(await workspace.locator('[data-rec-fold-edge][data-rec-lifts="4"]').count(),6);await layout('recursive-aversion');
+      await act(workspace.locator('[data-rec-layer="family"]'));
+      for(const family of ['mars-venus','mercury-jupiter','luminaries-saturn']){await act(workspace.locator('[data-rec-family="'+family+'"]'));await count(2);assert.equal(await edges.evaluateAll(es=>new Set(es.flatMap(e=>e.dataset.recEdge.split('-'))).size),4);}
+      await layout('recursive-family');
+      await act(workspace.locator('[data-rec-layer="all"]'));await count(66);
+      assert.equal(await edges.evaluateAll(es=>new Set(es.map(e=>e.dataset.recEdge)).size),66);
+      for(const d of [30,60,90,120,150,180]){await act(workspace.locator('[data-rec-angle="'+d+'"]'));await count(d===180?6:12);assert.equal(await workspace.locator('[data-rec-degrees="'+d+'"]').count(),d===180?6:12);}
+      await act(workspace.locator('[data-rec-angle="all"]'));await count(66);
+      await workspace.locator('#recursiveRelation').selectOption('4-9');assert.match(await workspace.locator('.rec-detail h3').innerText(),/Leo ↔ Capricorn/);
+      await layout('recursive-all');
+      const reference=workspace.locator('.rec-reference');await act(reference.locator('summary').first());assert.equal(await reference.locator('.zodiac-sign-foundation').count(),12);await act(reference.locator('summary').first());
+      await act(grid.locator('[data-sign-view="matrix"]'));await glyphBounds('signs-return',12);await layout('signs-return');
+      console.log('PASS Recursive Zodiac: all 66 unique edges, six axis families, folded aversion multiplicities, canonical glyphs, select, hover and view switching',viewport.width);
     }
   }
   await tab('moon');await layout('moon');
