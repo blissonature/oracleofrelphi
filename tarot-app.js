@@ -1195,12 +1195,15 @@
       trigger.setAttribute('aria-expanded', 'true');
     }
     commitShortList([]);
+    state.rowCardReversals={};state.rowCardManual=[];resetRowDrawDeck();
+    queueDrawingBoardSave();
     const wrap = $('shortListPanel');
     if (wrap) {
       wrap.hidden = false;
       const drawer = wrap.querySelector('.card-row-drawing-board');
       if (drawer) drawer.open = true;
     }
+    return true;
   }
 
   function clearDrawingBoardNative() {
@@ -3016,6 +3019,8 @@
     capture() { return cloneBoardValue(boardSnapshot(), {}); },
     readingMethod() { return String(state.rowSacredMethod || ''); },
     draw:drawRandomRowCard,
+    clearCards:clearShortListCardsOnlyNative,
+    applyGeometry:applyBoardGeometry,
     restore:restoreDrawingBoardOptionsSnapshot,
     changedFrom:drawingBoardOptionsChangedFrom,
     saveAndClear:saveDrawingBoardOptionsAndClear
@@ -3145,13 +3150,14 @@
     return true;
   }
 
+  let boardResizeBound=false;
   function bindCardRowWorkspacePan(wrap) {
     const workspace = wrap.querySelector('.card-row-workspace');
     const board = wrap.querySelector('.short-list-row.card-row-board');
     if (!workspace || !board) return;
-    if (!workspace.dataset.resizeBound) {
-      workspace.dataset.resizeBound = '1';
-      window.addEventListener('resize', () => applyCardRowLayoutLive(wrap));
+    if (!boardResizeBound) {
+      boardResizeBound=true;
+      window.addEventListener('resize', () => applyCardRowLayoutLive());
     }
     workspace.addEventListener('wheel', event => {
       // Guided Crafted readings are already fitted to their prescribed layout.
@@ -3205,6 +3211,21 @@
       window.addEventListener('pointerup', finish);
       window.addEventListener('pointercancel', finish);
     });
+  }
+
+  function applyBoardGeometry(geometry) {
+    if (!geometry || typeof geometry!=='object') return false;
+    if (geometry.rowEnvelopeLayout) state.rowEnvelopeLayout=cloneBoardValue(geometry.rowEnvelopeLayout,{});
+    if (geometry.rowCardTransforms) state.rowCardTransforms=cloneBoardValue(geometry.rowCardTransforms,{});
+    if (Number.isFinite(geometry.rowZoom)) state.rowZoom=rowZoomValue(geometry.rowZoom);
+    if (Number.isFinite(geometry.rowPanX)) state.rowPanX=geometry.rowPanX;
+    if (Number.isFinite(geometry.rowPanY)) state.rowPanY=geometry.rowPanY;
+    const zoom=$('rowZoom'),value=$('rowZoomValue');
+    if(zoom)zoom.value=String(rowZoomValue());
+    if(value)value.textContent=Math.round(rowZoomValue()*100)+'%';
+    applyCardRowLayoutLive();
+    queueDrawingBoardSave();
+    return true;
   }
 
   function applyCardRowLayoutLive(wrap = $('shortListPanel')) {
@@ -3326,10 +3347,10 @@
       };
     };
 
-    bind('drawRandomRowCard', () => drawRandomRowCard());
+    bind('drawRandomRowCard', () => window.RelphiDrawingBoardFlow ? window.RelphiDrawingBoardFlow.drawNext() : drawRandomRowCard());
     bind('undoShortList', () => undoShortList());
     bind('redoShortList', () => redoShortList());
-    bind('clearShortListCardsOnly', () => clearShortListCardsOnlyNative());
+    bind('clearShortListCardsOnly', () => window.RelphiDrawingBoardFlow ? window.RelphiDrawingBoardFlow.clearCards() : clearShortListCardsOnlyNative());
 
     qsa('.card-row-board .or-card-title-banner.card-title-link[data-card-id]', wrap).forEach(link => {
       const open = event => {
@@ -3911,13 +3932,13 @@
     if (state.suppressHistory) return;
     const snapshot = historySnapshot();
     const hash = snapshot.mode === 'idle' ? 'tarot' : 'tarot-' + snapshot.mode + (snapshot.query ? '-' + slug(snapshot.query) : '');
-    if (isDedicatedSkyChartPage()) history.replaceState(snapshot, '', location.pathname + location.search + '#' + hash);
-    else history.pushState(snapshot, '', '#' + hash);
+    if (isDedicatedSkyChartPage()) history.replaceState(snapshot, '', new URL(location.pathname + location.search + '#' + hash,location.origin).href);
+    else history.pushState(snapshot, '', new URL(location.pathname + location.search + '#' + hash,location.origin).href);
   }
   function replaceHistory() {
     const snapshot = historySnapshot();
     const hash = snapshot.mode === 'idle' ? 'tarot' : `tarot-${snapshot.mode}`;
-    history.replaceState(snapshot, '', location.pathname + location.search + '#' + hash);
+    history.replaceState(snapshot, '', new URL(location.pathname + location.search + '#' + hash,location.origin).href);
   }
   function showPanel(id) {
     ['browsePanel','visibilityPanel','spreadPanel','datePanel','chartPanel','currentSkyPanel'].forEach(panel => setVisible(panel, false));
@@ -10533,7 +10554,7 @@ ${notes || ''}`;
     if (!isDedicatedSkyChartPage()) return false;
     applyHistory({ relphiTarot:true, mode:'chart', query:'' });
     const snapshot = historySnapshot();
-    history.replaceState(snapshot, '', location.pathname + location.search + '#tarot-chart');
+    history.replaceState(snapshot, '', new URL(location.pathname + location.search + '#tarot-chart',location.origin).href);
     return true;
   }
 
@@ -10798,7 +10819,7 @@ ${notes || ''}`;
     }
     const landingDraw = $('landingDrawCard'); if (landingDraw) landingDraw.addEventListener('click', event => { event.preventDefault(); showDrawingBoardFromLanding(true); });
     const landingBoard = $('landingOpenBoard'); if (landingBoard) landingBoard.addEventListener('click', event => { event.preventDefault(); showDrawingBoardFromLanding(false); });
-    const currentBoard = $('relphiOpenDrawingBoardCurrent'); if (currentBoard) currentBoard.addEventListener('click', event => { event.preventDefault(); showDrawingBoardFromLanding(false); });
+    const currentBoard = $('relphiOpenDrawingBoardCurrent'); if (currentBoard) currentBoard.addEventListener('click', event => { event.preventDefault(); if(window.RelphiDrawingBoardFlow)window.RelphiDrawingBoardFlow.toggleBoard();else showDrawingBoardFromLanding(false); });
     const landingLedger = $('landingShowLedger'); if (landingLedger) landingLedger.addEventListener('click', event => { event.preventDefault(); collapseCardRow(); setVisible('shortListPanel', false); state.mode = 'all'; state.query = ''; state.cardFilters = []; state.selected = null; renderBrowse(); showPanel('browsePanel'); $('browsePanel')?.scrollIntoView({ behavior:'smooth', block:'start' }); });
     renderShortList();
     if (state.mode !== 'board' && !drawingBoardHasContent(storedDrawingBoardSnapshot())) { collapseCardRow(); setVisible('shortListPanel', false); const boardTrigger=$('relphiOpenDrawingBoardCurrent'); if(boardTrigger){ boardTrigger.textContent='Open Drawing Board'; boardTrigger.setAttribute('aria-expanded','false'); } }
