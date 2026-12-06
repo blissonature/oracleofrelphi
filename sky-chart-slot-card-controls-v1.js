@@ -249,7 +249,8 @@
     schedule();return true;
   }
   function ensureAddControl(){
-    const root=window.RelphiSkyCardShell?.get?.('A')?.root;
+    const refs=window.RelphiSkyCardShell?.get?.('A');
+    const root=refs?.where;
     if(!root)return;
     let invitation=root.querySelector(':scope > [data-compare-invitation]');
     if(!invitation){
@@ -261,7 +262,7 @@
       const label=document.createElement('span');label.textContent='Compare to another moment';
       const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 20 20');svg.setAttribute('width','20');svg.setAttribute('height','20');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
       const use=document.createElementNS('http://www.w3.org/2000/svg','use');use.setAttribute('href',location.href.split('#')[0]+'#relphi-chevron-right');svg.appendChild(use);button.append(label,svg);
-      button.addEventListener('click',startAddSkyB);invitation.appendChild(button);root.prepend(invitation);
+      button.addEventListener('click',startAddSkyB);invitation.appendChild(button);root.append(invitation);
     }
     const visible=window.RelphiSkyStartupMode?.readMode?.()==='single'&&window.RelphiSkyStartupMode?.hasStoredSkyA?.()===true&&!window.RelphiSkyWhereWhenTransaction?.active?.();
     // Avoid a mutation loop: the slot controller observes hidden attributes.
