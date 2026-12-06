@@ -289,8 +289,15 @@
     }
     close.hidden=document.documentElement.dataset.skyLastMode==='learn';
   }
+  function syncSwap(){
+    const button=document.getElementById('skyComparisonSwap');if(!button)return;
+    const visible=skyBPresent()&&window.RelphiSkyStartupMode?.hasStoredSkyA?.()&&hasStoredSkyB();
+    if(button.hidden===Boolean(visible))button.hidden=!visible;
+    if(!button.dataset.bound){button.dataset.bound='true';button.addEventListener('click',()=>{if(!swapSkies())offerNotice('The skies could not be swapped.')})}
+  }
   function sync(){
     queued=false;
+    syncSwap();
     suppressInternalAdd();
     ensureAddControl();
     ensureCloseAControl();
