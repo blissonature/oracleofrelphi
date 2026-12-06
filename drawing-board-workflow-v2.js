@@ -62,7 +62,7 @@
   function canDraw(){return !configuringCrafted()&&sacredResumeGateHandled;}
   const READING_METHOD_TITLES=Object.freeze({free:'Free Reading',bespoke:'Bespoke Reading',templates:'Template Reading',blocks:'Building Blocks Reading',surface:'See What Surfaces',astro:'Astrological Tarot Reading'});
   // Native bridge persists the method. This workflow owns transitions and permissions.
-  window.RelphiDrawingBoardFlow=Object.freeze({canDraw,onRestore(){sacredResumeGateHandled=false;}});
+  window.RelphiDrawingBoardFlow=Object.freeze({canDraw,drawNext:drawNextLogical,clearCards:clearCardsOnly,toggleBoard(){setBoardOpen(!boardOpen);},onRestore(){sacredResumeGateHandled=false;}});
   function zoomToolbarVisibleForState(root=panel()) {
     if(!root)return true;
     if(configuringCrafted()){
@@ -1480,8 +1480,7 @@
     // register as a surface, without wasting the first view on empty gutter.
     snapshot.rowPanX = Math.round(START_EDGE_GUTTER-bounds.minX*zoom);
     snapshot.rowPanY = Math.round(START_EDGE_GUTTER-bounds.minY*zoom);
-    bridge.restore(snapshot);
-    return true;
+    return bridge.applyGeometry({rowZoom:snapshot.rowZoom,rowPanX:snapshot.rowPanX,rowPanY:snapshot.rowPanY});
   }
 
   function icon(kind) {
@@ -5100,7 +5099,7 @@
       root.dataset.relphiFreeGridCount=String(count);
       root.dataset.relphiFreeGridManaged='true';
       root.dataset.relphiFreeGridCoordinates=JSON.stringify(snap.rowEnvelopeLayout);
-      bridge.restore(snap);
+      bridge.applyGeometry({rowEnvelopeLayout:snap.rowEnvelopeLayout,rowCardTransforms:snap.rowCardTransforms,rowPanX:0,rowPanY:0,rowZoom:1});
       requestAnimationFrame(()=>zoomExtents());
       return true;
     }finally{freeAutoLayoutBusy=false;}
@@ -5120,13 +5119,13 @@
     root.hidden=false;
     root.removeAttribute('hidden');
     if (migrateLegacyDenseAutoLayout(root)) { requestAnimationFrame(()=>enhance(root)); return; }
-    if (fitFreeReadingGrid(root)) { requestAnimationFrame(()=>enhance(root)); return; }
     root.classList.toggle('relphi-hide-position-stickers',!showPositionStickers);
     markSemanticPositions(root);
     updateLayoutClasses(root);
     installRecursionBoard(root);
     ensureBoardChrome(root);
     installPermanentControls(root);
+    fitFreeReadingGrid(root);
     installBespokeContinuation(root);
     syncZoomToolbarVisibility(root);
     installPinchZoom(root);
@@ -5171,21 +5170,9 @@
     const bridge=optionsBridge();
     const trigger=document.getElementById('relphiOpenDrawingBoardCurrent');
     if (!root || !bridge || !trigger || !canDraw()) return false;
-    const snapshot=bridge.capture();
-    if (!snapshot) return false;
+    if(!bridge.clearCards())return false;
     boardOpen=true;
-    trigger.textContent='Close Drawing Board';
-    trigger.setAttribute('aria-expanded','true');
-    root.hidden=false;
-    root.removeAttribute('hidden');
-    snapshot.shortList=[];
-    snapshot.shortListSelection=[];
-    snapshot.rowCardReversals={};
-    snapshot.rowCardManual=[];
-    snapshot.rowDrawDeck=[];
-    snapshot.rowDrawDeckSignature='';
-    snapshot.cardRowBoardOpen=true;
-    bridge.restore(snapshot);
+    for(const key of ['relphiFreeGridSignature','relphiFreeGridCount','relphiFreeGridManaged','relphiFreeGridCoordinates'])delete root.dataset[key];
     if (activeLayoutId()==='crowley-harmonic-divination-12') {
       // Clear starts a fresh Opening while preserving the selected method.
       // The helper resets ritual state; Reset Board remains the control that
@@ -5226,15 +5213,6 @@
 
   function globalCapture(event) {
     const root=panel();
-    const openCloseTrigger=event.target.closest?.('#relphiOpenDrawingBoardCurrent');
-    if(openCloseTrigger){
-      // The workflow owns the visible open/closed state once enhanced. The native
-      // Tarot handler can reopen/rerender the panel, so consume this command here.
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      setBoardOpen(!boardOpen);
-      return;
-    }
     const command=event.target.closest?.('#shortListPanel #relphiCraftedCommand,#shortListPanel #relphiConcludeReading');
     if(command&&root?.contains(command)){event.preventDefault();event.stopImmediatePropagation();if(command.id==='relphiCraftedCommand')openOptions(root);else concludeSacredReading(root);return;}
     const settingsTrigger=event.target.closest?.('#shortListPanel #relphiBoardSettingsButton');
@@ -5244,26 +5222,11 @@
       openBoardSettings(root);
       return;
     }
-    const clearCardsTrigger=event.target.closest?.('#shortListPanel #clearShortListCardsOnly');
-    if (clearCardsTrigger && root?.contains(clearCardsTrigger)) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      clearCardsOnly(root);
-      return;
-    }
     const resetBoardTrigger=event.target.closest?.('#shortListPanel #relphiResetBoard');
     if (resetBoardTrigger && root?.contains(resetBoardTrigger)) {
       event.preventDefault();
       event.stopImmediatePropagation();
       resetBoardGlobal(root);
-      return;
-    }
-    const drawTrigger=event.target.closest?.('#shortListPanel #drawRandomRowCard');
-    if(drawTrigger&&root?.contains(drawTrigger)&&!canDraw()){event.preventDefault();event.stopImmediatePropagation();return;}
-    if (drawTrigger && root?.contains(drawTrigger) && !activeDraw) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      drawNextLogical(root);
       return;
     }
     const item=event.target.closest?.('#shortListPanel .card-row-board>.card-row-item[data-row-index]');
