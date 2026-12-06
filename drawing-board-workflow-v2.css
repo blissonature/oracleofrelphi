@@ -2944,7 +2944,7 @@ body.relphi-attune-open{overflow:hidden!important}
 }
 :is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-settings[hidden]{display:none}
 :is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-settings-cog[aria-expanded="true"]{outline:2px solid #a61712;outline-offset:-2px}
-:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-settings-cog>svg{width:1.15rem;height:1.15rem}
+
 :is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-settings::-webkit-scrollbar{display:none!important}
 :is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-pack{
   min-width:0!important;
@@ -3092,11 +3092,14 @@ body.relphi-attune-open{overflow:hidden!important}
   overflow:visible!important;
   fill:none!important;
   stroke:currentColor!important;
-  stroke-width:2.35!important;
   stroke-linecap:round!important;
-  stroke-linejoin:round!important;
   shape-rendering:geometricPrecision!important;
 }
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-actions>.relphi-question-icon-button:not(.relphi-question-settings-cog)>svg{
+  stroke-width:2.35!important;
+  stroke-linejoin:round!important;
+}
+
 :is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-actions>.relphi-question-icon-button:disabled{
   color:#9a9a9a!important;
   opacity:.42!important;
