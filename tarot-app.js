@@ -2798,7 +2798,8 @@
   function applyPrefabLayout(prefab, options = {}) {
     if (!prefab || !Array.isArray(prefab.positions) || !prefab.positions.length) return false;
     if ((state.shortList || []).length || (state.rowLayoutLocked && !state.rowLayoutDesignMode)) return false;
-    pushBoardUndo();
+    if(options.readingMethod&&state.rowSacredMethod)return false;
+    if(options.readingMethod){state.rowSacredMethod=String(options.readingMethod);state.shortListUndo=[];state.shortListRedo=[];}else pushBoardUndo();
     const positions = prefab.positions.slice().sort((a,b) => Number(a.drawOrder) - Number(b.drawOrder));
     state.shortList = [];
     state.shortListSelection = [];
@@ -2840,6 +2841,11 @@
     state.rowAllowReversals = rules.allowReversals !== false;
     state.rowAllowRepeats = !!rules.allowRepeats;
     state.rowDrawScope = rules.drawScope || 'full';
+    if(options.readingMethod){
+      state.rowSelectedTags=Array.isArray(options.keywordTags)?options.keywordTags.slice():[];
+      state.rowTagMatchMode=options.keywordMatchMode==='all'?'all':'any';
+      if(options.appearance){const a=options.appearance;state.rowTableColor=a.tableColor;state.rowTableImage=a.tableImage;state.rowEnvelopeColor=a.placeholderColor;state.rowEnvelopeImage=a.placeholderImage;}
+    }
     resetRowDrawDeck();
     const maxX = Math.max(...positions.map((position, index) => {
       const transform = normalizedPrefabTransform(position.canonicalTransform || position.transform);

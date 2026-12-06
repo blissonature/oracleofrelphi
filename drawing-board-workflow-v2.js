@@ -118,18 +118,6 @@
     const toolbar=root?.querySelector('.card-row-workspace-toolbar.relphi-board-controller');
     return toolbar && getComputedStyle(toolbar).display!=='none' ? toolbar.offsetHeight : 0;
   }
-  function stampCraftedPath(path,root=panel()) {
-    const bridge=optionsBridge(),snap=bridge?.capture?.();
-    if(!bridge||!snap)return false;
-    const craftedPath=String(path||'');
-    snap.rowSacredMethod=craftedPath;
-    if(snap.rowActiveLayout)snap.rowActiveLayout={...snap.rowActiveLayout,relphiCraftedPath:craftedPath};
-    if(Array.isArray(snap.rowPositionMeta))snap.rowPositionMeta=snap.rowPositionMeta.map(meta=>({...meta,craftedPath}));
-    bridge.restore(snap);
-    syncZoomToolbarVisibility(root);
-    return true;
-  }
-
   function zoomLimits() {
     const limits=optionsBridge()?.zoomLimits || {};
     const min=Number(limits.min),max=Number(limits.max);
@@ -1264,8 +1252,7 @@
     // overwrite Bespoke questions; "Modify a copy" is the explicit bridge.
     const pathDrafts={};
     if(path)pathDrafts[path]=clone(draft);
-    // Settings always reopen visually collapsed. Keep the last configured path
-    // in state, but never imply that Bespoke (or any other path) was reopened.
+    // Crafted opens directly into a fresh Bespoke draft; other paths keep their own drafts.
     optionsSession = { baseline:currentSnapshot(), draft, path, pathCollapsed:false, pathSeedDraft:cleanDraftForOptionsPath(draft), pathDrafts, building:{element:'',planet:'',aspect:'',sign:'',house:'',need:''}, suggestions:[], suggestionPacks:[], surfaceSelected:{} };
   }
   function optionsStructuralChanged(session = optionsSession) {
@@ -4280,48 +4267,29 @@
     return {...prefab,positions};
   }
   function launchConfiguredReading(root,draft) {
-    const bridge=optionsBridge(),prefabs=prefabBridge(),prefab=adaptiveReadingPrefab(draftPrefab(draft));
-    const snap=bridge?.capture();
-    const craftedPath=String(optionsSession?.path||persistedCraftedPath()||'');
-    if(!snap||!prefabs||!prefab.positions.length||readingActive())return false;
-    const baseline=clone(snap);
+    const prefabs=prefabBridge(),prefab=adaptiveReadingPrefab(draftPrefab(draft));
+    const craftedPath=String(optionsSession?.path||'');
+    if(!optionsBridge()||!prefabs||!prefab?.positions?.length||!craftedPath||readingActive())return false;
+    const cardSource=optionsSession?.sacredCardSource==='physical'?'physical':'digital';
+    const layout={...prefab,relphiCraftedPath:craftedPath,
+      positions:prefab.positions.map(position=>({...position,craftedPath,cardSource})),
+      rules:{...prefab.rules,drawScope:draft.pack,allowRepeats:!!draft.repeats,allowReversals:!!draft.reversals}};
+    const wasOpen=settingsOpen;
     sacredResumeGateHandled=true;
-    Object.assign(snap,{rowSacredMethod:craftedPath,shortList:[],shortListSelection:[],shortListPositionLabels:[],shortListPositionCardIds:[],rowEnvelopeLayout:{},rowCardTransforms:{},rowPositionMeta:[],rowActiveLayout:null,rowLayoutLocked:false,rowLayoutDesignMode:false,rowCardReversals:{},rowCardManual:[],rowDrawDeck:[],rowDrawDeckSignature:''});
-    bridge.restore(snap,{clearHistory:true});
-    if(!prefabs.applyLayout(prefab)){bridge.restore(baseline);return false;}
-    applyTemplateAppearance(prefab,root);
-    stampCraftedPath(craftedPath,root);
-    const sacredCardSource=optionsSession?.sacredCardSource==='physical'?'physical':'digital';
+    // The native layout transaction establishes the method, referents, appearance
+    // and drawing rules before emitting its one render. No intermediate board.
+    settingsOpen=false;
+    if(!prefabs.applyLayout(layout,{readingMethod:craftedPath,appearance:normalizedTemplateAppearance(prefab),
+      keywordTags:draft.pack==='tags'?(draft.keywordTags||[]).slice():[],
+      keywordMatchMode:draft.keywordMatchMode==='all'?'all':'any'})){
+      settingsOpen=wasOpen;
+      return false;
+    }
     markSettingsConfirmed();
-    applyDrawSettings(draft);
-    stampSacredCardSource(sacredCardSource,root);
     optionsSession=null;
     root.querySelector('.relphi-reading-options-drawer')?.remove();
     setBoardMode(root,'crafted');
     setTimeout(()=>{markSemanticPositions(root);updateLayoutClasses(root);zoomExtents();},0);
-    return true;
-  }
-
-  function stampSacredCardSource(source, root=panel()) {
-    const bridge=optionsBridge();
-    const snap=bridge?.capture?.();
-    if(!bridge||!snap)return false;
-    const cardSource=source==='physical'?'physical':'digital';
-    const count=Math.max(
-      Array.isArray(snap.shortListPositionLabels)?snap.shortListPositionLabels.length:0,
-      Array.isArray(snap.rowPositionMeta)?snap.rowPositionMeta.length:0
-    );
-    snap.rowPositionMeta=Array.from({length:count},(_,index)=>({
-      ...(snap.rowPositionMeta?.[index]||{}),
-      cardSource
-    }));
-    if(snap.rowActiveLayout?.positions){
-      snap.rowActiveLayout={...snap.rowActiveLayout,positions:snap.rowActiveLayout.positions.map((position,index)=>({
-        ...position,
-        cardSource
-      }))};
-    }
-    bridge.restore(snap);
     return true;
   }
 
@@ -4355,7 +4323,6 @@
         showBoardToast('The See What Surfaces reading could not be established. Your setup has been kept open.',{title:'See What Surfaces',duration:5200});
         return;
       }
-      stampSacredCardSource(surfaceReadingSession.cardSource,root);
       // Start Reading is the only start action. Go directly into the first sacred attunement.
       setTimeout(()=>{const next=nextUndrawnNativeIndex(panel());if(next!=null)openAttune(next);},0);
       return;
