@@ -95,10 +95,12 @@ try{
   await act(grid.locator('[data-aspect-mode="left"]'));await grid.locator('#aspectStartInput').fill('120');await act(grid.locator('#aspectStartApply'));await grid.locator('#aspectOrbSize').fill('5');assert.match(await grid.locator('#aspectPointReadout').innerText(),/Leo/);await layout('aspects-left');
   await tab('tonic');await act(grid.locator('[data-tonic-jump="1"]'));await layout('tonic');
   await act(grid.locator('.foundation-reference summary'));assert.ok(await grid.locator('.tonic-card').count()>0);await act(grid.locator('.foundation-reference summary'));
-  await tab('ancient');await layout('ancient');
-  const drawers=grid.locator('.tool-drawer');assert.equal(await drawers.count(),5);
-  for(let i=1;i<5;i++){await act(drawers.nth(i).locator('summary'));assert.equal(await grid.locator('.tool-drawer[open]').count(),1);await layout('ancient-'+i)}
-  await grid.locator('#ropeUnit').fill('40');assert.match(await grid.locator('#ropeTotalOut').innerText(),/480/);
+  await tab('ancient');
+  const exhibits=grid.locator('.museum-exhibit');assert.equal(await exhibits.count(),17);
+  assert.equal(await grid.locator('input,canvas,.tool-drawer').count(),0);
+  for(let i=0;i<17;i++){const tile=exhibits.nth(i);await act(tile);assert.ok(await tile.evaluate(n=>n.classList.contains('is-flipped')));assert.ok(await tile.locator('.flip-back').evaluate(n=>n.scrollHeight<=n.clientHeight+1&&n.scrollWidth<=n.clientWidth+1));await act(tile);assert.ok(!await tile.evaluate(n=>n.classList.contains('is-flipped')));}
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'museum must fit viewport horizontally');
+  await tab('planets');await tab('ancient');assert.equal(await grid.locator('.museum-exhibit.is-flipped').count(),0);
   await tab('orders');await layout('orders');
   await act(grid.locator('[data-order="2"]'));await act(grid.locator('[data-planet-next]'));await layout('orders-sidereal');
   await tab('wheel');await layout('wheel');await act(grid.locator('[data-wheel-filter="Fire"]').first());assert.equal(await grid.locator('.zw-mini-table tbody tr').count(),3);await layout('wheel-fire');await act(grid.locator('[data-wheel-ruler-filter="Venus"]'));assert.equal(await grid.locator('.zw-mini-table tbody tr').count(),2);
