@@ -85,12 +85,18 @@ jobs:
                 async function verifySeparatedCards(art) {
                   const cards=await art.locator('g > rect').evaluateAll(rects=>rects.map(rect=>{
                     const box=rect.getBoundingClientRect();
-                    return {left:box.left,right:box.right,width:box.width};
-                  }).sort((a,b)=>a.left-b.left));
+                    return {left:box.left,right:box.right,top:box.top,bottom:box.bottom,x:(box.left+box.right)/2,y:(box.top+box.bottom)/2};
+                  }));
                   assert.equal(cards.length,12);
-                  assert.ok(cards.every(card=>card.width>0));
-                  for(let i=1;i<cards.length;i++){
-                    assert.ok(cards[i].left-cards[i-1].right>0.5,'Adjacent preview cards must have visible space');
+                  const [self,other]=cards;
+                  assert.ok(self.x<other.x&&Math.abs(self.y-other.y)<1,'Self and Other occupy the horizontal axis');
+                  const cx=(self.x+other.x)/2,cy=(self.y+other.y)/2;
+                  for(let i=0;i<12;i+=2){
+                    assert.ok(Math.abs(cards[i].x+cards[i+1].x-2*cx)<1&&Math.abs(cards[i].y+cards[i+1].y-2*cy)<1,'Opposite positions share the zodiac center');
+                  }
+                  for(let i=0;i<12;i++)for(let j=i+1;j<12;j++){
+                    const a=cards[i],b=cards[j];
+                    assert.ok(a.right<b.left||b.right<a.left||a.bottom<b.top||b.bottom<a.top,'Cards must not overlap');
                   }
                 }
                 async function verifyReferentPlaceholders(art,expectedCount) {
@@ -116,8 +122,30 @@ jobs:
                 await polarity.click();
                 await verifySeparatedCards(page.locator('.relphi-template-detail .relphi-template-art'));
                 await verifyReferentPlaceholders(page.locator('.relphi-template-detail .relphi-template-art'),12);
-                assert.ok(await page.locator('.relphi-template-art-scroll').evaluate(node=>node.scrollWidth>node.clientWidth),'Dense detail must be scrollable rather than shrink labels');
-                await page.locator('#relphiCancelOptions').click();
+                await page.locator('#relphiApplyOptions').click();
+                await page.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.capture().rowActiveLayout?.id==='six-polarities-houses-12');
+                const geometry=await page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture().rowActiveLayout.positions.map(p=>p.transform));
+                for(let i=0;i<12;i+=2){
+                  assert.ok(Math.abs(geometry[i].x+geometry[i+1].x-geometry[0].x-geometry[1].x)<.00001);
+                  assert.ok(Math.abs(geometry[i].y+geometry[i+1].y-geometry[0].y-geometry[1].y)<.00001);
+                }
+                const attune=page.locator('.relphi-attune-reader');
+                if(!await attune.isVisible())await page.locator('#drawRandomRowCard').click();
+                for(let i=0;i<12;i++){
+                  await attune.waitFor({state:'visible'});
+                  assert.equal(await attune.locator('[data-polarity-round]').getAttribute('data-polarity-round'),String(Math.floor(i/2)+1));
+                  await attune.locator('[data-attune-random]').click();
+                  const focus=page.locator('.relphi-focus-reader');
+                  await focus.waitFor({state:'visible'});
+                  assert.equal(await focus.getAttribute('data-polarity-round'),String(Math.floor(i/2)+1));
+                  assert.equal(await focus.locator('.relphi-focus-strip [data-focus-position]').count(),2);
+                  if(i%2===1)assert.equal(await focus.locator('.relphi-focus-strip img').count(),2);
+                  await focus.locator('.relphi-focus-next').click();
+                }
+                await page.locator('.relphi-focus-reader').waitFor({state:'detached'});
+                assert.equal(await page.locator('.card-row-board [data-row-card]').count(),12);
+                await page.locator('#relphiConcludeReading').click();
+                await page.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.readingMethod()==='');
                 async function verifyCommandRow() {
                   const row=page.locator('.relphi-board-command-actions');
                   const bounds=await row.evaluate(node=>{
