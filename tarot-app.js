@@ -970,6 +970,48 @@
       cardRowSettingsOpen: !!state.cardRowSettingsOpen
     };
   }
+  // The Opening is a method, not an ordinary spread. A packet may be rendered
+  // only after the method's committed prediction was tested against its cut deck.
+  function clearOpeningProjection() {
+    state.shortList=[];state.shortListSelection=[];state.shortListPositionLabels=[];state.shortListPositionCardIds=[];
+    state.rowCardReversals={};state.rowCardManual=[];state.rowEnvelopeLayout={};state.rowCardTransforms={};state.rowPositionMeta=[];
+    state.rowActiveLayout={...state.rowActiveLayout,cardCount:0,positions:[],openingOperation:null,openingField:''};
+    state.rowPanX=0;state.rowPanY=0;state.rowZoom=1;
+  }
+  function validatedOpeningPacket(session) {
+    if(!session || session.version!==2 || !['validated','packet','reading','complete'].includes(session.phase))return null;
+    const op=session.operation,sig=session.significatorId,result=session.operationStackResult;
+    if(!Number.isInteger(op)||op<1||op>5||!sig||!result)return null;
+    const history=session.completedOperations;
+    const priorCount=op-1+(session.phase==='complete'?1:0);
+    if(!Array.isArray(history)||history.length!==priorCount||history.some((item,index)=>item.operation!==index+1))return null;
+    let ids;
+    if(op===1){
+      if(!session.domainLocked || session.expectedDomain!==session.revealedDomain || result.packet!==session.expectedDomain)return null;
+      const index=['Yod','Heh','Vav','Heh-final'].indexOf(session.expectedDomain);
+      if(index<0||result.packetIndex!==index||session.fieldIndex!==index)return null;
+      const packets=result.packets;
+      if(!Array.isArray(packets)||packets.length!==4||packets.some(p=>!Array.isArray(p)||!p.length))return null;
+      if(!Array.isArray(session.operationDeck)||packets.flat().join('|')!==session.operationDeck.join('|'))return null;
+      ids=packets[index];
+    }else if(op===4){
+      if(!Array.isArray(session.operationDeckState)||!Array.isArray(result.ring))return null;
+      const deck=session.operationDeckState,at=deck.indexOf(sig);
+      if(at<0||result.ring.length!==36||result.ring.some((id,i)=>id!==deck[(at+i+1)%deck.length]))return null;
+      ids=[sig,...result.ring];
+    }else{
+      const stacks=result.stacks,actual=result.stackIndex,count=op===5?10:12;
+      if(!Array.isArray(stacks)||stacks.length!==count||!Number.isInteger(actual)||actual<0||actual>=count||actual!==session.fieldIndex)return null;
+      const deck=session.operationDeckState,cut=session.cutPosition;
+      if(!Array.isArray(deck)||deck.length!==78||!Number.isInteger(cut)||cut<1||cut>=78)return null;
+      const rotated=deck.slice(cut).concat(deck.slice(0,cut));
+      if(stacks.some((stack,index)=>!Array.isArray(stack)||stack.join('|')!==rotated.filter((_,i)=>i%count===index).join('|')))return null;
+      if(actual!==session.expectedStackIndex && !(op===5?session.stageStep==='sephira-accepted':actual===session.secondStackIndex&&session.stageStep==='cognate-passed'))return null;
+      ids=stacks[actual];
+    }
+    if(!Array.isArray(ids)||!ids.includes(sig)||new Set(ids).size!==ids.length||ids.some(id=>!cardById(id)))return null;
+    return ids;
+  }
   function restoreBoardSnapshot(snapshot) {
     if (Array.isArray(snapshot)) {
       state.shortList = snapshot.slice().filter(id => cardById(id));
@@ -1028,6 +1070,10 @@
     if (has('customCardArt')) state.customCardArt = cloneBoardValue(snapshot.customCardArt, {});
     if (has('cardRowBoardOpen')) state.cardRowBoardOpen = snapshot.cardRowBoardOpen !== false;
     if (has('cardRowSettingsOpen')) state.cardRowSettingsOpen = !!snapshot.cardRowSettingsOpen;
+    if(crowleyOpeningActive()){
+      const s=state.rowActiveLayout.openingKeySession,verified=validatedOpeningPacket(s);
+      if(!verified||s.phase==='validated'||verified.join('|')!==state.shortList.join('|'))clearOpeningProjection();
+    }
   }
 
   const DRAWING_BOARD_STORAGE_KEY = 'relphiDrawingBoardSessionV1';
@@ -4936,25 +4982,18 @@
       return card ? {card_id:card.card_id,title:title(card),image:rwsImagePath(card)} : null;
     },
     hideOpeningSignificator() {
-      // A chosen Significator remains conceptually inside the locked deck until
-      // the method calls for its packet to be exposed.
-      if (!(state.shortList || []).length) return true;
-      state.shortList=[];
-      state.shortListSelection=[];
-      state.shortListPositionLabels=[];
-      state.shortListPositionCardIds=[];
-      state.rowCardReversals={};
-      state.rowCardManual=[];
-      state.rowEnvelopeLayout={};
-      state.rowCardTransforms={};
-      state.rowPanX=0; state.rowPanY=0;
+      if(!crowleyOpeningActive())return false;
+      if(!state.shortList.length&&!state.rowActiveLayout.positions?.length)return true;
+      clearOpeningProjection();
       refreshShortListViews();
       return true;
     },
     showOpeningPacket(packet, {operation=1,significatorId='',field=''} = {}) {
       if(!crowleyOpeningActive() || window.RelphiDrawingBoardFlow?.canDraw?.() === false)return false;
+      const session=state.rowActiveLayout.openingKeySession;
+      const verified=validatedOpeningPacket(session);
       const ids=Array.isArray(packet)?packet.slice():[];
-      if(!ids.length || ids.some(id=>!cardById(id)) || new Set(ids).size!==ids.length || !ids.includes(significatorId))return false;
+      if(session?.phase!=='validated'||session.operation!==operation||session.significatorId!==significatorId||!verified||verified.join('|')!==ids.join('|'))return false;
       if(operation===4 && (ids.length!==37 || ids[0]!==significatorId))return false;
       // This is an atomic native board replacement, not an ordinary Draw.
       // The full packet and its canonical geometry are installed together.
