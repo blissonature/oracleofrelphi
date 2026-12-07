@@ -295,7 +295,7 @@
         '<details class="crowley-domain-help"><summary>Why four domains?</summary><p>The First Operation divides the deck into four IHVH packets, corresponding in sequence to Fire, Water, Air, and Earth. The choices below are the four question domains used to predict which packet will contain the Significator.</p></details>'+
         '<label class="relphi-field crowley-domain-search">Search by subject<input id="crowleyDomainSearch" class="relphi-input" type="search" autocomplete="off" placeholder="Career, romance, conflict, rent, home…"></label><div id="crowleyDomainResults" class="crowley-domain-results">'+domainCardsMarkup('')+'</div><input id="crowleyExpectedDomain" type="hidden" value=""><p id="crowleyDomainSelection" class="crowley-domain-selection">No domain selected yet.</p><div class="crowley-controls relphi-toolbar"><button id="crowleyLockDomain" class="relphi-button relphi-button--primary" type="button">Commit domain</button></div></div>'+
       '<div id="crowleyDomainReveal" hidden><div id="crowleyInvocationStep"><div class="crowley-step-heading"><strong>Invocation</strong><span>Say the invocation before Relphi shuffles the deck.</span></div><blockquote class="crowley-invocation relphi-card relphi-card--soft">I invoke thee, I A O, that thou wilt send H R U, the great Angel that is set over the operations of this Secret Wisdom, to lay his hand invisibly upon these consecrated cards of art, that thereby we may obtain true knowledge of hidden things, to the glory of thine ineffable Name. Amen.</blockquote><button type="button" id="crowleyInvoke" class="relphi-button relphi-button--primary">Invocation complete · shuffle</button></div>'+
-      '<div id="crowleyCutStep" hidden><div class="crowley-step-heading"><strong>Querent cut</strong><span>Choose the cut position. Relphi keeps the shuffled deck order fixed for this attempt.</span></div><div class="crowley-controls relphi-toolbar"><label class="relphi-field">Cut position<input id="crowleyCutRange" class="relphi-range" type="range" min="2" max="76" value="39"></label><label class="relphi-field">Position<input id="crowleyCutNumber" class="relphi-input" type="number" min="2" max="76" value="39"></label><button type="button" id="crowleyMakeCut" class="relphi-button relphi-button--primary">Make cut</button></div><p><b>Significator packet:</b> <span id="crowleyActualDomain">Awaiting cuts</span></p></div>'+
+      '<div id="crowleyCutStep" hidden><div class="crowley-step-heading"><strong>Querent cut</strong><span>Choose where to cut the shuffled deck. Relphi then makes the Reader’s cuts to form the four IHVH packets.</span></div><div class="crowley-controls relphi-toolbar"><label class="relphi-field">Cut position<input id="crowleyCutRange" class="relphi-range" type="range" min="1" max="77" value="39"></label><label class="relphi-field">Position<input id="crowleyCutNumber" class="relphi-input" type="number" min="1" max="77" value="39"></label><button type="button" id="crowleyMakeCut" class="relphi-button relphi-button--primary">Make cut</button></div><p><b>Significator packet:</b> <span id="crowleyActualDomain">Awaiting cuts</span></p></div>'+
       '<div id="crowleyFailureStep" class="crowley-failure-step" hidden><div class="crowley-failure-result"><span><small>Found in</small><strong id="crowleyFoundPacket">—</strong></span><span><small>Expected</small><strong id="crowleyExpectedPacket">—</strong></span></div><p>The divination is abandoned. Operation I has no cognate-domain second chance.</p></div></div><p id="crowleyDomainStatus" aria-live="polite"></p></fieldset>';
   }
 
@@ -356,8 +356,8 @@
       '<div class="crowley-operation-five-failure" hidden><p>The Significator is not in the expected Sephira. In Operation V this does not necessarily invalidate the divination.</p><button type="button" class="relphi-button relphi-button--primary" data-crowley-use-actual>Proceed with the actual Sephira</button> <button type="button" class="relphi-button" data-crowley-abandon>Abandon</button></div>'+
       '<p class="crowley-stage-status" aria-live="polite"></p></fieldset>';
   }
-  function faceDownPiles(labels,packets){
-    return '<div class="crowley-facedown-piles" aria-label="Face-down packets">'+labels.map((label,i)=>'<div class="crowley-facedown-pile"><span aria-hidden="true">◇</span><b>'+escapeText(label)+'</b><small>'+packets[i].length+' cards</small></div>').join('')+'</div>';
+  function faceDownPiles(labels,packets,rightToLeft=false){
+    return '<div class="crowley-facedown-piles'+(rightToLeft?' is-ihvh':'')+'" aria-label="Face-down packets">'+labels.map((label,i)=>'<div class="crowley-facedown-pile"><span aria-hidden="true">◇</span><b>'+escapeText(label)+'</b><small>'+packets[i].length+' cards</small></div>').join('')+'</div>';
   }
   function storyComplete(){
     if(!storySteps.length)return false;
@@ -385,7 +385,7 @@
     const mechanics=box.querySelector('#crowleyMechanics');
     mechanics.hidden=phase!=='reading';
     if(phase==='domain-test'){
-      host.innerHTML='<fieldset class="relphi-fieldset crowley-operation-stage"><legend>Operation I · Four face-down packets</legend>'+faceDownPiles(DOMAINS.map(d=>d.letter+' · '+d.element),operationStackResult.packets)+'<p>Your committed domain: <b>'+escapeText(DOMAINS.find(d=>d.id===expectedDomain)?.letter||expectedDomain)+'</b>. Test for the Significator before exposing any cards.</p><button class="relphi-button relphi-button--primary" id="crowleyTestDomain" type="button">Test the committed domain</button></fieldset>';
+      host.innerHTML='<fieldset class="relphi-fieldset crowley-operation-stage"><legend>Operation I · Four face-down packets</legend>'+faceDownPiles(DOMAINS.map(d=>d.letter+' · '+d.element),operationStackResult.packets,true)+'<p>Your committed domain: <b>'+escapeText(DOMAINS.find(d=>d.id===expectedDomain)?.letter||expectedDomain)+'</b>. Test for the Significator before exposing any cards.</p><button class="relphi-button relphi-button--primary" id="crowleyTestDomain" type="button">Test the committed domain</button></fieldset>';
     }else if(phase==='validated'){
       host.innerHTML='<fieldset class="relphi-fieldset crowley-operation-stage"><legend>Operation '+operation+' · '+(operation===4?'Ring prepared':'Packet validated')+'</legend><p><b>'+escapeText(fieldLabel)+'</b> · '+(operation===4?'The preceding operations passed.':'The required Significator test passed or the final-operation exception was accepted.')+' Cards remain hidden.</p><button type="button" class="relphi-button relphi-button--primary" id="crowleyRevealPacket">Reveal '+(operation===4?'36-card ring':'validated packet')+'</button></fieldset>';
     }else if(phase==='stage'){
@@ -612,6 +612,8 @@
       .crowley-pair-stack strong{border-color:var(--relphi-board-red)}
       .crowley-pair-stack small{font-size:.7rem;color:#655d56;overflow-wrap:anywhere}
       .crowley-facedown-piles{display:grid;grid-template-columns:repeat(auto-fit,minmax(5rem,1fr));gap:.45rem;margin:.65rem 0}
+      .crowley-facedown-piles.is-ihvh{direction:rtl;grid-template-columns:repeat(4,minmax(0,1fr))}
+      .crowley-facedown-piles.is-ihvh .crowley-facedown-pile{direction:ltr;overflow-wrap:anywhere}
       .crowley-facedown-pile{display:grid;justify-items:center;align-content:center;gap:.2rem;min-height:5rem;padding:.4rem;border:1px solid #d6ba88;border-radius:6px;background:#fff8e9;color:#601820;text-align:center}
       .crowley-facedown-pile span{display:grid;place-items:center;width:1.5rem;height:2.2rem;background:#7d1f28;color:#fff8e9;border-radius:3px}
       .crowley-facedown-pile b,.crowley-facedown-pile small{font-size:.7rem}
@@ -776,10 +778,10 @@
       });
       const cutRange=box.querySelector('#crowleyCutRange'),cutNumber=box.querySelector('#crowleyCutNumber');
       cutRange.addEventListener('input',()=>{cutPosition=Number(cutRange.value);cutNumber.value=cutRange.value;persist();});
-      cutNumber.addEventListener('input',()=>{cutPosition=Math.max(2,Math.min(76,Math.trunc(Number(cutNumber.value)||2)));cutRange.value=String(cutPosition);persist();});
+      cutNumber.addEventListener('input',()=>{cutPosition=Math.max(1,Math.min(77,Math.trunc(Number(cutNumber.value)||1)));cutRange.value=String(cutPosition);persist();});
       box.querySelector('#crowleyMakeCut').addEventListener('click',()=>{
         if(phase!=='cut'||!operationDeck)return;
-        const result=operationStackResult||ledger()?.openingKeyReaderCuts?.(operationDeck,cutPosition,significatorId);
+        const result=operationStackResult||ledger()?.openingKeyFirstPackets?.(operationDeck,cutPosition,significatorId);
         if(!result?.packet){box.querySelector('#crowleyDomainStatus').textContent='The cut did not form four nonempty packets.';return;}
         operationStackResult=result;phase='domain-test';persist();renderPhase(box);
       });
