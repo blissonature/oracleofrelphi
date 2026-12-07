@@ -995,13 +995,14 @@
     const cards=Array.isArray(deck)?deck.slice():[];
     if(cards.length<4)return null;
     const a=Math.max(2,Math.min(cards.length-2,Math.trunc(Number(firstCut)||2)));
-    // Array index 0 is the top. Move the top portion to the left,
-    // then move the top portion of each resulting pile to its left.
+    // Array index 0 is the top. Every lifted portion goes to the FAR LEFT.
+    // Table, left to right: [A, B] -> [B top, A, B bottom]
+    // -> [A top, B top, A bottom, B bottom].
     const left=cards.slice(0,a),right=cards.slice(a);
     const b=Math.max(1,Math.min(right.length-1,Math.trunc(Number(rightCut)||1)));
     const d=Math.max(1,Math.min(left.length-1,Math.trunc(Number(leftCut)||1)));
     // Physical order from right to left: Yod, Heh, Vav, final Heh.
-    return [right.slice(b),right.slice(0,b),left.slice(d),left.slice(0,d)];
+    return [right.slice(b),left.slice(d),right.slice(0,b),left.slice(0,d)];
   }
   function validatedOpeningPacket(session) {
     if(!session || session.version!==2 || !['validated','packet','reading','complete'].includes(session.phase))return null;
