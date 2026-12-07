@@ -219,14 +219,17 @@
   align-items:center!important;
   justify-content:flex-end!important;
   gap:.4rem!important;
-  flex-wrap:wrap!important;
+  flex-wrap:nowrap;
 }
 #shortListPanel .relphi-board-document-button{
   appearance:none!important;
   display:inline-flex!important;
   align-items:center!important;
   justify-content:center!important;
-  min-height:2.15rem!important;
+  flex:0 0 auto;
+  width:max-content;
+  min-height:2.25rem!important;
+  height:2.25rem;
   margin:0!important;
   padding:.4rem .68rem!important;
   border:1.25px solid #b9afa7!important;
@@ -281,12 +284,7 @@
 }
 @media(max-width:700px){
   #shortListPanel .relphi-board-document-actions{margin:.4rem .5rem .05rem!important}
-  #shortListPanel .relphi-board-document-buttons{
-    display:grid!important;
-    grid-template-columns:repeat(2,minmax(0,1fr))!important;
-    gap:.4rem!important;
-  }
-  #shortListPanel .relphi-board-document-button{width:100%!important}
+  #shortListPanel .relphi-board-document-buttons > .relphi-board-journal-button{margin-inline-start:auto}
   #shortListPanel .relphi-board-document-status{text-align:left!important}
 }
 @media(max-width:700px){#shortListPanel .relphi-board-reading-text>header{align-items:stretch!important}}
