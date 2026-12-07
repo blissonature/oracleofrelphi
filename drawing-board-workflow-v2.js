@@ -474,8 +474,7 @@
         };
       }),
       rules:{allowReversals:false,allowRepeats:false,drawScope:'full'}
-    },
-    {version:1,id:'focus-1',name:'Focus',cardCount:1,source:'shipped',editable:false,positions:singleRowPositions(['Focus']),rules:{allowReversals:true,allowRepeats:false,drawScope:'full'}}
+    }
   ]);
 
   function readCustomTemplates() {
@@ -1738,14 +1737,6 @@
     });
   }
 
-  function templateCountLabel(item) {
-    return item?.id===RECURSION_ID ? '22 cards' : String(item?.cardCount || 0);
-  }
-  function optionTemplateMarkup(draft) {
-    const entries = allTemplates();
-    const selectedId=entries.some(item=>item.id===draft.templateId) ? draft.templateId : (entries[0]?.id||'');
-    return entries.map(item => `<option value="${escapeHtml(item.id)}" ${selectedId===item.id?'selected':''}>${escapeHtml(templateCountLabel(item))} · ${escapeHtml(item.name)}</option>`).join('');
-  }
   function packItems(){
     const built=[
       ['full','Full Pack'],['shown','Shown cards'],['uhn','Universal Human Needs'],['majors','Majors'],
@@ -1849,8 +1840,6 @@
     if (draft.templateId) draft.basedOnTemplateId=draft.templateId;
     draft.templateId='';
     draft.templateName='Unnamed Template';
-    const templateSelect=drawer.querySelector('#relphiSpreadTemplateSelect');
-    if (templateSelect) templateSelect.value='';
     const nameField=drawer.querySelector('#relphiTemplateName');
     if (nameField) nameField.value='Unnamed Template';
   }
@@ -2663,27 +2652,42 @@
     return true;
   }
 
+  function templateCardArt(positions, width=300, height=150) {
+    const cards=positions.map(p=>{
+      const t=p.canonicalTransform||p.transform||{},s=Number(t.scale)||.66;
+      const x=Number(t.x||0)*CANVAS_W,y=Number(t.y||0)*CANVAS_H,cw=CARD_W*s,ch=CARD_H*s,angle=Number(t.rotation)||0;
+      const rad=angle*Math.PI/180,hw=(Math.abs(Math.cos(rad))*cw+Math.abs(Math.sin(rad))*ch)/2,hh=(Math.abs(Math.sin(rad))*cw+Math.abs(Math.cos(rad))*ch)/2;
+      return {x:x+cw/2,y:y+ch/2,cw,ch,angle,hw,hh,z:Number(t.zIndex)||0};
+    }).sort((a,b)=>a.z-b.z);
+    if(!cards.length)return '';
+    const left=Math.min(...cards.map(c=>c.x-c.hw)),right=Math.max(...cards.map(c=>c.x+c.hw)),top=Math.min(...cards.map(c=>c.y-c.hh)),bottom=Math.max(...cards.map(c=>c.y+c.hh));
+    const fit=Math.min((width-24)/Math.max(1,right-left),(height-22)/Math.max(1,bottom-top));
+    return cards.map(c=>{const x=width/2+(c.x-(left+right)/2)*fit,y=height/2+(c.y-(top+bottom)/2)*fit,cw=c.cw*fit,ch=c.ch*fit;
+      return '<g transform="translate('+x+' '+y+') rotate('+c.angle+')"><rect x="'+(-cw/2)+'" y="'+(-ch/2)+'" width="'+cw+'" height="'+ch+'" rx="1.5" fill="#e4d4b2" stroke="#e8ce94" stroke-width=".65"/><image href="assets/tarot/rws/card-back.png" x="'+(-cw/2+.7)+'" y="'+(-ch/2+.7)+'" width="'+Math.max(0,cw-1.4)+'" height="'+Math.max(0,ch-1.4)+'" preserveAspectRatio="none"/></g>';
+    }).join('');
+  }
+  function templateArt(template){
+    let art='';
+    if(template.id===RECURSION_ID){
+      const levels=Array.from({length:RECURSION_LEVELS},(_,i)=>i+1);
+      art=levels.map((level,i)=>{const x=8+(i%4)*73,y=7+Math.floor(i/4)*68;return '<g transform="translate('+x+' '+y+')"><rect width="68" height="63" rx="5" fill="#601820" stroke="#bd8f69" stroke-width=".6"/>'+templateCardArt(template.positions.filter(p=>p.recursionLevel===level),68,51)+'<text x="34" y="59" fill="#f5e6ce" text-anchor="middle" font-size="8">'+level+'</text></g>';}).join('');
+    }else if(template.methodOperations){
+      art=template.methodOperations.map((op,i)=>'<g transform="translate('+(12+i*57)+' 41)"><rect width="48" height="64" rx="4" fill="#601820" stroke="#d6ba88"/><text x="24" y="28" text-anchor="middle" fill="#f2dfb8" font-size="13">'+op.number+'</text><text x="24" y="45" text-anchor="middle" fill="#f2dfb8" font-size="7">'+[4,12,12,36,10][i]+' piles</text></g>').join('');
+    }else art=templateCardArt(template.positions||[]);
+    return '<svg class="relphi-template-art" viewBox="0 0 300 150" role="img" aria-label="'+escapeHtml(template.name)+' layout"><rect width="300" height="150" fill="#7d1f28"/><rect x="4" y="4" width="292" height="142" rx="6" fill="none" stroke="#b88867" stroke-opacity=".4"/>'+art+'</svg>';
+  }
   function templatesMarkup(draft,hasCards) {
     const entries=allTemplates();
     const requestedId=draft.templateId||draft.basedOnTemplateId;
-    const effectiveId=entries.some(item=>item.id===requestedId)?requestedId:(entries[0]?.id||'');
-    // Templates are authoritative. Entering this path replaces stale Bespoke
-    // question state with the selected template's own canonical positions.
-    const selected=templateById(effectiveId);
-    if(!draft.templateId && selected) hydrateTemplateDraft(draft,selected);
-    const positions=selected?.positions?.slice?.().sort((a,b)=>a.drawOrder-b.drawOrder) || [];
-    const preview=selected?.id===RECURSION_ID
-      ? '<div class="relphi-recursion-template-note"><strong>Seven recursive levels · 22 cards</strong><span>Each level uses the Relphi logo: Mem, Aleph, and Shin occupy the three black circles. The red circle is Earth, the portal to the next level; on Level 7 it receives card 22. The seven-level depth control is the 1×7 Veilva.</span></div>'
-      : selected?.id==='crowley-harmonic-divination-12'
-        ? '<div class="relphi-recursion-template-note"><strong>Five-operation method · not a 12-position spread</strong><span>I · IHVH four piles · II · 12 houses · III · 12 signs · IV · Significator + 36-card ring · V · 10 Tree of Life piles.</span></div>'
-        : positions.length
-          ? '<ol class="relphi-template-preview">'+positions.map(item=>'<li>'+escapeHtml(item.label)+'</li>').join('')+'</ol>'
-          : '<p class="relphi-referent-empty">Choose a template to preview its referents.</p>';
-    return '<section class="relphi-referent-panel">'+
-      '<label class="relphi-options-field relphi-template-selector"><span class="sr-only">Choose template</span><select id="relphiSpreadTemplateSelect" aria-label="Choose template" '+(hasCards?'disabled':'')+'>'+optionTemplateMarkup(draft)+'</select></label>'+
-      preview+
-      (selected?'<div class="relphi-template-modify"><button type="button" id="relphiModifyTemplate" '+(hasCards?'disabled':'')+'>Modify a copy</button><span>Clones this template into Bespoke so the original remains unchanged.</span></div>':'')+
-      '</section>';
+    const selected=entries.find(item=>item.id===requestedId)||entries[0];
+    if(selected&&draft.templateId!==selected.id)hydrateTemplateDraft(draft,selected);
+    const positions=selected?.positions?.slice().sort((a,b)=>a.drawOrder-b.drawOrder)||[];
+    const countLabel=item=>item.methodOperations?item.methodOperations.length+' operations':item.cardCount+' cards';
+    const tiles=entries.map(item=>'<button type="button" class="relphi-template-tile" data-template-id="'+escapeHtml(item.id)+'" aria-pressed="'+String(selected?.id===item.id)+'" '+(hasCards?'disabled':'')+'>'+templateArt(item)+'<strong>'+escapeHtml(item.name)+'</strong><small>'+escapeHtml(countLabel(item))+'</small></button>').join('');
+    const list=selected?.methodOperations?'<ol class="relphi-template-preview">'+selected.methodOperations.map(op=>'<li><strong>'+escapeHtml(op.name)+'</strong> · '+escapeHtml(op.structure)+'</li>').join('')+'</ol>':'<ol class="relphi-template-preview">'+positions.map(item=>'<li>'+escapeHtml(item.label)+'</li>').join('')+'</ol>';
+    const note=selected?.id===RECURSION_ID?'<p class="relphi-template-detail-note">Seven recursive levels. Mem, Aleph and Shin occupy the three black circles. Earth is the portal to the next level and receives card 22 on Level 7. The depth control is the 1×7 Veilva.</p>':'';
+    return '<section class="relphi-referent-panel"><div class="relphi-template-picker"><div class="relphi-template-grid" role="group" aria-label="Choose template">'+tiles+'</div>'+
+      (selected?'<section class="relphi-template-detail"><header><h3>'+escapeHtml(selected.name)+'</h3><small>'+escapeHtml(countLabel(selected))+'</small></header>'+templateArt(selected)+note+list+'<div class="relphi-template-modify"><button type="button" id="relphiModifyTemplate" '+(hasCards?'disabled':'')+'>Modify a copy</button><span>The original remains unchanged.</span></div></section>':'')+'</div></section>';
   }
   function sacredCardSourceMarkup(session,disabled=false) {
     const source=session?.sacredCardSource==='physical'?'physical':'digital';
@@ -2878,14 +2882,10 @@
       finally{if(button?.isConnected){button.disabled=false;button.textContent='Use '+(count>1?'These Skies':'This Sky')}}
     });
 
-    const templateSelect = drawer.querySelector('#relphiSpreadTemplateSelect');
-    templateSelect?.addEventListener('change',()=>{
-      const chosen=templateById(templateSelect.value);
-      if(chosen)hydrateTemplateDraft(draft,chosen);
-      // Rerender only the settings UI so the selected template preview is current;
-      // applying the canonical board layout still waits for Confirm.
-      renderOptions(root);
-    });
+    drawer.querySelectorAll('[data-template-id]').forEach(button=>button.addEventListener('click',()=>{
+      const chosen=templateById(button.dataset.templateId);
+      if(chosen&&!hasCards){hydrateTemplateDraft(draft,chosen);renderOptions(root);root.querySelector('[data-template-id="'+CSS.escape(chosen.id)+'"]')?.focus({preventScroll:true});}
+    }));
     drawer.querySelector('#relphiModifyTemplate')?.addEventListener('click',()=>{
       const chosen=templateById(draft.templateId||draft.basedOnTemplateId);
       if(!chosen||hasCards)return;

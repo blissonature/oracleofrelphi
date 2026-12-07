@@ -3649,3 +3649,22 @@ body:has(.relphi-attune-reader),body:has(.relphi-focus-reader){
   .relphi-question-import-file>svg{width:1.4rem;height:1.4rem}
   .relphi-question-import-browse{padding:.35rem .45rem}
 }
+
+/* Template selection: canonical spread artwork, compact tiles, expanded referents. */
+#shortListPanel .relphi-template-picker{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start;gap:.75rem}
+#shortListPanel .relphi-template-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;min-width:0}
+#shortListPanel .relphi-template-tile{display:grid;align-content:start;gap:.23rem;min-width:0;padding:.35rem;border:1px solid #d8cec5;border-radius:9px;background:#fffdf8;color:#211c18;text-align:center;cursor:pointer;box-sizing:border-box}
+#shortListPanel .relphi-template-tile[aria-pressed="true"]{border-color:#a61712;box-shadow:inset 0 0 0 1px #a61712;background:#fff5f3}
+#shortListPanel .relphi-template-tile:focus-visible{outline:2px solid #a61712;outline-offset:2px}
+#shortListPanel .relphi-template-art{display:block;width:100%;height:auto;border-radius:6px;aspect-ratio:2/1;overflow:hidden}
+#shortListPanel .relphi-template-tile strong{font-size:.72rem;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+#shortListPanel .relphi-template-tile small,#shortListPanel .relphi-template-detail header small{font-size:.66rem;color:#655d56}
+#shortListPanel .relphi-template-detail{display:grid;gap:.5rem;min-width:0;padding:.65rem;border:1px solid #d8cec5;border-radius:9px;background:#fffdf8}
+#shortListPanel .relphi-template-detail header{text-align:center}
+#shortListPanel .relphi-template-detail h3{margin:0;font-size:1rem;line-height:1.25}
+#shortListPanel .relphi-template-detail-note{margin:0;font-size:.72rem;line-height:1.4;color:#655d56}
+#shortListPanel .relphi-template-detail .relphi-template-preview{margin:0;padding-left:1.5rem;overflow-wrap:anywhere;max-height:none}
+@media(max-width:760px){
+ #shortListPanel .relphi-template-picker{grid-template-columns:minmax(0,1fr)}
+ #shortListPanel .relphi-template-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
