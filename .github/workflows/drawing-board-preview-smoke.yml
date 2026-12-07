@@ -105,12 +105,27 @@ jobs:
                   assert.ok(undo.left>=bounds.row.left-1,'No left overflow');
                   if(viewport.width<760)assert.ok(Math.abs(undo.left-bounds.row.left)<2,'Undo must align left on mobile');
                 }
+                async function verifyDocumentRow() {
+                  const bounds=await page.locator('.relphi-board-document-buttons').evaluate(row=>{
+                    const box=n=>{const r=n.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
+                    return {row:box(row),buttons:[...row.children].map(box),overflow:row.scrollWidth>row.clientWidth+1};
+                  });
+                  assert.equal(bounds.buttons.length,4);
+                  const [copy,snapshot,download,save]=bounds.buttons;
+                  assert.ok(bounds.buttons.every(b=>b.width>0&&Math.abs(b.top-copy.top)<2&&Math.abs(b.bottom-copy.bottom)<2),'Document actions must have equal height and share one row');
+                  assert.ok(copy.right<=snapshot.left&&snapshot.right<=download.left&&download.right<=save.left,'Document action order must be preserved');
+                  assert.ok(copy.left>=bounds.row.left-1&&!bounds.overflow,'Document actions must fit inside the board');
+                  assert.ok(Math.abs(save.right-bounds.row.right)<2,'Save must align right');
+                  assert.ok(save.width<100,'Save must use content width');
+                }
                 await verifyCommandRow();
+                await verifyDocumentRow();
                 const count=()=>page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture().shortList.length);
                 await page.locator('#drawRandomRowCard').click();
                 await page.locator('.relphi-focus-close').click();
                 assert.equal(await count(),1);
                 await verifyCommandRow();
+                await verifyDocumentRow();
                 await page.locator('#undoShortList').click();
                 assert.equal(await count(),0);
                 await page.locator('#redoShortList').click();
@@ -118,6 +133,7 @@ jobs:
                 await page.locator('#clearShortListCardsOnly').click();
                 assert.equal(await count(),0);
                 await verifyCommandRow();
+                await verifyDocumentRow();
                 console.log('First-party preview verified at '+viewport.width+'px: '+url);
                 await page.close();
               }
