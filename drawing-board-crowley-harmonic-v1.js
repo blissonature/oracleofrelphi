@@ -197,14 +197,17 @@
     const op=OPERATIONS[operation-1],pair=pairHarmonic(pairRadius),count=countHarmonic(countValue);
     const title={1:'Narrative Focus · IHVH',2:'Circumstance Focus · House',3:'Force Focus · Zodiac',4:'Decan Focus · 36-fold field',5:'Sephirotic Focus · Tree of Life'}[operation]||'Opening Focus';
     const [left,right]=pairIndices();
+    const house=operation===2&&fieldIndex>=0?window.RelphiSkyConnector?.houseReference?.(fieldIndex+1):null;
+    const fieldReference=house?'<details><summary>House reference</summary><p>'+escapeText([house.houseName,house.sign,house.referent,house.signReferent,house.fullReferent].filter(Boolean).join(' · '))+'</p></details>':'';
     const story=storySteps.map((step,i)=>'<li><span class="crowley-review-index">Step '+(i+1)+'</span><div class="crowley-story-layout">'+cardReferenceArt(step.from)+aspectDisclosure(countHarmonic(step.count).aspect,'count','Count '+step.count)+cardReferenceArt(step.to)+'</div></li>').join('');
     const pairs=pairSteps.map(step=>'<li><span class="crowley-review-index">Pair ±'+step.radius+'</span>'+pairVisual(step.left,step.right,step.radius)+'</li>').join('');
     const pairDiagram=left===undefined?'<p>No distinct pair is available in this packet.</p>':pairVisual(activePacket[left],activePacket[right],pair.radius);
-    return '<section class="relphi-focus-surface crowley-crafted-focus crowley-crafted-focus--op'+operation+'" aria-label="'+title+'"><header><span class="eyebrow relphi-eyebrow">'+escapeText(title)+'</span><h3 class="relphi-heading">'+escapeText(fieldLabel||op.field)+'</h3></header><div class="crowley-focus-modes"><article class="relphi-card"><div class="crowley-focus-heading"><b>Story Focus</b><span>Step '+(storySteps.length+(storyComplete()?0:1))+'</span></div><div data-crowley-story-controls></div><div class="crowley-story-layout">'+cardReferent(anchor,'Current')+aspectDisclosure(count.aspect,'count','Count '+countValue+' · '+(countDirection<0?'←':'→')+' '+count.movement)+cardReferent(targetIndex(),'Next')+'</div></article><article class="relphi-card crowley-pair-focus"><div class="crowley-focus-heading"><b>Pair Focus</b><span>±'+pair.radius+'</span></div><div data-crowley-pair-controls></div>'+pairDiagram+'</article></div><details class="crowley-focus-summary" '+(storyComplete()&&pairSteps.length>=pairCount()?'open':'')+'><summary>Operation '+operation+' review · '+storySteps.length+' counts · '+pairSteps.length+' pairs</summary><h4>Story</h4><ol class="crowley-visual-review">'+story+'</ol><h4>Pairs</h4><ol class="crowley-visual-review">'+pairs+'</ol></details></section>';
+    return '<section class="relphi-focus-surface crowley-crafted-focus crowley-crafted-focus--op'+operation+'" aria-label="'+title+'"><header><span class="eyebrow relphi-eyebrow">'+escapeText(title)+'</span><h3 class="relphi-heading">'+escapeText(fieldLabel||op.field)+'</h3>'+fieldReference+'</header><div class="crowley-focus-modes"><article class="relphi-card"><div class="crowley-focus-heading"><b>Story Focus</b><span>Step '+(storySteps.length+(storyComplete()?0:1))+'</span></div><div data-crowley-story-controls></div><div class="crowley-story-layout">'+cardReferent(anchor,'Current')+aspectDisclosure(count.aspect,'count','Count '+countValue+' · '+(countDirection<0?'←':'→')+' '+count.movement)+cardReferent(targetIndex(),'Next')+'</div></article><article class="relphi-card crowley-pair-focus"><div class="crowley-focus-heading"><b>Pair Focus</b><span>±'+pair.radius+'</span></div><div data-crowley-pair-controls></div>'+pairDiagram+'</article></div><details class="crowley-focus-summary" '+(storyComplete()&&pairSteps.length>=pairCount()?'open':'')+'><summary>Operation '+operation+' review · '+storySteps.length+' counts · '+pairSteps.length+' pairs</summary><h4>Story</h4><ol class="crowley-visual-review">'+story+'</ol><h4>Pairs</h4><ol class="crowley-visual-review">'+pairs+'</ol></details></section>';
   }
   function renderOperationFocus(){
     const host=document.getElementById('crowleyOperationFocus');
-    if(!host||phase!=='reading')return;
+    if(!host)return;
+    if(phase!=='reading')return;
     const open=Array.from(host.querySelectorAll('details')).map(d=>d.open);
     const box=host.closest('#crowleyHarmonicGuide');
     const storyControls=box.querySelector('.crowley-story-controls'),pairControls=box.querySelector('.crowley-pair-controls');
@@ -564,6 +567,7 @@
       #crowleyHarmonicGuide>.relphi-heading{margin:0!important;font-size:1.08rem!important;line-height:1.18!important}
       #crowleyHarmonicGuide .crowley-method-intro{margin:.28rem 0 .78rem!important;color:#655d56!important;font-size:.73rem!important;font-style:italic!important;line-height:1.45!important}
       #crowleyHarmonicGuide .crowley-controls{align-items:end}
+      .crowley-controls:empty{display:none}
       #crowleyHarmonicGuide p{font-size:.73rem!important;line-height:1.45!important}
       #crowleyHarmonicStatus,#crowleyDomainStatus{margin:.6rem 0 0!important;color:#5d554f!important}
       #crowleyHarmonicGuide .crowley-invocation{margin:.55rem 0 .7rem!important;padding:.65rem!important;border-left:2px solid var(--relphi-board-red)!important;font-size:.72rem!important;line-height:1.5!important}
