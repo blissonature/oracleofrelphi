@@ -398,9 +398,11 @@
 #shortListPanel .relphi-building-tile:has([data-building-include]:checked){border-color:#a61712;box-shadow:inset 0 0 0 1px #a61712;background:#fff5f3}
 #shortListPanel .relphi-building-include{display:flex;align-items:center;justify-content:center;gap:.3rem;font-size:.72rem;color:#655d56;cursor:pointer}
 #shortListPanel .relphi-building-include input{accent-color:var(--relphi-board-red);margin:0}
-#shortListPanel .relphi-building-rocker{display:grid;grid-template-columns:28px minmax(0,1fr) 28px;gap:3px;align-items:stretch;min-width:0}
+#shortListPanel .relphi-building-rocker{display:grid;grid-template-columns:26px minmax(0,1fr) 26px;gap:4px;align-items:center;min-width:0}
 #shortListPanel .relphi-building-rocker>button{display:grid;place-items:center;min-width:0;width:100%;margin:0;padding:.2rem;border:1px solid #d8cec5;border-radius:6px;background:#fff;color:#211c18;cursor:pointer;box-sizing:border-box}
-#shortListPanel .relphi-building-rocker>button[data-building-step]>svg{width:20px;height:20px}
+#shortListPanel .relphi-building-rocker>button[data-building-step]{width:26px;height:35px;min-height:35px;padding:0;border:1px solid rgba(31,27,24,.2);border-radius:9px;background:#fff;color:#191613;box-shadow:none}
+#shortListPanel .relphi-building-rocker>button[data-building-step]>svg{display:block;width:20px;height:20px;flex:none}
+#shortListPanel .relphi-building-rocker>button[data-building-step]:hover{background:#f4efe8}
 #shortListPanel .relphi-building-trigger{grid-template-rows:2.35rem auto 12px;gap:2px;text-align:center}
 #shortListPanel .relphi-building-trigger>svg{width:12px;height:12px;color:#655d56}
 #shortListPanel .relphi-building-symbol{display:grid;place-items:center;width:2.35rem;height:2.35rem;color:#7d1f28}
@@ -2106,7 +2108,7 @@ body.relphi-attune-open{overflow:hidden!important}
     padding-right:.52rem!important;
   }
   #shortListPanel .relphi-board-settings-panel button:not(.relphi-icon-button):not(.relphi-zoom-step):not(.board-history-icon),
-  #shortListPanel .relphi-reading-options-drawer button:not(.relphi-icon-button):not(.relphi-zoom-step):not(.board-history-icon){
+  #shortListPanel .relphi-reading-options-drawer button:not(.relphi-icon-button):not(.relphi-zoom-step):not(.board-history-icon):not([data-building-step]){
     height:auto!important;
     min-height:2.15rem!important;
     white-space:normal!important;
