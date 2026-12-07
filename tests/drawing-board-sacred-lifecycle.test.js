@@ -40,8 +40,8 @@ async function run(browser,viewport,mobile){
     const rejected=await page.evaluate(()=>window.RelphiTarotLedgerBridge.drawCardForBoard('full'));assert.equal(rejected,null);assert.equal((await snap()).shortList.length,0);
     await click('#relphiCancelOptions');await method('');await visible('#drawRandomRowCard');
     await openCrafted();assert.equal(await q('[data-position-label="0"]').inputValue(),'');
-    await q('[data-position-label="0"]').fill('First question');
-    await click('#relphiAddPosition');await q('[data-position-label="1"]').fill('Second question');
+    await q('[data-position-label="0"]').fill('First question, with punctuation');
+    await click('[data-question-import]');await q('[data-import-text]').fill('Second question, with punctuation');await click('[data-import-confirm]');assert.equal(await q('[data-position-label="0"]').inputValue(),'First question, with punctuation');assert.equal(await q('[data-position-label="1"]').inputValue(),'Second question, with punctuation');assert.equal(await q('[data-position-label]').count(),2);
     await q('[data-question-select="0"]').check();await absent('#relphiQuestionSettingsPanel');await click('[data-question-settings-cog]');await visible('#relphiQuestionSettingsPanel');await q('#relphiQuestionControllerPack').selectOption('majors');await q('#relphiQuestionControllerCards').fill('2');await q('#relphiQuestionControllerCards').press('Tab');
     await q('[data-question-select="1"]').check();assert.equal(await q('#relphiQuestionControllerPack').inputValue(),'__mixed__');assert.equal(await q('#relphiQuestionControllerCards').inputValue(),'');
     await q('#relphiQuestionControllerRepeats').uncheck();await click('[data-question-settings-cog]');await absent('#relphiQuestionSettingsPanel');await click('[data-question-settings-cog]');assert.equal(await q('#relphiQuestionControllerPack').inputValue(),'__mixed__');await click('#relphiApplyOptions');await method('bespoke');assert.equal(await q('[data-reading-method="bespoke"]').isDisabled(),true);await visible('#relphiConcludeReading');await visible('[data-sky-choice]');

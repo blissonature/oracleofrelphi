@@ -3296,7 +3296,7 @@ body.relphi-attune-open{overflow:hidden!important}
     width:auto!important;
     max-width:100%!important;
     justify-content:flex-end!important;
-    flex-wrap:nowrap!important;
+    flex-wrap:wrap!important;
     gap:.2rem!important;
     overflow:visible!important;
   }
@@ -3595,3 +3595,18 @@ body:has(.relphi-attune-reader),body:has(.relphi-focus-reader){
 
 /* Separate settings selection from accepting a generated referent. */
 .relphi-question-edit-row{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:start;gap:.5rem}.relphi-question-settings-select{display:inline-flex;align-items:center;gap:.25rem;font-size:.72rem;white-space:nowrap}.relphi-surface-composer-select{display:grid;gap:.4rem}
+
+/* Native import modal shared by the question-settings controller. */
+.relphi-question-import-dialog{box-sizing:border-box;width:min(34rem,calc(100% - 2rem));max-height:85dvh;overflow:auto;padding:1rem;border:1px solid #b9afa7;border-radius:10px;background:#faf7f3;color:#171412;font:inherit}
+.relphi-question-import-dialog::backdrop{background:rgba(30,15,15,.42)}
+.relphi-question-import-dialog h3{margin:0 0 .75rem}
+.relphi-question-import-dialog label{display:grid;gap:.35rem;margin:.65rem 0;font-weight:600}
+.relphi-question-import-dialog .relphi-question-import-file{border:1px dashed #b9afa7;border-radius:7px;padding:.8rem}
+.relphi-question-import-dialog input,.relphi-question-import-dialog textarea{box-sizing:border-box;width:100%;min-width:0;font:inherit;font-size:1rem}
+.relphi-question-import-dialog textarea{padding:.5rem;border:1px solid #b9afa7;border-radius:7px;resize:vertical}
+.relphi-question-import-preview{max-height:12rem;overflow:auto;margin:.5rem 0;padding-left:1.6rem;overflow-wrap:anywhere}
+.relphi-question-import-preview small{display:block;color:#625950}
+.relphi-question-import-actions{display:flex;justify-content:space-between;gap:.5rem;margin-top:.75rem}
+.relphi-question-import-actions button{font:inherit;border:1px solid #b9afa7;border-radius:7px;background:#fff;padding:.5rem .8rem;color:#171412}
+.relphi-question-import-actions .primary{background:#a61712;color:#fff;border-color:#a61712}
+.relphi-question-import-actions button:disabled{opacity:.5}
