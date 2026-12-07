@@ -1985,7 +1985,7 @@
     const p=BLOCK_LANGUAGE.planets[planet],h=BLOCK_LANGUAGE.houses[house-1],s=BLOCK_LANGUAGE.signs[sign],e=BLOCK_LANGUAGE.elements[element],a=BLOCK_LANGUAGE.aspects[aspect];
     if(need && !planet && !element && !sign && !aspect && !house && !mode && REFERENT_NEED_QUESTIONS[need]) return REFERENT_NEED_QUESTIONS[need].map(item=>item.text);
     const list=items=>items.filter(Boolean).join(' and ');
-    const context=h?' in matters concerning '+h:'';
+    const context=h?' in relation to '+h:'';
     const constraints=list([e,need?'my need for '+need.toLowerCase():'',a,mode?mode.toLowerCase()+' movement':'']);
     const extra=constraints?' while taking account of '+constraints:'';
     const finish=(q)=>q.replace(/\s+/g,' ').trim()+'?';
@@ -1996,9 +1996,9 @@
     if(p){
       const operation=p[0]+context+(s?' '+s:'')+extra;
       return [
-        finish('What should I understand about '+p[1]+context),
+        finish('What is affecting my ability to '+p[0]+context),
         finish('How can I '+operation),
-        finish('What would help me '+operation+' more effectively')
+        finish('What could change if I were better able to '+p[0]+context)
       ];
     }
     const topic=list([h,e,need?'my need for '+need.toLowerCase():'',a,mode?mode.toLowerCase()+' movement':''])||'this situation';
