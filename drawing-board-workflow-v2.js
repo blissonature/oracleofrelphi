@@ -5071,6 +5071,7 @@
       const atEnd=index===polarity.pair[1];
       next.setAttribute('aria-label',atEnd?(polarity.round===5?'Review all twelve cards':'Next polarity round'):'Next card in polarity');
       next.title=next.getAttribute('aria-label');
+      next.textContent=atEnd?(polarity.round===5?'Review all':'Next round'):'Next card';
     }
     const preserveScroll=options.preserveScroll !== false;
     const previousScroll=preserveScroll ? strip.scrollLeft : 0;
