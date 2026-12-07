@@ -42,7 +42,8 @@
   let boardSetupConfirmed = false;
   let boardConfigurationOpen = false;
   let boardBackgroundMode = '';
-  let sacredResumeGateHandled = true;
+  // Native persistence can finish before this dynamically loaded workflow starts.
+  let sacredResumeGateHandled = !window.RelphiDrawingBoardOptionsBridge?.readingMethod?.();
   const BOARD_TRANSFORM_LOCKS_KEY = 'relphiBoardTransformLocksV1';
   const BOARD_CARD_CONTROLS_FREE_KEY = 'relphiBoardCardControlsFreeV1';
   const BOARD_CARD_CONTROLS_BESPOKE_KEY = 'relphiBoardCardControlsBespokeV1';
