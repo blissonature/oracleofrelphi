@@ -104,24 +104,27 @@ const domains=['Yod','Heh','Vav','Heh-final'];
         await story.locator('.crowley-aspect-disclosure summary').click();
         assert.equal(await story.locator('.crowley-aspect-disclosure').evaluate(n=>n.open),true);
         await page.locator('.crowley-focus-modes [data-crowley-note="story"]').fill('First observation');
-        for(let i=0;i<=s.activePacket.length&&await page.locator('#crowleyAdvance').isEnabled();i++){
+        assert.match(await page.locator('#crowleyAdvance').innerText(),/Next/);
+        assert.equal(await page.locator('.crowley-felt-marker[data-crowley-felt-role^="count-"]').count()>0,true);
+        assert.equal(await page.locator('.crowley-felt-marker[data-crowley-felt-role^="pair-"]').count(),0);
+        await page.locator('#crowleyAdvance').click();
+        const progress=(await session()).storySteps.length;
+        if(await page.locator('#crowleyStoryPrevious').isEnabled()){
+          await page.locator('#crowleyStoryPrevious').click();
+          assert.equal((await session()).storySteps.length,progress);
+          assert.equal((await session()).storyCursor,0);
+          assert.equal(await page.locator('.crowley-focus-modes [data-crowley-note="story"]').inputValue(),'First observation');
           await page.locator('#crowleyAdvance').click();
         }
-        assert.equal(await page.locator('#crowleyAdvance').isEnabled(),false,'Counting must finish at a repeated card');
+        for(let i=0;i<=s.activePacket.length+2&&await page.locator('#crowleyAdvance').isVisible();i++)await page.locator('#crowleyAdvance').click();
         assert.equal((await session()).storyNotes[0],'First observation');
         if(s.activePacket.length>=3){
           assert.equal(await page.locator('.crowley-crafted-focus').getAttribute('data-narrative-stage'),'pairs');
+          assert.equal(await page.locator('.crowley-felt-marker[data-crowley-felt-role^="count-"]').count(),0);
+          assert.equal(await page.locator('.crowley-felt-marker[data-crowley-felt-role^="pair-"]').count(),2);
           await page.locator('.crowley-focus-modes [data-crowley-note="pair"]').fill('Pair observation');
         }
-        if(s.activePacket.length>=5){
-          await page.locator('[data-crowley-pair-step="1"]').click();
-          assert.equal((await session()).pairRadius,2);
-          await page.locator('[data-crowley-pair-step="-1"]').click();
-          assert.equal((await session()).pairRadius,1);
-        }
-        for(let i=0;i<=s.activePacket.length&&await page.locator('#crowleyRecordPair').isEnabled();i++){
-          await page.locator('#crowleyRecordPair').click();
-        }
+        for(let i=0;i<=s.activePacket.length+2&&await page.locator('#crowleyRecordPair').isVisible();i++)await page.locator('#crowleyRecordPair').click();
         assert.equal(await page.locator('.crowley-crafted-focus').getAttribute('data-narrative-stage'),'review');
         assert.equal(await page.locator('.crowley-story-sequence [data-crowley-cycle-return]').count(),1);
         const storyIds=await page.locator('.crowley-story-sequence [data-opening-card-id]').evaluateAll(nodes=>nodes.map(n=>n.dataset.openingCardId));
