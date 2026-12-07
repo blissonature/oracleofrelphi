@@ -1388,11 +1388,8 @@
       const ruler = String(a.decan_ruler || a.planet || '').trim();
       const sign = String(a.sign || '').trim();
       const range = compactAssociationRange(a.degree_span || a.zodiac_range);
-      return [
-        ruler ? `Decan ruler: ${ruler}` : '',
-        sign ? `Sign: ${sign}` : '',
-        range ? `Range: ${range}` : ''
-      ].filter(Boolean).join(' · ');
+      const correspondence = ruler && sign ? ruler+' in '+sign : ruler || sign;
+      return correspondence ? 'Zodiac correspondence: '+[correspondence,range].filter(Boolean).join(' · ') : '';
     }
     if (card.card_type === 'Court') {
       const formula = String(card.elemental_formula || card.systems?.thoth?.title || [card.rank_element,card.element].filter(Boolean).join(' of ')).trim();
@@ -1417,7 +1414,24 @@
     if (sign) return `Sign association: ${sign}`;
     return '';
   }
+  // Reuse the connector's existing decan-hit ledger; never infer a hit from prose.
+  function readingSkyHits(card, activations = window.RelphiSkyConnector?.tarotActivations?.() || []) {
+    if (card?.card_type !== 'Pip') return [];
+    return (activations.find(entry=>entry.cardId===card.card_id)?.hits || [])
+      .filter(hit=>hit.kind==='decan-card').map(hit=>{
+        const minutes=Math.floor((hit.degree%1)*60+1e-8);
+        const placement=hit.planet+' · '+hit.sign+' '+Math.floor(hit.degree)+'°'+String(minutes).padStart(2,'0')+'′'+(hit.house?' · H'+hit.house:'');
+        const principle=window.RELPHI_SYMBOLIC_REFERENCE?.planet?.(hit.planet)?.principle;
+        const referents=[
+          principle?hit.planet+': '+principle:'',
+          SIGN_FIELD_THEMES[hit.sign]?hit.sign+': '+SIGN_FIELD_THEMES[hit.sign]:'',
+          hit.house&&HOUSE_TOPIC_PLAIN[hit.house-1]?'H'+hit.house+': '+HOUSE_TOPIC_PLAIN[hit.house-1]:''
+        ].filter(Boolean);
+        return {placement,referents};
+      });
+  }
   function drawingBoardReadingEntries() {
+    const activations=window.RelphiSkyConnector?.tarotActivations?.() || [];
     return (state.shortList || []).map((cardId,index) => {
       const card = cardById(cardId);
       if (!card) return null;
@@ -1429,6 +1443,7 @@
         title:title(card),
         reversed,
         association:drawingBoardAssociationText(card),
+        skyHits:readingSkyHits(card,activations),
         interpretation:rowCardInterpretation(card,index)
       };
     }).filter(Boolean);
@@ -1498,6 +1513,7 @@
       entry.position || `Position ${index + 1}`,
       `${entry.title}${entry.reversed ? ' · reversed' : ''}`,
       entry.association,
+      entry.skyHits?.length ? 'Sky Connector:\n'+entry.skyHits.map(hit=>'– '+hit.placement+(hit.referents.length?'\n  '+hit.referents.join(' · '):'')).join('\n') : '',
       entry.interpretation ? `Relphi interpretation: ${entry.interpretation}` : ''
     ].filter(Boolean).join('\n'));
     const parts = [];
@@ -4786,9 +4802,9 @@
     const connector = window.RelphiSkyConnector;
     const sky = connector?.context()?.savedSky;
     if (!sky) return '';
-    const hits = (connector.tarotActivations().find(entry => entry.cardId === card.card_id)?.hits || []).filter(hit => hit.kind === 'decan-card');
+    const hits = readingSkyHits(card);
     if (!hits.length) return '';
-    return `<section class="system-card"><h3>Sky Connector</h3><p>${escapeHtml(sky.name || sky.metadata?.savedSkyName || 'Connected sky')}</p><ul>${hits.map(hit => `<li>${escapeHtml(hit.planet)} · ${escapeHtml(hit.sign)} ${Math.floor(hit.degree)}°${String(Math.floor((hit.degree%1)*60)).padStart(2,'0')}′${hit.house ? ' · H'+hit.house : ''}</li>`).join('')}</ul></section>`;
+    return `<section class="system-card"><h3>Sky Connector</h3><p>${escapeHtml(sky.name || sky.metadata?.savedSkyName || 'Connected sky')}</p><ul>${hits.map(hit => `<li>${escapeHtml(hit.placement)}${hit.referents.length?'<br><small>'+escapeHtml(hit.referents.join(' · '))+'</small>':''}</li>`).join('')}</ul></section>`;
   }
   function cardDetailHtml(card, eyebrow = 'Selected card') {
     if (!card) return '<h2>No card selected</h2><p>Search, show all, or draw a spread to inspect cards.</p>';
