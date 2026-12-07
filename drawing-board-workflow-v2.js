@@ -3175,7 +3175,8 @@
     drawer.querySelector('#relphiSaveTemplate')?.addEventListener('click',()=>saveDraftTemplate(root));
 
     function appendBuildingSuggestions(questions,packs){
-      questions.forEach((question,i)=>{const value=String(question||'').trim();if(!value||session.suggestions.includes(value)||session.suggestions.length>=MAX_POSITIONS)return;session.suggestions.push(value);session.suggestionPacks.push(packs[i]||'full');});
+      session.suggestionPacks ||= [];session.blockSelection ||= {};
+      questions.forEach((question,i)=>{const value=String(question||'').trim();if(!value||session.suggestions.includes(value)||session.suggestions.length>=MAX_POSITIONS)return;session.blockSelection[session.suggestions.length]=true;session.suggestions.push(value);session.suggestionPacks.push(packs[i]||'full');});
     }
     function addBuildingAuthoredQuestion(){
       if(!buildingHasSelection(session))return false;
@@ -3267,7 +3268,6 @@
     }));
     if(session.path==='blocks'){
       const blockKey=i=>'block:'+i+':'+session.suggestions[i];
-      drawer.querySelectorAll('[data-suggestion-use]').forEach(box=>box.addEventListener('change',()=>{session.blockSelection ||= {};session.blockSelection[Number(box.dataset.suggestionUse)]=box.checked;const inputs=[...drawer.querySelectorAll('[data-suggestion-use]')],count=drawer.querySelector('[data-block-review-count]');if(count)count.textContent=inputs.filter(node=>node.checked).length+' / '+inputs.length;}));
       bindQuestionSettingsToolbar(drawer,{labels:()=>session.suggestions,defaults:()=>bespokeDefaultQuestionSettings(draft),read:i=>candidateSettings(session,blockKey(i),session.suggestionPacks?.[i]||'full'),write:(i,patch)=>writeCandidateSettings(session,blockKey(i),session.suggestionPacks?.[i]||'full',patch),onSelection:indexes=>{session.blockSelection=Object.fromEntries(session.suggestions.map((_,i)=>[i,indexes.includes(i)]));const count=drawer.querySelector('[data-block-review-count]');if(count)count.textContent=indexes.length+' / '+session.suggestions.length;},onChange:(_patch,indexes)=>indexes.forEach(i=>{const label=drawer.querySelector('[data-suggestion-use="'+i+'"]')?.closest('label')?.querySelector('.relphi-suggestion-copy small');if(label)label.textContent=packLabel(candidateSettings(session,blockKey(i),session.suggestionPacks?.[i]||'full').pack);}),importOptions:{allowLinks:false,capacity:()=>MAX_POSITIONS-session.suggestions.length,onImport:items=>{
         if(!buildingHasSelection(session))return;
         items.forEach(item=>{const i=session.suggestions.length,settings=importedQuestionSettings(item,bespokeDefaultQuestionSettings(draft),i);session.suggestions.push(item.text);session.suggestionPacks.push(settings.pack);writeCandidateSettings(session,blockKey(i),settings.pack,settings);});
@@ -3275,8 +3275,7 @@
       }}});
     }
     const commitSelectedSuggestions=()=>{
-      const chosen=Array.from(drawer.querySelectorAll('[data-suggestion-use]')).filter(box=>box.checked).map(box=>{
-        const index=Number(box.dataset.suggestionUse);
+      const chosen=session.suggestions.map((_,index)=>index).filter(index=>session.blockSelection?.[index]!==false).map(index=>{
         return {text:String(session.suggestions[index]||'').trim(),...candidateSettings(session,'block:'+index+':'+session.suggestions[index],session.suggestionPacks?.[index]||'full')};
       }).filter(item=>item.text).slice(0,MAX_POSITIONS);
       if (!chosen.length) return false;
@@ -3288,20 +3287,14 @@
       draft.templateName='';
       return true;
     };
-    drawer.querySelector('#relphiAcceptSuggestions')?.addEventListener('click',()=>{
-      if (!commitSelectedSuggestions()) return;
-      session.suggestions=[];
-      session.suggestionPacks=[];
-      renderOptions(root);
-    });
+
 
      drawer.querySelector('#relphiCancelOptions')?.addEventListener('click',()=>cancelBoardSettings(root));
     drawer.querySelector('#relphiApplyOptions')?.addEventListener('click',()=>{
       if (session.path==='surface' && !prepareSurfaceDraft(session)) return;
       if(session.path==='blocks'){
         if(!buildingHasSelection(session)){showBoardToast('Choose at least one Building Block.',{title:'Building Blocks'});return;}
-        const authored=addBuildingAuthoredQuestion();
-        if(authored){renderOptions(root);return;}
+        addBuildingAuthoredQuestion();
         if(!commitSelectedSuggestions()){showBoardToast('Write, import, or surface at least one question and select it.',{title:'Building Blocks'});return;}
       }
       if(session.path==='astro'){
