@@ -5204,6 +5204,24 @@
     return true;
   }
 
+  function navigateToSkyChart() {
+    if (isDedicatedSkyChartPage()) { restoreDedicatedSkyChartView(); return; }
+    const current = new URL(location.href);
+    const ref = current.searchParams.get('ref');
+    const parts = current.pathname.split('/').filter(Boolean);
+    const exact = value => /^[a-f0-9]{40}$/i.test(value || '');
+    const firstPartyPreview = ['drawing-board-preview','sky-chart-preview'].includes(parts[0]) && exact(ref);
+    const rawPreview = ['raw.githack.com','rawcdn.githack.com'].includes(current.hostname) && parts[0]==='blissonature' && parts[1]==='oracleofrelphi' && exact(parts[2]);
+    const previewRef = firstPartyPreview ? ref : rawPreview ? parts[2] : '';
+    // A review may pair independently developed instrument revisions.
+    const pairedSkyRef = current.searchParams.get('skyRef');
+    const skyRef = previewRef && exact(pairedSkyRef) ? pairedSkyRef : previewRef;
+    const target = skyRef
+      ? new URL('/sky-chart-preview/sky-chart.html?ref=' + skyRef, firstPartyPreview ? current.origin : 'https://oracleofrelphi.com')
+      : new URL('/sky-chart.html', current.origin);
+    window.location.assign(target.href);
+  }
+
   function handleSlash(value) {
     const text = value.slice(1).trim();
     const lower = text.toLowerCase();
@@ -5211,6 +5229,7 @@
     if (lower.startsWith('draw')) { openSpread(); return; }
     if (lower.startsWith('spell')) { const spellText = text.replace(/^spell\s*/i, ''); if (spellText && openSpellSequence(spellText)) return; updateSummary([]); hideCommandMenu(); return; }
     if (lower.startsWith('date')) { const dateText = text.replace(/^date\s*/i, ''); if (dateText && openDateFromSearch(dateText)) return; openDate(); return; }
+    if (['chart','sky','sky chart','current','current sky','chart placement'].includes(lower)) { navigateToSkyChart(); return; }
     if (lower.startsWith('current') || lower.startsWith('sky') || lower.startsWith('chart placement')) { openChart(); return; }
     if (lower.startsWith('rising') || lower.startsWith('ascendant') || lower.startsWith('asc ')) {
       openChart();
@@ -5235,7 +5254,7 @@
     if (!raw.startsWith('/')) return [];
     const term = raw.slice(1).trim().toLowerCase();
     const base = [
-      ['show all','Show All Cards'], ['draw','Draw Cards'], ['date ','Look Up a Date'], ['spell ','Spell Hebrew letters as cards'], ['chart','Chart Placement'], ['card ','Look Up a Card'], ['planet ','Filter by Planet'], ['sign ','Filter by Sign'], ['theme ','Search a Theme'], ['rising ','Add Rising Sign']
+      ['show all','Show All Cards'], ['draw','Draw Cards'], ['date ','Look Up a Date'], ['spell ','Spell Hebrew letters as cards'], ['chart','Open Sky Chart'], ['card ','Look Up a Card'], ['planet ','Filter by Planet'], ['sign ','Filter by Sign'], ['theme ','Search a Theme'], ['rising ','Add Rising Sign']
     ];
     return base.filter(([cmd, label]) => !term || cmd.includes(term) || label.toLowerCase().includes(term)).slice(0, 8);
   }
