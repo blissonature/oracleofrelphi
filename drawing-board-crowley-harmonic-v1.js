@@ -266,25 +266,45 @@
     return '<div class="relphi-reading-reference"><strong>Reading Reference</strong><p class="relphi-reference-detail">Symbols and referents participating in this operation.</p><div class="relphi-reading-reference-grid">'+entries.join('')+'</div></div>';
   }
   function clearMarks(){
-    items().forEach(el=>{el.classList.remove('crowley-anchor','crowley-target','crowley-pair','crowley-pair-front','crowley-pair-behind');el.removeAttribute('data-crowley-aspect');el.removeAttribute('data-crowley-reference-aspect');el.removeAttribute('data-crowley-between-aspect');});
+    items().forEach(el=>{el.classList.remove('crowley-anchor','crowley-target','crowley-pair','crowley-pair-front','crowley-pair-behind');el.removeAttribute('data-crowley-aspect');el.removeAttribute('data-crowley-reference-aspect');el.removeAttribute('data-crowley-between-aspect');el.querySelector('.crowley-felt-marker')?.remove();});
+  }
+  function markFeltCard(cards,index,label,color,kind){
+    const card=cards.find(el=>Number(el.dataset.rowIndex)===index);
+    if(!card)return;
+    // The marker is part of the native card envelope, so it follows board pan,
+    // zoom, rotation and re-render without a second projection or controller.
+    const marker=document.createElement('span');
+    marker.className='crowley-felt-marker';marker.dataset.crowleyFeltRole=kind;
+    marker.style.setProperty('--crowley-marker-color',color);
+    marker.textContent=label;
+    card.appendChild(marker);
   }
   function mark(){
     clearMarks();
-    const cards=items();
-    const count=countHarmonic(countValue), pair=pairHarmonic(pairRadius);
-    // The twelve visible helper positions are a harmonic reference, not a claim
-    // that every Opening operation physically contains twelve cards.
+    const cards=items(),stage=narrativeStage();
     if(phase==='reading'&&cards.length){
-      const target=targetIndex();
-      cards[anchor]?.classList.add('crowley-anchor');
-      cards[target]?.classList.add('crowley-target');
-      const [left,right]=pairIndices();
-      cards[left]?.classList.add('crowley-pair','crowley-pair-front'); cards[right]?.classList.add('crowley-pair','crowley-pair-behind');
-      cards[left]?.setAttribute('data-crowley-reference-aspect',pair.reference.name);
-      cards[right]?.setAttribute('data-crowley-reference-aspect',pair.reference.name);
-      cards[left]?.setAttribute('data-crowley-between-aspect',pair.between.name);
-      cards[right]?.setAttribute('data-crowley-between-aspect',pair.between.name);
-      cards[target]?.setAttribute('data-crowley-aspect',count.aspect.name);
+      if(stage==='story'){
+        const view=displayedStory(),color=aspectColor(countHarmonic(view.count).aspect);
+        if(view.from===view.to)markFeltCard(cards,view.from,'1 ↻ '+view.count,color,'count-return');
+        else{
+          markFeltCard(cards,view.from,'1 '+(view.direction<0?'←':'→'),'#171412','count-origin');
+          markFeltCard(cards,view.to,String(view.count),color,'count-destination');
+        }
+        // Enumerate inclusive counting along the exact same native ring/packet
+        // traversal as targetIndex(), including wraparound and the central card.
+        let at=view.from;
+        const visited=new Set([view.from,view.to]);
+        for(let n=2;n<view.count;n++){
+          if(operation===4&&activePacket.length===37){
+            at=at===0?(view.direction>0?1:36):1+wrapIndex(at-1+view.direction,36);
+          }else at=wrapIndex(at+view.direction,activePacket.length);
+          if(!visited.has(at)){markFeltCard(cards,at,String(n),color,'count-intermediate');visited.add(at);}
+        }
+      }else if(stage==='pairs'){
+        const [left,right]=pairIndices(),pair=pairHarmonic(pairRadius),color=aspectColor(pair.between);
+        markFeltCard(cards,significatorAnchor,'S','#171412','significator');
+        if(left!==undefined){markFeltCard(cards,left,'−'+pairRadius,color,'pair-left');markFeltCard(cards,right,'+'+pairRadius,color,'pair-right');}
+      }
     }
     const op=OPERATIONS[operation-1];
     const opStatus=document.getElementById('crowleyOperationStatus');
@@ -644,9 +664,9 @@
       .crowley-domain-selection{margin:.3rem 0 .55rem;font-size:.68rem!important;font-weight:800}
       .crowley-domain-empty{grid-column:1/-1;margin:.2rem 0;color:#655d56}
       #crowleySignificatorResults{display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.4rem}
-      #shortListPanel .card-row-item.crowley-anchor .card-row-card-wrap{outline:3px solid var(--relphi-board-red)!important;outline-offset:3px}
-      #shortListPanel .card-row-item.crowley-target .card-row-card-wrap{outline:3px dashed #725c16!important;outline-offset:3px}
-      #shortListPanel .card-row-item.crowley-pair .card-row-card-wrap{box-shadow:0 0 0 3px rgba(55,83,105,.58)!important}
+      #shortListPanel .crowley-felt-marker{position:absolute;inset:0;z-index:90;box-sizing:border-box;border:9px solid var(--crowley-marker-color);border-radius:9px;box-shadow:inset 0 0 0 5px white,0 0 0 5px white;display:flex;align-items:flex-end;justify-content:center;padding:5px;background:transparent;color:white;text-shadow:0 1px 3px black;font-weight:900;font-size:52px;line-height:1;pointer-events:none}
+      #shortListPanel .crowley-felt-marker[data-crowley-felt-role=count-intermediate]{border-width:5px;box-shadow:inset 0 0 0 3px white;font-size:36px}
+      .crowley-narrative-stages button{background:transparent;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
       #crowleyOperationFocus{margin-top:.75rem}
       .crowley-crafted-focus{display:grid;gap:.75rem}
       .crowley-crafted-focus header h3{margin:.15rem 0 .35rem}.crowley-crafted-focus header p{margin:.25rem 0 .55rem;max-width:72ch}
@@ -916,7 +936,7 @@
       renderPhase(box);
     }
     box.hidden=!window.RelphiDrawingBoardFlow?.canDraw?.();
-    if(!box.hidden)mark();
+    if(!box.hidden){if(phase==='reading')updateReadingControls(box);mark();}
   }
   function resetOpeningAttempt(box,retainSelections=false){
     const domain=retainSelections?expectedDomain:'';
