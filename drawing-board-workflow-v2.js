@@ -451,6 +451,24 @@
     rules:{ allowReversals:true, allowRepeats:false, drawScope:'full' }
   };
 
+  // Authored card centers in the native 900 × 760 envelope space.
+  // These layouts teach that referents need not occupy a rectangular grid.
+  const SHAPED_SPREADS=Object.freeze({
+    'choice-path-3':{scale:.76,centers:[[255,175],[645,175],[450,570]]},
+    'relationship-check-in-5':{scale:.60,centers:[[315,155],[585,155],[195,365],[705,365],[450,610]]},
+    'hope-and-comfort-5':{scale:.52,centers:Array.from({length:5},(_,i)=>{
+      const angle=-Math.PI/2+i*2*Math.PI/5;
+      return [450+275*Math.cos(angle),385+260*Math.sin(angle)];
+    })}
+  });
+  function shippedSpreadPositions(item){
+    const shape=SHAPED_SPREADS[item.id];
+    if(!shape)return singleRowPositions(item.labels);
+    return item.labels.map((label,index)=>{
+      const [cx,cy]=shape.centers[index],scale=shape.scale;
+      return position('position-'+(index+1),label,index+1,transform((cx-CARD_W*scale/2)/CANVAS_W,(cy-CARD_H*scale/2)/CANVAS_H,scale));
+    });
+  }
   const SHIPPED = [
     { id:'past-present-future-3', name:'Past · Present · Future', labels:['Past','Present','Future'] },
     { id:'situation-challenge-strategy-3', name:'Situation · Challenge · Strategy', labels:['Situation','Challenge','Strategy'] },
@@ -459,7 +477,7 @@
     { id:'hope-and-comfort-5', name:'Hope and Comfort', labels:['Confusion','Comfort','Lesson','Support','Next step'] }
   ].map(item => ({
     version:1,id:item.id,name:item.name,cardCount:item.labels.length,source:'shipped',editable:false,
-    positions:singleRowPositions(item.labels),rules:{ allowReversals:true,allowRepeats:false,drawScope:'full' }
+    positions:shippedSpreadPositions(item),rules:{ allowReversals:true,allowRepeats:false,drawScope:'full' }
   })).concat([
     SATURN_SQUARE,
     CELTIC_CROSS,
@@ -4580,7 +4598,7 @@
   }
 
   function usesAuthoredSpreadGeometry(prefab) {
-    const protectedIds=new Set(['saturn-square-9','celtic-cross-10',POLARITIES_ID,RECURSION_ID,LEGACY_RECURSION_ID]);
+    const protectedIds=new Set(['saturn-square-9','celtic-cross-10',POLARITIES_ID,RECURSION_ID,LEGACY_RECURSION_ID,...Object.keys(SHAPED_SPREADS)]);
     return protectedIds.has(prefab?.id) || protectedIds.has(prefab?.basedOn);
   }
   function adaptiveReadingPrefab(prefab) {
