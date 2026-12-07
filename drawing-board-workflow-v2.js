@@ -2654,10 +2654,9 @@
 
   // Fit the actual referent inside the card, including long custom questions.
   // The same vector artwork serves the thumbnail and expanded preview.
-  function templateReferentArt(label,cw,ch,covering=false){
+  function templateReferentArt(label,cw,ch,covering,measure){
     const text=String(label||'').trim();
-    const available=cw*.84,slot=ch*(covering?.20:.78),center=covering?-ch*.375:0;
-    const measure=value=>Array.from(value).reduce((sum,letter)=>sum+(/[WMwm@%]/.test(letter)?1:/[ilI1.,'·:!|]/.test(letter)?.40:.76),0);
+    const available=cw*.84,slot=ch*(covering ? .20 : .78),center=covering ? -ch*.375 : 0;
     function wrap(size){
       const lines=[];let line='';
       for(const word of text.split(/\s+/)){
@@ -2673,7 +2672,8 @@
       if(line)lines.push(line);
       return lines;
     }
-    let size=cw*(covering?.14:.19),lines=wrap(size);
+    const longest=Math.max(1,...text.split(/\s+/).map(measure));
+    let size=Math.min(cw*(covering ? .14 : .19),Math.max(cw*.10,available/longest)),lines=wrap(size);
     for(let attempt=0;attempt<100&&lines.length*size*1.18>slot;attempt++){
       size*=.90;lines=wrap(size);
     }
@@ -2692,8 +2692,12 @@
     const fit=Math.min((width-24)/Math.max(1,right-left),(height-22)/Math.max(1,bottom-top));
     // Inset the preview artwork only: canonical centers, rotations, z-order and fit stay intact.
     const artScale=.78;
+    // Measure in the same typeface as SVG at a stable reference size.
+    const context=document.createElement('canvas').getContext('2d');
+    if(context)context.font='700 100px system-ui, sans-serif';
+    const measure=value=>context?context.measureText(value).width/100:Array.from(value).length*.8;
     const markup=cards.map(c=>{const x=width/2+(c.x-(left+right)/2)*fit,y=height/2+(c.y-(top+bottom)/2)*fit,cw=c.cw*fit*artScale,ch=c.ch*fit*artScale;
-      return '<g data-template-referent="'+escapeHtml(c.label)+'" transform="translate('+x+' '+y+') rotate('+c.angle+')"><title>'+escapeHtml(c.label)+'</title><rect x="'+(-cw/2)+'" y="'+(-ch/2)+'" width="'+cw+'" height="'+ch+'" rx="'+Math.min(2,cw*.06)+'" fill="#fff8e9" stroke="#d6ba88" stroke-width="'+Math.min(.65,cw*.035)+'"/>'+templateReferentArt(c.label,cw,ch,c.covering)+'</g>';
+      return '<g data-template-referent="'+escapeHtml(c.label)+'" transform="translate('+x+' '+y+') rotate('+c.angle+')"><title>'+escapeHtml(c.label)+'</title><rect x="'+(-cw/2)+'" y="'+(-ch/2)+'" width="'+cw+'" height="'+ch+'" rx="'+Math.min(2,cw*.06)+'" fill="#fff8e9" stroke="#d6ba88" stroke-width="'+Math.min(.65,cw*.035)+'"/>'+templateReferentArt(c.label,cw,ch,c.covering,measure)+'</g>';
     }).join('');
     return {markup,minCardWidth:Math.min(...cards.map(c=>c.cw*fit*artScale))};
   }
