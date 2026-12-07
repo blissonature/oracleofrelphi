@@ -3597,16 +3597,50 @@ body:has(.relphi-attune-reader),body:has(.relphi-focus-reader){
 .relphi-question-edit-row{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:start;gap:.5rem}.relphi-question-settings-select{display:inline-flex;align-items:center;gap:.25rem;font-size:.72rem;white-space:nowrap}.relphi-surface-composer-select{display:grid;gap:.4rem}
 
 /* Native import modal shared by the question-settings controller. */
-.relphi-question-import-dialog{box-sizing:border-box;width:min(34rem,calc(100% - 2rem));max-height:85dvh;overflow:auto;padding:1rem;border:1px solid #b9afa7;border-radius:10px;background:#faf7f3;color:#171412;font:inherit}
-.relphi-question-import-dialog::backdrop{background:rgba(30,15,15,.42)}
-.relphi-question-import-dialog h3{margin:0 0 .75rem}
-.relphi-question-import-dialog label{display:grid;gap:.35rem;margin:.65rem 0;font-weight:600}
-.relphi-question-import-dialog .relphi-question-import-file{border:1px dashed #b9afa7;border-radius:7px;padding:.8rem}
-.relphi-question-import-dialog input,.relphi-question-import-dialog textarea{box-sizing:border-box;width:100%;min-width:0;font:inherit;font-size:1rem}
-.relphi-question-import-dialog textarea{padding:.5rem;border:1px solid #b9afa7;border-radius:7px;resize:vertical}
-.relphi-question-import-preview{max-height:12rem;overflow:auto;margin:.5rem 0;padding-left:1.6rem;overflow-wrap:anywhere}
-.relphi-question-import-preview small{display:block;color:#625950}
-.relphi-question-import-actions{display:flex;justify-content:space-between;gap:.5rem;margin-top:.75rem}
-.relphi-question-import-actions button{font:inherit;border:1px solid #b9afa7;border-radius:7px;background:#fff;padding:.5rem .8rem;color:#171412}
+.relphi-question-import-dialog{
+  box-sizing:border-box;width:min(34rem,calc(100% - 1.5rem));max-height:calc(100dvh - 1.5rem);
+  overflow:auto;padding:0;border:1px solid #d8cec5;border-radius:14px;background:#fffdf8;color:#171412;
+  font:inherit;text-align:left;box-shadow:0 22px 60px rgba(27,21,17,.28);
+}
+.relphi-question-import-dialog::backdrop{background:rgba(20,16,14,.42)}
+.relphi-question-import-header{display:flex;align-items:flex-start;gap:.75rem;padding:1rem 1.1rem .85rem;border-bottom:1px solid #e4dcd4}
+.relphi-question-import-emblem{display:grid;place-items:center;flex:none;width:2.55rem;height:2.55rem;border:1px solid #e4c1bc;border-radius:9px;background:#fff3f1;color:#a61712}
+.relphi-question-import-emblem svg{width:1.3rem;height:1.3rem}
+.relphi-question-import-eyebrow{display:block;color:#a61712;font-size:.65rem;font-weight:850;letter-spacing:.09em;text-transform:uppercase}
+.relphi-question-import-header h3{margin:.15rem 0 .25rem;color:#171412;font-size:1.2rem;line-height:1.2;text-align:left}
+.relphi-question-import-header p{margin:0;color:#655d56;font-size:.78rem;line-height:1.4}
+.relphi-question-import-body{display:grid;gap:.8rem;padding:.9rem 1.1rem}
+.relphi-question-import-file{position:relative;display:flex;align-items:center;gap:.65rem;min-width:0;padding:.8rem;border:1px dashed #b9afa7;border-radius:9px;background:#fff;cursor:pointer;text-align:left}
+.relphi-question-import-file:hover,.relphi-question-import-file.is-dragging,.relphi-question-import-file:focus-within{border-color:#a61712;background:#fff4f2}
+.relphi-question-import-file:focus-within{outline:2px solid #a61712;outline-offset:2px}
+.relphi-question-import-file input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.relphi-question-import-file>svg{flex:none;width:1.7rem;height:1.7rem;color:#a61712}
+.relphi-question-import-file-copy{display:grid;gap:.2rem;flex:1;min-width:0}
+.relphi-question-import-file-copy strong{font-size:.85rem;overflow-wrap:anywhere}
+.relphi-question-import-file-copy small{font-size:.7rem;color:#655d56;font-weight:400}
+.relphi-question-import-browse{flex:none;border:1px solid #d0c7bf;border-radius:7px;background:#fff;padding:.4rem .65rem;font-size:.75rem;font-weight:700;color:#171412}
+.relphi-question-import-separator{display:flex;align-items:center;gap:.65rem;color:#8a7462;font-size:.69rem;font-weight:700}
+.relphi-question-import-separator::before,.relphi-question-import-separator::after{content:"";flex:1;height:1px;background:#e4dcd4}
+.relphi-question-import-paste{display:grid;gap:.4rem;min-width:0;text-align:left}
+.relphi-question-import-paste>span{display:flex;align-items:baseline;justify-content:space-between;font-size:.82rem;font-weight:750;color:#171412}
+.relphi-question-import-paste small{font-size:.72rem;font-weight:400;color:#655d56}
+.relphi-question-import-paste textarea{box-sizing:border-box;width:100%;min-width:0;min-height:7rem;padding:.7rem;border:1px solid #b9afa7;border-radius:9px;background:#fff;color:#171412;font:inherit;font-size:1rem;line-height:1.5;resize:vertical;outline:none}
+.relphi-question-import-paste textarea::placeholder{color:#958a80;font-weight:400}
+.relphi-question-import-paste textarea:focus{border-color:#a61712;box-shadow:0 0 0 2px rgba(166,23,18,.12)}
+.relphi-question-import-review{font-size:.76rem;color:#655d56;line-height:1.4;text-align:left}
+.relphi-question-import-review [data-import-status].is-error{color:#a61712}
+.relphi-question-import-preview{max-height:10rem;overflow:auto;margin:.5rem 0 0;padding:.5rem .6rem .5rem 1.9rem;border:1px solid #e4dcd4;border-radius:8px;background:#fff;overflow-wrap:anywhere;color:#171412}
+.relphi-question-import-preview:empty{display:none}
+.relphi-question-import-preview li+li{margin-top:.4rem}
+.relphi-question-import-preview small{display:block;color:#655d56}
+.relphi-question-import-actions{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.8rem 1.1rem;border-top:1px solid #e4dcd4;background:#faf7f3}
+.relphi-question-import-actions button{min-height:2.3rem;font:inherit;font-size:.82rem;font-weight:750;border:1px solid #b9afa7;border-radius:8px;background:#fff;padding:.5rem .85rem;color:#171412;cursor:pointer}
 .relphi-question-import-actions .primary{background:#a61712;color:#fff;border-color:#a61712}
-.relphi-question-import-actions button:disabled{opacity:.5}
+.relphi-question-import-actions button:disabled{opacity:.45;cursor:not-allowed}
+.relphi-question-import-actions button:focus-visible{outline:2px solid #a61712;outline-offset:2px}
+@media(max-width:480px){
+  .relphi-question-import-header,.relphi-question-import-body,.relphi-question-import-actions{padding-left:.8rem;padding-right:.8rem}
+  .relphi-question-import-file{gap:.45rem;padding:.65rem}
+  .relphi-question-import-file>svg{width:1.4rem;height:1.4rem}
+  .relphi-question-import-browse{padding:.35rem .45rem}
+}

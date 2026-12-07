@@ -2542,35 +2542,42 @@
   function openQuestionImport(host,{capacity,onImport,allowLinks=true}){
     if(!host.isConnected)return;
     const dialog=document.createElement('dialog');dialog.className='relphi-question-import-dialog';dialog.setAttribute('aria-label','Import questions');
-    dialog.innerHTML='<h3>Import questions</h3><label class="relphi-question-import-file">Choose or drop a TXT, CSV or DOCX file<input type="file" accept=".txt,.csv,.docx" data-import-file></label><label>Or paste questions, one per line<textarea rows="5" data-import-text placeholder="Enter or paste questions here…"></textarea></label><div data-import-status role="status" aria-live="polite"></div><ol data-import-preview class="relphi-question-import-preview"></ol><div class="relphi-question-import-actions"><button type="button" data-import-cancel>Cancel</button><button type="button" data-import-confirm class="primary" disabled>Import questions</button></div>';
+    dialog.innerHTML='<header class="relphi-question-import-header"><span class="relphi-question-import-emblem" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg></span><div><span class="relphi-question-import-eyebrow">Question Builder</span><h3>Import questions</h3><p>Add to your reading without replacing existing questions.</p></div></header>'+
+      '<div class="relphi-question-import-body">'+
+      '<label class="relphi-question-import-file"><input type="file" accept=".txt,.csv,.docx" data-import-file><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M12 18v-7m-3 3 3-3 3 3"/></svg><span class="relphi-question-import-file-copy"><strong data-import-filename>Choose a file</strong><small>or drop it here · TXT, CSV, DOCX</small></span><span class="relphi-question-import-browse" aria-hidden="true">Browse</span></label>'+
+      '<div class="relphi-question-import-separator"><span>or paste</span></div>'+
+      '<label class="relphi-question-import-paste"><span>Questions <small>One per line</small></span><textarea rows="5" data-import-text placeholder="What should I recognize?&#10;What should I cultivate?&#10;What should I release?"></textarea></label>'+
+      '<div class="relphi-question-import-review"><div data-import-status role="status" aria-live="polite"></div><ol data-import-preview class="relphi-question-import-preview"></ol></div></div>'+
+      '<footer class="relphi-question-import-actions"><button type="button" data-import-cancel>Cancel</button><button type="button" data-import-confirm class="primary" disabled>Import questions</button></footer>';
     document.body.append(dialog);
     const area=dialog.querySelector('[data-import-text]'),status=dialog.querySelector('[data-import-status]'),preview=dialog.querySelector('[data-import-preview]'),confirm=dialog.querySelector('[data-import-confirm]');
+    const filename=dialog.querySelector('[data-import-filename]');
     let format='text',parsed=[],generation=0;
     const review=()=>{
-      parsed=[];preview.replaceChildren();confirm.disabled=true;
+      parsed=[];preview.replaceChildren();confirm.disabled=true;status.classList.remove('is-error');
       try{
         parsed=parseImportedQuestions(area.value,format);
         if(parsed.length>capacity())throw Error('Only '+capacity()+' additional questions fit. Shorten the list.');
         if(!allowLinks&&parsed.some(row=>row.settings.linkTo!=null))throw Error('Shared-card links are supported in Bespoke and See What Surfaces. Import this linked list there.');
         for(const row of parsed){const li=document.createElement('li');li.textContent=row.text;const details=Object.entries(row.settings).map(([k,v])=>k+': '+v).join(' · ');if(details){const small=document.createElement('small');small.textContent=details;li.append(small);}preview.append(li);}
         status.textContent=parsed.length?parsed.length+' question'+(parsed.length===1?'':'s')+' ready to append.':'Paste or choose a file to preview questions.';confirm.disabled=!parsed.length;
-      }catch(e){status.textContent=e.message;parsed=[];}
+      }catch(e){status.textContent=e.message;status.classList.add('is-error');parsed=[];}
     };
     area.addEventListener('input',()=>{generation++;review();});
     const load=async file=>{
-      if(!file)return;const token=++generation;confirm.disabled=true;status.textContent='Reading file…';
+      if(!file)return;const token=++generation;confirm.disabled=true;status.classList.remove('is-error');status.textContent='Reading file…';filename.textContent=file.name;
       try{
         if(file.size>5*1024*1024)throw Error('Choose a file smaller than 5 MB.');
         const ext=file.name.split('.').pop().toLowerCase();if(!['txt','csv','docx'].includes(ext))throw Error('Choose a TXT, CSV or DOCX file.');
         const content=ext==='docx'?await readQuestionDocx(file):await file.text();if(token!==generation||!dialog.isConnected)return;
         area.value=content;format=ext==='csv'?'csv':'text';review();
-      }catch(e){if(token===generation){status.textContent=e.message;parsed=[];preview.replaceChildren();confirm.disabled=true;}}
+      }catch(e){if(token===generation){status.textContent=e.message;status.classList.add('is-error');parsed=[];preview.replaceChildren();confirm.disabled=true;}}
     };
     dialog.querySelector('[data-import-file]').addEventListener('change',e=>load(e.target.files[0]));
-    const drop=dialog.querySelector('.relphi-question-import-file');drop.addEventListener('dragover',e=>e.preventDefault());drop.addEventListener('drop',e=>{e.preventDefault();load(e.dataTransfer.files[0]);});
+    const drop=dialog.querySelector('.relphi-question-import-file');drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('is-dragging');});drop.addEventListener('dragleave',e=>{if(!drop.contains(e.relatedTarget))drop.classList.remove('is-dragging');});drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('is-dragging');load(e.dataTransfer.files[0]);});
     dialog.querySelector('[data-import-cancel]').addEventListener('click',()=>dialog.close());
     confirm.addEventListener('click',()=>{if(!host.isConnected){dialog.close();return;}if(!parsed.length||parsed.length>capacity())return;onImport(parsed);dialog.close();});
-    dialog.addEventListener('close',()=>dialog.remove(),{once:true});review();dialog.showModal();area.focus();
+    dialog.addEventListener('close',()=>dialog.remove(),{once:true});review();dialog.showModal();
   }
   function importedQuestionSettings(row,defaults,offset){
     const settings={...defaults,...row.settings};if(row.settings.linkTo!=null)settings.linkTo=String(offset+Number(row.settings.linkTo));return settings;
