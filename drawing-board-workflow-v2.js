@@ -2082,14 +2082,25 @@
   }
   const BUILDING_PURPOSES=Object.freeze({element:'Feelings, passions, thoughts, resources',planet:'What is at work?',aspect:'How do things relate?',sign:'How is it expressed?',house:'What area of life?',need:'What needs to be met?'});
   const BUILDING_SIGN_NAMES=Object.freeze({Aries:'The Ram',Taurus:'The Bull',Gemini:'The Twins',Cancer:'The Crab',Leo:'The Lion',Virgo:'The Maiden',Libra:'The Scales',Scorpio:'The Scorpion',Sagittarius:'The Archer',Capricorn:'The Sea-Goat',Aquarius:'The Water-Bearer',Pisces:'The Fishes'});
+  function buildingSymbolColor(key,value){
+    const spec=window.RelphiSkyWheelSpec;
+    const id=String(value).toLowerCase();
+    if(key==='planet')return spec.PLANET_COLORS[id]||'';
+    if(key==='aspect')return spec.ASPECT_COLORS[id]||'';
+    if(key==='sign')return spec.COLORS[spec.SIGNS.indexOf(id)]||'';
+    if(key==='house')return spec.COLORS[Number(value)-1]||'';
+    if(key==='element')return spec.ELEMENT_COLORS[value]||'';
+    return '';
+  }
   function buildingDisplayMarkup(field,item){
     const vocab=window.RelphiPlacementVocab;
     const label=field.key==='house'?(vocab.house[Number(item.value)]||item.label):item.label;
-    const referent=field.key==='planet'?window.RELPHI_SYMBOLIC_REFERENCE?.planets?.[item.value]?.principle:
+    const referent=field.key==='planet'?vocab.planetShort[item.value.toLowerCase()]:
       field.key==='sign'?BUILDING_SIGN_NAMES[item.value]:
       field.key==='aspect'?vocab.aspect[item.value.toLowerCase()]:
       field.key==='element'?vocab.element[item.value]:'';
-    return '<span class="relphi-building-symbol">'+buildingSymbolMarkup(field.key,item.value)+'</span><span class="relphi-building-copy"><span class="relphi-building-value">'+escapeHtml(field.key==='house'?vocab.capitalizeStart(label):label)+'</span>'+(referent?'<small>'+escapeHtml(vocab.capitalizeStart(referent))+'</small>':'')+'</span>';
+    const color=buildingSymbolColor(field.key,item.value);
+    return '<span class="relphi-building-symbol"'+(color?' style="--building-symbol-color:'+escapeHtml(color)+'"':'')+'>'+buildingSymbolMarkup(field.key,item.value)+'</span><span class="relphi-building-copy"><span class="relphi-building-value">'+escapeHtml(field.key==='house'?vocab.capitalizeStart(label):label)+'</span>'+(referent?'<small>'+escapeHtml(vocab.capitalizeStart(referent))+'</small>':'')+'</span>';
   }
   function buildingControlsMarkup(session, disabled=false) {
     const fields=buildingFields();
