@@ -1612,7 +1612,7 @@
       <p class="relphi-reading-text-position">${escapeHtml(position)}</p>
       <h3>${escapeHtml(title)}${reversed ? ' · reversed' : ''}</h3>
       ${association ? `<p class="relphi-reading-text-association">${escapeHtml(association)}</p>` : ''}
-      ${entry.skyHits?.length ? `<section class="relphi-reading-text-sky"><strong>Sky Connector</strong><ul>${entry.skyHits.map(hit=>`<li>${escapeHtml(hit.placement)}${hit.referents.length?`<br><small>${escapeHtml(hit.referents.join(' · '))}</small>`:''}</li>`).join('')}</ul></section>` : ''}
+      ${entry.skyHits?.length ? `<section class="relphi-reading-text-sky"><h3>Sky Connector</h3>${entry.skyHits.map(hit=>`<div class="relphi-reading-text-sky-hit"><p class="relphi-reading-text-association">${escapeHtml(hit.placement)}</p>${hit.referents.length?`<p class="relphi-reading-text-interpretation">${escapeHtml(hit.referents.join(' · '))}</p>`:''}</div>`).join('')}</section>` : ''}
       ${interpretation ? `<p class="relphi-reading-text-interpretation">${escapeHtml(interpretation)}</p>` : ''}
     </article>`;
   }
