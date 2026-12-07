@@ -1144,8 +1144,9 @@ body.relphi-attune-open{overflow:hidden!important}
 }
 #shortListPanel .drawing-board-top-actions.relphi-board-command-actions>#undoShortList{order:1!important}
 #shortListPanel .drawing-board-top-actions.relphi-board-command-actions>#redoShortList{order:2!important}
+#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>.relphi-free-draw-method{order:4;min-height:2.15rem;max-width:100%;border:1px solid var(--relphi-board-line);border-radius:8px;background:#fff;color:var(--relphi-board-ink);font:inherit;font-size:.72rem;padding:.25rem .45rem}
 #shortListPanel .drawing-board-top-actions.relphi-board-command-actions>#drawRandomRowCard{
-  order:4!important;
+  order:5!important;
   border-color:#b81712!important;
   background:var(--relphi-board-red)!important;
   color:#fff!important;
@@ -2106,7 +2107,7 @@ body.relphi-attune-open{overflow:hidden!important}
     gap:.3rem;
   }
   #shortListPanel .relphi-board-free-mode .drawing-board-top-actions.relphi-board-command-actions{
-    flex-wrap:nowrap;
+    flex-wrap:wrap;
   }
 }
 @media(max-width:360px){
