@@ -2083,8 +2083,13 @@
   const BUILDING_PURPOSES=Object.freeze({element:'Feelings, passions, thoughts, resources',planet:'What is at work?',aspect:'How do things relate?',sign:'How is it expressed?',house:'What area of life?',need:'What needs to be met?'});
   const BUILDING_SIGN_NAMES=Object.freeze({Aries:'The Ram',Taurus:'The Bull',Gemini:'The Twins',Cancer:'The Crab',Leo:'The Lion',Virgo:'The Maiden',Libra:'The Scales',Scorpio:'The Scorpion',Sagittarius:'The Archer',Capricorn:'The Sea-Goat',Aquarius:'The Water-Bearer',Pisces:'The Fishes'});
   function buildingDisplayMarkup(field,item){
-    const referent=field.key==='planet'?window.RELPHI_SYMBOLIC_REFERENCE?.planets?.[item.value]?.principle:field.key==='sign'?BUILDING_SIGN_NAMES[item.value]:'';
-    return '<span class="relphi-building-symbol">'+buildingSymbolMarkup(field.key,item.value)+'</span><span class="relphi-building-copy"><span class="relphi-building-value">'+escapeHtml(item.label)+'</span>'+(referent?'<small>'+escapeHtml(referent)+'</small>':'')+'</span>';
+    const vocab=window.RelphiPlacementVocab;
+    const label=field.key==='house'?(vocab.house[Number(item.value)]||item.label):item.label;
+    const referent=field.key==='planet'?window.RELPHI_SYMBOLIC_REFERENCE?.planets?.[item.value]?.principle:
+      field.key==='sign'?BUILDING_SIGN_NAMES[item.value]:
+      field.key==='aspect'?vocab.aspect[item.value.toLowerCase()]:
+      field.key==='element'?vocab.element[item.value]:'';
+    return '<span class="relphi-building-symbol">'+buildingSymbolMarkup(field.key,item.value)+'</span><span class="relphi-building-copy"><span class="relphi-building-value">'+escapeHtml(field.key==='house'?vocab.capitalizeStart(label):label)+'</span>'+(referent?'<small>'+escapeHtml(vocab.capitalizeStart(referent))+'</small>':'')+'</span>';
   }
   function buildingControlsMarkup(session, disabled=false) {
     const fields=buildingFields();
@@ -2095,7 +2100,7 @@
       '<div class="relphi-building-grid">'+fields.map((field,index)=>{
         const {key,label,items}=field,values=buildingValues(session,field).map(item=>item.value),open=key===active,panelId='relphiBuildingPalette-'+key;
         return '<button type="button" class="relphi-building-tile" data-building-tile="'+key+'" aria-expanded="'+open+'" aria-controls="'+panelId+'"'+off+' style="--building-row:'+(Math.floor(index/2)+1)+';--building-col:'+(index%2+1)+'"><span class="relphi-building-category-copy"><strong>'+escapeHtml(label)+'</strong><small>'+escapeHtml(BUILDING_PURPOSES[key])+'</small></span><span class="relphi-building-chip" data-building-chip'+(values.length?'':' hidden')+'>'+values.length+'</span>'+buildingChevron('down')+'</button>'+
-          '<div id="'+panelId+'" class="relphi-building-palette" data-building-palette="'+key+'" role="group" aria-label="'+escapeHtml(label)+' options"'+(open?'':' hidden')+'>'+items.map(item=>'<button type="button" data-building-option="'+escapeHtml(item.value)+'" aria-pressed="'+values.includes(item.value)+'"'+off+'>'+buildingDisplayMarkup(field,item)+'</button>').join('')+'</div>';
+          '<div id="'+panelId+'" class="relphi-building-palette" data-building-palette="'+key+'" role="group" aria-label="'+escapeHtml(label)+' options"'+(open?'':' hidden')+'>'+items.map(item=>'<button type="button" data-building-option="'+escapeHtml(item.value)+'"'+(key==='house'?' aria-label="'+escapeHtml(item.label+': '+window.RelphiPlacementVocab.house[Number(item.value)])+'"':'')+' aria-pressed="'+values.includes(item.value)+'"'+off+'>'+buildingDisplayMarkup(field,item)+'</button>').join('')+'</div>';
       }).join('')+'<p class="relphi-building-empty" data-building-empty'+(active?' hidden':'')+'>Choose a category to explore its symbols.</p></div></section>';
   }
   function bindBuildingPickers(drawer,session){
