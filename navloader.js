@@ -207,7 +207,7 @@
       });
       appendScript('drawing-board-workflow-v2.js?v=156', function () {
         appendScript('relphi-sky-connector-v1.js?v=4');
-        appendScript('drawing-board-crowley-harmonic-v1.js?v=9', function () {
+        appendScript('drawing-board-crowley-harmonic-v1.js?v=10', function () {
           window.dispatchEvent(new Event('relphi:tarot-enhancements-ready'));
         });
       });
