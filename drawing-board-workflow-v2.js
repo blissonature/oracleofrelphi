@@ -1612,6 +1612,7 @@
       <p class="relphi-reading-text-position">${escapeHtml(position)}</p>
       <h3>${escapeHtml(title)}${reversed ? ' · reversed' : ''}</h3>
       ${association ? `<p class="relphi-reading-text-association">${escapeHtml(association)}</p>` : ''}
+      ${entry.skyHits?.length ? `<section class="relphi-reading-text-sky"><strong>Sky Connector</strong><ul>${entry.skyHits.map(hit=>`<li>${escapeHtml(hit.placement)}${hit.referents.length?`<br><small>${escapeHtml(hit.referents.join(' · '))}</small>`:''}</li>`).join('')}</ul></section>` : ''}
       ${interpretation ? `<p class="relphi-reading-text-interpretation">${escapeHtml(interpretation)}</p>` : ''}
     </article>`;
   }
@@ -1632,7 +1633,7 @@
     }
     section.hidden=!entries.length;
     section.innerHTML=`<header>
-      <div><strong>Reading text</strong><span>Question, card, association, and Relphi interpretation.</span></div>
+      <div><strong>Reading text</strong><span>Question, card, correspondence, Sky Connector hits, and Relphi interpretation.</span></div>
     </header>
     <div class="relphi-reading-text-list">${entries.map(readingTextEntryMarkup).join('')}</div>`;
   }
