@@ -2032,7 +2032,7 @@
     return glyph?'<svg class="relphi-building-glyph" data-building-glyph="'+escapeHtml(glyph)+'" viewBox="-19 -19 38 38" aria-hidden="true"></svg>':'';
   }
   function buildingChevron(direction){
-    return '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><use href="relphi-icons.svg#relphi-chevron-'+direction+'"/></svg>';
+    return '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><use href="'+escapeHtml(location.href.split('#')[0])+'#relphi-chevron-'+direction+'"/></svg>';
   }
   function buildingPreference(session,field){
     session.buildingPreferences ||= safeLocalJson(BUILDING_PREFERENCES_KEY,{})||{};
