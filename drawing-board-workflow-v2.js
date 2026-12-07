@@ -876,9 +876,9 @@
     reset.disabled=reset.hidden||!boardCanReset(root);
     bar.querySelector('.relphi-board-command-left').prepend(reset);
     if(clear){
-      clear.textContent='Clear';
-      clear.title='Clear the cards without changing settings';
-      clear.setAttribute('aria-label','Clear the cards without changing settings');
+      clear.textContent='Conclude';
+      clear.title='Conclude the sacred reading';
+      clear.setAttribute('aria-label','Conclude the sacred reading');
     }
     const freeMode=!craftedReadingActive();
     bar.classList.toggle('relphi-board-free-mode',freeMode);
@@ -916,13 +916,11 @@
       button.setAttribute('aria-pressed',String(selected));
       button.disabled=readingActive();
     });
-    let conclude=bar.querySelector('#relphiConcludeReading');
-    if(!conclude){conclude=document.createElement('button');conclude.type='button';conclude.id='relphiConcludeReading';conclude.textContent='Conclude';left.appendChild(conclude);}
-    conclude.hidden=!readingActive();
+    bar.querySelector('#relphiConcludeReading')?.remove();
     const title=bar.querySelector('.relphi-board-command-title strong');
     if(title)title.textContent=READING_METHOD_TITLES[activeMethod]||'Drawing Board';
     if(draw)draw.hidden=configuringCrafted()||openingKeyActive();
-    if(clear)clear.hidden=configuringCrafted()||openingKeyActive();
+    if(clear){clear.hidden=!readingActive()||configuringCrafted();clear.disabled=!readingActive();}
     if(undo)undo.hidden=!freeMode||configuringCrafted();
     if(redo)redo.hidden=!freeMode||configuringCrafted();
     // Settings is an overlay: anchor it immediately below the command bar
@@ -2018,12 +2016,12 @@
   function suggestionMarkup(session, disabled=false) {
     const suggestions=Array.isArray(session.suggestions)?session.suggestions:[];
     const selectedCount=suggestions.filter((_,i)=>session.blockSelection?.[i]!==false).length;
-    const heading='<header class="relphi-block-section-heading"><div><h3>Referents</h3><p>Include the questions you want to ask. Select Edit to change their draw settings.</p></div><span data-block-review-count aria-live="polite">'+selectedCount+' / '+suggestions.length+'</span></header>';
+    const heading='<header class="relphi-block-section-heading"><div><h3>Referents</h3><p>Include the questions you want to ask. Use the cog to change settings for checked questions.</p></div><span data-block-review-count aria-live="polite">'+selectedCount+' / '+suggestions.length+'</span></header>';
     const toolbar=questionSettingsBar(session.draft,{link:false,import:true,disabled});
     if (!suggestions.length) return '<section class="relphi-suggestions-review">'+heading+toolbar+
       '<p class="relphi-referent-empty">Choose building blocks above to surface questions, or import your own.</p></section>';
     return '<section class="relphi-suggestions-review">'+heading+toolbar+
-      '<div class="relphi-block-referent-list">'+suggestions.map((value,index)=>'<div class="relphi-question-edit-row">'+questionEditBox(index)+'<label class="relphi-suggestion-row"><input type="checkbox" data-suggestion-use="'+index+'" '+(session.blockSelection?.[index]===false?'':'checked ')+(disabled?'disabled':'')+'><span>'+(index+1)+'</span><span class="relphi-suggestion-copy"><strong>'+escapeHtml(value)+'</strong><small>'+escapeHtml(packLabel(candidateSettings(session,'block:'+index+':'+value,session.suggestionPacks?.[index]||'full').pack))+'</small></span></label></div>').join('')+'</div>'+
+      '<div class="relphi-block-referent-list">'+suggestions.map((value,index)=>'<div class="relphi-question-edit-row"><label class="relphi-suggestion-row"><input type="checkbox" data-question-select="'+index+'" data-suggestion-use="'+index+'" '+(session.blockSelection?.[index]===false?'':'checked ')+(disabled?'disabled':'')+'><span>'+(index+1)+'</span><span class="relphi-suggestion-copy"><strong>'+escapeHtml(value)+'</strong><small>'+escapeHtml(packLabel(candidateSettings(session,'block:'+index+':'+value,session.suggestionPacks?.[index]||'full').pack))+'</small></span></label></div>').join('')+'</div>'+
       '<button type="button" id="relphiAcceptSuggestions" '+(disabled?'disabled':'')+'>Use selected referents</button></section>';
   }
   const BUILDING_PREFERENCES_KEY='relphiBuildingBlockPreferencesV1';
@@ -2110,7 +2108,7 @@
         if(event.newState!=='open'){trigger.setAttribute('aria-expanded','false');return;}
         const value=current().value;
         menu.innerHTML=items.map(item=>'<button type="button" role="option" data-building-option="'+escapeHtml(item.value)+'" aria-label="'+escapeHtml(item.label)+'" aria-selected="'+(item.value===value)+'">'+buildingDisplayMarkup(field,item)+'</button>').join('');
-        const bounds=trigger.getBoundingClientRect(),width=Math.min(Math.max(tile.getBoundingClientRect().width,180),window.innerWidth-16);
+        const bounds=trigger.getBoundingClientRect(),width=Math.min(bounds.width,window.innerWidth-16);
         const left=Math.max(8,Math.min(bounds.left,window.innerWidth-width-8));
         const below=window.innerHeight-bounds.bottom-8,above=bounds.top-8,openUp=below<180&&above>below;
         Object.assign(menu.style,{width:width+'px',left:left+'px',top:openUp?'auto':(bounds.bottom+4)+'px',bottom:openUp?(window.innerHeight-bounds.top+4)+'px':'auto',maxHeight:Math.max(64,Math.min(300,openUp?above:below)-4)+'px'});
@@ -2381,7 +2379,7 @@
     return groups.map(group=>{
       const selectedCount=group.items.filter(({question,index})=>astrologyQuestionIsSelected(session,question,index)).length;
       const categoryChecked=selectedCount===group.items.length&&group.items.length?' checked':'';
-      return '<section class="relphi-astrology-question-group" data-astrology-question-group="'+escapeHtml(group.id)+'"><div class="relphi-astrology-question-group-head"><label class="relphi-astrology-category-toggle"><input type="checkbox" data-astrology-category-toggle="'+escapeHtml(group.id)+'"'+categoryChecked+'><strong>'+escapeHtml(group.label)+'</strong></label></div>'+group.items.map(({question,index})=>'<div class="relphi-question-edit-row">'+questionEditBox(index)+'<label class="relphi-astrology-question"><input type="checkbox" data-astrology-question="'+index+'" data-astrology-question-category="'+escapeHtml(group.id)+'" '+(astrologyQuestionIsSelected(session,question,index)?'checked':'')+'><span><strong>'+escapeHtml(question.text)+'</strong><small>'+escapeHtml(packLabel(candidateSettings(session,'astro:'+astrologyQuestionKey(question),question.pack).pack))+'</small></span></label></div>').join('')+'</section>';
+      return '<section class="relphi-astrology-question-group" data-astrology-question-group="'+escapeHtml(group.id)+'"><div class="relphi-astrology-question-group-head"><label class="relphi-astrology-category-toggle"><input type="checkbox" data-astrology-category-toggle="'+escapeHtml(group.id)+'"'+categoryChecked+'><strong>'+escapeHtml(group.label)+'</strong></label></div>'+group.items.map(({question,index})=>'<div class="relphi-question-edit-row"><label class="relphi-astrology-question"><input type="checkbox" data-question-select="'+index+'" data-astrology-question="'+index+'" data-astrology-question-category="'+escapeHtml(group.id)+'" '+(astrologyQuestionIsSelected(session,question,index)?'checked':'')+'><span><strong>'+escapeHtml(question.text)+'</strong><small>'+escapeHtml(packLabel(candidateSettings(session,'astro:'+astrologyQuestionKey(question),question.pack).pack))+'</small></span></label></div>').join('')+'</section>';
     }).join('');
   }
   function astrologyEvidenceCategory(item) {
@@ -3243,7 +3241,7 @@
     if(session.path==='blocks'){
       const blockKey=i=>'block:'+i+':'+session.suggestions[i];
       drawer.querySelectorAll('[data-suggestion-use]').forEach(box=>box.addEventListener('change',()=>{session.blockSelection ||= {};session.blockSelection[Number(box.dataset.suggestionUse)]=box.checked;const inputs=[...drawer.querySelectorAll('[data-suggestion-use]')],count=drawer.querySelector('[data-block-review-count]');if(count)count.textContent=inputs.filter(node=>node.checked).length+' / '+inputs.length;}));
-      bindQuestionSettingsToolbar(drawer,{labels:()=>session.suggestions,defaults:()=>bespokeDefaultQuestionSettings(draft),read:i=>candidateSettings(session,blockKey(i),session.suggestionPacks?.[i]||'full'),write:(i,patch)=>writeCandidateSettings(session,blockKey(i),session.suggestionPacks?.[i]||'full',patch),onChange:(_patch,indexes)=>indexes.forEach(i=>{const label=drawer.querySelector('[data-suggestion-use="'+i+'"]')?.closest('label')?.querySelector('.relphi-suggestion-copy small');if(label)label.textContent=packLabel(candidateSettings(session,blockKey(i),session.suggestionPacks?.[i]||'full').pack);}),importOptions:{allowLinks:false,capacity:()=>MAX_POSITIONS-session.suggestions.length,onImport:items=>{
+      bindQuestionSettingsToolbar(drawer,{labels:()=>session.suggestions,defaults:()=>bespokeDefaultQuestionSettings(draft),read:i=>candidateSettings(session,blockKey(i),session.suggestionPacks?.[i]||'full'),write:(i,patch)=>writeCandidateSettings(session,blockKey(i),session.suggestionPacks?.[i]||'full',patch),onSelection:indexes=>{session.blockSelection=Object.fromEntries(session.suggestions.map((_,i)=>[i,indexes.includes(i)]));const count=drawer.querySelector('[data-block-review-count]');if(count)count.textContent=indexes.length+' / '+session.suggestions.length;},onChange:(_patch,indexes)=>indexes.forEach(i=>{const label=drawer.querySelector('[data-suggestion-use="'+i+'"]')?.closest('label')?.querySelector('.relphi-suggestion-copy small');if(label)label.textContent=packLabel(candidateSettings(session,blockKey(i),session.suggestionPacks?.[i]||'full').pack);}),importOptions:{allowLinks:false,capacity:()=>MAX_POSITIONS-session.suggestions.length,onImport:items=>{
         items.forEach(item=>{const i=session.suggestions.length,settings=importedQuestionSettings(item,bespokeDefaultQuestionSettings(draft),i);session.suggestions.push(item.text);session.suggestionPacks.push(settings.pack);writeCandidateSettings(session,blockKey(i),settings.pack,settings);});
         renderOptions(root);
       }}});
@@ -3330,7 +3328,7 @@
     delete window.RELPHI_ASTROLOGICAL_TAROT_CONTEXT;
     const next={...previous,rowSacredMethod:'',shortList:[],shortListSelection:[],shortListSelectMode:false,shortListPositionLabels:[],shortListPositionCardIds:[],shortListName:'',shortListNotes:'',
       rowEnvelopeLayout:{},rowCardTransforms:{},rowPositionMeta:[],rowActiveLayout:null,rowLayoutLocked:false,rowLayoutDesignMode:false,rowCardReversals:{},rowCardManual:[],rowDrawDeck:[],rowDrawDeckSignature:'',
-      rowDrawScope:'full',rowTagQuery:'',rowSelectedTags:[],rowTagMatchMode:'any',rowAllowRepeats:conclude&&!!previous.rowAllowRepeats,rowAllowReversals:!conclude||previous.rowAllowReversals!==false,
+      rowDrawScope:conclude?(previous.rowDrawScope||'full'):'full',rowTagQuery:conclude?(previous.rowTagQuery||''):'',rowSelectedTags:conclude?(previous.rowSelectedTags||[]):[],rowTagMatchMode:conclude?(previous.rowTagMatchMode||'any'):'any',rowAllowRepeats:conclude&&!!previous.rowAllowRepeats,rowAllowReversals:!conclude||previous.rowAllowReversals!==false,
       rowZoom:1,rowPanX:0,rowPanY:0,rowTransformTarget:0,rowShuffled:false,rowShuffleCount:0,rowEnvelopeArt:{},customCardArt:{},cardRowBoardOpen:true};
     if(!conclude){const background=boardBackgroundDefault();Object.assign(next,{rowEnvelopeColor:'#f3f0ea',rowEnvelopeImage:'',rowTableColor:String(background.color||'#7d1f28'),rowTableImage:background.mode==='image'?String(background.image||''):'',rowSnapEnabled:true,rowSnapGrid:'one-eighth',rowRotationSnapEnabled:true,rowRotationSnapDegrees:15});}
     const trigger=document.getElementById('relphiOpenDrawingBoardCurrent');
@@ -4194,7 +4192,7 @@
 
   function surfaceComposerRowMarkup(row,index,rows) {
     return '<article class="relphi-surface-composer-row" data-surface-composer-row="'+index+'">'+
-      '<div class="relphi-surface-composer-select"><label><input type="checkbox" data-surface-select '+(row.selected!==false?'checked':'')+'> Ask</label>'+questionEditBox(index,!!row.editing)+'</div>'+
+      '<div class="relphi-surface-composer-select"><label><input type="checkbox" data-surface-select data-question-select="'+index+'" '+(row.selected!==false?'checked':'')+'> Ask</label></div>'+
       '<div class="relphi-surface-composer-main"><textarea rows="2" data-surface-text '+(row.sourceKind==='authored'&&!row.text?'placeholder="Write your question…" ':'')+'aria-label="Question '+(index+1)+'">'+escapeHtml(row.text||'')+'</textarea>'+
       surfaceKeywordMarkup(row,index)+
       '</div>'+
@@ -4275,7 +4273,7 @@
         }));
         article.querySelector('[data-surface-remove]')?.addEventListener('click',()=>{syncRow(article,index);rows.splice(index,1);render();});
       });
-      bindQuestionSettingsToolbar(composer,{labels:()=>rows.map(row=>row.text),defaults:()=>({pack:'full',cardCount:1,linkTo:'',reversals:true,repeats:false}),read:i=>rows[i],write:(i,patch)=>{Object.assign(rows[i],patch);if(patch.pack&&patch.pack!=='tags'){rows[i].keywordTags=[];rows[i].keywordMatchMode='any';}},onSelection:indexes=>rows.forEach((row,i)=>{row.editing=indexes.includes(i);}),onChange:patch=>{if(patch.pack)render();},importOptions:{capacity:()=>Math.max(0,MAX_POSITIONS-session.initialCount-session.followupCount-rows.length+(rows.length===1&&!rows[0].text.trim()?1:0)),onImport:items=>{
+      bindQuestionSettingsToolbar(composer,{labels:()=>rows.map(row=>row.text),defaults:()=>({pack:'full',cardCount:1,linkTo:'',reversals:true,repeats:false}),read:i=>rows[i],write:(i,patch)=>{Object.assign(rows[i],patch);if(patch.pack&&patch.pack!=='tags'){rows[i].keywordTags=[];rows[i].keywordMatchMode='any';}},onSelection:indexes=>rows.forEach((row,i)=>{row.selected=indexes.includes(i);}),onChange:patch=>{if(patch.pack)render();},importOptions:{capacity:()=>Math.max(0,MAX_POSITIONS-session.initialCount-session.followupCount-rows.length+(rows.length===1&&!rows[0].text.trim()?1:0)),onImport:items=>{
         if(rows.length===1&&!rows[0].text.trim())rows.splice(0,1);
         const offset=rows.length;
         items.forEach(item=>rows.push({text:item.text,selected:true,sourceKind:'authored',...importedQuestionSettings(item,{pack:'full',cardCount:1,linkTo:'',keywordTags:[],keywordMatchMode:'any',keywordQuery:'',reversals:true,repeats:false},offset)}));render();
@@ -5457,6 +5455,7 @@
   }
 
   function clearCardsOnly(root=panel()) {
+    if(readingActive())return concludeSacredReading(root);
     const bridge=optionsBridge();
     const trigger=document.getElementById('relphiOpenDrawingBoardCurrent');
     if (!root || !bridge || !trigger || !canDraw() || openingKeyActive()) return false;
@@ -5497,7 +5496,7 @@
 
   function globalCapture(event) {
     const root=panel();
-    const command=event.target.closest?.('#shortListPanel #relphiConcludeReading');
+    const command=event.target.closest?.('#shortListPanel #clearShortListCardsOnly');
     if(command&&root?.contains(command)){event.preventDefault();event.stopImmediatePropagation();concludeSacredReading(root);return;}
     const settingsTrigger=event.target.closest?.('#shortListPanel #relphiBoardSettingsButton');
     if(settingsTrigger&&root?.contains(settingsTrigger)){
