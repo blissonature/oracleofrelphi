@@ -1421,12 +1421,7 @@
       .filter(hit=>hit.kind==='decan-card').map(hit=>{
         const minutes=Math.floor((hit.degree%1)*60+1e-8);
         const placement=hit.planet+' · '+hit.sign+' '+Math.floor(hit.degree)+'°'+String(minutes).padStart(2,'0')+'′'+(hit.house?' · H'+hit.house:'');
-        const principle=window.RELPHI_SYMBOLIC_REFERENCE?.planet?.(hit.planet)?.principle;
-        const referents=[
-          principle?hit.planet+': '+principle:'',
-          SIGN_FIELD_THEMES[hit.sign]?hit.sign+': '+SIGN_FIELD_THEMES[hit.sign]:'',
-          hit.house&&HOUSE_TOPIC_PLAIN[hit.house-1]?'H'+hit.house+': '+HOUSE_TOPIC_PLAIN[hit.house-1]:''
-        ].filter(Boolean);
+        const referents=[window.RelphiPlacementVocab.phrase(hit.planet,hit.sign,hit.house)];
         return {placement,referents};
       });
   }
