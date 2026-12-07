@@ -4967,7 +4967,7 @@
     openingKeyCardReference(cardId) {
       const card=cardById(String(cardId||''));
       if(!card)return null;
-      return {id:card.card_id,title:title(card),referent:card.systems?.thoth?.title||card.systems?.golden_dawn_rws?.title||'',themes:Array.isArray(card.direct_themes)?card.direct_themes.slice(0,4):[],decan:card.astrology?.decan||'',decanRuler:card.astrology?.decan_ruler||'',sign:card.astrology?.sign||'',range:card.astrology?.degree_span||''};
+      return {id:card.card_id,title:title(card),image:rwsImagePath(card),referent:card.systems?.thoth?.title||card.systems?.golden_dawn_rws?.title||'',themes:Array.isArray(card.direct_themes)?card.direct_themes.slice(0,4):[],decan:card.astrology?.decan||'',decanRuler:card.astrology?.decan_ruler||'',sign:card.astrology?.sign||'',range:card.astrology?.degree_span||''};
     },
     openingKeyCountForCard(cardId) {
       const card=cardById(String(cardId||''));
