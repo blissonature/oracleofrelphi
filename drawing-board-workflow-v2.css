@@ -634,7 +634,7 @@ body.relphi-attune-open{overflow:hidden!important}
 }
 
 
-/* Relphi Recursive Reading · seven depths, twenty-two cards, six virtual red-circle portals */
+/* Relphi Recursive Reading · depth and terminal Earth card follow the active layout. */
 #shortListPanel .relphi-recursion-template-note{display:grid!important;gap:.28rem!important;margin:.55rem 0 0!important;padding:.72rem .78rem!important;border:1px solid rgba(166,23,18,.24)!important;border-left:3px solid #a61712!important;border-radius:8px!important;background:#fffaf3!important;color:#302925!important}
 #shortListPanel .relphi-recursion-template-note strong{font-family:'Montserrat',Arial,sans-serif!important;font-size:.82rem!important;font-weight:850!important;line-height:1.25!important;letter-spacing:0!important}
 #shortListPanel .relphi-recursion-template-note span{font-family:'Montserrat',Arial,sans-serif!important;color:#625851!important;font-size:.68rem!important;font-weight:600!important;line-height:1.4!important}
@@ -657,7 +657,7 @@ body.relphi-attune-open{overflow:hidden!important}
 #shortListPanel .relphi-recursion-state-circle.is-drawn,
 #shortListPanel .relphi-recursion-state-circle.is-waiting{background:transparent!important}
 
-#shortListPanel .relphi-recursion-board-depth{position:absolute!important;right:.85rem!important;top:5.2rem!important;z-index:52!important;display:grid!important;grid-template-columns:30px!important;grid-template-rows:repeat(7,30px)!important;gap:0!important;width:30px!important;padding:0!important;border:2px solid #111!important;border-radius:0!important;background:#fff!important;box-shadow:0 6px 18px rgba(0,0,0,.16)!important;overflow:hidden!important}
+#shortListPanel .relphi-recursion-board-depth{position:absolute!important;right:.85rem!important;top:5.2rem!important;z-index:52!important;display:grid!important;grid-template-columns:30px!important;grid-template-rows:repeat(var(--relphi-recursion-depth-count,4),30px)!important;gap:0!important;width:30px!important;padding:0!important;border:2px solid #111!important;border-radius:0!important;background:#fff!important;box-shadow:0 6px 18px rgba(0,0,0,.16)!important;overflow:hidden!important}
 #shortListPanel .relphi-recursion-board-depth .relphi-recursion-depth-line{display:none!important}
 #shortListPanel .relphi-recursion-board-depth button{position:relative!important;z-index:1!important;display:grid!important;place-items:center!important;width:30px!important;height:30px!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-bottom:1px solid #111!important;border-radius:0!important;background:#fff!important;color:#111!important;font:inherit!important;font-size:.62rem!important;font-weight:950!important;line-height:1!important}
 #shortListPanel .relphi-recursion-board-depth button:last-of-type{border-bottom:0!important}
@@ -725,7 +725,7 @@ body.relphi-attune-open{overflow:hidden!important}
 .relphi-recursion-portal-focus button{min-height:2.7rem!important;padding:.62rem 1rem!important;border:1px solid #a61712!important;border-radius:8px!important;background:#a61712!important;color:#fff!important;font:inherit!important;font-size:.73rem!important;font-weight:950!important}
 
 @media (max-width:640px){
-  #shortListPanel .relphi-recursion-board-depth{right:.55rem!important;top:4.75rem!important;grid-template-columns:28px!important;grid-template-rows:repeat(7,28px)!important;width:28px!important}
+  #shortListPanel .relphi-recursion-board-depth{right:.55rem!important;top:4.75rem!important;grid-template-columns:28px!important;grid-template-rows:repeat(var(--relphi-recursion-depth-count,4),28px)!important;width:28px!important}
   #shortListPanel .relphi-recursion-board-depth button{width:28px!important;height:28px!important;font-size:.56rem!important}
   #shortListPanel .relphi-recursion-board-portal{width:132px!important;height:132px!important;padding:.42rem!important}
   #shortListPanel .relphi-recursion-earth-glyph{width:2rem!important;height:2rem!important;font-size:1.2rem!important}
