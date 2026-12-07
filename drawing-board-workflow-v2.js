@@ -4417,7 +4417,7 @@
   }
 
   function usesAuthoredSpreadGeometry(prefab) {
-    const protectedIds=new Set(['saturn-square-9','celtic-cross-10',RECURSION_ID]);
+    const protectedIds=new Set(['saturn-square-9','celtic-cross-10',RECURSION_ID,LEGACY_RECURSION_ID]);
     return protectedIds.has(prefab?.id) || protectedIds.has(prefab?.basedOn);
   }
   function adaptiveReadingPrefab(prefab) {
@@ -5223,7 +5223,7 @@
     const isCeltic=id==='celtic-cross-10' || layout.basedOn==='celtic-cross-10';
     root.classList.toggle('relphi-celtic-cross',isCeltic);
     root.classList.toggle('relphi-six-polarities',id==='six-polarities-houses-12' || layout.basedOn==='six-polarities-houses-12');
-    root.classList.toggle('relphi-recursion-layout',id===RECURSION_ID || layout.basedOn===RECURSION_ID);
+    root.classList.toggle('relphi-recursion-layout',!!recursionLayout());
     const snap=isCeltic?currentSnapshot():null;
     const acknowledged=!!snap?.rowPositionMeta?.some?.(meta=>meta?.celticCrossAcknowledged);
     root.classList.toggle('relphi-celtic-crossed',isCeltic&&acknowledged);
