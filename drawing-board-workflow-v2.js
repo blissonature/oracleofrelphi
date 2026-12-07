@@ -2006,20 +2006,40 @@
       '<div class="relphi-block-referent-list">'+suggestions.map((value,index)=>'<div class="relphi-question-edit-row">'+questionEditBox(index)+'<label class="relphi-suggestion-row"><input type="checkbox" data-suggestion-use="'+index+'" '+(session.blockSelection?.[index]===false?'':'checked ')+(disabled?'disabled':'')+'><span>'+(index+1)+'</span><span class="relphi-suggestion-copy"><strong>'+escapeHtml(value)+'</strong><small>'+escapeHtml(packLabel(candidateSettings(session,'block:'+index+':'+value,session.suggestionPacks?.[index]||'full').pack))+'</small></span></label></div>').join('')+'</div>'+
       '<button type="button" id="relphiAcceptSuggestions" '+(disabled?'disabled':'')+'>Use selected referents</button></section>';
   }
+  // Category emblems indicate unselected fields, never a preselected referent.
+  // Selected astrology symbols use the site's canonical glyph component.
+  function buildingSymbolMarkup(key,value){
+    if(value && ['element','planet','aspect','sign'].includes(key)){
+      return '<svg class="relphi-building-glyph" data-building-glyph="'+escapeHtml(value)+'" viewBox="-19 -19 38 38" aria-hidden="true"></svg>';
+    }
+    if(key==='house'&&value){
+      const roman=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'][Number(value)-1];
+      if(roman)return '<span class="relphi-building-house-glyph" aria-hidden="true">'+roman+'</span>';
+    }
+    const emblems={
+      element:'<path d="M12 3 5 14h14L12 3Z M12 21 5 10h14l-7 11Z"/>',
+      planet:'<circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="6" transform="rotate(-35 12 12)"/>',
+      aspect:'<circle cx="5" cy="17" r="2"/><circle cx="19" cy="7" r="2"/><path d="m7 16 10-8"/>',
+      sign:'<circle cx="12" cy="12" r="9"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.64 5.64l2.12 2.12m8.48 8.48 2.12 2.12M5.64 18.36l2.12-2.12m8.48-8.48 2.12-2.12"/>',
+      house:'<path d="M3 11 12 3l9 8M5 10v11h14V10M10 21v-7h4v7"/>',
+      need:'<path d="M12 20 4.6 12.6C-.3 7.7 6.6 1.2 12 7c5.4-5.8 12.3.7 7.4 5.6L12 20Z"/>'
+    };
+    return '<svg class="relphi-building-category-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(emblems[key]||'')+'</svg>';
+  }
   function buildingControlsMarkup(session, disabled=false) {
     const b=session.building || (session.building={element:'',planet:'',aspect:'',sign:'',house:'',need:''});
     const option=(value,current,label=value)=>'<option value="'+escapeHtml(value)+'" '+(String(current||'')===String(value)?'selected':'')+'>'+escapeHtml(label||'Choose…')+'</option>';
     const fields=[
-      ['element','Element','Fundamental quality',Object.keys(REFERENT_ELEMENTS)],
-      ['planet','Planet','Operative principle',Object.keys(REFERENT_PLANETS)],
-      ['aspect','Aspect','Relationship',Object.keys(REFERENT_ASPECTS)],
-      ['sign','Sign','Mode of expression',Object.keys(REFERENT_SIGNS)],
-      ['house','House','Area of life',HOUSE_ORDINALS.map((name,index)=>[String(index+1),name+' House'])],
-      ['need','Human need','Universal human need',REFERENT_UNIVERSAL_HUMAN_NEEDS]
+      ['element','Element',Object.keys(REFERENT_ELEMENTS)],
+      ['planet','Planet',Object.keys(REFERENT_PLANETS)],
+      ['aspect','Aspect',Object.keys(REFERENT_ASPECTS)],
+      ['sign','Sign',Object.keys(REFERENT_SIGNS)],
+      ['house','House',HOUSE_ORDINALS.map((name,index)=>[String(index+1),name+' House'])],
+      ['need','Human need',REFERENT_UNIVERSAL_HUMAN_NEEDS]
     ];
     const count=fields.filter(([key])=>!!b[key]).length;
     return '<section class="relphi-building-picker"><header class="relphi-block-section-heading"><div><h3>Building Blocks</h3><p>Combine the principles relevant to your question.</p></div><span data-building-count aria-live="polite">'+count+' / '+fields.length+'</span></header>'+
-      '<div class="relphi-building-grid">'+fields.map(([key,label,description,values],index)=>'<label class="relphi-building-tile"><span class="relphi-building-tile-heading"><span class="relphi-building-number" aria-hidden="true">'+String(index+1).padStart(2,'0')+'</span><strong>'+escapeHtml(label)+'</strong></span><small>'+escapeHtml(description)+'</small><select aria-label="'+escapeHtml(key==='need'?'Universal Human Need':label)+'" data-building-key="'+key+'" '+(disabled?'disabled':'')+'>'+option('',b[key])+values.map(value=>Array.isArray(value)?option(value[0],b[key],value[1]):option(value,b[key])).join('')+'</select></label>').join('')+'</div>'+
+      '<div class="relphi-building-grid">'+fields.map(([key,label,values])=>'<label class="relphi-building-tile"><span class="relphi-building-symbol">'+buildingSymbolMarkup(key,b[key])+'</span><strong>'+escapeHtml(label)+'</strong><select aria-label="'+escapeHtml(key==='need'?'Universal Human Need':label)+'" data-building-key="'+key+'" '+(disabled?'disabled':'')+'>'+option('',b[key])+values.map(value=>Array.isArray(value)?option(value[0],b[key],value[1]):option(value,b[key])).join('')+'</select></label>').join('')+'</div>'+
       '<button type="button" id="relphiBuildQuestions" '+(disabled?'disabled':'')+'>Surface referents</button></section>';
   }
   const PIP_NUMBER_BY_RANK = {Two:2,Three:3,Four:4,Five:5,Six:6,Seven:7,Eight:8,Nine:9,Ten:10};
@@ -2838,6 +2858,7 @@
       '</div>'+
       '<div class="relphi-options-commitbar"><button type="button" id="relphiCancelOptions">Cancel</button><span></span><button type="button" id="relphiApplyOptions" class="primary" '+(session.path==='surface'&&!selectedSurfaceKinds(session).length?'disabled':'')+'>Confirm</button></div>';
     settingsBody.appendChild(drawer);
+    if(session.path==='blocks')hydrateBoardGlyphs(drawer);
     renderBoardConfiguration(root);
     const nextBody=drawer.querySelector('.relphi-options-body');
     if(nextBody&&Number.isFinite(previousScrollTop))nextBody.scrollTop=previousScrollTop;
@@ -3057,6 +3078,9 @@
     drawer.querySelectorAll('[data-building-key]').forEach(select=>select.addEventListener('change',()=>{
       session.building ||= {};
       session.building[select.dataset.buildingKey]=select.value;
+      const tile=select.closest('.relphi-building-tile');
+      const symbol=tile?.querySelector('.relphi-building-symbol');
+      if(symbol){symbol.innerHTML=buildingSymbolMarkup(select.dataset.buildingKey,select.value);hydrateBoardGlyphs(tile);}
       const count=drawer.querySelector('[data-building-count]');
       const fields=[...drawer.querySelectorAll('[data-building-key]')];
       if(count)count.textContent=fields.filter(node=>!!node.value).length+' / '+fields.length;
@@ -3461,22 +3485,22 @@
     return '<span class="relphi-recursion-depth-line" aria-hidden="true"></span>'+buttons+
       (session.complete?'<strong class="relphi-recursion-complete-mark">'+recursionCardCount()+' / '+recursionCardCount()+' · complete</strong>':'');
   }
-  function hydrateVeilvaGlyphs(root,attempt=0) {
-    if (!root?.querySelectorAll) return;
+  function hydrateBoardGlyphs(root,attempt=0) {
+    if (!root?.querySelectorAll || !root.isConnected) return;
     const registry=window.RelphiGlyphRegistry;
     const component=window.RelphiGlyphComponent;
     if (!registry || !component?.draw) {
-      if (attempt<40) setTimeout(()=>hydrateVeilvaGlyphs(root,attempt+1),50);
+      if (attempt<40) setTimeout(()=>hydrateBoardGlyphs(root,attempt+1),50);
       return;
     }
-    root.querySelectorAll('[data-relphi-veilva-glyph]').forEach(host=>{
+    root.querySelectorAll('[data-relphi-veilva-glyph],[data-building-glyph]').forEach(host=>{
       if (host.dataset.relphiCanonicalGlyph==='true') return;
-      const identity=String(host.dataset.relphiVeilvaGlyph||'');
+      const identity=String(host.dataset.relphiVeilvaGlyph||host.dataset.buildingGlyph||'');
       const entry=registry.get?.(identity) || registry.resolve?.(identity);
       if (!entry) return;
       host.replaceChildren();
       host.dataset.relphiCanonicalGlyph='true';
-      Promise.resolve(component.draw(host,entry.id,{radius:10.5,padding:.75,color:'currentColor'})).catch(()=>{
+      Promise.resolve(component.draw(host,entry.id,{radius:host.hasAttribute('data-building-glyph')?15:10.5,padding:.75,color:'currentColor'})).catch(()=>{
         delete host.dataset.relphiCanonicalGlyph;
       });
     });
@@ -3543,7 +3567,7 @@
     }
     depth.style.setProperty('--relphi-recursion-depth-count',String(recursionDepthCount()));
     depth.innerHTML=recursionDepthMarkup(session,true);
-    hydrateVeilvaGlyphs(depth);
+    hydrateBoardGlyphs(depth);
     depth.querySelectorAll('[data-recursion-depth]').forEach(button=>button.addEventListener('click',()=>{
       setRecursionLevel(Number(button.dataset.recursionDepth));
     }));
@@ -3611,7 +3635,7 @@
     if (!nav || !session) return;
     nav.hidden=false;
     nav.innerHTML=recursionDepthMarkup(session,false);
-    hydrateVeilvaGlyphs(nav);
+    hydrateBoardGlyphs(nav);
     nav.querySelectorAll('[data-recursion-depth]').forEach(button=>button.addEventListener('click',()=>{
       const level=Number(button.dataset.recursionDepth);
       if (!setRecursionLevel(level)) return;
