@@ -30,6 +30,8 @@ jobs:
         run: |
           npm install --no-save playwright@1.55.0
           npx playwright install --with-deps chromium
+      - name: Verify deterministic Building Blocks grammar
+        run: node tests/drawing-board-building-grammar.test.js
       - name: Verify first-party commit preview in Chromium
         env:
           PREVIEW_REF: ${{ github.event.pull_request.head.sha }}
@@ -164,6 +166,18 @@ jobs:
                   await tileFor(key).locator('[data-building-include]').uncheck();
                   assert.equal(await trigger.getAttribute('data-building-value'),value);
                 }
+                await pick('planet','Sun');
+                await pick('sign','Libra');
+                await pick('house','1');
+                await page.locator('#relphiBuildQuestions').click();
+                const grammarQuestions=await page.locator('.relphi-suggestion-copy strong').allTextContents();
+                assert.equal(grammarQuestions.length,3);
+                assert.match(grammarQuestions[1],/express who I am/);
+                assert.match(grammarQuestions[1],/body and personal presence/);
+                assert.match(grammarQuestions[1],/fairness and mutual recognition/);
+                await tileFor('planet').locator('[data-building-include]').uncheck();
+                await tileFor('sign').locator('[data-building-include]').uncheck();
+                await tileFor('house').locator('[data-building-include]').uncheck();
                 await pick('element','Fire');
                 await tileFor('element').locator('[data-building-step="-1"]').click();
                 assert.equal(await tileFor('element').locator('[data-building-key]').getAttribute('data-building-value'),'Earth');
