@@ -48,6 +48,24 @@ jobs:
                 await page.locator('#relphiPositionLabels [data-position-label="0"]').waitFor({state:'visible'});
                 assert.equal(await page.locator('#drawRandomRowCard').isVisible(),false);
                 await page.locator('#relphiCancelOptions').click();
+                await page.locator('[data-reading-method="templates"]').click();
+                const polarity=page.locator('[data-template-id="six-polarities-houses-12"]');
+                await polarity.waitFor({state:'visible'});
+                async function verifySeparatedCards(art) {
+                  const cards=await art.locator('g > rect').evaluateAll(rects=>rects.map(rect=>{
+                    const box=rect.getBoundingClientRect();
+                    return {left:box.left,right:box.right,width:box.width};
+                  }).sort((a,b)=>a.left-b.left));
+                  assert.equal(cards.length,12);
+                  assert.ok(cards.every(card=>card.width>0));
+                  for(let i=1;i<cards.length;i++){
+                    assert.ok(cards[i].left-cards[i-1].right>0.5,'Adjacent preview cards must have visible space');
+                  }
+                }
+                await verifySeparatedCards(polarity.locator('svg'));
+                await polarity.click();
+                await verifySeparatedCards(page.locator('.relphi-template-detail .relphi-template-art'));
+                await page.locator('#relphiCancelOptions').click();
                 console.log('First-party preview verified at '+viewport.width+'px: '+url);
                 await page.close();
               }
