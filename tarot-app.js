@@ -3369,6 +3369,7 @@
   function renderShortList() {
     const wrap = $('shortListPanel');
     if (!wrap) return;
+    const retainedOpeningGuide = crowleyOpeningActive() ? wrap.querySelector('#crowleyHarmonicGuide') : null;
     const boardDrawerWasOpen = wrap.querySelector('.card-row-drawing-board')?.open;
     const optionsWasOpen = wrap.querySelector('.card-row-more-options')?.open;
     const items = state.shortList.map(cardById).filter(Boolean);
@@ -3397,6 +3398,8 @@
     const boardHtml = `<div class="card-row-workspace" style="${cardRowWorkspaceStyle(displaySlots)}" aria-label="Pan-and-zoom Drawing Board workspace"><div class="card-row-workspace-toolbar"><label class="card-row-zoom-label" title="Zoom the board">Zoom <input id="rowZoom" type="range" min="${CARD_ROW_ZOOM_MIN}" max="${CARD_ROW_ZOOM_MAX}" step="0.01" value="${rowZoom}"><span id="rowZoomValue">${Math.round(rowZoom * 100)}%</span></label><button type="button" id="resetCardRowPan" title="Center the Drawing Board">Center</button><span class="card-row-pan-note">Drag the table background to pan. Position stickers appear only when you add a placeholder or type a sticker.</span></div><div class="short-list-row card-row-board" style="${cardRowBoardStyle(displaySlots)}" aria-label="Movable Drawing Board">${Array.from({ length: displaySlots }).map((_, i) => { const card = items[i]; const envelopeArt = rowEnvelopeArtFor(i); const panel = rowPositionPanelHtml(i, { force: !card }); if (card) { return rowCardEnvelopeHtml(card, i, panel); } return `<div class="card-row-item card-row-placeholder-item" data-row-index="${i}" data-row-placeholder="${i}" style="${cardRowItemStyle(i)}">${panel}<div class="card-row-drop-card${envelopeArt ? ' has-custom-envelope-art' : ''}" tabindex="0">${envelopeArt ? `<img src="${escapeHtml(envelopeArt)}" alt="Custom placeholder art for position ${i + 1}">` : '<span class="card-row-drop-card-inner">Position placeholder</span>'}</div></div>`; }).join('')}</div></div>${boardStatsHtml}`;
     const moreOptionsHtml = `<details class="card-row-more-options card-row-settings-panel"><summary>More Board Options</summary><div class="card-row-tools card-row-composer"><label class="card-row-name-label">Name <input id="rowName" type="text" value="${escapeHtml(rowName)}" placeholder="Reading name"></label><label class="card-row-position-label">Position stickers <input id="rowPositionLabels" type="text" list="rowStickerPresetList" value="${escapeHtml(positionValue)}" placeholder="Type stickers, or choose a spread…"><datalist id="rowStickerPresetList">${STICKER_PRESETS.map(preset => `<option value="${escapeHtml(stickerPresetDisplay(preset))}">${escapeHtml(preset.labels.join(', '))}</option>`).join('')}</datalist></label><label class="card-row-draw-scope-label">Pack <select id="rowDrawScope">${option('full','Full Pack')}${option('shown','Shown cards')}${option('uhn','Universal Human Needs')}${option('majors','Majors')}${option('primordial-majors','Primordial Element Majors')}${option('planetary-majors','Planetary Majors')}${option('zodiac-majors','Zodiac Majors')}${option('aces','Aces')}${option('courts','Courts')}${option('pips','Pips')}${option('decans','Decan pips')}${option('wands','Wands')}${option('cups','Cups')}${option('swords','Swords')}${option('pentacles','Pentacles / Disks')}${option('tags','Keywords / Tags')}</select></label>${keywordSubpackHtml()}<label class="spread-toggle"><input id="rowAllowRepeats" type="checkbox" ${state.rowAllowRepeats ? 'checked' : ''}> Repeats</label><label class="spread-toggle"><input id="rowSnapEnabled" type="checkbox" ${state.rowSnapEnabled ? 'checked' : ''}> Align</label><label class="spread-toggle"><input id="rowRotationSnapEnabled" type="checkbox" ${state.rowRotationSnapEnabled ? 'checked' : ''}> Rotation snap</label><span class="card-row-snap-steppers"><button type="button" id="rowSnapGridMinus" aria-label="Smaller alignment snap">−</button><span id="rowSnapGridValue">${escapeHtml(rowSnapGrid().label)}</span><button type="button" id="rowSnapGridPlus" aria-label="Larger alignment snap">+</button><button type="button" id="rowRotationSnapMinus" aria-label="Smaller rotation snap">−</button><span id="rowRotationSnapValue">${rowRotationSnapDegrees()}°</span><button type="button" id="rowRotationSnapPlus" aria-label="Larger rotation snap">+</button></span><label class="card-row-color-label">Placeholder color <input id="rowEnvelopeColor" type="color" value="${escapeHtml(state.rowEnvelopeColor || '#f3f0ea')}"></label><label class="card-row-table-color-label">Table <input id="rowTableColor" type="color" value="${escapeHtml(state.rowTableColor || '#7d1f28')}"></label><button type="button" id="rowTableImageUpload">Upload table image</button><button type="button" id="rowTableImageReset" ${state.rowTableImage ? '' : 'disabled'}>Reset table</button><button type="button" id="resetCardRowLayout" ${displaySlots ? '' : 'disabled'}>Reset layout</button><button type="button" id="resetRowCardTransform" ${displaySlots ? '' : 'disabled'}>Reset selected card</button><button type="button" id="selectAllRow" ${items.length ? '' : 'disabled'}>Select all</button><button type="button" id="clearRowSelection" ${state.shortListSelection.length ? '' : 'disabled'}>Clear selection</button><button type="button" id="snapshotCardRowArrangement" ${displaySlots ? '' : 'disabled'}>Snapshot</button><button type="button" id="downloadRowHtml" ${items.length ? '' : 'disabled'}>Board with art</button><button type="button" id="downloadRowTextHtml" ${items.length ? '' : 'disabled'}>Text only</button><button type="button" id="downloadRowJson" ${items.length ? '' : 'disabled'}>Board data</button><button type="button" id="printCardRowImage" ${items.length ? '' : 'disabled'}>Image</button><label class="card-row-notes-label">Notes <textarea id="rowNotes" rows="1" placeholder="Board notes">${escapeHtml(rowNotes)}</textarea></label><input id="rowTableImageFile" type="file" accept="image/*" hidden></div></details>`;
     wrap.innerHTML = `<details class="short-list-drawer card-row-drawing-board"><summary><strong>Drawing Board <span class="card-row-count">${items.length}</span></strong></summary><div class="drawing-board-board-mode" aria-label="Free Draw"><div class="drawing-board-top-actions" aria-label="Board actions"><button type="button" id="drawRandomRowCard" title="Draw random card" aria-label="Draw random card">Draw</button><button type="button" id="undoShortList" class="board-history-icon" ${state.shortListUndo.length ? '' : 'disabled'} title="Undo" aria-label="Undo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7 4 12l5 5"></path><path d="M4 12h9a7 7 0 0 1 7 7"></path></svg></button><button type="button" id="redoShortList" class="board-history-icon" ${state.shortListRedo.length ? '' : 'disabled'} title="Redo" aria-label="Redo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="m15 7 5 5-5 5"></path><path d="M20 12h-9a7 7 0 0 0-7 7"></path></svg></button><button type="button" id="clearShortListCardsOnly" ${items.length ? '' : 'disabled'} title="Remove drawn cards and keep the spread positions" aria-label="Clear cards and keep spread positions">Clear Cards</button></div><span class="short-list-actions card-row-icon-toolbar card-row-action-staging" aria-label="Drawing Board staging controls" hidden><button type="button" id="addCardPlaceholder" title="Add placeholder" aria-label="Add placeholder">Add placeholder</button><label class="quick-reversal-toggle" title="Allow reversed cards in future draws"><input id="rowAllowReversalsQuick" type="checkbox" ${state.rowAllowReversals ? 'checked' : ''}> Reversals</label><button type="button" id="clearShortList" ${displaySlots ? '' : 'disabled'} title="Clear board" aria-label="Clear Drawing Board">Clear</button></span>${moreOptionsHtml}${boardHtml}</div></details>`;
+    // The method owns its guide; native board re-renders replace only board chrome.
+    if (retainedOpeningGuide) wrap.querySelector('.card-row-workspace')?.before(retainedOpeningGuide);
     bindRenderedDrawingBoardActions(wrap);
     const renderedBoardDrawer = wrap.querySelector('.card-row-drawing-board');
     if (renderedBoardDrawer) {
@@ -4807,6 +4810,15 @@
         image:rwsImagePath(card)
       }));
     },
+    openingKeySession() {
+      return crowleyOpeningActive() ? cloneBoardValue(state.rowActiveLayout.openingKeySession, null) : null;
+    },
+    saveOpeningKeySession(session) {
+      if(!crowleyOpeningActive())return false;
+      state.rowActiveLayout.openingKeySession=cloneBoardValue(session,null);
+      queueDrawingBoardSave();
+      return true;
+    },
     openingKeyDeck(significatorCardId) {
       const id=String(significatorCardId||'').trim();
       const pool=rowDrawPool('full',{ignoreUsed:true});
@@ -4819,7 +4831,7 @@
     openingKeyCut(deck, firstCut, rightCut, leftCut) {
       const cards=Array.isArray(deck)?deck.slice():[];
       if(cards.length<4)return null;
-      const a=Math.max(1,Math.min(cards.length-1,Number(firstCut)||1));
+      const a=Math.max(2,Math.min(cards.length-2,Math.trunc(Number(firstCut)||2)));
       const right=cards.slice(0,a), left=cards.slice(a);
       const b=Math.max(1,Math.min(right.length-1,Number(rightCut)||1));
       const d=Math.max(1,Math.min(left.length-1,Number(leftCut)||1));
@@ -4829,7 +4841,7 @@
     openingKeyReaderCuts(deck, firstCut, significatorCardId) {
       const cards=Array.isArray(deck)?deck.slice():[];
       if(cards.length<4)return null;
-      const a=Math.max(1,Math.min(cards.length-1,Number(firstCut)||1));
+      const a=Math.max(2,Math.min(cards.length-2,Math.trunc(Number(firstCut)||2)));
       const rightSize=a, leftSize=cards.length-a;
       if(rightSize<2||leftSize<2)return null;
       // Reader cuts are fresh cut points only. They partition the already locked
@@ -4930,15 +4942,34 @@
       refreshShortListViews();
       return true;
     },
-    showOpeningPacket(packet) {
-      if(window.RelphiDrawingBoardFlow?.canDraw?.() === false)return false;
-      const ids=Array.isArray(packet)?packet.filter(id=>cardById(id)):[];
-      if(!ids.length)return false;
-      // Replace the lone Significator display with its actual IHVH packet,
-      // preserving packet order for the face-up Operation I spread.
-      commitShortList(ids,{newCardsManual:false});
+    showOpeningPacket(packet, {operation=1,significatorId='',field=''} = {}) {
+      if(!crowleyOpeningActive() || window.RelphiDrawingBoardFlow?.canDraw?.() === false)return false;
+      const ids=Array.isArray(packet)?packet.slice():[];
+      if(!ids.length || ids.some(id=>!cardById(id)) || new Set(ids).size!==ids.length || !ids.includes(significatorId))return false;
+      if(operation===4 && (ids.length!==37 || ids[0]!==significatorId))return false;
+      // This is an atomic native board replacement, not an ordinary Draw.
+      // The full packet and its canonical geometry are installed together.
+      const radius=2200,center=radius+CARD_ROW_VISIBLE_CARD_H;
+      const positions=ids.map((id,index)=>{
+        const angle=-Math.PI/2+(index-1)*2*Math.PI/36;
+        const x=operation===4 ? center+(index?radius*Math.cos(angle):0)-CARD_ROW_ENVELOPE_W/2 : index*(CARD_ROW_ENVELOPE_W+12);
+        const y=operation===4 ? center+(index?radius*Math.sin(angle):0)-CARD_ROW_VISIBLE_CARD_H/2 : 0;
+        return {id:'opening-'+operation+'-'+index,drawOrder:index+1,label:'',role:id===significatorId?'significator':'packet-card',transform:{x:x/PREFAB_CANVAS_WIDTH,y:y/PREFAB_CANVAS_HEIGHT,scale:1,rotation:0,zIndex:1}};
+      });
+      state.shortList=ids;
+      state.shortListSelection=[];
+      state.shortListPositionLabels=[];
+      state.shortListPositionCardIds=[];
+      state.rowPositionMeta=positions.map(p=>({id:p.id,role:p.role}));
+      state.rowEnvelopeLayout=Object.fromEntries(positions.map((p,i)=>[i,{x:p.transform.x*PREFAB_CANVAS_WIDTH,y:p.transform.y*PREFAB_CANVAS_HEIGHT}]));
+      state.rowCardTransforms=Object.fromEntries(positions.map((p,i)=>[i,{scale:1,rotation:0,zIndex:1}]));
+      state.rowActiveLayout={...state.rowActiveLayout,cardCount:ids.length,positions,openingOperation:operation,openingField:field};
+      state.rowCardReversals={};state.rowCardManual=ids.map(()=>false);
+      state.rowLayoutLocked=true;state.rowLayoutDesignMode=false;state.rowAllowReversals=false;state.rowAllowRepeats=false;
+      state.rowPanX=0;state.rowPanY=0;state.rowZoom=1;
+      refreshShortListViews();
       expandCardRow();
-      setTimeout(()=>fitCardRowToViewport(),0);
+      requestAnimationFrame(()=>window.RelphiDrawingBoardFlow?.fit?.());
       return true;
     },
     addCardToBoard(cardId, scope = 'full') {
