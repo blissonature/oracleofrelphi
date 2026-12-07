@@ -1,0 +1,57 @@
+// Shared Vocab placement language, extracted from the Sky Card Vocab owner.
+(function(){
+'use strict';
+const HOUSE_MENU_DESCRIPTIONS=['','self, body, approach','money, possessions, worth','communication, siblings, local life','home, family, roots','pleasure, creativity, children','work, health, routine','partners, bonds, agreements','loss, death, other people’s resources','travel, belief, higher learning','career, reputation, public life','friends, groups, hopes','solitude, sorrow, hidden things'];
+const SIGN_REFERENTS={
+  Aries:'initiative, directness, courage, impulse, and beginning',
+  Taurus:'embodiment, value, pleasure, endurance, and material continuity',
+  Gemini:'writing, speech, learning, information exchange, and interpretation',
+  Cancer:'care, protection, memory, belonging, and attachment',
+  Leo:'radiance, creativity, pride, loyalty, and recognition',
+  Virgo:'discernment, service, refinement, repair, and usefulness',
+  Libra:'relationship, balance, fairness, dialogue, and mutual recognition',
+  Scorpio:'intensity, secrecy, survival, bonding, and emotional truth',
+  Sagittarius:'the search for meaning, greater aspirations, worldview, and the bigger picture',
+  Capricorn:'structure, responsibility, endurance, mastery, and worldly form',
+  Aquarius:'systems, reform, collective intelligence, detachment, and future orientation',
+  Pisces:'surrender, imagination, compassion, permeability, and release'
+};
+const PLACEMENT_REFERENTS={
+  sun:'identity',
+  moon:'feelings and emotional needs',
+  mercury:'thought and communication',
+  venus:'values, affection, attraction, and relating',
+  mars:'drive, assertion, conflict, and action',
+  jupiter:'growth, meaning, opportunity, and expansion',
+  saturn:'structure, limits, responsibility, and time',
+  uranus:'disruption',
+  neptune:'imagination, ideals, permeability, and surrender',
+  pluto:'power, depth, elimination, and transformation',
+  chiron:'wound',
+  asc:'immediate presentation and the way life is entered',
+  dsc:'partnership and encounters with the other',
+  mc:'public visibility',
+  ic:'foundation for home and family',
+  'north-node':'growth through unfamiliar experience',
+  'south-node':'familiar and inherited patterns',
+  lilith:'instinctive autonomy and refusal',
+  'asteroid-lilith':'equality',
+  'part-of-fortune':'fortune and openings',
+  vertex:'consequential encounters',
+  'anti-vertex':'what becomes accessible through the back door',
+  child:'children',
+  hidalgo:'independence',
+  victoria:'victory',
+  daphne:'self-preservation through transformation',
+  vesta:'devotion'
+};
+const leads=Object.freeze({sign:' is in ',house:' in '});
+const capitalizeStart=value=>String(value||'').replace(/[A-Za-z]/,letter=>letter.toUpperCase());
+function phrase(placement,sign,house){
+ const p=PLACEMENT_REFERENTS[String(placement||'').toLowerCase()]||String(placement||'').toLowerCase();
+ const z=SIGN_REFERENTS[sign]||'zodiacal setting';
+ const h=house?(HOUSE_MENU_DESCRIPTIONS[Number(house)]||'life area'):'';
+ return capitalizeStart(p)+leads.sign+z+(h?leads.house+h:'')+'.';
+}
+window.RelphiPlacementVocab=Object.freeze({placement:Object.freeze(PLACEMENT_REFERENTS),sign:Object.freeze(SIGN_REFERENTS),house:Object.freeze(HOUSE_MENU_DESCRIPTIONS),leads,capitalizeStart,phrase});
+})();
