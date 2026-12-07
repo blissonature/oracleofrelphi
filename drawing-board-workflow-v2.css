@@ -386,12 +386,28 @@
 #shortListPanel .relphi-bulk-referents{display:grid!important;gap:.28rem!important;margin:0!important;font-size:.72rem!important;font-weight:800!important}
 #shortListPanel .relphi-bulk-referents textarea,#shortListPanel .relphi-suggestion-row input[type="text"]{width:100%!important;box-sizing:border-box!important;margin:0!important;padding:.45rem .52rem!important;border:1px solid #bfb5ac!important;border-radius:7px!important;background:#fff!important;color:#111!important;font:inherit!important;font-size:.76rem!important;line-height:1.35!important}
 #shortListPanel #relphiParseReferents,#shortListPanel #relphiBuildQuestions,#shortListPanel #relphiAcceptSuggestions,#shortListPanel .relphi-surface-actions button{min-height:2.15rem!important;margin:0!important;padding:.42rem .62rem!important;border:1px solid #bfb5ac!important;border-radius:7px!important;background:#fff!important;color:#111!important;font:inherit!important;font-size:.72rem!important;font-weight:850!important}
-#shortListPanel .relphi-building-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:.45rem!important}
-#shortListPanel .relphi-building-grid label{display:grid!important;gap:.25rem!important;font-size:.7rem!important;font-weight:800!important}
-#shortListPanel .relphi-building-grid select{width:100%!important;min-height:2.15rem!important;margin:0!important;padding:.36rem .48rem!important;border:1px solid #bfb5ac!important;border-radius:7px!important;background:#fff!important;font:inherit!important;font-size:.74rem!important}
-#shortListPanel .relphi-building-grid label:last-child{grid-column:1/-1!important}
-#shortListPanel .relphi-suggestions-review{display:grid!important;gap:.42rem!important}
-#shortListPanel .relphi-suggestion-row{display:grid!important;grid-template-columns:auto 1.3rem minmax(0,1fr)!important;align-items:center!important;gap:.35rem!important}
+/* Building Blocks uses the same cream, burgundy and fine-line tile language as Templates. */
+#shortListPanel .relphi-building-picker,#shortListPanel .relphi-suggestions-review{display:grid;gap:.5rem;min-width:0}
+#shortListPanel .relphi-block-section-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem;min-width:0}
+#shortListPanel .relphi-block-section-heading>div{min-width:0}
+#shortListPanel .relphi-block-section-heading h3{margin:0;font-size:.88rem;line-height:1.25;color:#211c18}
+#shortListPanel .relphi-block-section-heading p{margin:.14rem 0 0;color:#655d56;font-size:.65rem;line-height:1.35}
+#shortListPanel .relphi-block-section-heading>span{flex:0 0 auto;color:#655d56;font-size:.7rem;font-weight:800;font-variant-numeric:tabular-nums}
+#shortListPanel .relphi-building-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;min-width:0}
+#shortListPanel .relphi-building-grid .relphi-building-tile{display:grid;grid-template-rows:auto 1fr auto;align-items:start;gap:.28rem;min-width:0;margin:0;padding:.5rem;border:1px solid #d8cec5;border-radius:9px;background:#fffdf8;color:#211c18;box-sizing:border-box}
+#shortListPanel .relphi-building-tile:has(option:checked:not([value=""])){border-color:#a61712;box-shadow:inset 0 0 0 1px #a61712;background:#fff5f3}
+#shortListPanel .relphi-building-tile-heading{display:flex;align-items:center;gap:.32rem;min-width:0}
+#shortListPanel .relphi-building-number{display:grid;place-items:center;flex:0 0 1.35rem;width:1.35rem;height:1.35rem;background:#7d1f28;color:#fff8e9;border-radius:4px;font-size:.58rem;font-weight:800;font-variant-numeric:tabular-nums}
+#shortListPanel .relphi-building-tile strong{font-size:.72rem;line-height:1.2;overflow-wrap:anywhere}
+#shortListPanel .relphi-building-tile small{color:#655d56;font-size:.63rem;line-height:1.25}
+#shortListPanel .relphi-building-grid select{width:100%!important;min-width:0;min-height:2.15rem!important;margin:0!important;padding:.32rem .38rem!important;border:1px solid #bfb5ac!important;border-radius:7px!important;background:#fff!important;font:inherit!important;font-size:.72rem!important;text-overflow:ellipsis;box-sizing:border-box}
+#shortListPanel .relphi-building-grid select:focus-visible{outline:2px solid #a61712;outline-offset:2px}
+#shortListPanel .relphi-building-picker>#relphiBuildQuestions,#shortListPanel .relphi-suggestions-review>#relphiAcceptSuggestions{justify-self:end}
+#shortListPanel .relphi-suggestions-review{border-top:1px solid #e4dbd2;padding-top:.65rem}
+#shortListPanel .relphi-block-referent-list{display:grid;gap:.35rem;min-width:0}
+#shortListPanel .relphi-block-referent-list>.relphi-question-edit-row{align-items:center;padding:.4rem;border:1px solid #ddd4cb;border-radius:8px;background:#fffdf8;min-width:0}
+#shortListPanel .relphi-block-referent-list>.relphi-question-edit-row:has([data-suggestion-use]:checked){border-color:#c49b94;background:#fff8f6}
+#shortListPanel .relphi-suggestion-row{display:grid!important;grid-template-columns:auto 1.1rem minmax(0,1fr)!important;align-items:center!important;gap:.3rem!important;min-width:0}
 #shortListPanel .relphi-suggestion-row>span{font-size:.68rem!important;font-weight:900!important;text-align:center!important}
 #shortListPanel .relphi-surface-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:.4rem!important}
 #shortListPanel .relphi-surface-actions #relphiSurfaceAll{grid-column:1/-1!important;border-color:var(--relphi-board-red)!important;color:#a61712!important}
@@ -412,8 +428,9 @@
   #shortListPanel .relphi-global-board-actions>button{width:100%!important}
   #shortListPanel .relphi-reading-options-drawer{margin:.4rem!important}
   #shortListPanel .relphi-options-body{padding:.65rem!important}
-  #shortListPanel .relphi-building-grid,#shortListPanel .relphi-surface-draws{grid-template-columns:1fr!important}
-  #shortListPanel .relphi-building-grid label:last-child,#shortListPanel .relphi-surface-actions #relphiSurfaceAll{grid-column:auto!important}
+  #shortListPanel .relphi-building-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #shortListPanel .relphi-surface-draws{grid-template-columns:1fr!important}
+  #shortListPanel .relphi-surface-actions #relphiSurfaceAll{grid-column:auto!important}
 }
 
 
@@ -2084,22 +2101,9 @@ body.relphi-attune-open{overflow:hidden!important}
 }
 
 
-/* Building Blocks now has six controls: keep the desktop grid as three complete two-column rows. */
-#shortListPanel .relphi-building-grid label:last-child{
-  grid-column:auto!important;
-}
 
 
 /* Generated Building Block referents read as text, not centered controls. */
-#shortListPanel .relphi-suggestions-review .relphi-options-subhead{
-  justify-content:flex-start!important;
-  align-items:flex-start!important;
-  text-align:left!important;
-}
-#shortListPanel .relphi-suggestions-review .relphi-options-subhead>span{
-  width:100%!important;
-  text-align:left!important;
-}
 #shortListPanel .relphi-suggestions-review .relphi-suggestion-copy{
   justify-items:start!important;
   text-align:left!important;
