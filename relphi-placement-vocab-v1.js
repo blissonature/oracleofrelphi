@@ -45,6 +45,20 @@ const PLACEMENT_REFERENTS={
   daphne:'self-preservation through transformation',
   vesta:'devotion'
 };
+const ASPECT_REFERENTS={
+  conjunction:'union',
+  'semi-sextile':'accommodation',
+  octile:'focused friction',
+  sextile:'cooperative opening',
+  quintile:'creative pattern-making',
+  square:'activating pressure',
+  trine:'low-resistance flow',
+  'tri-octile':'accumulated friction',
+  'bi-quintile':'refined creative pattern-making',
+  quincunx:'continuing adjustment',
+  opposition:'polarity'
+};
+const ELEMENT_REFERENTS=Object.freeze({Fire:'action and desire',Water:'feeling and attachment',Air:'thought and language',Earth:'material resources'});
 const leads=Object.freeze({sign:' is in ',house:' in '});
 const capitalizeStart=value=>String(value||'').replace(/[A-Za-z]/,letter=>letter.toUpperCase());
 function phrase(placement,sign,house){
@@ -53,5 +67,5 @@ function phrase(placement,sign,house){
  const h=house?(HOUSE_MENU_DESCRIPTIONS[Number(house)]||'life area'):'';
  return capitalizeStart(p)+leads.sign+z+(h?leads.house+h:'')+'.';
 }
-window.RelphiPlacementVocab=Object.freeze({placement:Object.freeze(PLACEMENT_REFERENTS),sign:Object.freeze(SIGN_REFERENTS),house:Object.freeze(HOUSE_MENU_DESCRIPTIONS),leads,capitalizeStart,phrase});
+window.RelphiPlacementVocab=Object.freeze({placement:Object.freeze(PLACEMENT_REFERENTS),sign:Object.freeze(SIGN_REFERENTS),house:Object.freeze(HOUSE_MENU_DESCRIPTIONS),aspect:Object.freeze(ASPECT_REFERENTS),element:ELEMENT_REFERENTS,leads,capitalizeStart,phrase});
 })();
