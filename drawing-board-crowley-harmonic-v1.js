@@ -51,6 +51,43 @@
 
   let operation=1, anchor=0, significatorAnchor=0, countDirection=1, countValue=3, pairRadius=1, expectedDomain='', domainLocked=false, revealedDomain='', significatorId='', operationDeck=null, attemptFailed=false, retrySameSelections=true;
   let activePacket=[], operationDeckState=null, operationStackResult=null, expectedStackIndex=-1, secondStackIndex=-1;
+  let phase='domain', stageStep='choose', fieldLabel='', fieldIndex=-1, terminalMessage='', cutPosition=39, storySteps=[], pairSteps=[], completedOperations=[];
+  const ledgerBridge=()=>window.RelphiTarotLedgerBridge;
+  const escapeText=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  function sessionSnapshot(){
+    return {version:1,operation,anchor,significatorAnchor,countDirection,countValue,pairRadius,expectedDomain,domainLocked,revealedDomain,significatorId,operationDeck,attemptFailed,activePacket,operationDeckState,operationStackResult,expectedStackIndex,secondStackIndex,phase,stageStep,fieldLabel,fieldIndex,terminalMessage,cutPosition,storySteps,pairSteps,completedOperations};
+  }
+  function persist(){ledgerBridge()?.saveOpeningKeySession?.(sessionSnapshot());}
+  function restoreMethodSession(){
+    const saved=ledgerBridge()?.openingKeySession?.();
+    if(saved?.version!==1)return false;
+    ({operation,anchor,significatorAnchor,countDirection,countValue,pairRadius,expectedDomain,domainLocked,revealedDomain,significatorId,operationDeck,attemptFailed,activePacket,operationDeckState,operationStackResult,expectedStackIndex,secondStackIndex,phase,stageStep,fieldLabel,fieldIndex,terminalMessage,cutPosition,storySteps,pairSteps,completedOperations}=saved);
+    return true;
+  }
+  function wrapIndex(value,length){return ((value%length)+length)%length;}
+  function targetIndex(){
+    const length=activePacket.length,movement=countHarmonic(countValue).movement*countDirection;
+    if(!length)return -1;
+    if(operation===4&&length===37){
+      if(anchor===0)return movement===0?0:(movement>0?1+wrapIndex(movement-1,36):1+wrapIndex(movement,36));
+      return 1+wrapIndex(anchor-1+movement,36);
+    }
+    return wrapIndex(anchor+movement,length);
+  }
+  function pairIndices(radius=pairRadius){
+    const length=activePacket.length;
+    if(length<3||radius<1)return [];
+    if(operation===4&&length===37)return [radius,37-radius];
+    const left=wrapIndex(significatorAnchor-radius,length),right=wrapIndex(significatorAnchor+radius,length);
+    return left===right||left===significatorAnchor||right===significatorAnchor?[]:[left,right];
+  }
+  function cardTitle(id){return ledgerBridge()?.titleFor?.(id)||id||'—';}
+  function cardReferent(index){
+    const id=activePacket[index],ref=ledgerBridge()?.openingKeyCardReference?.(id);
+    if(!ref)return '<span>—</span>';
+    const decan=ref.decan?[ref.decanRuler,ref.sign,ref.range].filter(Boolean).join(' · '):'';
+    return '<span data-opening-card-id="'+escapeText(id)+'"><b>'+escapeText(ref.title)+'</b>'+(ref.referent?'<small>'+escapeText(ref.referent)+'</small>':'')+(ref.themes.length?'<small>'+escapeText(ref.themes.join(' · '))+'</small>':'')+(decan?'<small>'+escapeText(decan)+'</small>':'')+'</span>';
+  }
 
   function storedSignificator(){
     try{return String(localStorage.getItem(SIGNIFICATOR_KEY)||'');}catch(_){return '';}
@@ -101,10 +138,7 @@
 
   function root(){return document.getElementById('shortListPanel');}
   function active(){
-    const select=root()?.querySelector('#relphiSpreadTemplateSelect');
-    if(select?.value===TEMPLATE_ID) return true;
-    const state=window.RelphiDrawingBoardPrefabsBridge?.getState?.();
-    return state?.activeLayout?.id===TEMPLATE_ID || state?.currentLayout?.id===TEMPLATE_ID;
+    return window.RelphiDrawingBoardOptionsBridge?.capture?.()?.rowActiveLayout?.id===TEMPLATE_ID;
   }
   function items(){return Array.from(root()?.querySelectorAll('.card-row-board .card-row-item')||[]);}
   function circularDistance(a,b){const d=Math.abs(a-b)%12;return Math.min(d,12-d);}
@@ -165,18 +199,14 @@
       4:'Keep the active decan and its place in the 36-fold zodiacal field visible. The Significator is the central reference for the surrounding ring.',
       5:'Keep the active Sephira and its place on the Tree visible as the containing structure while the final Story and Pair Focus are read.'
     }[operation]||op.note;
-    const field={
-      1:'IHVH packet',
-      2:'House · '+(anchor+1),
-      3:'Zodiac position · '+(anchor+1),
-      4:'Decan field · 36 positions',
-      5:'Tree of Life · Sephira'
-    }[operation];
+    const [left,right]=pairIndices();
+    const story=storySteps.map(step=>'<li>'+escapeText(cardTitle(step.from))+' → '+escapeText(cardTitle(step.to))+' · '+step.count+'</li>').join('');
+    const pairs=pairSteps.map(step=>'<li>'+escapeText(cardTitle(step.left))+' ↔ '+escapeText(cardTitle(step.right))+' · ±'+step.radius+'</li>').join('');
     return '<section class="relphi-focus-surface crowley-crafted-focus crowley-crafted-focus--op'+operation+'" aria-label="'+title+'">'+
-      '<header><span class="eyebrow relphi-eyebrow">Operation '+operation+' · '+op.name+'</span><h3 class="relphi-heading">'+title+'</h3><p>'+context+'</p><strong>'+field+'</strong></header>'+
-      '<div class="crowley-focus-modes"><article class="relphi-card"><b>Story Focus</b><p>Significator ↔ counted card. Show both card referents and the exact relationship referent.</p></article>'+
-      '<article class="relphi-card crowley-pair-focus"><b>Pair Focus · ±'+pair.radius+'</b><div class="crowley-pair-stack"><span>Front card · referent</span><strong>Significator · referent</strong><span>Behind card · referent</span></div><p><b>Front ↔ Significator:</b> '+pair.reference.name+' · <b>Significator ↔ Behind:</b> '+pair.reference.name+' · <b>Front ↔ Behind:</b> '+pair.between.name+'.</p><p><b>Midpoint:</b> the Significator is the structural halfway point of the pair.</p></article></div>'+
-      '<details class="crowley-focus-summary"><summary>Operation '+operation+' summary</summary><p>As each Story and Pair step is read, keep its card referents, relationship referents, and notes available here for review.</p></details>'+
+      '<header><span class="eyebrow relphi-eyebrow">Operation '+operation+' · '+op.name+'</span><h3 class="relphi-heading">'+title+'</h3><p>'+context+'</p><strong>'+escapeText(fieldLabel||op.field)+'</strong></header>'+
+      '<div class="crowley-focus-modes"><article class="relphi-card"><b>Story Focus</b><div class="crowley-pair-stack">'+cardReferent(anchor)+'<strong>'+countHarmonic(countValue).aspect.name+' · count '+countValue+'</strong>'+cardReferent(targetIndex())+'</div></article>'+
+      '<article class="relphi-card crowley-pair-focus"><b>Pair Focus · ±'+pair.radius+'</b>'+(left===undefined?'<p>No distinct pair is available in this packet.</p>':'<div class="crowley-pair-stack">'+cardReferent(left)+cardReferent(significatorAnchor)+cardReferent(right)+'</div><p><b>Each card ↔ Significator:</b> '+pair.reference.name+' · <b>Paired cards:</b> '+pair.between.name+'.</p>')+'</article></div>'+
+      '<details class="crowley-focus-summary"><summary>Operation '+operation+' summary</summary><h4>Story</h4><ol>'+story+'</ol><h4>Pairs</h4><ol>'+pairs+'</ol></details>'+
       '</section>';
   }
   function renderOperationFocus(){
@@ -186,8 +216,8 @@
   function readingReferenceMarkup(){
     const entries=[];
     const sky=window.RelphiSkyConnector;
-    if(operation===2&&sky){
-      const h=sky.houseReference(anchor+1);
+    if(operation===2&&sky&&fieldIndex>=0){
+      const h=sky.houseReference(fieldIndex+1);
       entries.push('<article class="relphi-reference-tile"><div class="relphi-reference-token"><span class="house-medallion">'+h.houseNumber+'</span><span>'+h.glyph+' '+h.sign+'</span></div><p class="relphi-reference-detail"><b>'+h.houseName+'</b> · '+h.referent+'</p><p class="relphi-reference-detail">'+h.signReferent+'</p><p class="relphi-reference-detail">'+h.fullReferent+'</p></article>');
     }
     const count=countHarmonic(countValue),pair=pairHarmonic(pairRadius);
@@ -199,7 +229,7 @@
     const host=document.getElementById('crowleyReadingReference');if(host)host.innerHTML=readingReferenceMarkup();
   }
   function clearMarks(){
-    items().forEach(el=>{el.classList.remove('crowley-anchor','crowley-target','crowley-pair');el.removeAttribute('data-crowley-aspect');el.removeAttribute('data-crowley-reference-aspect');el.removeAttribute('data-crowley-between-aspect');});
+    items().forEach(el=>{el.classList.remove('crowley-anchor','crowley-target','crowley-pair','crowley-pair-front','crowley-pair-behind');el.removeAttribute('data-crowley-aspect');el.removeAttribute('data-crowley-reference-aspect');el.removeAttribute('data-crowley-between-aspect');});
   }
   function mark(){
     clearMarks();
@@ -207,12 +237,11 @@
     const count=countHarmonic(countValue), pair=pairHarmonic(pairRadius);
     // The twelve visible helper positions are a harmonic reference, not a claim
     // that every Opening operation physically contains twelve cards.
-    if(cards.length){
-      const len=cards.length;
-      const target=((anchor+(countDirection*count.movement))%len+len)%len;
+    if(phase==='reading'&&cards.length){
+      const target=targetIndex();
       cards[anchor]?.classList.add('crowley-anchor');
       cards[target]?.classList.add('crowley-target');
-      const left=((significatorAnchor-pairRadius)%len+len)%len, right=(significatorAnchor+pairRadius)%len;
+      const [left,right]=pairIndices();
       cards[left]?.classList.add('crowley-pair','crowley-pair-front'); cards[right]?.classList.add('crowley-pair','crowley-pair-behind');
       cards[left]?.setAttribute('data-crowley-reference-aspect',pair.reference.name);
       cards[right]?.setAttribute('data-crowley-reference-aspect',pair.reference.name);
@@ -265,7 +294,7 @@
         '<details class="crowley-domain-help"><summary>Why four domains?</summary><p>The First Operation divides the deck into four IHVH packets, corresponding in sequence to Fire, Water, Air, and Earth. The choices below are the four question domains used to predict which packet will contain the Significator.</p></details>'+
         '<label class="relphi-field crowley-domain-search">Search by subject<input id="crowleyDomainSearch" class="relphi-input" type="search" autocomplete="off" placeholder="Career, romance, conflict, rent, home…"></label><div id="crowleyDomainResults" class="crowley-domain-results">'+domainCardsMarkup('')+'</div><input id="crowleyExpectedDomain" type="hidden" value=""><p id="crowleyDomainSelection" class="crowley-domain-selection">No domain selected yet.</p><div class="crowley-controls relphi-toolbar"><button id="crowleyLockDomain" class="relphi-button relphi-button--primary" type="button">Commit domain</button></div></div>'+
       '<div id="crowleyDomainReveal" hidden><div id="crowleyInvocationStep"><div class="crowley-step-heading"><strong>Invocation</strong><span>Say the invocation before Relphi shuffles the deck.</span></div><blockquote class="crowley-invocation relphi-card relphi-card--soft">I invoke thee, I A O, that thou wilt send H R U, the great Angel that is set over the operations of this Secret Wisdom, to lay his hand invisibly upon these consecrated cards of art, that thereby we may obtain true knowledge of hidden things, to the glory of thine ineffable Name. Amen.</blockquote><button type="button" id="crowleyInvoke" class="relphi-button relphi-button--primary">Invocation complete · shuffle</button></div>'+
-      '<div id="crowleyCutStep" hidden><div class="crowley-step-heading"><strong>Querent cut</strong><span>Choose the cut position. Relphi keeps the shuffled deck order fixed for this attempt.</span></div><div class="crowley-controls relphi-toolbar"><label class="relphi-field">Cut position<input id="crowleyCutRange" class="relphi-range" type="range" min="1" max="77" value="39"></label><label class="relphi-field">Position<input id="crowleyCutNumber" class="relphi-input" type="number" min="1" max="77" value="39"></label><button type="button" id="crowleyMakeCut" class="relphi-button relphi-button--primary">Make cut</button></div><p><b>Significator packet:</b> <span id="crowleyActualDomain">Awaiting cuts</span></p></div>'+
+      '<div id="crowleyCutStep" hidden><div class="crowley-step-heading"><strong>Querent cut</strong><span>Choose the cut position. Relphi keeps the shuffled deck order fixed for this attempt.</span></div><div class="crowley-controls relphi-toolbar"><label class="relphi-field">Cut position<input id="crowleyCutRange" class="relphi-range" type="range" min="2" max="76" value="39"></label><label class="relphi-field">Position<input id="crowleyCutNumber" class="relphi-input" type="number" min="2" max="76" value="39"></label><button type="button" id="crowleyMakeCut" class="relphi-button relphi-button--primary">Make cut</button></div><p><b>Significator packet:</b> <span id="crowleyActualDomain">Awaiting cuts</span></p></div>'+
       '<div id="crowleyFailureStep" class="crowley-failure-step" hidden><div class="crowley-failure-result"><span><small>Found in</small><strong id="crowleyFoundPacket">—</strong></span><span><small>Expected</small><strong id="crowleyExpectedPacket">—</strong></span></div><p>The divination is abandoned. Operation I has no cognate-domain second chance.</p></div></div><p id="crowleyDomainStatus" aria-live="polite"></p></fieldset>';
   }
 
@@ -282,12 +311,14 @@
     }
     const pairSelect=box?.querySelector('#crowleyPair');
     if(pairSelect){
-      const max=Math.max(1,Math.floor((activePacket.length-1)/2));
+      const max=Math.floor((activePacket.length-1)/2);
       pairSelect.innerHTML=Array.from({length:max},(_,i)=>'<option value="'+(i+1)+'">±'+(i+1)+'</option>').join('');
-      pairRadius=Math.min(pairRadius,max);
+      pairRadius=Math.max(1,Math.min(pairRadius,max));
       pairSelect.value=String(pairRadius);
+      pairSelect.disabled=max===0;
     }
     syncCurrentCardCount(box);
+    const count=box?.querySelector('#crowleyCount');if(count)count.disabled=true;
   }
   function syncCurrentCardCount(box){
     const id=activePacket[anchor];
@@ -456,7 +487,7 @@
     s.textContent=`
       /* Method CSS is geometry/state only. Reusable visual styling lives in relphi-design-system.css. */
       #crowleyHarmonicGuide{margin:.65rem 0;padding:.82rem!important}
-      #crowleyHarmonicGuide[hidden],#crowleyMechanics[hidden]{display:none!important}
+      #crowleyHarmonicGuide[hidden],#crowleyMechanics[hidden],#crowleyDomainGate[hidden]{display:none!important}
       #crowleyHarmonicGuide>.eyebrow{margin:0 0 .18rem!important;font-size:.6rem!important;letter-spacing:.11em!important}
       #crowleyHarmonicGuide>.relphi-heading{margin:0!important;font-size:1.08rem!important;line-height:1.18!important}
       #crowleyHarmonicGuide .crowley-method-intro{margin:.28rem 0 .78rem!important;color:#655d56!important;font-size:.73rem!important;font-style:italic!important;line-height:1.45!important}
@@ -510,6 +541,7 @@
       .crowley-pair-stack{display:grid;grid-template-rows:repeat(3,minmax(44px,auto));gap:.4rem;margin:.65rem 0}
       .crowley-pair-stack>*{display:grid;place-items:center;padding:.5rem;border:1px solid var(--relphi-board-line);border-radius:var(--relphi-radius-md);text-align:center}
       .crowley-pair-stack strong{border-color:var(--relphi-board-red)}
+      .crowley-pair-stack small{font-size:.7rem;color:#655d56;overflow-wrap:anywhere}
       .crowley-focus-summary summary{cursor:pointer;font-weight:800}
       @media(max-width:720px){#crowleyHarmonicGuide{padding:.7rem!important}.crowley-focus-modes,.crowley-domain-results{grid-template-columns:1fr}.crowley-failure-result{grid-template-columns:1fr 1fr}.crowley-significator-memory{align-items:center}.crowley-step-heading>span{font-size:.7rem}}
     `;
