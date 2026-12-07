@@ -52,16 +52,18 @@
   let operation=1, anchor=0, significatorAnchor=0, countDirection=1, countValue=3, pairRadius=1, expectedDomain='', domainLocked=false, revealedDomain='', significatorId='', operationDeck=null, attemptFailed=false;
   let activePacket=[], operationDeckState=null, operationStackResult=null, expectedStackIndex=-1, secondStackIndex=-1;
   let phase='domain', stageStep='choose', fieldLabel='', fieldIndex=-1, terminalMessage='', cutPosition=39, storySteps=[], pairSteps=[], completedOperations=[];
+  let storyNotes={},pairNotes={},mainLines='';
   const ledgerBridge=()=>window.RelphiTarotLedgerBridge;
   const escapeText=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   function sessionSnapshot(){
-    return {version:2,operation,anchor,significatorAnchor,countDirection,countValue,pairRadius,expectedDomain,domainLocked,revealedDomain,significatorId,operationDeck,attemptFailed,activePacket,operationDeckState,operationStackResult,expectedStackIndex,secondStackIndex,phase,stageStep,fieldLabel,fieldIndex,terminalMessage,cutPosition,storySteps,pairSteps,completedOperations};
+    return {version:2,operation,anchor,significatorAnchor,countDirection,countValue,pairRadius,expectedDomain,domainLocked,revealedDomain,significatorId,operationDeck,attemptFailed,activePacket,operationDeckState,operationStackResult,expectedStackIndex,secondStackIndex,phase,stageStep,fieldLabel,fieldIndex,terminalMessage,cutPosition,storySteps,pairSteps,completedOperations,storyNotes,pairNotes,mainLines};
   }
   function persist(){ledgerBridge()?.saveOpeningKeySession?.(sessionSnapshot());}
   function restoreMethodSession(){
     const saved=ledgerBridge()?.openingKeySession?.();
     if(saved?.version!==2)return false;
     ({operation,anchor,significatorAnchor,countDirection,countValue,pairRadius,expectedDomain,domainLocked,revealedDomain,significatorId,operationDeck,attemptFailed,activePacket,operationDeckState,operationStackResult,expectedStackIndex,secondStackIndex,phase,stageStep,fieldLabel,fieldIndex,terminalMessage,cutPosition,storySteps,pairSteps,completedOperations}=saved);
+    storyNotes=saved.storyNotes||{};pairNotes=saved.pairNotes||{};mainLines=String(saved.mainLines||'');
     return true;
   }
   function wrapIndex(value,length){return ((value%length)+length)%length;}
@@ -193,16 +195,41 @@
     const pair=pairHarmonic(radius);
     return '<div class="crowley-pair-layout">'+cardReferenceArt(leftId,'−'+radius)+cardReferenceArt(significatorId,'Significator')+cardReferenceArt(rightId,'+'+radius)+'</div><svg class="crowley-pair-lines" viewBox="0 0 300 28" aria-hidden="true"><path d="M50 0 V8 H150 V0 M150 8 H250 V0" fill="none" stroke="'+escapeText(aspectColor(pair.reference))+'" stroke-width="2"/><path d="M50 12 V24 H250 V12" fill="none" stroke="'+escapeText(aspectColor(pair.between))+'" stroke-width="2"/></svg><div class="crowley-pair-relations">'+aspectDisclosure(pair.reference,'count','Each card ↔ Significator')+aspectDisclosure(pair.between,'pair','Paired cards ↔ each other')+'</div>';
   }
+  function noteField(kind,key,value,prompt){
+    return '<label class="crowley-narrative-note">'+escapeText(prompt)+'<textarea rows="2" data-crowley-note="'+kind+'" data-note-key="'+escapeText(key)+'" placeholder="Your observation (optional)">'+escapeText(value||'')+'</textarea></label>';
+  }
+  function storySequenceMarkup(steps){
+    if(!steps.length)return '<p>No counting steps recorded yet.</p>';
+    const seen=new Set([steps[0].from]);
+    let html=cardReferenceArt(steps[0].from,'Beginning');
+    steps.forEach((step,i)=>{
+      const closes=seen.has(step.to);
+      html+='<div class="crowley-sequence-edge">'+aspectDisclosure(countHarmonic(step.count).aspect,'count','Count '+step.count+' · '+(step.direction<0?'←':'→'))+'</div>';
+      html+=closes?'<div class="crowley-cycle-return" data-crowley-cycle-return="'+escapeText(step.to)+'">↶<b>Returns to '+escapeText(cardTitle(step.to))+'</b></div>':cardReferenceArt(step.to);
+      seen.add(step.to);
+    });
+    return '<div class="crowley-story-sequence" tabindex="0" aria-label="Continuous counting story">'+html+'</div>';
+  }
+  function sharedPairMarkup(steps){
+    if(!steps.length)return '<p>No pairs recorded yet.</p>';
+    const ordered=steps.slice().sort((a,b)=>a.radius-b.radius);
+    const left=ordered.slice().reverse().map(step=>cardReferenceArt(step.left,'−'+step.radius)).join('');
+    const right=ordered.map(step=>cardReferenceArt(step.right,'+'+step.radius)).join('');
+    return '<div class="crowley-pair-sequence" tabindex="0" aria-label="Paired cards around one Significator"><div class="crowley-pair-rail">'+left+cardReferenceArt(significatorId,'Significator')+right+'</div></div><div class="crowley-pair-key">'+ordered.map(step=>'<details><summary>Pair ±'+step.radius+' · '+escapeText(cardTitle(step.left))+' ↔ '+escapeText(cardTitle(step.right))+'</summary><div class="crowley-pair-relations">'+aspectDisclosure(pairHarmonic(step.radius).reference,'count','Each ↔ Significator')+aspectDisclosure(pairHarmonic(step.radius).between,'pair','Paired cards ↔ each other')+'</div>'+noteField('pair',step.radius,pairNotes[step.radius],'What does this pair clarify?')+'</details>').join('')+'</div>';
+  }
   function operationFocusMarkup(){
     const op=OPERATIONS[operation-1],pair=pairHarmonic(pairRadius),count=countHarmonic(countValue);
     const title={1:'Narrative Focus · IHVH',2:'Circumstance Focus · House',3:'Force Focus · Zodiac',4:'Decan Focus · 36-fold field',5:'Sephirotic Focus · Tree of Life'}[operation]||'Opening Focus';
     const [left,right]=pairIndices();
     const house=operation===2&&fieldIndex>=0?window.RelphiSkyConnector?.houseReference?.(fieldIndex+1):null;
     const fieldReference=house?'<details><summary>House reference</summary><p>'+escapeText([house.houseName,house.sign,house.referent,house.signReferent,house.fullReferent].filter(Boolean).join(' · '))+'</p></details>':'';
-    const story=storySteps.map((step,i)=>'<li><span class="crowley-review-index">Step '+(i+1)+'</span><div class="crowley-story-layout">'+cardReferenceArt(step.from)+aspectDisclosure(countHarmonic(step.count).aspect,'count','Count '+step.count)+cardReferenceArt(step.to)+'</div></li>').join('');
-    const pairs=pairSteps.map(step=>'<li><span class="crowley-review-index">Pair ±'+step.radius+'</span>'+pairVisual(step.left,step.right,step.radius)+'</li>').join('');
+    const storyDone=storyComplete(),pairsDone=pairSteps.length>=pairCount(),stage=!storyDone?'story':!pairsDone?'pairs':'review';
     const pairDiagram=left===undefined?'<p>No distinct pair is available in this packet.</p>':pairVisual(activePacket[left],activePacket[right],pair.radius);
-    return '<section class="relphi-focus-surface crowley-crafted-focus crowley-crafted-focus--op'+operation+'" aria-label="'+title+'"><header><span class="eyebrow relphi-eyebrow">'+escapeText(title)+'</span><h3 class="relphi-heading">'+escapeText(fieldLabel||op.field)+'</h3>'+fieldReference+'</header><div class="crowley-focus-modes"><article class="relphi-card"><div class="crowley-focus-heading"><b>Story Focus</b><span>Step '+(storySteps.length+(storyComplete()?0:1))+'</span></div><div data-crowley-story-controls></div><div class="crowley-story-layout">'+cardReferent(anchor,'Current')+aspectDisclosure(count.aspect,'count','Count '+countValue+' · '+(countDirection<0?'←':'→')+' '+count.movement)+cardReferent(targetIndex(),'Next')+'</div></article><article class="relphi-card crowley-pair-focus"><div class="crowley-focus-heading"><b>Pair Focus</b><span>±'+pair.radius+'</span></div><div data-crowley-pair-controls></div>'+pairDiagram+'</article></div><details class="crowley-focus-summary" '+(storyComplete()&&pairSteps.length>=pairCount()?'open':'')+'><summary>Operation '+operation+' review · '+storySteps.length+' counts · '+pairSteps.length+' pairs</summary><h4>Story</h4><ol class="crowley-visual-review">'+story+'</ol><h4>Pairs</h4><ol class="crowley-visual-review">'+pairs+'</ol></details></section>';
+    const prior=completedOperations.length?'<details class="crowley-prior-narrative"><summary>Previous main lines</summary>'+completedOperations.map(op=>'<p><b>Operation '+op.operation+' · '+escapeText(op.field)+'</b><br>'+escapeText(op.mainLines||'No written main lines.')+'</p>').join('')+'</details>':'';
+    const storyReview=storySequenceMarkup(storySteps)+storySteps.map((step,i)=>noteField('story',i,storyNotes[i],'Step '+(i+1)+' · '+cardTitle(step.from)+' → '+cardTitle(step.to))).join('');
+    const pairReview=sharedPairMarkup(pairSteps);
+    return '<section class="relphi-focus-surface crowley-crafted-focus crowley-crafted-focus--op'+operation+'" data-narrative-stage="'+stage+'" aria-label="'+title+'"><header><span class="eyebrow relphi-eyebrow">'+escapeText(title)+'</span><h3 class="relphi-heading">'+escapeText(fieldLabel||op.field)+'</h3>'+fieldReference+prior+'</header><ol class="crowley-narrative-stages"><li aria-current="'+(stage==='story'?'step':'false')+'">1 · Follow the story</li><li aria-current="'+(stage==='pairs'?'step':'false')+'">2 · Deepen the story</li><li aria-current="'+(stage==='review'?'step':'false')+'">3 · Establish main lines</li></ol><div class="crowley-focus-modes"><article class="relphi-card" '+(stage!=='story'?'hidden':'')+'><div class="crowley-focus-heading"><b>Story Focus</b><span>Step '+(storySteps.length+1)+'</span></div><div data-crowley-story-controls></div><div class="crowley-story-layout">'+cardReferent(anchor,'Current')+aspectDisclosure(count.aspect,'count','Count '+countValue+' · '+(countDirection<0?'←':'→')+' '+count.movement)+cardReferent(targetIndex(),'Next')+'</div>'+noteField('story',storySteps.length,storyNotes[storySteps.length],'How does the next card develop the story?')+'</article><article class="relphi-card crowley-pair-focus" '+(stage!=='pairs'?'hidden':'')+'><div class="crowley-focus-heading"><b>Pair Focus</b><span>±'+pair.radius+'</span></div><div data-crowley-pair-controls></div>'+pairDiagram+noteField('pair',pair.radius,pairNotes[pair.radius],'What does this pairing confirm, complicate or clarify?')+'</article></div><details class="crowley-focus-summary" '+(stage==='review'?'open':'')+'><summary>Operation '+operation+' review · '+storySteps.length+' counts · '+pairSteps.length+' pairs</summary><h4>Continuous story</h4>'+storyReview+'<h4>Pairs around the Significator</h4>'+pairReview+'</details>'+(stage==='review'?'<section class="relphi-card crowley-main-lines"><h3>Establish the main lines</h3><p>Consider the story as a whole. Which themes recur? What do the pairs confirm or complicate? What central account connects them to the question?</p>'+noteField('main','main',mainLines,'Summarize the main lines in your own words.')+'</section>':'')+'</section>';
+
   }
   function renderOperationFocus(){
     const host=document.getElementById('crowleyOperationFocus');
@@ -373,6 +400,7 @@
     box.querySelector('[data-crowley-pair-step="1"]').disabled=pairRadius>=pairCount();
     box.querySelector('#crowleyRecordPair').disabled=pairsDone||!pairIndices().length||pairSteps.some(step=>step.radius===pairRadius);
     box.querySelector('#crowleyMainLinesCorrect').disabled=!storyDone||!pairsDone;
+    box.querySelector('#crowleyMainLinesCorrect').closest('fieldset').hidden=!storyDone||!pairsDone;
     box.querySelector('#crowleyReadingProgress').textContent=(storyDone?'Story complete':storySteps.length+' counting steps recorded')+' · '+pairSteps.length+' of '+pairCount()+' pairs recorded'+(storyDone&&pairsDone?' · ready for the accuracy test.':'');
   }
   function renderPhase(box){
@@ -443,7 +471,7 @@
   }
   function renderOperationStage(box,op){
     operation=op;phase='stage';stageStep='choose';cutPosition=39;fieldIndex=-1;fieldLabel='';
-    anchor=0;significatorAnchor=0;activePacket=[];storySteps=[];pairSteps=[];
+    anchor=0;significatorAnchor=0;activePacket=[];storySteps=[];pairSteps=[];storyNotes={};pairNotes={};mainLines='';
     operationDeckState=null;operationStackResult=null;expectedStackIndex=-1;secondStackIndex=-1;
     persist();ledgerBridge()?.hideOpeningSignificator?.();renderPhase(box);
     box?.querySelector('#crowleyMethodStage')?.scrollIntoView({block:'nearest'});
@@ -466,7 +494,7 @@
       return false;
     }
     activePacket=ids;significatorAnchor=ids.indexOf(significatorId);anchor=significatorAnchor;
-    fieldLabel=label;fieldIndex=index;pairRadius=1;countDirection=1;storySteps=[];pairSteps=[];
+    fieldLabel=label;fieldIndex=index;pairRadius=1;countDirection=1;storySteps=[];pairSteps=[];storyNotes={};pairNotes={};mainLines='';
     phase=operation===1?'packet':'reading';
     attemptFailed=false;
     syncCurrentCardCount(box);
@@ -479,7 +507,7 @@
   }
   function completeOperation(box){
     if(phase!=='reading'||!storyComplete()||pairSteps.length<pairCount())return;
-    completedOperations.push({operation,field:fieldLabel,packet:activePacket.slice(),story:storySteps.slice(),pairs:pairSteps.slice()});
+    completedOperations.push({operation,field:fieldLabel,packet:activePacket.slice(),story:storySteps.slice(),pairs:pairSteps.slice(),storyNotes:{...storyNotes},pairNotes:{...pairNotes},mainLines});
     if(operation<5){renderOperationStage(box,operation+1);return;}
     phase='complete';terminalMessage='All five operations have been completed in sequence.';
     persist();renderPhase(box);clearMarks();
@@ -613,7 +641,22 @@
       #crowleyOperationFocus{margin-top:.75rem}
       .crowley-crafted-focus{display:grid;gap:.75rem}
       .crowley-crafted-focus header h3{margin:.15rem 0 .35rem}.crowley-crafted-focus header p{margin:.25rem 0 .55rem;max-width:72ch}
-      .crowley-focus-modes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:.75rem}
+      .crowley-focus-modes{display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem}
+      .crowley-focus-modes>article[hidden],#crowleyMechanics fieldset[hidden]{display:none}
+      .crowley-narrative-stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));list-style:none;padding:0;margin:0;gap:.35rem;font-size:.7rem}
+      .crowley-narrative-stages li{padding:.45rem;border-bottom:2px solid #ddd4cb;color:#655d56}
+      .crowley-narrative-stages li[aria-current=step]{border-color:var(--relphi-board-red);color:#171412;font-weight:800}
+      .crowley-narrative-note{display:grid;gap:.3rem;margin:.65rem 0;font-size:.73rem;font-weight:700}
+      .crowley-narrative-note textarea{width:100%;box-sizing:border-box;resize:vertical;border:1px solid #d8cec5;border-radius:7px;padding:.5rem;font:inherit;font-weight:400;background:#fff}
+      .crowley-story-sequence,.crowley-pair-sequence{overflow-x:auto;padding:.5rem 0;max-width:100%}
+      .crowley-story-sequence,.crowley-pair-rail{display:flex;align-items:flex-start;gap:.5rem;min-width:0}
+      .crowley-pair-rail{width:max-content;margin:auto}
+      .crowley-story-sequence>.crowley-focus-card,.crowley-pair-rail>.crowley-focus-card{flex:0 0 6.5rem;width:6.5rem}
+      .crowley-sequence-edge{flex:0 0 5rem;align-self:center}
+      .crowley-cycle-return{display:grid;gap:.25rem;flex:0 0 6rem;align-self:center;text-align:center;font-size:.72rem;color:#655d56}
+      .crowley-pair-key{display:grid;gap:.35rem;margin:.5rem 0}
+      .crowley-pair-key>details{border:1px solid #ddd4cb;border-radius:7px;padding:.5rem}
+      .crowley-pair-key>details>summary{font-size:.72rem;cursor:pointer}
       .crowley-story-controls,.crowley-pair-controls{display:flex;flex-wrap:wrap;align-items:end;gap:.35rem;margin-bottom:.6rem}
       .crowley-story-controls [hidden]{display:none}
       .crowley-focus-heading{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.7rem}
@@ -726,6 +769,12 @@
       const workspace=r.querySelector('.card-row-workspace');
       if(workspace) workspace.parentNode.insertBefore(box,workspace); else nativeDrawer.insertAdjacentElement('beforebegin',box);
       bindOperationStages(box);
+      box.querySelector('#crowleyOperationFocus').addEventListener('input',event=>{
+        const field=event.target.closest('[data-crowley-note]');if(!field||phase!=='reading')return;
+        const kind=field.dataset.crowleyNote,key=field.dataset.noteKey;
+        if(kind==='story')storyNotes[key]=field.value;else if(kind==='pair')pairNotes[key]=field.value;else if(kind==='main')mainLines=field.value;
+        persist();
+      });
       const ledger=()=>window.RelphiTarotLedgerBridge;
       const chooseSignificator=card=>{
         if(phase!=='domain'||!card?.card_id||significatorId)return;
@@ -841,7 +890,7 @@
   function resetOpeningAttempt(box,retainSelections=false){
     const domain=retainSelections?expectedDomain:'';
     operation=1;anchor=0;significatorAnchor=0;countDirection=1;countValue=3;pairRadius=1;activePacket=[];
-    stageStep='choose';fieldLabel='';fieldIndex=-1;storySteps=[];pairSteps=[];completedOperations=[];operationDeckState=null;operationStackResult=null;expectedStackIndex=-1;secondStackIndex=-1;
+    stageStep='choose';fieldLabel='';fieldIndex=-1;storySteps=[];pairSteps=[];storyNotes={};pairNotes={};mainLines='';completedOperations=[];operationDeckState=null;operationStackResult=null;expectedStackIndex=-1;secondStackIndex=-1;
     resetAttemptControls(box);
     if(retainSelections){expectedDomain=domain;domainLocked=true;phase='invocation';}
     persist();ledgerBridge()?.hideOpeningSignificator?.();
