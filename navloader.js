@@ -171,6 +171,7 @@
   function loadEnhancements() {
     if (isTarotContext()) {
       loadCanonicalGlyphRuntime();
+      appendScript('sky-chart-house-medallion-v1.js?v=9');
       refreshDrawingBoardControlAssets();
       appendScript('tarot-date-sky-bridge-v1.js?v=4');
       appendScript('tarot-search-list-v1.js?v=1');
