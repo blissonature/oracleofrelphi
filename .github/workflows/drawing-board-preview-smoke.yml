@@ -174,15 +174,22 @@ jobs:
                 await page.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.readingMethod()==='');
                 await page.locator('[data-reading-method="blocks"]').click();
                 const fields=page.locator('.relphi-building-grid [data-building-key]');
-                await fields.first().waitFor({state:'visible'});
+                await page.locator('[data-building-include]').first().waitFor({state:'visible'});
                 assert.equal(await fields.count(),6);
-                const stepGeometry=await page.locator('.relphi-building-rocker [data-building-step]').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect(),p=n.parentElement.querySelector('[data-building-key]').getBoundingClientRect();return {width:r.width,height:r.height,center:(r.top+r.bottom)/2,pickerCenter:(p.top+p.bottom)/2};}));
+                assert.equal(await page.locator('.relphi-building-rocker:visible').count(),0);
+                for(const checkbox of await page.locator('[data-building-include]').all()) await checkbox.check();
+                assert.equal(await page.locator('.relphi-building-rocker:visible').count(),6);
+                assert.equal(await page.locator('.relphi-building-neighbor:visible').count(),12);
+                const stepGeometry=await page.locator('.relphi-building-rocker [data-building-step]').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect(),p=n.closest('.relphi-building-rocker').querySelector('[data-building-key]').getBoundingClientRect();return {width:r.width,height:r.height,bottom:r.bottom,pickerBottom:p.bottom};}));
                 assert.equal(stepGeometry.length,12);
-                for(const step of stepGeometry){assert.ok(Math.abs(step.width-26)<1&&Math.abs(step.height-35)<1,'Arrow dimensions must match Sky Card Core: '+JSON.stringify(step));assert.ok(Math.abs(step.center-step.pickerCenter)<1,'Arrows must be centered on the picker');}
+                for(const step of stepGeometry){assert.ok(Math.abs(step.width-26)<1&&Math.abs(step.height-35)<1,'Arrow dimensions must match Sky Card Core: '+JSON.stringify(step));assert.ok(Math.abs(step.bottom-step.pickerBottom)<1,'Arrows must align with the bottom of the picker');}
                 assert.equal(await page.locator('.relphi-building-number,.relphi-building-category-glyph').count(),0);
+                for(const checkbox of await page.locator('[data-building-include]').all()) await checkbox.uncheck();
+                assert.equal(await page.locator('.relphi-building-rocker:visible').count(),0);
                 assert.equal(await page.locator('[data-building-include]:checked').count(),0);
                 const tileFor=key=>page.locator('[data-building-tile="'+key+'"]');
                 const pick=async(key,value)=>{
+                  await tileFor(key).locator('[data-building-include]').check();
                   await tileFor(key).locator('[data-building-key]').click();
                   const menu=tileFor(key).locator('.relphi-building-menu');
                   await menu.waitFor({state:'visible'});
@@ -193,6 +200,7 @@ jobs:
                 };
                 for(const [key,value,id,length] of [['planet','Sun','sun',10],['aspect','Square','square',6],['sign','Leo','leo',12],['element','Water','water',4],['need','Creation','uranus',9]]){
                   const trigger=tileFor(key).locator('[data-building-key]');
+                  await tileFor(key).locator('[data-building-include]').check();
                   await trigger.click();
                   const menu=tileFor(key).locator('.relphi-building-menu');
                   await menu.waitFor({state:'visible'});
@@ -220,7 +228,10 @@ jobs:
                 assert.equal(await tileFor('element').locator('[data-building-key]').getAttribute('data-building-value'),'Earth');
                 await tileFor('element').locator('[data-building-step="1"]').click();
                 assert.equal(await tileFor('element').locator('[data-building-key]').getAttribute('data-building-value'),'Fire');
-                await page.waitForFunction(()=>[...document.querySelectorAll('.relphi-building-rocker use')].every(node=>node.getBBox().width>0));
+                await page.waitForFunction(()=>[...document.querySelectorAll('.relphi-building-rocker use')].filter(node=>node.closest('.relphi-building-rocker').getClientRects().length).every(node=>node.getBBox().width>0));
+                assert.equal(await tileFor('element').locator('[data-building-neighbor="-1"] [data-building-glyph]').getAttribute('data-building-glyph'),'Earth');
+                assert.equal(await tileFor('element').locator('[data-building-neighbor="1"] [data-building-glyph]').getAttribute('data-building-glyph'),'Water');
+                await tileFor('house').locator('[data-building-include]').check();
                 await tileFor('house').locator('[data-building-key]').click();
                 const houseMenu=tileFor('house').locator('.relphi-building-menu');
                 await houseMenu.waitFor({state:'visible'});
