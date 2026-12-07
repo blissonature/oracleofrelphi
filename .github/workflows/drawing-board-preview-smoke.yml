@@ -165,6 +165,9 @@ jobs:
                 const fields=page.locator('.relphi-building-grid [data-building-key]');
                 await fields.first().waitFor({state:'visible'});
                 assert.equal(await fields.count(),6);
+                const stepGeometry=await page.locator('.relphi-building-rocker [data-building-step]').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect(),p=n.parentElement.querySelector('[data-building-key]').getBoundingClientRect();return {width:r.width,height:r.height,center:(r.top+r.bottom)/2,pickerCenter:(p.top+p.bottom)/2};}));
+                assert.equal(stepGeometry.length,12);
+                for(const step of stepGeometry){assert.ok(Math.abs(step.width-26)<1&&Math.abs(step.height-35)<1,'Arrow dimensions must match Sky Card Core: '+JSON.stringify(step));assert.ok(Math.abs(step.center-step.pickerCenter)<1,'Arrows must be centered on the picker');}
                 assert.equal(await page.locator('.relphi-building-number,.relphi-building-category-glyph').count(),0);
                 assert.equal(await page.locator('[data-building-include]:checked').count(),0);
                 const tileFor=key=>page.locator('[data-building-tile="'+key+'"]');
