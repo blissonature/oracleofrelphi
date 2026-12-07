@@ -244,6 +244,16 @@ jobs:
                   if(key==='aspect')assert.match(await paletteFor(key).locator('[data-building-option="Conjunction"]').innerText(),/Union/);
                   if(key==='element')assert.match(await paletteFor(key).locator('[data-building-option="Fire"]').innerText(),/Action and desire/);
                 }
+                const canonical=await page.evaluate(()=>({planet:window.RelphiSkyWheelSpec.PLANET_COLORS,aspect:window.RelphiSkyWheelSpec.ASPECT_COLORS,element:window.RelphiSkyWheelSpec.ELEMENT_COLORS,sign:Object.fromEntries(window.RelphiSkyWheelSpec.SIGNS.map((id,i)=>[id,window.RelphiSkyWheelSpec.COLORS[i]])),house:Object.fromEntries(window.RelphiSkyWheelSpec.COLORS.map((color,i)=>[String(i+1),color])),need:{},labels:window.RelphiPlacementVocab.planetShort}));
+                for(const key of ['planet','aspect','element','sign','house','need']){
+                  await open(key);
+                  const actual=await paletteFor(key).locator('[data-building-option]').evaluateAll(nodes=>nodes.map(n=>({value:n.dataset.buildingOption,color:n.querySelector('.relphi-building-symbol').style.getPropertyValue('--building-symbol-color'),label:n.querySelector('.relphi-building-copy small')?.textContent||''})));
+                  for(const item of actual){
+                    const id=key==='element'?item.value:item.value.toLowerCase();
+                    assert.equal(item.color,canonical[key][id]||'',key+' '+item.value+' canonical color');
+                    if(key==='planet')assert.equal(item.label.toLowerCase(),canonical.labels[id]);
+                  }
+                }
                 await pick('planet','Sun');
                 await pick('planet','Venus');
                 assert.equal(await tileFor('planet').locator('[data-building-chip]').innerText(),'2');
