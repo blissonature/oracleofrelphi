@@ -134,6 +134,8 @@ jobs:
                 assert.equal(await count(),0);
                 await verifyCommandRow();
                 await verifyDocumentRow();
+                await page.locator('#relphiConcludeReading').click();
+                await page.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.readingMethod()==='');
                 await page.locator('[data-reading-method="blocks"]').click();
                 const fields=page.locator('.relphi-building-grid [data-building-key]');
                 await fields.first().waitFor({state:'visible'});
