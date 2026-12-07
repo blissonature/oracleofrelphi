@@ -2062,8 +2062,15 @@
     session.buildingPreferences[key]=value;
     try{localStorage.setItem(BUILDING_PREFERENCES_KEY,JSON.stringify(session.buildingPreferences));}catch(_){}
   }
+  const BUILDING_PURPOSES=Object.freeze({element:'Feelings, passions, thoughts, resources',planet:'What is at work?',aspect:'How do things relate?',sign:'How is it expressed?',house:'What area of life?',need:'What needs to be met?'});
+  const BUILDING_SIGN_NAMES=Object.freeze({Aries:'The Ram',Taurus:'The Bull',Gemini:'The Twins',Cancer:'The Crab',Leo:'The Lion',Virgo:'The Maiden',Libra:'The Scales',Scorpio:'The Scorpion',Sagittarius:'The Archer',Capricorn:'The Sea-Goat',Aquarius:'The Water-Bearer',Pisces:'The Fishes'});
   function buildingDisplayMarkup(field,item){
-    return '<span class="relphi-building-symbol">'+buildingSymbolMarkup(field.key,item.value)+'</span><span class="relphi-building-value">'+escapeHtml(item.label)+'</span>';
+    const referent=field.key==='planet'?window.RELPHI_SYMBOLIC_REFERENCE?.planets?.[item.value]?.principle:field.key==='sign'?BUILDING_SIGN_NAMES[item.value]:'';
+    return '<span class="relphi-building-symbol">'+buildingSymbolMarkup(field.key,item.value)+'</span><span class="relphi-building-copy"><span class="relphi-building-value">'+escapeHtml(item.label)+'</span>'+(referent?'<small>'+escapeHtml(referent)+'</small>':'')+'</span>';
+  }
+  function buildingNeighborMarkup(field,item,direction){
+    const items=field.items,neighbor=items[(items.indexOf(item)+direction+items.length)%items.length];
+    return '<span class="relphi-building-symbol">'+buildingSymbolMarkup(field.key,neighbor.value)+'</span>';
   }
   function buildingControlsMarkup(session, disabled=false) {
     const fields=buildingFields(),b=session.building;
@@ -2071,11 +2078,11 @@
     return '<section class="relphi-building-picker"><header class="relphi-block-section-heading"><div><h3>Building Blocks</h3><p>Choose the principles relevant to your question.</p></div><span data-building-count aria-live="polite">'+count+' / '+fields.length+'</span></header>'+
       '<div class="relphi-building-grid">'+fields.map(field=>{
         const {key,label}=field,item=buildingPreference(session,field),included=!!b[key],menuId='relphiBuildingMenu-'+key,off=disabled?' disabled':'';
-        return '<section class="relphi-building-tile" data-building-tile="'+key+'"><label class="relphi-building-include"><input type="checkbox" data-building-include="'+key+'" aria-label="Include '+escapeHtml(label)+'"'+(included?' checked':'')+off+'><strong>'+escapeHtml(label)+'</strong></label>'+
+        return '<section class="relphi-building-tile" data-building-tile="'+key+'"><label class="relphi-building-include"><input type="checkbox" data-building-include="'+key+'" aria-label="Include '+escapeHtml(label)+'"'+(included?' checked':'')+off+'><span><strong>'+escapeHtml(label)+'</strong><small>'+escapeHtml(BUILDING_PURPOSES[key])+'</small></span></label>'+
           '<div class="relphi-building-rocker" role="group" aria-label="'+escapeHtml(label)+' picker">'+
-          '<button type="button" data-building-step="-1" aria-label="Previous '+escapeHtml(label)+'"'+off+'>'+buildingChevron('left')+'</button>'+
+          '<div class="relphi-building-side"><span class="relphi-building-neighbor" data-building-neighbor="-1" aria-hidden="true">'+buildingNeighborMarkup(field,item,-1)+'</span><button type="button" data-building-step="-1" aria-label="Previous '+escapeHtml(label)+'"'+off+'>'+buildingChevron('left')+'</button></div>'+
           '<button type="button" data-building-key="'+key+'" data-building-value="'+escapeHtml(item.value)+'" class="relphi-building-trigger" aria-label="'+escapeHtml(label)+': '+escapeHtml(item.label)+'" aria-haspopup="listbox" aria-expanded="false" aria-controls="'+menuId+'" popovertarget="'+menuId+'"'+off+'>'+buildingDisplayMarkup(field,item)+buildingChevron('down')+'</button>'+
-          '<button type="button" data-building-step="1" aria-label="Next '+escapeHtml(label)+'"'+off+'>'+buildingChevron('right')+'</button></div>'+
+          '<div class="relphi-building-side"><span class="relphi-building-neighbor" data-building-neighbor="1" aria-hidden="true">'+buildingNeighborMarkup(field,item,1)+'</span><button type="button" data-building-step="1" aria-label="Next '+escapeHtml(label)+'"'+off+'>'+buildingChevron('right')+'</button></div></div>'+
           '<div id="'+menuId+'" class="relphi-building-menu" popover="auto" role="listbox" aria-label="'+escapeHtml(label)+' options"></div></section>';
       }).join('')+'</div>'+
       '<button type="button" id="relphiBuildQuestions" '+(disabled?'disabled':'')+'>Surface referents</button></section>';
@@ -2095,10 +2102,11 @@
         trigger.dataset.buildingValue=item.value;
         trigger.setAttribute('aria-label',label+': '+item.label);
         trigger.innerHTML=buildingDisplayMarkup(field,item)+buildingChevron('down');
-        hydrateBoardGlyphs(trigger);
+        tile.querySelectorAll('[data-building-neighbor]').forEach(host=>{host.innerHTML=buildingNeighborMarkup(field,item,Number(host.dataset.buildingNeighbor));});
+        hydrateBoardGlyphs(tile);
         updateCount();
       }
-      include.addEventListener('change',()=>{if(include.checked)select(current());else{session.building[key]='';updateCount();}});
+      include.addEventListener('change',()=>{if(include.checked)select(current());else{session.building[key]='';if(menu.matches(':popover-open'))menu.hidePopover();updateCount();}});
       tile.querySelectorAll('[data-building-step]').forEach(button=>button.addEventListener('click',()=>{
         const index=items.indexOf(current()),direction=Number(button.dataset.buildingStep);
         select(items[(index+direction+items.length)%items.length]);
