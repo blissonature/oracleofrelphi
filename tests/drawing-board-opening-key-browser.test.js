@@ -94,32 +94,51 @@ const domains=['Yod','Heh','Vav','Heh-final'];
         assert.equal(await story.locator('img').count(),2);
         assert.equal(await pair.locator('img').count(),3);
         assert.equal(await pair.locator('figure').nth(1).getAttribute('data-opening-card-id'),s.significatorId);
-        await page.waitForFunction(()=>Array.from(document.querySelectorAll('.crowley-focus-modes figure img')).every(img=>img.complete&&img.naturalWidth>0));
+        await page.waitForFunction(()=>Array.from(document.querySelectorAll('.crowley-focus-modes article:not([hidden]) figure img')).every(img=>img.complete&&img.naturalWidth>0));
         assert.equal(await page.locator('#crowleyAdvance').count(),1);
         assert.equal(await page.locator('#crowleyRecordPair').count(),1);
         assert.equal(await page.locator('#crowleyReadingReference,#crowleyHarmonicStatus').count(),0);
         assert.equal(await page.locator('.crowley-focus-modes').evaluate(n=>n.scrollWidth>n.clientWidth+1),false);
+        assert.equal(await page.locator('.crowley-crafted-focus').getAttribute('data-narrative-stage'),'story');
+        assert.equal(await page.locator('#crowleyMainLinesCorrect').isVisible(),false);
         await story.locator('.crowley-aspect-disclosure summary').click();
         assert.equal(await story.locator('.crowley-aspect-disclosure').evaluate(n=>n.open),true);
+        await page.locator('.crowley-focus-modes [data-crowley-note="story"]').fill('First observation');
+        for(let i=0;i<=s.activePacket.length&&await page.locator('#crowleyAdvance').isEnabled();i++){
+          await page.locator('#crowleyAdvance').click();
+        }
+        assert.equal(await page.locator('#crowleyAdvance').isEnabled(),false,'Counting must finish at a repeated card');
+        assert.equal((await session()).storyNotes[0],'First observation');
+        if(s.activePacket.length>=3){
+          assert.equal(await page.locator('.crowley-crafted-focus').getAttribute('data-narrative-stage'),'pairs');
+          await page.locator('.crowley-focus-modes [data-crowley-note="pair"]').fill('Pair observation');
+        }
         if(s.activePacket.length>=5){
           await page.locator('[data-crowley-pair-step="1"]').click();
           assert.equal((await session()).pairRadius,2);
           await page.locator('[data-crowley-pair-step="-1"]').click();
           assert.equal((await session()).pairRadius,1);
         }
-        for(let i=0;i<=s.activePacket.length&&await page.locator('#crowleyAdvance').isEnabled();i++){
-          await page.locator('#crowleyAdvance').click();
-        }
-        assert.equal(await page.locator('#crowleyAdvance').isEnabled(),false,'Counting must finish at a repeated card');
         for(let i=0;i<=s.activePacket.length&&await page.locator('#crowleyRecordPair').isEnabled();i++){
           await page.locator('#crowleyRecordPair').click();
         }
+        assert.equal(await page.locator('.crowley-crafted-focus').getAttribute('data-narrative-stage'),'review');
+        assert.equal(await page.locator('.crowley-story-sequence [data-crowley-cycle-return]').count(),1);
+        const storyIds=await page.locator('.crowley-story-sequence [data-opening-card-id]').evaluateAll(nodes=>nodes.map(n=>n.dataset.openingCardId));
+        assert.equal(new Set(storyIds).size,storyIds.length);
+        if(s.activePacket.length>=3){
+          assert.equal(await page.locator('.crowley-pair-rail [data-opening-card-id="'+s.significatorId+'"]').count(),1);
+          assert.equal((await session()).pairNotes[1],'Pair observation');
+        }
+        await page.locator('[data-crowley-note="main"]').fill('My central account');
+        assert.equal((await session()).mainLines,'My central account');
         const done=await session();
         assert.equal(done.pairSteps.length,Math.floor((s.activePacket.length-1)/2));
         assert.ok(done.storySteps.length>0);
         assert.equal(await page.locator('#crowleyMainLinesCorrect').isEnabled(),true);
         await page.locator('#crowleyMainLinesCorrect').click();
         await waitPhase(op===5?'complete':'stage',op===5?5:op+1);
+        assert.equal((await session()).completedOperations.at(-1).mainLines,'My central account');
       }
       async function dealStack(op,miss,secondMiss=false){
         const expected=await page.evaluate(op=>{const l=window.RelphiTarotLedgerBridge,s=l.openingKeySession(),d=l.openingKeyFreshDeck(s.significatorId).deck;return l.openingKeyDealStacks(l.openingKeyQuerentCut(d,39),op===5?10:12,s.significatorId);},op);
