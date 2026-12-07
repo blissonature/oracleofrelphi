@@ -140,6 +140,21 @@ jobs:
                 const fields=page.locator('.relphi-building-grid [data-building-key]');
                 await fields.first().waitFor({state:'visible'});
                 assert.equal(await fields.count(),6);
+                assert.equal(await page.locator('.relphi-building-number').count(),0);
+                assert.equal(await page.locator('.relphi-building-tile .relphi-building-category-glyph').count(),6);
+                const tileFor=key=>page.locator('.relphi-building-tile').filter({has:page.locator('[data-building-key="'+key+'"]')});
+                for(const [key,value,id] of [['planet','Sun','sun'],['aspect','Square','square'],['sign','Leo','leo'],['element','Water','water']]){
+                  await page.locator('[data-building-key="'+key+'"]').selectOption(value);
+                  await tileFor(key).locator('.relphi-glyph-'+id).waitFor({state:'visible'});
+                  assert.equal(await tileFor(key).locator('[data-building-glyph]').count(),1);
+                  await page.locator('[data-building-key="'+key+'"]').selectOption('');
+                  assert.equal(await tileFor(key).locator('.relphi-building-category-glyph').count(),1);
+                  assert.equal(await tileFor(key).locator('.relphi-canonical-glyph').count(),0);
+                }
+                await page.locator('[data-building-key="need"]').selectOption('Creation');
+                assert.equal(await tileFor('need').locator('.relphi-building-category-glyph').count(),1);
+                await page.locator('[data-building-key="need"]').selectOption('');
+
                 const grid=await page.locator('.relphi-building-grid').evaluate(node=>({cols:getComputedStyle(node).gridTemplateColumns.split(' ').length,overflow:node.scrollWidth>node.clientWidth+1,tiles:[...node.children].map(el=>{const b=el.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width};})}));
                 assert.equal(grid.cols,viewport.width<700?2:3);
                 assert.equal(grid.overflow,false);
@@ -147,10 +162,16 @@ jobs:
                 await page.locator('[data-building-key="element"]').selectOption('Fire');
                 await page.locator('[data-building-key="house"]').selectOption('4');
                 assert.equal(await page.locator('[data-building-count]').innerText(),'2 / 6');
+                await tileFor('element').locator('.relphi-glyph-fire').waitFor({state:'visible'});
+                assert.equal(await tileFor('house').locator('.relphi-building-house-glyph').innerText(),'IV');
+
                 await page.locator('#relphiBuildQuestions').click();
                 const choices=page.locator('[data-suggestion-use]');
                 await choices.first().waitFor({state:'visible'});
                 const total=await choices.count();
+                await tileFor('element').locator('.relphi-glyph-fire').waitFor({state:'visible'});
+                assert.equal(await tileFor('house').locator('.relphi-building-house-glyph').innerText(),'IV');
+
                 assert.ok(total>=2);
                 await choices.nth(1).uncheck();
                 assert.equal(await page.locator('[data-block-review-count]').innerText(),(total-1)+' / '+total);
