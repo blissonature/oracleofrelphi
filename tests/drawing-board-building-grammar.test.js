@@ -30,13 +30,13 @@ for(const need of ['',...g.REFERENT_UNIVERSAL_HUMAN_NEEDS]){
 console.log('Validated '+count+' deterministic Building Blocks combinations');
 
 // Intuition-first review must not exist visibly until symbolic selection.
-const focusStart=source.indexOf('  function buildingHasSelection');
-const focusEnd=source.indexOf('  const BUILDING_PREFERENCES_KEY',focusStart);
-const ui=vm.createContext({buildingFields:()=>[{key:'element',items:[{value:'Fire',label:'Fire'}]}],buildingPreference:()=>({value:'Fire',label:'Fire'}),buildingDisplayMarkup:()=>'<span>Fire</span>',escapeHtml:String,questionSettingsBar:()=>'<div>Settings cog</div>',questionImportButtonMarkup:()=>'<button>Import</button>',candidateSettings:()=>({pack:'full'}),packLabel:String});
+const focusStart=source.indexOf('  function buildingValues');
+const focusEnd=source.indexOf('  function buildingFields()',focusStart);
+const ui=vm.createContext({buildingFields:()=>[{key:'element',items:[{value:'Fire',label:'Fire'},{value:'Water',label:'Water'}]}],buildingPreference:()=>({value:'Fire',label:'Fire'}),buildingDisplayMarkup:(_field,item)=>'<span>'+item.value+'</span>',escapeHtml:String,questionSettingsBar:()=>'<div>Settings cog</div>',questionImportButtonMarkup:()=>'<button>Import</button>',candidateSettings:()=>({pack:'full'}),packLabel:String});
 vm.runInContext(source.slice(focusStart,focusEnd)+'\nthis.review=suggestionMarkup',ui);
-const empty={building:{element:''},suggestions:[],draft:{}};
+const empty={building:{element:[]},suggestions:[],draft:{}};
 assert.match(ui.review(empty),/data-building-review hidden/);
-const chosen={building:{element:'Fire'},suggestions:[],draft:{}};
+const chosen={building:{element:['Fire','Water']},suggestions:[],draft:{}};
 const html=ui.review(chosen);
 assert.doesNotMatch(html,/data-building-review hidden/);
 assert.ok(html.indexOf('Focus on these principles')<html.indexOf('Write your question'));
@@ -46,3 +46,6 @@ const populated=ui.review({...chosen,suggestions:['What matters?']});
 assert.match(populated,/Settings cog/);
 assert.equal((populated.match(/data-question-select=/g)||[]).length,1);
 console.log('Intuition-first visibility and reader-first ordering verified');
+
+assert.match(html,/Fire<\/span>.*Water<\/span>/);
+assert.equal((html.match(/relphi-building-focus-token\"/g)||[]).length,2);
