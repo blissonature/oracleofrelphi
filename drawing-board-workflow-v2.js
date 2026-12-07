@@ -65,7 +65,7 @@
   function canDraw(){return !configuringCrafted()&&sacredResumeGateHandled;}
   const READING_METHOD_TITLES=Object.freeze({free:'Free Reading',bespoke:'Bespoke Reading',templates:'Template Reading',blocks:'Building Blocks Reading',surface:'See What Surfaces',astro:'Astrological Tarot Reading'});
   // Native bridge persists the method. This workflow owns transitions and permissions.
-  window.RelphiDrawingBoardFlow=Object.freeze({canDraw,drawNext:drawNextLogical,clearCards:clearCardsOnly,fit:zoomExtents,toggleBoard(){setBoardOpen(!boardOpen);},onRestore(){sacredResumeGateHandled=false;}});
+  window.RelphiDrawingBoardFlow=Object.freeze({canDraw,drawNext:drawNextLogical,clearCards:clearCardsOnly,fit:zoomExtents,conclude:concludeSacredReading,toggleBoard(){setBoardOpen(!boardOpen);},onRestore(){sacredResumeGateHandled=false;}});
   function zoomToolbarVisibleForState(root=panel()) {
     if(!root)return true;
     if(configuringCrafted()){
@@ -1366,7 +1366,9 @@
 
   function concludeSacredReading(root=panel()) {
     if(!root||!readingActive())return false;
+    const opening=openingKeyActive();
     if(!resetBoardGlobal(root,{openSettings:false,conclude:true}))return false;
+    if(opening)window.RelphiCrowleyHarmonicBridge?.forgetSelections?.();
     showBoardToast('The Sacred Reading has been concluded.',{title:'Reading concluded',duration:4200});
     return true;
   }
