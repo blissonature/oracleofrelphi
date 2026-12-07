@@ -1125,8 +1125,11 @@
   }
   function installDrawingBoardPersistence() {
     const restore = () => setTimeout(restoreDrawingBoardSession, 0);
-    if (document.readyState === 'complete') restore();
-    else window.addEventListener('load', restore, { once:true });
+    // The board is initialized from DOMContentLoaded; image/font/CDN loading is
+    // not a prerequisite for restoring or saving its data. This also works in
+    // the exact-commit preview, whose loader writes the document after load.
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', restore, { once:true });
+    else restore();
 
     const watchBoardEvent = event => {
       if (event.target && event.target.closest && event.target.closest('#shortListPanel')) queueDrawingBoardSave();
