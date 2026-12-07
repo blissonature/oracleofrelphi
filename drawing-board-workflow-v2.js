@@ -375,9 +375,22 @@
     '5 · Leo · Heart','11 · Aquarius · Field',
     '6 · Virgo · Distinction','12 · Pisces · Dissolution'
   ];
+  const POLARITIES_ID='six-polarities-houses-12';
+  const POLARITY_AXES=Object.freeze(['Self–Other','Mine–Ours','Word–Meaning','Interior–Form','Heart–Field','Distinction–Dissolution']);
+  function polarityPositions(){
+    const scale=.38;
+    return HOUSE_POLARITY_LABELS.map((label,index)=>{
+      const round=Math.floor(index/2),houseIndex=round+(index%2)*6;
+      // Aries is at 9 o'clock; Taurus proceeds toward 8 o'clock, Cancer at 6.
+      const angle=Math.PI+houseIndex*Math.PI/6;
+      const x=CANVAS_W/2+350*Math.cos(angle)-CARD_W*scale/2;
+      const y=385-290*Math.sin(angle)-CARD_H*scale/2;
+      return position('polarity-'+(index+1),label,index+1,transform(x/CANVAS_W,y/CANVAS_H,scale));
+    });
+  }
   const HOUSE_POLARITIES = {
     version:1,id:'six-polarities-houses-12',name:'Six Polarities · Houses',cardCount:12,source:'shipped',editable:false,
-    positions:singleRowPositions(HOUSE_POLARITY_LABELS).map((item,index) => ({ ...item, id:`polarity-${index + 1}` })),
+    positions:polarityPositions(),
     rules:{ allowReversals:true, allowRepeats:false, drawScope:'full' }
   };
 
@@ -585,6 +598,14 @@
     for (let index=0;index<count;index++) if (!seen.has(index)) result.push(index);
     return result;
   }
+  function polarityRound(index){
+    if(activeLayoutId()!==POLARITIES_ID)return null;
+    const order=orderedNativePositionIndices(),logical=order.indexOf(index);
+    if(order.length!==12||logical<0)return null;
+    const round=Math.floor(logical/2);
+    return {round,axis:POLARITY_AXES[round],pair:order.slice(round*2,round*2+2),order,logical};
+  }
+  function polarityHeading(info){return 'Round '+(info.round+1)+' of 6 · '+info.axis;}
   function configuredPositionCount() {
     const snap=currentSnapshot() || {};
     return Math.max(
@@ -2873,7 +2894,7 @@
     const countLabel=item=>item.methodOperations?item.methodOperations.length+' operations':item.cardCount+' cards';
     const tiles=entries.map(item=>'<button type="button" class="relphi-template-tile" data-template-id="'+escapeHtml(item.id)+'" aria-pressed="'+String(selected?.id===item.id)+'" '+(hasCards?'disabled':'')+'>'+templateArt(item)+'<strong>'+escapeHtml(item.name)+'</strong><small>'+escapeHtml(countLabel(item))+'</small></button>').join('');
     const list=selected?.methodOperations?'<ol class="relphi-template-preview">'+selected.methodOperations.map(op=>'<li><strong>'+escapeHtml(op.name)+'</strong> · '+escapeHtml(op.structure)+'</li>').join('')+'</ol>':'<ol class="relphi-template-preview">'+positions.map(item=>'<li>'+escapeHtml(item.label)+'</li>').join('')+'</ol>';
-    const note=selected?.id===RECURSION_ID?'<p class="relphi-template-detail-note relphi-recursion-template-note">Four recursive levels · '+RECURSION_CARD_COUNT+' cards. Mem, Aleph and Shin occupy the three black circles. Earth opens the next level and receives card '+RECURSION_CARD_COUNT+' on Level '+RECURSION_LEVELS+'.</p>':'';
+    const note=selected?.id===POLARITIES_ID?'<p class="relphi-template-detail-note">Six opposite axes · two cards per round · review all twelve in zodiac order.</p>':selected?.id===RECURSION_ID?'<p class="relphi-template-detail-note relphi-recursion-template-note">Four recursive levels · '+RECURSION_CARD_COUNT+' cards. Mem, Aleph and Shin occupy the three black circles. Earth opens the next level and receives card '+RECURSION_CARD_COUNT+' on Level '+RECURSION_LEVELS+'.</p>':'';
     return '<section class="relphi-referent-panel"><div class="relphi-template-picker"><div class="relphi-template-grid" role="group" aria-label="Choose template">'+tiles+'</div>'+
       (selected?'<section class="relphi-template-detail"><header><h3>'+escapeHtml(selected.name)+'</h3><small>'+escapeHtml(countLabel(selected))+'</small></header>'+templateArt(selected,true)+note+list+'<div class="relphi-template-modify"><button type="button" id="relphiModifyTemplate" '+(hasCards?'disabled':'')+'>Modify a copy</button><span>The original remains unchanged.</span></div></section>':'')+'</div></section>';
   }
@@ -3979,6 +4000,8 @@
     const root=panel();
     const item=focusItem(index,root);
     if (!canDraw() || !root || (!freeManual&&(!(surfaceReadingSession || recursionActive() || craftedReadingActive()) || !isEmptyItem(item)))) return false;
+    const polarity=polarityRound(index);
+    if(polarity&&nextUndrawnNativeIndex(root)!==index)return false;
     closeFocus({acknowledge:true});
     closeAttune();
     attuneIndex=index;
@@ -4034,7 +4057,7 @@
       actionMarkup='<div class="relphi-attune-actions relphi-attune-actions--single"><button type="button" class="primary" data-attune-random>Draw Card</button></div>';
     }
 
-    reader.innerHTML='<div class="relphi-attune-shell"><button type="button" class="relphi-attune-close" aria-label="Close">×</button><span class="eyebrow">Attune to the Referent</span><h2>'+escapeHtml(freeManual?'Record the card you drew':positionLabel(index,root))+'</h2><p class="relphi-attune-pack">'+packLine+'</p><p class="relphi-attune-note">Stay with the referent on its own first. Notice what it already means to you before you reveal a card.</p>'+actionMarkup+searchMarkup+'</div>';
+    reader.innerHTML='<div class="relphi-attune-shell"><button type="button" class="relphi-attune-close" aria-label="Close">×</button><span class="eyebrow">Attune to the Referent</span><h2>'+escapeHtml(freeManual?'Record the card you drew':positionLabel(index,root))+'</h2>'+(polarity?'<p class="relphi-attune-pack" data-polarity-round="'+(polarity.round+1)+'">'+escapeHtml(polarityHeading(polarity))+' · '+escapeHtml(polarity.pair.map(i=>positionLabel(i,root)).join(' ↔ '))+'</p>':'')+'<p class="relphi-attune-pack">'+packLine+'</p><p class="relphi-attune-note">Stay with the referent on its own first. Notice what it already means to you before you reveal a card.</p>'+actionMarkup+searchMarkup+'</div>';
 
     reader.querySelector('.relphi-attune-close')?.addEventListener('click',closeAttune);
 
@@ -4067,6 +4090,7 @@
       if(!ledgerBridge()?.addCardToBoard?.(cardId,selectedScope)){pendingFocusIndex=null;return;}
       if(target!==drawnIndex)prefabBridge()?.swapPositionSlots?.(drawnIndex,target);
       setRecordedCardOrientation(target,reader.dataset.attuneOrientation==='reversed');
+      if(polarity)pendingFocusIndex=target;
       closeAttune();
       setTimeout(()=>enhance(panel()),0);
     });
@@ -4556,7 +4580,7 @@
   }
 
   function usesAuthoredSpreadGeometry(prefab) {
-    const protectedIds=new Set(['saturn-square-9','celtic-cross-10',RECURSION_ID,LEGACY_RECURSION_ID]);
+    const protectedIds=new Set(['saturn-square-9','celtic-cross-10',POLARITIES_ID,RECURSION_ID,LEGACY_RECURSION_ID]);
     return protectedIds.has(prefab?.id) || protectedIds.has(prefab?.basedOn);
   }
   function adaptiveReadingPrefab(prefab) {
@@ -4846,7 +4870,8 @@
     const unpack=reader.querySelector('.relphi-focus-unpack');
     const positionText=positionLabel(index);
     reader.classList.toggle('has-long-referent',positionText.length>320);
-    if (position) position.textContent=positionText;
+    const polarity=polarityRound(index);
+    if (position) position.textContent=polarity?polarityHeading(polarity)+' · '+positionText:positionText;
     if (reversedBadge) reversedBadge.hidden=!reversed;
     if (unpack) {
       const count=Array.isArray((currentSnapshot()||{}).shortListPositionLabels)?(currentSnapshot()||{}).shortListPositionLabels.length:configuredPositionCount();
@@ -5035,9 +5060,18 @@
   }
   function renderFocusStrip(reader, index, options = {}) {
     if (recursionActive()) { renderRecursionFocusStrip(reader,index); return; }
-    const order=orderedNativePositionIndices();
+    const polarity=polarityRound(index);
+    const order=polarity?polarity.pair:orderedNativePositionIndices();
     const strip=reader.querySelector('.relphi-focus-strip');
     if (!strip) return;
+    reader.classList.toggle('is-polarity-reading',!!polarity);
+    if(polarity){
+      reader.dataset.polarityRound=String(polarity.round+1);
+      const next=reader.querySelector('.relphi-focus-next');
+      const atEnd=index===polarity.pair[1];
+      next.setAttribute('aria-label',atEnd?(polarity.round===5?'Review all twelve cards':'Next polarity round'):'Next card in polarity');
+      next.title=next.getAttribute('aria-label');
+    }
     const preserveScroll=options.preserveScroll !== false;
     const previousScroll=preserveScroll ? strip.scrollLeft : 0;
     const existing=new Map(Array.from(strip.querySelectorAll('[data-focus-position]')).map(node=>[node.dataset.focusPosition,node]));
@@ -5071,7 +5105,7 @@
           button.appendChild(img);
         }
         const span=document.createElement('span');
-        span.textContent=String(logicalIndex+1);
+        span.textContent=String(polarity?polarity.logical-polarity.logical%2+logicalIndex+1:logicalIndex+1);
         button.appendChild(span);
       }
       button.title=positionLabel(nativeIndex);
@@ -5253,6 +5287,8 @@
   }
   function navigateFocusBy(delta) {
     if (recursionActive()) return navigateRecursionFocusBy(delta);
+    const polarity=polarityRound(focusIndex);
+    if(polarity&&delta>0&&polarity.logical===11){closeFocus({acknowledge:true});return;}
     const order=orderedNativePositionIndices();
     if (!order.length) return closeFocus({acknowledge:true});
     const currentIndex=order.indexOf(focusIndex);
