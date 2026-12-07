@@ -48,6 +48,32 @@ jobs:
                 page.on('pageerror',error=>console.error(error));
                 await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000});
                 await page.locator('[data-reading-method="bespoke"]').waitFor({state:'visible',timeout:60000});
+                // /chart is a Ledger search, not cross-instrument navigation.
+                await page.evaluate(()=>{
+                  localStorage.setItem('relphiSkyLibraryV1',JSON.stringify([{id:'decan-command-test',name:'Decan command test',placements:{Mars:{longitude:167,house:1},_houseContext:{longitude:-74}}}]));
+                  localStorage.setItem('relphiDrawingBoardSkyConnectorV1',JSON.stringify({enabled:true,source:'saved',savedSkyId:'decan-command-test'}));
+                });
+                await page.waitForFunction(()=>window.RelphiSkyConnector?.context()?.savedSky?.id==='decan-command-test');
+                const ledgerUrl=page.url();
+                const input=page.locator('#oracleCommand');
+                if(await input.isVisible()){
+                  await input.fill('/chart');
+                  await input.press('Enter');
+                  await page.locator('#browsePanel:not([hidden])').waitFor({state:'visible'});
+                  assert.equal(new URL(page.url()).pathname,new URL(ledgerUrl).pathname);
+                  const expected=await page.evaluate(()=>window.RelphiSkyConnector.tarotActivations().filter(e=>e.hits.some(h=>h.kind==='decan-card')).map(e=>e.cardId));
+                  assert.equal(expected.length,1,'Calculation metadata must not create a decan');
+                  assert.equal(await page.locator('#cardList .or-card-grid .or-card').count(),1);
+                  assert.equal(await page.locator('#cardList .or-card-grid [data-id]').first().getAttribute('data-id'),expected[0]);
+                  await input.fill('/all');
+                  await input.press('Enter');
+                  assert.ok(await page.locator('#cardList .or-card-grid .or-card').count()>1);
+                }
+                await page.evaluate(()=>{
+                  localStorage.removeItem('relphiDrawingBoardSkyConnectorV1');
+                  localStorage.removeItem('relphiSkyLibraryV1');
+                  window.dispatchEvent(new CustomEvent('relphi:sky-context-change'));
+                });
                 assert.equal(await page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.readingMethod()),'');
                 await page.locator('[data-reading-method="bespoke"]').click();
                 await page.locator('#relphiPositionLabels [data-position-label="0"]').waitFor({state:'visible'});
