@@ -178,6 +178,13 @@ jobs:
                 const review=page.locator('[data-building-review]');
                 await tileFor('planet').waitFor({state:'visible'});
                 assert.equal(await page.locator('[data-building-tile]').count(),6);
+                const categoryGeometry=await page.locator('[data-building-tile]').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {x:Math.round(r.left),y:Math.round(r.top),h:r.height};}));
+                const columns=new Set(categoryGeometry.map(r=>r.x)).size;
+                assert.equal(columns,viewport.width<=700?1:2,'Desktop must have a two-column tile matrix; mobile must have one stack');
+                if(viewport.width>700){
+                  assert.equal(new Set(categoryGeometry.map(r=>r.y)).size,3);
+                  assert.ok(categoryGeometry.every(r=>r.h>=80),'Desktop categories must be tiles, not short list rows');
+                }
                 assert.equal(await review.isVisible(),false);
                 assert.equal(await page.locator('[data-building-include],[data-building-step]').count(),0);
                 const open=async key=>{
