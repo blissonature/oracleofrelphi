@@ -17,17 +17,26 @@ const domains=['Yod','Heh','Vav','Heh-final'];
       const session=()=>page.evaluate(()=>window.RelphiTarotLedgerBridge.openingKeySession());
       const board=()=>page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture());
       const waitPhase=async(phase,operation)=>page.waitForFunction(({phase,operation})=>{const s=window.RelphiTarotLedgerBridge?.openingKeySession?.();return s?.phase===phase&&(operation==null||s.operation===operation);},{phase,operation});
-      async function launch(){
+      async function noExposure(){assert.equal((await board()).shortList.length,0,'No face-up cards before explicit reveal');assert.equal(await page.locator('.card-row-board [data-row-card]').count(),0);}
+      async function launch(manual=false){
         await page.waitForFunction(()=>!!window.RelphiCrowleyHarmonicBridge);
         await page.locator('[data-reading-method="templates"]').click();
         await page.locator('[data-template-id="crowley-harmonic-divination-12"]').click();
         await page.locator('#relphiApplyOptions').click();
         await page.locator('#crowleyHarmonicGuide').waitFor({state:'visible'});
         await waitPhase('domain',1);
-        if(await page.locator('#crowleyDrawSignificator').isVisible())await page.locator('#crowleyDrawSignificator').click();
+        if(manual){
+          if(await page.locator('#crowleyChangeSignificator').isVisible())await page.locator('#crowleyChangeSignificator').click();
+          await page.locator('#crowleySignificatorSearch').fill('Ace of Wands');
+          await page.locator('[data-crowley-significator="ace_of_wands"]').click();
+          await page.waitForFunction(()=>window.RelphiTarotLedgerBridge.openingKeySession()?.significatorId==='ace_of_wands');
+        }else if(await page.locator('#crowleyDrawSignificator').isVisible())await page.locator('#crowleyDrawSignificator').click();
         await page.locator('#crowleyDomainStep').waitFor({state:'visible'});
         assert.ok((await session()).significatorId);
-        assert.equal((await board()).shortList.length,0,'Significator must stay hidden until the packet reveal');
+        await noExposure();
+        const bypass=await page.evaluate(()=>{const l=window.RelphiTarotLedgerBridge,s=l.openingKeySession(),d=l.openingKeyFreshDeck(s.significatorId).deck;return l.showOpeningPacket([s.significatorId,...l.openingKeyRing36(d,s.significatorId).ring],{operation:4,significatorId:s.significatorId,field:'bypass'});});
+        assert.equal(bypass,false,'Operation IV cannot be exposed before Operations I–III pass');
+        await noExposure();
         assert.equal(await page.locator('#drawRandomRowCard').isVisible(),false);
         assert.equal(await page.locator('#clearShortListCardsOnly').isVisible(),false);
       }
@@ -35,14 +44,20 @@ const domains=['Yod','Heh','Vav','Heh-final'];
       async function openFirst(correct=true){
         const prediction=await predictedFirst();
         const selected=correct?prediction.packet:domains.find(id=>id!==prediction.packet);
-        await page.locator('[data-crowley-domain="'+selected+'"]').click();
-        await page.locator('#crowleyLockDomain').click();
-        await page.locator('#crowleyInvoke').click();
+        await page.locator('[data-crowley-domain="'+selected+'"]').click();await noExposure();
+        await page.locator('#crowleyLockDomain').click();await noExposure();
+        await page.locator('#crowleyInvoke').click();await noExposure();
         await waitPhase('cut',1);
         assert.equal((await session()).operationDeck.length,78);
         await page.locator('#crowleyMakeCut').click();
-        await waitPhase(correct?'packet':'failed',1);
+        await waitPhase('domain-test',1);await noExposure();
+        assert.equal(await page.locator('.crowley-facedown-pile').count(),4);
+        assert.equal(await page.locator('#crowleyRevealPacket').count(),0);
+        await page.locator('#crowleyTestDomain').click();
+        await waitPhase(correct?'validated':'failed',1);await noExposure();
         if(correct){
+          await page.locator('#crowleyRevealPacket').click();
+          await waitPhase('packet',1);
           const s=await session();
           assert.deepEqual(s.activePacket,prediction.packets[prediction.packetIndex]);
           assert.deepEqual((await board()).shortList,s.activePacket);
@@ -78,18 +93,23 @@ const domains=['Yod','Heh','Vav','Heh-final'];
         await page.locator('#crowleyMainLinesCorrect').click();
         await waitPhase(op===5?'complete':'stage',op===5?5:op+1);
       }
-      async function dealStack(op,miss){
+      async function dealStack(op,miss,secondMiss=false){
         const expected=await page.evaluate(op=>{const l=window.RelphiTarotLedgerBridge,s=l.openingKeySession(),d=l.openingKeyFreshDeck(s.significatorId).deck;return l.openingKeyDealStacks(l.openingKeyQuerentCut(d,39),op===5?10:12,s.significatorId);},op);
         const count=op===5?10:12;
         await page.locator('[data-crowley-expected-stack]').selectOption(String(miss?(expected.stackIndex+1)%count:expected.stackIndex));
         await page.locator('[data-crowley-fresh-deck]').click();
         assert.equal(await page.locator('[data-crowley-expected-stack]').isEnabled(),false);
-        await page.locator('[data-crowley-deal-stacks]').click();
+        await page.locator('[data-crowley-deal-stacks]').click();await noExposure();
+        assert.equal(await page.locator('.crowley-facedown-pile').count(),count);
+        await page.locator('[data-crowley-test-first]').click();await noExposure();
         if(miss&&op!==5){
-          await page.locator('[data-crowley-second-stack]').selectOption(String(expected.stackIndex));
-          await page.locator('[data-crowley-test-second]').click();
+          await page.locator('[data-crowley-second-stack]').selectOption(String(secondMiss?(expected.stackIndex+2)%count:expected.stackIndex));
+          await page.locator('[data-crowley-test-second]').click();await noExposure();
+          if(secondMiss){await waitPhase('failed',op);assert.equal(await page.locator('#crowleyRevealPacket').count(),0);return;}
         }
         if(miss&&op===5)await page.locator('[data-crowley-use-actual]').click();
+        await waitPhase('validated',op);await noExposure();
+        await page.locator('#crowleyRevealPacket').click();
         await waitPhase('reading',op);
         const s=await session();
         assert.deepEqual(s.activePacket,expected.stacks[expected.stackIndex]);
@@ -114,7 +134,7 @@ const domains=['Yod','Heh','Vav','Heh-final'];
 
       await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000});
       await page.locator('[data-reading-method="templates"]').waitFor({state:'visible',timeout:60000});
-      await launch();
+      await launch(true);
       const counts=await page.evaluate(()=>{const l=window.RelphiTarotLedgerBridge,s=l.openingKeySession(),d=l.openingKeyDeck(s.significatorId).deck;return d.map(id=>l.openingKeyCountForCard(id));});
       assert.equal(counts.length,78);assert.ok(counts.every(Number.isFinite),'Every card has a prescribed count');
       await openFirst();
@@ -128,6 +148,8 @@ const domains=['Yod','Heh','Vav','Heh-final'];
       console.log('Operation III verified at '+viewport.width+'px');
       await page.locator('[data-crowley-fresh-deck]').click();
       await page.locator('[data-crowley-build-ring]').click();
+      await waitPhase('validated',4);await noExposure();
+      await page.locator('#crowleyRevealPacket').click();
       await waitPhase('reading',4);
       const ring=await session(),geometry=await board();
       assert.equal(ring.activePacket.length,37);
@@ -159,10 +181,12 @@ const domains=['Yod','Heh','Vav','Heh-final'];
       await launch();
       await openFirst();
       await resume('reading',1);
+      await readPacket(1);
+      await dealStack(2,true,true);
       await page.locator('#relphiConcludeReading').click();
       await page.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.readingMethod()==='');
       assert.ok(!errors.some(error=>/crowley|openingKey|fitCardRowToViewport|Cannot read properties of null/i.test(error)),errors.join('\n'));
-      console.log('Opening of the Key: all five operations, resume, ring, and terminal failure verified at '+viewport.width+'px');
+      console.log('Opening of the Key: manual Significator, explicit tests, no premature exposure, all five operations, resume, ring, and first/cognate failure verified at '+viewport.width+'px');
       await page.close();
     }
   }finally{await browser.close();}
