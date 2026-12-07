@@ -42,6 +42,7 @@
   let boardSetupConfirmed = false;
   let boardConfigurationOpen = false;
   let boardBackgroundMode = '';
+  let freeDrawMethod = 'digital';
   // Native persistence can finish before this dynamically loaded workflow starts.
   let sacredResumeGateHandled = !window.RelphiDrawingBoardOptionsBridge?.readingMethod?.();
   const BOARD_TRANSFORM_LOCKS_KEY = 'relphiBoardTransformLocksV1';
@@ -900,6 +901,9 @@
     }
     if(clear)topActions.appendChild(clear);
     if(draw){draw.textContent='Draw';draw.title='Draw a card';draw.setAttribute('aria-label','Draw a card');topActions.appendChild(draw);}
+    let method=topActions.querySelector('[data-free-draw-method]');
+    if(!method){method=document.createElement('select');method.className='relphi-free-draw-method';method.dataset.freeDrawMethod='';method.setAttribute('aria-label','Drawing method');method.innerHTML='<option value="digital">Digital</option><option value="physical">Manual</option>';method.addEventListener('change',()=>{freeDrawMethod=method.value;});topActions.insertBefore(method,draw);}
+    method.value=freeDrawMethod;method.hidden=!freeMode||configuringCrafted();
 
     let settingsPanel=boardDrawer.querySelector(':scope > .relphi-board-settings-panel');
     if(!settingsPanel){
@@ -3905,12 +3909,19 @@
     return source==='physical'?'physical':'digital';
   }
 
+  function syncManualPreview(reader){
+    const preview=reader.querySelector('[data-manual-preview]'),confirm=reader.querySelector('[data-attune-confirm]');
+    const selected=reader.querySelector('[data-attune-card].is-selected img');
+    const ready=!!(selected&&reader.dataset.attuneOrientation);
+    if(preview){preview.hidden=!ready;if(ready){preview.src=selected.src;preview.style.transform=reader.dataset.attuneOrientation==='reversed'?'rotate(180deg)':'';}}
+    if(confirm)confirm.disabled=!ready;
+  }
   function renderAttuneSearch(reader, query) {
     const results=reader.querySelector('.relphi-attune-search-results');
     const confirm=reader.querySelector('[data-attune-confirm]');
     if (!results) return;
     reader.dataset.attuneSelectedCard='';
-    if(confirm){confirm.disabled=true;confirm.textContent='Confirm';}
+    if(confirm){confirm.disabled=true;confirm.textContent='Confirm';}syncManualPreview(reader);
     const q=String(query||'').trim();
     if (!q) {
       results.innerHTML='<p>Start typing the card you drew. Matches from the current sub-pack will appear here.</p>';
@@ -3922,7 +3933,7 @@
     results.querySelectorAll('[data-attune-card]').forEach(button=>button.addEventListener('click',()=>{
       results.querySelectorAll('[data-attune-card]').forEach(item=>item.classList.toggle('is-selected',item===button));
       reader.dataset.attuneSelectedCard=button.dataset.attuneCard||'';
-      if(confirm)confirm.disabled=!reader.dataset.attuneSelectedCard;
+      syncManualPreview(reader);
     }));
   }
 
@@ -3947,10 +3958,10 @@
     show();
     requestAnimationFrame(show);
   }
-  function openAttune(index) {
+  function openAttune(index,freeManual=false) {
     const root=panel();
     const item=focusItem(index,root);
-    if (!canDraw() || !(surfaceReadingSession || recursionActive() || craftedReadingActive()) || !root || !isEmptyItem(item)) return false;
+    if (!canDraw() || !root || (!freeManual&&(!(surfaceReadingSession || recursionActive() || craftedReadingActive()) || !isEmptyItem(item)))) return false;
     closeFocus({acknowledge:true});
     closeAttune();
     attuneIndex=index;
@@ -3960,7 +3971,7 @@
     const keywordTags=scope==='tags'&&Array.isArray(meta.keywordTags)?meta.keywordTags.filter(Boolean):[];
     const keywordMode=meta.keywordMatchMode==='all'?'all':'any';
     const reversalsAllowed=meta.allowReversals ?? (snap.rowAllowReversals!==false);
-    const cardSource=String(meta.cardSource||'digital')==='physical'?'physical':'digital';
+    const cardSource=freeManual?'physical':String(meta.cardSource||'digital')==='physical'?'physical':'digital';
     const cardCount=Math.max(1,Number(meta.cardCount)||1),linkTo=String(meta.linkTo??'');
     const questionCardCount=Math.max(1,Number(meta.questionCardCount)||cardCount);
     const questionCardIndex=Math.max(0,Number(meta.questionCardIndex)||0);
@@ -3984,7 +3995,7 @@
     reader.dataset.attuneScope=scope;
     reader.dataset.attuneCardSource=cardSource;
     reader.dataset.attuneSelectedCard='';
-    reader.dataset.attuneOrientation='upright';
+    reader.dataset.attuneOrientation=cardSource==='physical'?'':'upright';
     reader.setAttribute('role','dialog');
     reader.setAttribute('aria-modal','true');
     reader.setAttribute('aria-label','Attune to the Referent');
@@ -3996,21 +4007,21 @@
     if(linkedCard){
       actionMarkup='<div class="relphi-attune-actions relphi-attune-actions--single"><button type="button" class="primary" data-attune-shared>Continue with the shared card</button></div>';
     }else if(cardSource==='physical'){
-      const orientationMarkup=reversalsAllowed
-        ? '<fieldset class="relphi-attune-orientation"><legend>Orientation</legend><label><input type="radio" name="relphiPhysicalOrientation" value="upright" checked> Upright</label><label><input type="radio" name="relphiPhysicalOrientation" value="reversed"> Reversed</label></fieldset>'
+      const orientationMarkup=true
+        ? '<fieldset class="relphi-attune-orientation"><legend>Orientation</legend><label><input type="radio" name="relphiPhysicalOrientation" value="upright"> Upright</label><label><input type="radio" name="relphiPhysicalOrientation" value="reversed"> Reversed</label></fieldset>'
         : '<p class="relphi-attune-orientation-note">Reversals are off for this draw.</p>';
       searchMarkup='<section class="relphi-attune-search relphi-attune-search--physical">'+
         '<label>Enter the Card You Drew<input type="search" autocomplete="off" placeholder="Type the card you drew"></label>'+
         '<div class="relphi-attune-search-results"><p>Start typing the physical card you drew. Matches from the current sub-pack will appear here.</p></div>'+
-        orientationMarkup+
+        orientationMarkup+'<img data-manual-preview hidden alt="Selected card preview" style="width:110px;height:auto;justify-self:center">'+
         '<details class="relphi-attune-advanced"><summary>Advanced</summary><div><label>Sub-pack<select data-attune-pack>'+packOptions(scope)+'</select></label><label><input type="checkbox" data-attune-reversals '+(reversalsAllowed?'checked':'')+'> Reversals</label><label><input type="checkbox" data-attune-repeats '+((meta.allowRepeats ?? !!snap.rowAllowRepeats)?'checked':'')+'> Repeats</label></div></details>'+
         '</section>';
-      actionMarkup='<div class="relphi-attune-actions relphi-attune-actions--single"><button type="button" class="primary" data-attune-confirm disabled>Use This Card</button></div>';
+      actionMarkup='<div class="relphi-attune-actions relphi-attune-actions--single"><button type="button" class="primary" data-attune-confirm disabled>Confirm</button></div>';
     }else{
       actionMarkup='<div class="relphi-attune-actions relphi-attune-actions--single"><button type="button" class="primary" data-attune-random>Draw Card</button></div>';
     }
 
-    reader.innerHTML='<div class="relphi-attune-shell"><button type="button" class="relphi-attune-close" aria-label="Close">×</button><span class="eyebrow">Attune to the Referent</span><h2>'+escapeHtml(positionLabel(index,root))+'</h2><p class="relphi-attune-pack">'+packLine+'</p><p class="relphi-attune-note">Stay with the referent on its own first. Notice what it already means to you before you reveal a card.</p>'+actionMarkup+searchMarkup+'</div>';
+    reader.innerHTML='<div class="relphi-attune-shell"><button type="button" class="relphi-attune-close" aria-label="Close">×</button><span class="eyebrow">Attune to the Referent</span><h2>'+escapeHtml(freeManual?'Record the card you drew':positionLabel(index,root))+'</h2><p class="relphi-attune-pack">'+packLine+'</p><p class="relphi-attune-note">Stay with the referent on its own first. Notice what it already means to you before you reveal a card.</p>'+actionMarkup+searchMarkup+'</div>';
 
     reader.querySelector('.relphi-attune-close')?.addEventListener('click',closeAttune);
 
@@ -4036,9 +4047,9 @@
     reader.querySelector('[data-attune-confirm]')?.addEventListener('click',()=>{
       const target=attuneIndex;
       const cardId=reader.dataset.attuneSelectedCard||'';
-      if(!cardId||!Number.isInteger(target)||target<0)return;
+      if(!cardId||!reader.dataset.attuneOrientation||!Number.isInteger(target)||target<0)return;
       const root=panel(),drawnIndex=currentCardCount(root);
-      pendingFocusIndex=target;
+      pendingFocusIndex=null;
       const selectedScope=String(reader.dataset.attuneScope||'full');
       if(!ledgerBridge()?.addCardToBoard?.(cardId,selectedScope)){pendingFocusIndex=null;return;}
       if(target!==drawnIndex)prefabBridge()?.swapPositionSlots?.(drawnIndex,target);
@@ -4053,7 +4064,7 @@
     });
 
     reader.querySelectorAll('input[name="relphiPhysicalOrientation"]').forEach(input=>input.addEventListener('change',()=>{
-      if(input.checked)reader.dataset.attuneOrientation=input.value==='reversed'?'reversed':'upright';
+      if(input.checked){reader.dataset.attuneOrientation=input.value==='reversed'?'reversed':'upright';syncManualPreview(reader);}
     }));
     reader.querySelector('.relphi-attune-search input[type="search"]')?.addEventListener('input',event=>renderAttuneSearch(reader,event.target.value));
 
@@ -5299,6 +5310,7 @@
     const next=nextUndrawnNativeIndex(root);
     if (next!=null) { if (surfaceReadingSession || craftedReadingActive()) openAttune(next); else drawInto(focusItem(next,root),next); return; }
     if (configuredPositionCount()>0) return;
+    if(!craftedReadingActive()&&freeDrawMethod==='physical'){openAttune(currentCardCount(root),true);return;}
     const draw=root.querySelector('#drawRandomRowCard');
     if (!draw || draw.disabled) return;
     const target=currentCardCount(root);
