@@ -3983,6 +3983,10 @@
     });
   }
   function currentCards() {
+    if (state.mode === 'connectedDecans') {
+      const ids = new Set((window.RelphiSkyConnector?.tarotActivations?.() || []).filter(entry => entry.hits.some(hit => hit.kind === 'decan-card')).map(entry => entry.cardId));
+      return sortCardsForDisplay(cards.filter(card => card.card_type === 'Pip' && ids.has(card.card_id)).filter(passesCardFilters));
+    }
     if (state.mode === 'all') return sortCardsForDisplay(cards.filter(includedByVisibility).filter(passesCardFilters));
     if (state.mode === 'search' && state.lastDateField?.query && state.query === state.lastDateField.query) {
       return state.lastDateField.cards.map(hit => cardById(hit.cardId)).filter(Boolean).filter(passesCardFilters);
@@ -4015,13 +4019,14 @@
   }
   function updateSummary(list) {
     const count = list.length;
-    const summaryModes = ['idle', 'all', 'search'];
+    const summaryModes = ['idle', 'all', 'search', 'connectedDecans'];
     setSummaryVisible(summaryModes.includes(state.mode));
     if (!summaryModes.includes(state.mode)) return;
     $('resultCount').textContent = count ? String(count) : 'No';
     $('resultNoun').textContent = count === 1 ? ' card shown' : ' cards shown';
     const inlineCount = $('resultInlineCount');
     if (inlineCount) inlineCount.textContent = `${count ? String(count) : 'No'} ${count === 1 ? 'card' : 'cards'} shown`;
+    if (state.mode === 'connectedDecans') { const sky=window.RelphiSkyConnector?.context?.()?.savedSky; $('activeSummary').textContent=sky ? 'Connected sky decans · '+(sky.name||sky.metadata?.savedSkyName||'Saved sky') : 'Connect a saved sky to reveal its decan cards.'; }
     if (state.mode === 'idle') $('activeSummary').textContent = 'Begin with a search, a spread, a date, a chart placement, or show the full deck.';
     if (state.mode === 'all') $('activeSummary').textContent = state.cardFilters.length ? `Filters: ${state.cardFilters.join(', ')}.` : '';
     if (state.mode === 'search') {
@@ -4860,7 +4865,7 @@
   window.addEventListener('relphi:sky-context-change', () => {
     if ($('shortListPanel') && !$('shortListPanel').hidden) renderShortList();
     if (state.selected && $('cardDetail')) renderDetail(state.selected);
-    if (state.mode === 'all' && $('browsePanel') && !$('browsePanel').hidden) renderBrowse();
+    if (['all','search','connectedDecans'].includes(state.mode) && $('browsePanel') && !$('browsePanel').hidden) renderBrowse();
   });
   function renderDetail(card) {
     const panel = $('cardDetail');
@@ -5222,6 +5227,12 @@
     window.location.assign(target.href);
   }
 
+  function showConnectedDecans(saveHistory=true) {
+    state.mode='connectedDecans'; state.query=''; state.cardFilters=[]; state.selected=null;
+    $('oracleCommand').value='/chart';
+    showPanel('browsePanel'); setVisible('visibilityPanel',false); hideCommandMenu(); renderBrowse();
+    if(saveHistory)pushHistory();
+  }
   function handleSlash(value) {
     const text = value.slice(1).trim();
     const lower = text.toLowerCase();
@@ -5229,7 +5240,8 @@
     if (lower.startsWith('draw')) { openSpread(); return; }
     if (lower.startsWith('spell')) { const spellText = text.replace(/^spell\s*/i, ''); if (spellText && openSpellSequence(spellText)) return; updateSummary([]); hideCommandMenu(); return; }
     if (lower.startsWith('date')) { const dateText = text.replace(/^date\s*/i, ''); if (dateText && openDateFromSearch(dateText)) return; openDate(); return; }
-    if (['chart','sky','sky chart','current','current sky','chart placement'].includes(lower)) { navigateToSkyChart(); return; }
+    if (lower === 'chart') { showConnectedDecans(); return; }
+    if (['sky','sky chart','current','current sky','chart placement'].includes(lower)) { navigateToSkyChart(); return; }
     if (lower.startsWith('current') || lower.startsWith('sky') || lower.startsWith('chart placement')) { openChart(); return; }
     if (lower.startsWith('rising') || lower.startsWith('ascendant') || lower.startsWith('asc ')) {
       openChart();
@@ -5254,7 +5266,7 @@
     if (!raw.startsWith('/')) return [];
     const term = raw.slice(1).trim().toLowerCase();
     const base = [
-      ['show all','Show All Cards'], ['draw','Draw Cards'], ['date ','Look Up a Date'], ['spell ','Spell Hebrew letters as cards'], ['chart','Open Sky Chart'], ['card ','Look Up a Card'], ['planet ','Filter by Planet'], ['sign ','Filter by Sign'], ['theme ','Search a Theme'], ['rising ','Add Rising Sign']
+      ['show all','Show All Cards'], ['draw','Draw Cards'], ['date ','Look Up a Date'], ['spell ','Spell Hebrew letters as cards'], ['chart','Connected sky decans'], ['sky chart','Open Sky Chart'], ['card ','Look Up a Card'], ['planet ','Filter by Planet'], ['sign ','Filter by Sign'], ['theme ','Search a Theme'], ['rising ','Add Rising Sign']
     ];
     return base.filter(([cmd, label]) => !term || cmd.includes(term) || label.toLowerCase().includes(term)).slice(0, 8);
   }
@@ -10646,6 +10658,7 @@ ${notes || ''}`;
     state.suppressHistory = true;
     const mode = snapshot?.mode || 'idle';
     if (mode === 'all') { state.mode = 'all'; state.query = ''; $('oracleCommand').value = ''; showPanel('browsePanel'); setVisible('visibilityPanel', false); renderBrowse(); }
+    else if (mode === 'connectedDecans') { showConnectedDecans(false); }
     else if (mode === 'search') { state.mode = 'search'; state.query = snapshot.query || ''; $('oracleCommand').value = state.query; showPanel('browsePanel'); renderBrowse(); }
     else if (mode === 'spread') { state.mode = 'spread'; showPanel('spreadPanel'); updateSummary(state.currentSpread); renderSpread(); }
     else if (mode === 'date') { state.mode = 'date'; showPanel('datePanel'); updateSummary([]); }
