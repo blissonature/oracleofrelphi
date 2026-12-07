@@ -27,6 +27,8 @@ async function run(browser,viewport,mobile){
     const chrome=await page.evaluate(()=>{const rect=id=>document.getElementById(id).getBoundingClientRect();const u=rect('undoShortList'),r=rect('redoShortList'),d=rect('drawRandomRowCard'),c=document.querySelector('[data-reading-method="bespoke"]').getBoundingClientRect();return {gap:r.left-u.right,undo:u.width,redo:r.width,draw:d.width,crafted:c.width,craftedRadius:getComputedStyle(document.querySelector('[data-reading-method="bespoke"]')).borderRadius};});
     assert.ok(chrome.gap>=0&&chrome.gap<=10,JSON.stringify(chrome));
     assert.ok(chrome.draw<150&&chrome.crafted<150&&chrome.craftedRadius!=='0px',JSON.stringify(chrome));
+    const rows=await page.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect();const methods=r('.relphi-reading-methods'),sky=r('.relphi-board-sky-row'),settings=r('.relphi-board-command-left'),actions=r('.relphi-board-command-actions');return {methods:methods.top,sky:sky.top,settings:settings.top,actions:actions.top,skyRight:sky.right,actionsRight:actions.right,methodsRight:methods.right,skyLeft:sky.left,settingsRight:settings.right,actionsLeft:actions.left};});
+    if(mobile){assert.ok(rows.sky>rows.methods&&rows.actions>rows.settings,JSON.stringify(rows));}else{assert.ok(Math.abs(rows.methods-rows.sky)<8&&Math.abs(rows.settings-rows.actions)<8&&rows.methodsRight<=rows.skyLeft&&rows.settingsRight<=rows.actionsLeft&&Math.abs(rows.skyRight-rows.actionsRight)<5,JSON.stringify(rows));}
     await absent('#relphiConcludeReading');assert.equal(await q('#drawingBoardBoardTab').count(),0);
     await q('[data-sky-choice]').selectOption('sacred-lifecycle-fixture');
     await click('#relphiBoardSettingsButton');await visible('#relphiFreeRepeats');
