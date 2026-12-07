@@ -1169,6 +1169,7 @@
   }
 
   function commitShortList(next, options = {}) {
+    if(crowleyOpeningActive())return;
     next = next.filter(Boolean);
     if (shortListSame(state.shortList, next)) return;
     if (next.length && (state.rowLayoutDesignMode || window.RelphiDrawingBoardFlow?.canDraw?.() === false)) return;
@@ -1186,7 +1187,7 @@
     refreshShortListViews();
   }
   function clearShortListCardsOnlyNative() {
-    if (!(state.shortList || []).length) return;
+    if (crowleyOpeningActive() || !(state.shortList || []).length) return;
     state.mode = 'board';
     state.cardRowBoardOpen = true;
     const trigger = $('relphiOpenDrawingBoardCurrent');
@@ -1246,7 +1247,7 @@
   }
 
   function undoShortList() {
-    if(window.RelphiDrawingBoardFlow?.canDraw?.()===false)return;
+    if(crowleyOpeningActive() || window.RelphiDrawingBoardFlow?.canDraw?.()===false)return;
     if (!state.shortListUndo.length) return;
     state.shortListRedo.push(boardSnapshot());
     const method=state.rowSacredMethod;
@@ -1255,7 +1256,7 @@
     refreshShortListViews();
   }
   function redoShortList() {
-    if(window.RelphiDrawingBoardFlow?.canDraw?.()===false)return;
+    if(crowleyOpeningActive() || window.RelphiDrawingBoardFlow?.canDraw?.()===false)return;
     if (!state.shortListRedo.length) return;
     state.shortListUndo.push(boardSnapshot());
     const method=state.rowSacredMethod;
