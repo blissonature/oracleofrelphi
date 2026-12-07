@@ -984,6 +984,13 @@
     const cut=Math.max(1,Math.min(cards.length-1,Math.trunc(Number(position)||1)));
     return cards.slice(cut).concat(cards.slice(0,cut));
   }
+  // A bounded binomial offset models a natural hand cut: central splits
+  // are most likely and the specified maximum deviation is never exceeded.
+  function openingReaderCut(size,tolerance,minPile=1) {
+    let offset=-tolerance;
+    for(let i=0;i<2*tolerance;i++)offset+=randomInt(2);
+    return Math.max(minPile,Math.min(size-minPile,Math.floor(size/2)+offset));
+  }
   function partitionOpeningDeck(deck,firstCut,rightCut,leftCut) {
     const cards=Array.isArray(deck)?deck.slice():[];
     if(cards.length<4)return null;
@@ -4917,13 +4924,13 @@
     openingKeyCut(deck, firstCut, rightCut, leftCut) {
       return partitionOpeningDeck(deck,firstCut,rightCut,leftCut);
     },
-    openingKeyReaderCuts(deck, firstCut, significatorCardId) {
+    openingKeyReaderCuts(deck, significatorCardId) {
       const cards=Array.isArray(deck)?deck.slice():[];
       if(cards.length<4)return null;
-      const a=Math.max(2,Math.min(cards.length-2,Math.trunc(Number(firstCut)||2)));
+      const a=openingReaderCut(cards.length,7,2);
       const leftSize=a,rightSize=cards.length-a;
-      const rightCut=1+randomInt(rightSize-1);
-      const leftCut=1+randomInt(leftSize-1);
+      const rightCut=openingReaderCut(rightSize,3);
+      const leftCut=openingReaderCut(leftSize,3);
       const packets=partitionOpeningDeck(cards,a,rightCut,leftCut);
       const id=String(significatorCardId||'');
       const packetIndex=packets.findIndex(packet=>packet.includes(id));
@@ -4932,8 +4939,9 @@
     openingKeyFirstPackets(deck,querentCut,significatorCardId) {
       const rotated=cutOpeningDeck(deck,querentCut);
       if(!rotated||rotated.length!==78)return null;
-      // The Reader takes the cut deck, splits it in half, then cuts each half.
-      const result=this.openingKeyReaderCuts(rotated,Math.floor(rotated.length/2),significatorCardId);
+      // Querent recombines the cut; Reader then performs three independent
+      // bounded cuts, transferring each top portion left without reordering.
+      const result=this.openingKeyReaderCuts(rotated,significatorCardId);
       return result?{...result,querentCut:Math.max(1,Math.min(deck.length-1,Math.trunc(Number(querentCut)||1)))}:null;
     },
     openingKeyFreshDeck(significatorCardId) {
