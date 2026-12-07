@@ -2410,7 +2410,7 @@
   }
 
   function drawRandomRowCard() {
-    if(window.RelphiDrawingBoardFlow?.canDraw?.() === false)return;
+    if(crowleyOpeningActive() || window.RelphiDrawingBoardFlow?.canDraw?.() === false)return;
     if (state.rowLayoutDesignMode) {
       const status = $('downloadStatus');
       if (status) status.textContent = 'Finish the layout design before drawing cards.';
@@ -2576,7 +2576,7 @@
   function rowEnvelopePosition(index) {
     const saved = state.rowEnvelopeLayout?.[index];
     if (saved && Number.isFinite(Number(saved.x)) && Number.isFinite(Number(saved.y))) {
-      if (!state.rowLayoutSpacingAccepted && isRowOldDefaultPosition(index, saved)) return rowEnvelopeDefaultPosition(index);
+      if (!crowleyOpeningActive() && !state.rowLayoutSpacingAccepted && isRowOldDefaultPosition(index, saved)) return rowEnvelopeDefaultPosition(index);
       return { x: Number(saved.x), y: Number(saved.y) };
     }
     return rowEnvelopeDefaultPosition(index);
@@ -4885,6 +4885,11 @@
       for(let step=1;step<=36;step++)ring.push(cards[(at+step)%cards.length]);
       return {significatorCardId:sig,ring};
     },
+    openingKeyCardReference(cardId) {
+      const card=cardById(String(cardId||''));
+      if(!card)return null;
+      return {id:card.card_id,title:title(card),referent:card.systems?.thoth?.title||card.systems?.golden_dawn_rws?.title||'',themes:Array.isArray(card.direct_themes)?card.direct_themes.slice(0,4):[],decan:card.astrology?.decan||'',decanRuler:card.astrology?.decan_ruler||'',sign:card.astrology?.sign||'',range:card.astrology?.degree_span||''};
+    },
     openingKeyCountForCard(cardId) {
       const card=cardById(String(cardId||''));
       if(!card)return null;
@@ -4902,13 +4907,13 @@
       if(card.arcana==='Major'||card.card_type==='Major'){
         const type=String(card.astrology?.attribution_type||'').toLowerCase();
         if(type==='element')return 3;
-        if(type==='planet')return 9;
+        if(type==='planet'||type==='planet / element')return 9; // Universe: Saturn is the primary attribution.
         if(type==='sign')return 12;
       }
       return null;
     },
     drawCardForBoard(scope = 'full') {
-      if(window.RelphiDrawingBoardFlow?.canDraw?.() === false)return null;
+      if(crowleyOpeningActive() || window.RelphiDrawingBoardFlow?.canDraw?.() === false)return null;
       const pool=rowDrawPool(scope || 'full',{ignoreUsed:true});
       if(!pool.length)return null;
       const card=pool[randomInt(pool.length)];
@@ -4973,7 +4978,7 @@
       return true;
     },
     addCardToBoard(cardId, scope = 'full') {
-      if(window.RelphiDrawingBoardFlow?.canDraw?.() === false)return false;
+      if(crowleyOpeningActive() || window.RelphiDrawingBoardFlow?.canDraw?.() === false)return false;
       const id=String(cardId || '').trim();
       if (!cardById(id)) return false;
       if (!rowDrawPool(scope || 'full',{ignoreUsed:true}).some(card=>card.card_id===id)) return false;
