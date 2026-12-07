@@ -2006,41 +2006,110 @@
       '<div class="relphi-block-referent-list">'+suggestions.map((value,index)=>'<div class="relphi-question-edit-row">'+questionEditBox(index)+'<label class="relphi-suggestion-row"><input type="checkbox" data-suggestion-use="'+index+'" '+(session.blockSelection?.[index]===false?'':'checked ')+(disabled?'disabled':'')+'><span>'+(index+1)+'</span><span class="relphi-suggestion-copy"><strong>'+escapeHtml(value)+'</strong><small>'+escapeHtml(packLabel(candidateSettings(session,'block:'+index+':'+value,session.suggestionPacks?.[index]||'full').pack))+'</small></span></label></div>').join('')+'</div>'+
       '<button type="button" id="relphiAcceptSuggestions" '+(disabled?'disabled':'')+'>Use selected referents</button></section>';
   }
-  // Category emblems indicate unselected fields, never a preselected referent.
-  // Selected astrology symbols use the site's canonical glyph component.
-  function buildingSymbolMarkup(key,value){
-    if(value && ['element','planet','aspect','sign'].includes(key)){
-      return '<svg class="relphi-building-glyph" data-building-glyph="'+escapeHtml(value)+'" viewBox="-19 -19 38 38" aria-hidden="true"></svg>';
-    }
-    if(key==='house'&&value){
-      const roman=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'][Number(value)-1];
-      if(roman)return '<span class="relphi-building-house-glyph" aria-hidden="true">'+roman+'</span>';
-    }
-    const emblems={
-      element:'<path d="M12 3 5 14h14L12 3Z M12 21 5 10h14l-7 11Z"/>',
-      planet:'<circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="6" transform="rotate(-35 12 12)"/>',
-      aspect:'<circle cx="5" cy="17" r="2"/><circle cx="19" cy="7" r="2"/><path d="m7 16 10-8"/>',
-      sign:'<circle cx="12" cy="12" r="9"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.64 5.64l2.12 2.12m8.48 8.48 2.12 2.12M5.64 18.36l2.12-2.12m8.48-8.48 2.12-2.12"/>',
-      house:'<path d="M3 11 12 3l9 8M5 10v11h14V10M10 21v-7h4v7"/>',
-      need:'<path d="M12 20 4.6 12.6C-.3 7.7 6.6 1.2 12 7c5.4-5.8 12.3.7 7.4 5.6L12 20Z"/>'
-    };
-    return '<svg class="relphi-building-category-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(emblems[key]||'')+'</svg>';
-  }
-  function buildingControlsMarkup(session, disabled=false) {
-    const b=session.building || (session.building={element:'',planet:'',aspect:'',sign:'',house:'',need:''});
-    const option=(value,current,label=value)=>'<option value="'+escapeHtml(value)+'" '+(String(current||'')===String(value)?'selected':'')+'>'+escapeHtml(label||'Choose…')+'</option>';
-    const fields=[
+  const BUILDING_PREFERENCES_KEY='relphiBuildingBlockPreferencesV1';
+  function buildingFields(){
+    return [
       ['element','Element',Object.keys(REFERENT_ELEMENTS)],
       ['planet','Planet',Object.keys(REFERENT_PLANETS)],
       ['aspect','Aspect',Object.keys(REFERENT_ASPECTS)],
       ['sign','Sign',Object.keys(REFERENT_SIGNS)],
       ['house','House',HOUSE_ORDINALS.map((name,index)=>[String(index+1),name+' House'])],
       ['need','Human need',REFERENT_UNIVERSAL_HUMAN_NEEDS]
-    ];
-    const count=fields.filter(([key])=>!!b[key]).length;
-    return '<section class="relphi-building-picker"><header class="relphi-block-section-heading"><div><h3>Building Blocks</h3><p>Combine the principles relevant to your question.</p></div><span data-building-count aria-live="polite">'+count+' / '+fields.length+'</span></header>'+
-      '<div class="relphi-building-grid">'+fields.map(([key,label,values])=>'<label class="relphi-building-tile"><span class="relphi-building-symbol">'+buildingSymbolMarkup(key,b[key])+'</span><strong>'+escapeHtml(label)+'</strong><select aria-label="'+escapeHtml(key==='need'?'Universal Human Need':label)+'" data-building-key="'+key+'" '+(disabled?'disabled':'')+'>'+option('',b[key])+values.map(value=>Array.isArray(value)?option(value[0],b[key],value[1]):option(value,b[key])).join('')+'</select></label>').join('')+'</div>'+
+    ].map(([key,label,items])=>({key,label,items:items.map(item=>Array.isArray(item)?{value:item[0],label:item[1]}:{value:item,label:item})}));
+  }
+  function buildingGlyphIdentity(key,value){
+    if(key==='need'){
+      // The Ledger's Venus-to-Earth interval identifies Earth with Subsistence.
+      // The other needs use the planetary principles in the shared reference.
+      if(value==='Subsistence')return 'Earth';
+      return Object.entries(window.RELPHI_SYMBOLIC_REFERENCE?.planets||{}).find(([,entry])=>entry.principle===value)?.[0]||'';
+    }
+    return value;
+  }
+  function buildingSymbolMarkup(key,value){
+    if(key==='house')return '<span data-building-house="'+escapeHtml(value)+'" aria-hidden="true"></span>';
+    const glyph=buildingGlyphIdentity(key,value);
+    return glyph?'<svg class="relphi-building-glyph" data-building-glyph="'+escapeHtml(glyph)+'" viewBox="-19 -19 38 38" aria-hidden="true"></svg>':'';
+  }
+  function buildingChevron(direction){
+    return '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><use href="relphi-icons.svg#relphi-chevron-'+direction+'"/></svg>';
+  }
+  function buildingPreference(session,field){
+    session.buildingPreferences ||= safeLocalJson(BUILDING_PREFERENCES_KEY,{})||{};
+    return field.items.find(item=>item.value===(session.building[field.key]||session.buildingPreferences[field.key]))||field.items[0];
+  }
+  function rememberBuildingPreference(session,key,value){
+    session.buildingPreferences[key]=value;
+    try{localStorage.setItem(BUILDING_PREFERENCES_KEY,JSON.stringify(session.buildingPreferences));}catch(_){}
+  }
+  function buildingDisplayMarkup(field,item){
+    return '<span class="relphi-building-symbol">'+buildingSymbolMarkup(field.key,item.value)+'</span><span class="relphi-building-value">'+escapeHtml(item.label)+'</span>';
+  }
+  function buildingControlsMarkup(session, disabled=false) {
+    const fields=buildingFields(),b=session.building;
+    const count=fields.filter(field=>!!b[field.key]).length;
+    return '<section class="relphi-building-picker"><header class="relphi-block-section-heading"><div><h3>Building Blocks</h3><p>Choose the principles relevant to your question.</p></div><span data-building-count aria-live="polite">'+count+' / '+fields.length+'</span></header>'+
+      '<div class="relphi-building-grid">'+fields.map(field=>{
+        const {key,label}=field,item=buildingPreference(session,field),included=!!b[key],menuId='relphiBuildingMenu-'+key,off=disabled?' disabled':'';
+        return '<section class="relphi-building-tile" data-building-tile="'+key+'"><label class="relphi-building-include"><input type="checkbox" data-building-include="'+key+'" aria-label="Include '+escapeHtml(label)+'"'+(included?' checked':'')+off+'><strong>'+escapeHtml(label)+'</strong></label>'+
+          '<div class="relphi-building-rocker" role="group" aria-label="'+escapeHtml(label)+' picker">'+
+          '<button type="button" data-building-step="-1" aria-label="Previous '+escapeHtml(label)+'"'+off+'>'+buildingChevron('left')+'</button>'+
+          '<button type="button" data-building-key="'+key+'" data-building-value="'+escapeHtml(item.value)+'" class="relphi-building-trigger" aria-label="'+escapeHtml(label)+': '+escapeHtml(item.label)+'" aria-haspopup="listbox" aria-expanded="false" aria-controls="'+menuId+'" popovertarget="'+menuId+'"'+off+'>'+buildingDisplayMarkup(field,item)+buildingChevron('down')+'</button>'+
+          '<button type="button" data-building-step="1" aria-label="Next '+escapeHtml(label)+'"'+off+'>'+buildingChevron('right')+'</button></div>'+
+          '<div id="'+menuId+'" class="relphi-building-menu" popover="auto" role="listbox" aria-label="'+escapeHtml(label)+' options"></div></section>';
+      }).join('')+'</div>'+
       '<button type="button" id="relphiBuildQuestions" '+(disabled?'disabled':'')+'>Surface referents</button></section>';
+  }
+  function bindBuildingPickers(drawer,session){
+    const fields=buildingFields();
+    const updateCount=()=>{const count=drawer.querySelector('[data-building-count]');if(count)count.textContent=fields.filter(field=>!!session.building[field.key]).length+' / '+fields.length;};
+    fields.forEach(field=>{
+      const {key,label,items}=field,tile=drawer.querySelector('[data-building-tile="'+key+'"]');
+      if(!tile||!items.length)return;
+      const trigger=tile.querySelector('[data-building-key]'),include=tile.querySelector('[data-building-include]'),menu=tile.querySelector('.relphi-building-menu');
+      const current=()=>buildingPreference(session,field);
+      function select(item){
+        session.building[key]=item.value;
+        rememberBuildingPreference(session,key,item.value);
+        include.checked=true;
+        trigger.dataset.buildingValue=item.value;
+        trigger.setAttribute('aria-label',label+': '+item.label);
+        trigger.innerHTML=buildingDisplayMarkup(field,item)+buildingChevron('down');
+        hydrateBoardGlyphs(trigger);
+        updateCount();
+      }
+      include.addEventListener('change',()=>{if(include.checked)select(current());else{session.building[key]='';updateCount();}});
+      tile.querySelectorAll('[data-building-step]').forEach(button=>button.addEventListener('click',()=>{
+        const index=items.indexOf(current()),direction=Number(button.dataset.buildingStep);
+        select(items[(index+direction+items.length)%items.length]);
+      }));
+      menu.addEventListener('beforetoggle',event=>{
+        if(event.newState!=='open'){trigger.setAttribute('aria-expanded','false');return;}
+        const value=current().value;
+        menu.innerHTML=items.map(item=>'<button type="button" role="option" data-building-option="'+escapeHtml(item.value)+'" aria-label="'+escapeHtml(item.label)+'" aria-selected="'+(item.value===value)+'">'+buildingDisplayMarkup(field,item)+'</button>').join('');
+        const bounds=trigger.getBoundingClientRect(),width=Math.min(Math.max(tile.getBoundingClientRect().width,180),window.innerWidth-16);
+        const left=Math.max(8,Math.min(bounds.left,window.innerWidth-width-8));
+        const below=window.innerHeight-bounds.bottom-8,above=bounds.top-8,openUp=below<180&&above>below;
+        Object.assign(menu.style,{width:width+'px',left:left+'px',top:openUp?'auto':(bounds.bottom+4)+'px',bottom:openUp?(window.innerHeight-bounds.top+4)+'px':'auto',maxHeight:Math.max(64,Math.min(300,openUp?above:below)-4)+'px'});
+        trigger.setAttribute('aria-expanded','true');
+        hydrateBoardGlyphs(menu);
+        requestAnimationFrame(()=>{if(menu.matches(':popover-open'))menu.querySelector('[aria-selected="true"]')?.focus({preventScroll:true});});
+      });
+      menu.addEventListener('click',event=>{
+        const option=event.target.closest('[data-building-option]');
+        if(!option)return;
+        const item=items.find(entry=>entry.value===option.dataset.buildingOption);
+        if(item){select(item);menu.hidePopover();trigger.focus({preventScroll:true});}
+      });
+      trigger.addEventListener('keydown',event=>{if(['ArrowDown','ArrowUp'].includes(event.key)){event.preventDefault();menu.showPopover();}});
+      menu.addEventListener('keydown',event=>{
+        if(event.key==='Tab'){menu.hidePopover();return;}
+        if(event.key==='Escape'){menu.hidePopover();trigger.focus({preventScroll:true});event.preventDefault();return;}
+        const options=[...menu.querySelectorAll('[role="option"]')],index=options.indexOf(document.activeElement);
+        const next=event.key==='ArrowDown'?(index+1)%options.length:event.key==='ArrowUp'?(index+options.length-1)%options.length:event.key==='Home'?0:event.key==='End'?options.length-1:-1;
+        if(next>=0){event.preventDefault();options[next].focus();}
+      });
+    });
   }
   const PIP_NUMBER_BY_RANK = {Two:2,Three:3,Four:4,Five:5,Six:6,Seven:7,Eight:8,Nine:9,Ten:10};
   const SURFACE_DRAW_KEYS = ['primordial','ace','planet','sign','need','court','pip'];
@@ -3075,16 +3144,7 @@
     drawer.querySelector('#relphiTemplateName')?.addEventListener('input',event=>{draft.templateName=event.target.value.slice(0,60);event.target.classList.toggle('is-unnamed',draft.templateName==='Unnamed Template');});
     drawer.querySelector('#relphiSaveTemplate')?.addEventListener('click',()=>saveDraftTemplate(root));
 
-    drawer.querySelectorAll('[data-building-key]').forEach(select=>select.addEventListener('change',()=>{
-      session.building ||= {};
-      session.building[select.dataset.buildingKey]=select.value;
-      const tile=select.closest('.relphi-building-tile');
-      const symbol=tile?.querySelector('.relphi-building-symbol');
-      if(symbol){symbol.innerHTML=buildingSymbolMarkup(select.dataset.buildingKey,select.value);hydrateBoardGlyphs(tile);}
-      const count=drawer.querySelector('[data-building-count]');
-      const fields=[...drawer.querySelectorAll('[data-building-key]')];
-      if(count)count.textContent=fields.filter(node=>!!node.value).length+' / '+fields.length;
-    }));
+    if(session.path==='blocks')bindBuildingPickers(drawer,session);
     drawer.querySelector('#relphiBuildQuestions')?.addEventListener('click',()=>{
       session.blockSelection={};
       session.suggestions=candidateQuestionsFromBlocks(session.building);
@@ -3489,10 +3549,15 @@
     if (!root?.querySelectorAll || !root.isConnected) return;
     const registry=window.RelphiGlyphRegistry;
     const component=window.RelphiGlyphComponent;
-    if (!registry || !component?.draw) {
+    if (!registry || !component?.draw || (root.querySelector('[data-building-house]')&&!window.RelphiHouseMedallion?.create)) {
       if (attempt<40) setTimeout(()=>hydrateBoardGlyphs(root,attempt+1),50);
       return;
     }
+    root.querySelectorAll('[data-building-house]').forEach(host=>{
+      if(host.childElementCount)return;
+      const marker=window.RelphiHouseMedallion?.create?.(Number(host.dataset.buildingHouse));
+      if(marker)host.appendChild(marker);
+    });
     root.querySelectorAll('[data-relphi-veilva-glyph],[data-building-glyph]').forEach(host=>{
       if (host.dataset.relphiCanonicalGlyph==='true') return;
       const identity=String(host.dataset.relphiVeilvaGlyph||host.dataset.buildingGlyph||'');
