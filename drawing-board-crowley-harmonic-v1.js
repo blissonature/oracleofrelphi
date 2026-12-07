@@ -49,7 +49,7 @@
     ['Netzach','Victory · feeling · desire'],['Hod','Splendour · intellect · communication'],['Yesod','Foundation · hidden forces'],['Malkuth','Kingdom · material outcome']
   ];
 
-  let operation=1, anchor=0, significatorAnchor=0, countDirection=1, countValue=3, pairRadius=1, expectedDomain='', domainLocked=false, revealedDomain='', significatorId='', operationDeck=null, attemptFailed=false, retrySameSelections=true;
+  let operation=1, anchor=0, significatorAnchor=0, countDirection=1, countValue=3, pairRadius=1, expectedDomain='', domainLocked=false, revealedDomain='', significatorId='', operationDeck=null, attemptFailed=false;
   let activePacket=[], operationDeckState=null, operationStackResult=null, expectedStackIndex=-1, secondStackIndex=-1;
   let phase='domain', stageStep='choose', fieldLabel='', fieldIndex=-1, terminalMessage='', cutPosition=39, storySteps=[], pairSteps=[], completedOperations=[];
   const ledgerBridge=()=>window.RelphiTarotLedgerBridge;
@@ -104,7 +104,7 @@
     return window.RelphiTarotLedgerBridge?.titleFor?.(significatorId)||'Selected card';
   }
   function resetAttemptControls(box){
-    expectedDomain='';domainLocked=false;revealedDomain='';operationDeck=null;attemptFailed=false;retrySameSelections=true;phase='domain';cutPosition=39;terminalMessage='';
+    expectedDomain='';domainLocked=false;revealedDomain='';operationDeck=null;attemptFailed=false;phase='domain';cutPosition=39;terminalMessage='';
     if(!box)return;
     const expected=box.querySelector('#crowleyExpectedDomain');if(expected)expected.value='';
     const search=box.querySelector('#crowleyDomainSearch');if(search){search.value='';search.disabled=false;}
@@ -116,7 +116,7 @@
     const invoke=box.querySelector('#crowleyInvoke');if(invoke)invoke.disabled=false;
     const cut=box.querySelector('#crowleyCutStep');if(cut)cut.hidden=true;
     const failure=box.querySelector('#crowleyFailureStep');if(failure)failure.hidden=true;
-    const retry=box.querySelector('#crowleyRetrySameSelections');if(retry)retry.checked=true;
+
     const cutRange=box.querySelector('#crowleyCutRange');if(cutRange)cutRange.value='39';
     const cutNumber=box.querySelector('#crowleyCutNumber');if(cutNumber)cutNumber.value='39';
     const makeCut=box.querySelector('#crowleyMakeCut');if(makeCut)makeCut.disabled=false;
@@ -428,7 +428,8 @@
         updateReadingControls(box);
       }
     }else if(phase==='failed'||phase==='complete'){
-      host.innerHTML='<fieldset class="relphi-fieldset crowley-operation-stage"><legend>Opening of the Key · '+(phase==='complete'?'Complete':'Abandoned')+'</legend><p>'+escapeText(terminalMessage)+'</p><p>Use Conclude to close this Sacred Reading. Your Significator remains selected until you explicitly change it.</p></fieldset>';
+      const retry=phase==='failed'&&significatorId&&domainLocked&&DOMAINS.some(d=>d.id===expectedDomain);
+      host.innerHTML='<fieldset class="relphi-fieldset crowley-operation-stage"><legend>Opening of the Key · '+(phase==='complete'?'Complete':'Abandoned')+'</legend><p>'+escapeText(terminalMessage)+'</p>'+(retry?'<p>Try Again begins a new Operation I with the same Significator and domain. A fresh invocation, shuffle and cut are required.</p>':'')+'<div class="relphi-toolbar">'+(retry?'<button type="button" class="relphi-button relphi-button--primary" id="crowleyTryAgain">Try Again</button>':'')+'<button type="button" class="relphi-button" id="relphiConcludeReading">Conclude</button></div><p>Conclude closes the reading. A new reading requires choosing the Significator and domain again.</p></fieldset>';
     }else host.innerHTML='';
     const history=box.querySelector('#crowleyCompletedOperations');
     if(history){
@@ -496,6 +497,8 @@
     });
     host.addEventListener('click',event=>{
       const button=event.target.closest('button');if(!button)return;
+      if(button.id==='relphiConcludeReading'&&['failed','complete'].includes(phase)){window.RelphiDrawingBoardFlow?.conclude?.();return;}
+      if(button.id==='crowleyTryAgain'&&phase==='failed'){restartAttempt(box);return;}
       if(button.id==='crowleyTestDomain'&&phase==='domain-test'){
         const result=operationStackResult;
         revealedDomain=result.packet;
@@ -659,7 +662,7 @@
         const expectedNode=box.querySelector('#crowleyExpectedPacket');
         if(foundNode)foundNode.textContent=(found?.letter||revealedDomain)+(found?' · '+found.element:'');
         if(expectedNode)expectedNode.textContent=(expected?.letter||expectedDomain)+(expected?' · '+expected.element:'');
-        const retry=box.querySelector('#crowleyRetrySameSelections');if(retry)retry.checked=retrySameSelections;
+
         box.querySelector('#crowleyDomainStatus').textContent='Found in '+(found?.letter||revealedDomain)+' packet. Expected '+(expected?.letter||expectedDomain)+'. This attempt is abandoned.';
       }else{
         if(failure)failure.hidden=true;
@@ -809,11 +812,26 @@
     box.hidden=!window.RelphiDrawingBoardFlow?.canDraw?.();
     if(!box.hidden)mark();
   }
+  function resetOpeningAttempt(box,retainSelections=false){
+    const domain=retainSelections?expectedDomain:'';
+    operation=1;anchor=0;significatorAnchor=0;countDirection=1;countValue=3;pairRadius=1;activePacket=[];
+    stageStep='choose';fieldLabel='';fieldIndex=-1;storySteps=[];pairSteps=[];completedOperations=[];operationDeckState=null;operationStackResult=null;expectedStackIndex=-1;secondStackIndex=-1;
+    resetAttemptControls(box);
+    if(retainSelections){expectedDomain=domain;domainLocked=true;phase='invocation';}
+    persist();ledgerBridge()?.hideOpeningSignificator?.();
+  }
+  function restartAttempt(box){
+    if(phase!=='failed'||!significatorId||!domainLocked||!DOMAINS.some(d=>d.id===expectedDomain))return false;
+    resetOpeningAttempt(box,true);
+    renderPhase(box);
+    box.querySelector('#crowleyDomainStatus').textContent='New attempt. Significator and domain retained. Perform the invocation before shuffling and making a fresh cut.';
+    box.querySelector('#crowleyInvocationStep')?.scrollIntoView({block:'nearest'});
+    return true;
+  }
   function start(){
     if(!active())return false;
-    operation=1;anchor=0;significatorAnchor=0;countDirection=1;countValue=3;pairRadius=1;activePacket=[];significatorId=storedSignificator();
-    stageStep='choose';fieldLabel='';fieldIndex=-1;storySteps=[];pairSteps=[];completedOperations=[];operationDeckState=null;operationStackResult=null;expectedStackIndex=-1;secondStackIndex=-1;
-    resetAttemptControls(null);persist();ledgerBridge()?.hideOpeningSignificator?.();
+    rememberSignificator('');
+    resetOpeningAttempt(null);
     ensureGuide();
     const box=document.getElementById('crowleyHarmonicGuide');
     if(!box)return false;
@@ -824,7 +842,7 @@
     box.scrollIntoView({block:'nearest'});
     return true;
   }
-  window.RelphiCrowleyHarmonicBridge=Object.freeze({start,refresh:ensureGuide,getInterpretationContext:()=>interpretationContext(),getReadingReference:()=>({html:readingReferenceMarkup(),sky:window.RelphiSkyConnector?.context?.()||null})});
+  window.RelphiCrowleyHarmonicBridge=Object.freeze({start,forgetSelections:()=>rememberSignificator(''),refresh:ensureGuide,getInterpretationContext:()=>interpretationContext(),getReadingReference:()=>({html:readingReferenceMarkup(),sky:window.RelphiSkyConnector?.context?.()||null})});
   window.addEventListener('relphi:sky-context-change',()=>{if(active())mark();});
   document.addEventListener('relphi:drawing-board-rendered',()=>setTimeout(ensureGuide,0));
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',ensureGuide,{once:true}); else ensureGuide();
