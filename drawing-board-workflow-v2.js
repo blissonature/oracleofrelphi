@@ -1309,6 +1309,7 @@
     setBoardMode(root,craftedReadingActive()?'crafted':'board');
     syncZoomToolbarVisibility(root);
     enhance(root);
+    if(openingKeyActive())window.RelphiCrowleyHarmonicBridge?.refresh?.();
     requestAnimationFrame(()=>requestAnimationFrame(zoomExtents));
     return true;
   }
@@ -4500,7 +4501,7 @@
       if(!bridge||!snap)return;
       sacredResumeGateHandled=true;
       Object.assign(snap,{rowSacredMethod:'templates',shortList:[],shortListSelection:[],shortListPositionLabels:[],shortListPositionCardIds:[],rowEnvelopeLayout:{},rowCardTransforms:{},rowPositionMeta:[],rowCardReversals:{},rowCardManual:[],rowDrawDeck:[],rowDrawDeckSignature:'',rowLayoutLocked:true,rowLayoutDesignMode:false,rowAllowReversals:false,rowAllowRepeats:false,rowDrawScope:'full',rowActiveLayout:{...clone(method),cardCount:0,positions:[]}});
-      bridge.restore(snap);
+      bridge.restore(snap,{clearHistory:true});
       optionsSession=null;
       markSettingsConfirmed();
       root.querySelector('.relphi-reading-options-drawer')?.remove();
