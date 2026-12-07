@@ -120,8 +120,7 @@
     const cut=box.querySelector('#crowleyCutStep');if(cut)cut.hidden=true;
     const failure=box.querySelector('#crowleyFailureStep');if(failure)failure.hidden=true;
 
-    const cutRange=box.querySelector('#crowleyCutRange');if(cutRange)cutRange.value='39';
-    const cutNumber=box.querySelector('#crowleyCutNumber');if(cutNumber)cutNumber.value='39';
+    syncCutControls(box);
     const makeCut=box.querySelector('#crowleyMakeCut');if(makeCut)makeCut.disabled=false;
     const actual=box.querySelector('#crowleyActualDomain');if(actual)actual.textContent='Awaiting cuts';
     renderDomainFilter(box);
@@ -340,6 +339,26 @@
       selected.textContent=domain?'Selected: '+domain.letter+' · '+domain.element+' — '+domain.core:'No domain selected yet.';
     }
   }
+  function cutControlsMarkup(button,first=false){
+    return '<div class="crowley-controls relphi-toolbar" data-crowley-cut-controls><label class="relphi-field">Cut position<input '+(first?'id="crowleyCutRange" ':'')+'class="relphi-range" data-crowley-cut-range type="range" min="1" max="77" value="'+cutPosition+'"></label><label class="relphi-field">Position<input '+(first?'id="crowleyCutNumber" ':'data-crowley-stage-cut ')+'class="relphi-input" data-crowley-cut-number type="number" min="1" max="77" value="'+cutPosition+'"></label>'+button+'</div>';
+  }
+  function syncCutControls(scope){
+    scope?.querySelectorAll('[data-crowley-cut-range],[data-crowley-cut-number]').forEach(input=>input.value=String(cutPosition));
+  }
+  function bindCutControls(box){
+    function update(event){
+      const input=event.target,controls=input.closest('[data-crowley-cut-controls]');
+      if(!controls||!(phase==='cut'||(phase==='stage'&&stageStep==='cut')))return;
+      if(!input.matches('[data-crowley-cut-range],[data-crowley-cut-number]'))return;
+      if(input.value===''&&event.type==='input')return;
+      cutPosition=Math.max(1,Math.min(77,Math.trunc(Number(input.value)||1)));
+      controls.querySelector('[data-crowley-cut-range]').value=String(cutPosition);
+      if(event.type==='change'||input.matches('[data-crowley-cut-range]'))controls.querySelector('[data-crowley-cut-number]').value=String(cutPosition);
+      persist();
+    }
+    box.addEventListener('input',update);
+    box.addEventListener('change',update);
+  }
   function domainGateMarkup(){
     return '<fieldset id="crowleyDomainGate" class="relphi-fieldset"><legend>Operation I · Question domain</legend>'+
       '<div id="crowleySignificatorStep"><div class="crowley-step-heading"><strong>Significator</strong><span>Choose the card that represents the Querent, using your knowledge or judgment of their character rather than physical characteristics.</span></div><div class="crowley-controls relphi-toolbar"><button id="crowleyDrawSignificator" class="relphi-button" type="button">Draw digitally</button><label class="relphi-field">Find a card<input id="crowleySignificatorSearch" class="relphi-input" type="search" autocomplete="off" placeholder="Card name"></label></div><div id="crowleySignificatorResults"></div><p id="crowleySignificatorStatus" aria-live="polite">No Significator selected.</p></div>'+
@@ -348,7 +367,7 @@
         '<details class="crowley-domain-help"><summary>Why four domains?</summary><p>The First Operation divides the deck into four IHVH packets, corresponding in sequence to Fire, Water, Air, and Earth. The choices below are the four question domains used to predict which packet will contain the Significator.</p></details>'+
         '<label class="relphi-field crowley-domain-search">Search by subject<input id="crowleyDomainSearch" class="relphi-input" type="search" autocomplete="off" placeholder="Career, romance, conflict, rent, home…"></label><div id="crowleyDomainResults" class="crowley-domain-results">'+domainCardsMarkup('')+'</div><input id="crowleyExpectedDomain" type="hidden" value=""><p id="crowleyDomainSelection" class="crowley-domain-selection">No domain selected yet.</p><div class="crowley-controls relphi-toolbar"><button id="crowleyLockDomain" class="relphi-button relphi-button--primary" type="button">Commit domain</button></div></div>'+
       '<div id="crowleyDomainReveal" hidden><div id="crowleyInvocationStep"><div class="crowley-step-heading"><strong>Invocation</strong><span>Say the invocation before Relphi shuffles the deck.</span></div><blockquote class="crowley-invocation relphi-card relphi-card--soft">I invoke thee, I A O, that thou wilt send H R U, the great Angel that is set over the operations of this Secret Wisdom, to lay his hand invisibly upon these consecrated cards of art, that thereby we may obtain true knowledge of hidden things, to the glory of thine ineffable Name. Amen.</blockquote><button type="button" id="crowleyInvoke" class="relphi-button relphi-button--primary">Invocation complete · shuffle</button></div>'+
-      '<div id="crowleyCutStep" hidden><div class="crowley-step-heading"><strong>Querent cut</strong><span>Choose where to cut the shuffled deck. Relphi then makes the Reader’s cuts to form the four IHVH packets.</span></div><div class="crowley-controls relphi-toolbar"><label class="relphi-field">Cut position<input id="crowleyCutRange" class="relphi-range" type="range" min="1" max="77" value="39"></label><label class="relphi-field">Position<input id="crowleyCutNumber" class="relphi-input" type="number" min="1" max="77" value="39"></label><button type="button" id="crowleyMakeCut" class="relphi-button relphi-button--primary">Make cut</button></div><p><b>Significator packet:</b> <span id="crowleyActualDomain">Awaiting cuts</span></p></div>'+
+      '<div id="crowleyCutStep" hidden><div class="crowley-step-heading"><strong>Querent cut</strong><span>Choose where to cut the shuffled deck. Relphi then makes the Reader’s cuts to form the four IHVH packets.</span></div>'+cutControlsMarkup('<button type="button" id="crowleyMakeCut" class="relphi-button relphi-button--primary">Make cut</button>',true)+'<p><b>Significator packet:</b> <span id="crowleyActualDomain">Awaiting cuts</span></p></div>'+
       '<div id="crowleyFailureStep" class="crowley-failure-step" hidden><div class="crowley-failure-result"><span><small>Found in</small><strong id="crowleyFoundPacket">—</strong></span><span><small>Expected</small><strong id="crowleyExpectedPacket">—</strong></span></div><p>The divination is abandoned. Operation I has no cognate-domain second chance.</p></div></div><p id="crowleyDomainStatus" aria-live="polite"></p></fieldset>';
   }
 
@@ -392,7 +411,7 @@
         '<p>Reshuffle the full deck, invoke, and let the Querent cut. Relphi then locates the Significator and takes the <b>36 cards following it</b> in preserved deck order.</p>'+
         '<blockquote class="crowley-invocation relphi-card relphi-card--soft">I invoke thee, I A O, that thou wilt send H R U, the great Angel that is set over the operations of this Secret Wisdom, to lay his hand invisibly upon these consecrated cards of art, that thereby we may obtain true knowledge of hidden things, to the glory of thine ineffable Name. Amen.</blockquote>'+
         '<button type="button" class="relphi-button relphi-button--primary" data-crowley-fresh-deck>Invocation complete · shuffle</button>'+
-        '<div class="crowley-stage-cut" hidden><label class="relphi-field">Querent cut position<input class="relphi-input" data-crowley-stage-cut type="number" min="1" max="77" value="39"></label><button type="button" class="relphi-button relphi-button--primary" data-crowley-build-ring>Make cut · form 36-card ring</button></div>'+
+        '<div class="crowley-stage-cut" hidden>'+cutControlsMarkup('<button type="button" class="relphi-button relphi-button--primary" data-crowley-build-ring>Make cut · form 36-card ring</button>')+'</div>'+
         '<p class="crowley-stage-status" aria-live="polite"></p></fieldset>';
     }
     if(!source)return '';
@@ -404,7 +423,7 @@
       '<label class="relphi-field">Expected '+noun+'<select class="relphi-select" data-crowley-expected-stack>'+choiceOptions(source,'Choose '+noun)+'</select></label>'+
       '<blockquote class="crowley-invocation relphi-card relphi-card--soft">I invoke thee, I A O, that thou wilt send H R U, the great Angel that is set over the operations of this Secret Wisdom, to lay his hand invisibly upon these consecrated cards of art, that thereby we may obtain true knowledge of hidden things, to the glory of thine ineffable Name. Amen.</blockquote>'+
       '<button type="button" class="relphi-button relphi-button--primary" data-crowley-fresh-deck>Invocation complete · shuffle</button>'+
-      '<div class="crowley-stage-cut" hidden><label class="relphi-field">Querent cut position<input class="relphi-input" data-crowley-stage-cut type="number" min="1" max="77" value="39"></label><button type="button" class="relphi-button relphi-button--primary" data-crowley-deal-stacks>Make cut · deal '+source.length+' stacks</button></div>'+
+      '<div class="crowley-stage-cut" hidden>'+cutControlsMarkup('<button type="button" class="relphi-button relphi-button--primary" data-crowley-deal-stacks>Make cut · deal '+source.length+' stacks</button>')+'</div>'+
       '<div class="crowley-cognate-step" hidden><p>The Significator is not in your first choice. Choose one cognate '+noun+' for the permitted second test.</p><label class="relphi-field">Cognate '+noun+'<select class="relphi-select" data-crowley-second-stack>'+choiceOptions(source,'Choose cognate '+noun)+'</select></label><button type="button" class="relphi-button relphi-button--primary" data-crowley-test-second>Test cognate '+noun+'</button></div>'+
       '<div class="crowley-operation-five-failure" hidden><p>The Significator is not in the expected Sephira. In Operation V this does not necessarily invalidate the divination.</p><button type="button" class="relphi-button relphi-button--primary" data-crowley-use-actual>Proceed with the actual Sephira</button> <button type="button" class="relphi-button" data-crowley-abandon>Abandon</button></div>'+
       '<p class="crowley-stage-status" aria-live="polite"></p></fieldset>';
@@ -438,8 +457,7 @@
     gate.hidden=!(phase==='domain'||phase==='invocation'||phase==='cut'||phase==='domain-test'||(phase==='failed'&&operation===1&&attemptFailed));
     if(!gate.hidden){
       rehydrateDomainGate(box);
-      box.querySelector('#crowleyCutRange').value=String(cutPosition);
-      box.querySelector('#crowleyCutNumber').value=String(cutPosition);
+      syncCutControls(gate);
     }
     const host=box.querySelector('#crowleyMethodStage');
     const mechanics=box.querySelector('#crowleyMechanics');
@@ -455,7 +473,7 @@
       if(expected){expected.value=expectedStackIndex<0?'':String(expectedStackIndex);expected.disabled=stageStep!=='choose';}
       stage.querySelector('[data-crowley-fresh-deck]').disabled=stageStep!=='choose';
       const cut=stage.querySelector('.crowley-stage-cut');if(cut)cut.hidden=stageStep!=='cut';
-      stage.querySelector('[data-crowley-stage-cut]').value=String(cutPosition);
+      syncCutControls(stage);
       const cognate=stage.querySelector('.crowley-cognate-step');
       if(cognate){
         cognate.hidden=stageStep!=='cognate';
@@ -549,11 +567,6 @@
       if(stageStep==='choose'&&event.target.matches('[data-crowley-expected-stack]'))expectedStackIndex=event.target.value===''?-1:Number(event.target.value);
       if(stageStep==='cognate'&&event.target.matches('[data-crowley-second-stack]'))secondStackIndex=event.target.value===''?-1:Number(event.target.value);
       persist();
-    });
-    host.addEventListener('input',event=>{
-      if(phase==='stage'&&stageStep==='cut'&&event.target.matches('[data-crowley-stage-cut]')){
-        cutPosition=Math.max(1,Math.min(77,Math.trunc(Number(event.target.value)||39)));persist();
-      }
     });
     host.addEventListener('click',event=>{
       const button=event.target.closest('button');if(!button)return;
@@ -878,9 +891,7 @@
         box.querySelector('#crowleyCutStep').hidden=false;
         box.querySelector('#crowleyDomainStatus').textContent='Deck shuffled once and locked. Make the querent cut; no further shuffle is permitted in Operation I.';
       });
-      const cutRange=box.querySelector('#crowleyCutRange'),cutNumber=box.querySelector('#crowleyCutNumber');
-      cutRange.addEventListener('input',()=>{cutPosition=Number(cutRange.value);cutNumber.value=cutRange.value;persist();});
-      cutNumber.addEventListener('input',()=>{cutPosition=Math.max(1,Math.min(77,Math.trunc(Number(cutNumber.value)||1)));cutRange.value=String(cutPosition);persist();});
+      bindCutControls(box);
       box.querySelector('#crowleyMakeCut').addEventListener('click',()=>{
         if(phase!=='cut'||!operationDeck)return;
         const result=operationStackResult||ledger()?.openingKeyFirstPackets?.(operationDeck,cutPosition,significatorId);
