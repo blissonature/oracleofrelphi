@@ -82,11 +82,12 @@
     return left===right||left===significatorAnchor||right===significatorAnchor?[]:[left,right];
   }
   function cardTitle(id){return ledgerBridge()?.titleFor?.(id)||id||'—';}
-  function cardReferent(index){
-    const id=activePacket[index],ref=ledgerBridge()?.openingKeyCardReference?.(id);
+  function cardReferent(index,role=''){return cardReferenceArt(activePacket[index],role);}
+  function cardReferenceArt(id,role=''){
+    const ref=ledgerBridge()?.openingKeyCardReference?.(id);
     if(!ref)return '<span>—</span>';
     const decan=ref.decan?[ref.decanRuler,ref.sign,ref.range].filter(Boolean).join(' · '):'';
-    return '<span data-opening-card-id="'+escapeText(id)+'"><b>'+escapeText(ref.title)+'</b>'+(ref.referent?'<small>'+escapeText(ref.referent)+'</small>':'')+(ref.themes.length?'<small>'+escapeText(ref.themes.join(' · '))+'</small>':'')+(decan?'<small>'+escapeText(decan)+'</small>':'')+'</span>';
+    return '<figure class="crowley-focus-card" data-opening-card-id="'+escapeText(id)+'">'+(role?'<span class="crowley-card-role">'+escapeText(role)+'</span>':'')+'<img src="'+escapeText(ref.image)+'" alt="'+escapeText(ref.title)+'" loading="lazy"><figcaption><b>'+escapeText(ref.title)+'</b>'+(ref.referent&&ref.referent!==ref.title?'<small>'+escapeText(ref.referent)+'</small>':'')+'<details><summary>Referents</summary>'+(ref.themes.length?'<small>'+escapeText(ref.themes.join(' · '))+'</small>':'')+(decan?'<small>'+escapeText(decan)+'</small>':'')+'</details></figcaption></figure>';
   }
 
   function storedSignificator(){
@@ -183,36 +184,35 @@
       pair:{...pair,reference:{...pair.reference},between:{...pair.between},referenceInterpretation:interpretiveRelation(pair.reference,'count'),betweenInterpretation:interpretiveRelation(pair.between,'pair'),midpoint:'The Significator is the structural midpoint of this equidistant pair.'}
     };
   }
+  function aspectId(aspect){return aspect.angle===30?'semi-sextile':aspect.name.toLowerCase();}
+  function aspectColor(aspect){return window.RelphiSkyWheelSpec?.ASPECT_COLORS?.[aspectId(aspect)]||'currentColor';}
+  function aspectDisclosure(aspect,kind,caption=''){
+    return '<details class="crowley-aspect-disclosure" style="--crowley-aspect:'+escapeText(aspectColor(aspect))+'"><summary><svg data-crowley-aspect-glyph="'+escapeText(aspectId(aspect))+'" viewBox="-18 -18 36 36" aria-hidden="true"></svg><span><b>'+escapeText(aspect.name)+'</b><small>'+escapeText(caption||aspect.angle+'° · H'+aspect.harmonic)+'</small></span></summary><p>'+escapeText(interpretiveRelation(aspect,kind))+'</p></details>';
+  }
+  function pairVisual(leftId,rightId,radius){
+    const pair=pairHarmonic(radius);
+    return '<div class="crowley-pair-layout">'+cardReferenceArt(leftId,'−'+radius)+cardReferenceArt(significatorId,'Significator')+cardReferenceArt(rightId,'+'+radius)+'</div><svg class="crowley-pair-lines" viewBox="0 0 300 28" aria-hidden="true"><path d="M50 0 V8 H150 V0 M150 8 H250 V0" fill="none" stroke="'+escapeText(aspectColor(pair.reference))+'" stroke-width="2"/><path d="M50 12 V24 H250 V12" fill="none" stroke="'+escapeText(aspectColor(pair.between))+'" stroke-width="2"/></svg><div class="crowley-pair-relations">'+aspectDisclosure(pair.reference,'count','Each card ↔ Significator')+aspectDisclosure(pair.between,'pair','Paired cards ↔ each other')+'</div>';
+  }
   function operationFocusMarkup(){
-    const op=OPERATIONS[operation-1];
-    const pair=pairHarmonic(pairRadius);
-    const title={
-      1:'Narrative Focus · IHVH',
-      2:'Circumstance Focus · House',
-      3:'Force Focus · Zodiac',
-      4:'Decan Focus · 36-fold field',
-      5:'Sephirotic Focus · Tree of Life'
-    }[operation]||'Opening Focus';
-    const context={
-      1:'Read the validated IHVH packet as the beginning of the affair. Story Focus follows each counted card from the Significator; Pair Focus adds the relationship across the Significator.',
-      2:'Keep the chosen house visible as the containing area of life while Story and Pair Focus move through its cards.',
-      3:'Keep the chosen zodiac sign visible as the containing force while Story and Pair Focus move through its cards.',
-      4:'Keep the active decan and its place in the 36-fold zodiacal field visible. The Significator is the central reference for the surrounding ring.',
-      5:'Keep the active Sephira and its place on the Tree visible as the containing structure while the final Story and Pair Focus are read.'
-    }[operation]||op.note;
+    const op=OPERATIONS[operation-1],pair=pairHarmonic(pairRadius),count=countHarmonic(countValue);
+    const title={1:'Narrative Focus · IHVH',2:'Circumstance Focus · House',3:'Force Focus · Zodiac',4:'Decan Focus · 36-fold field',5:'Sephirotic Focus · Tree of Life'}[operation]||'Opening Focus';
     const [left,right]=pairIndices();
-    const story=storySteps.map(step=>'<li>'+escapeText(cardTitle(step.from))+' → '+escapeText(cardTitle(step.to))+' · '+step.count+'</li>').join('');
-    const pairs=pairSteps.map(step=>'<li>'+escapeText(cardTitle(step.left))+' ↔ '+escapeText(cardTitle(step.right))+' · ±'+step.radius+'</li>').join('');
-    return '<section class="relphi-focus-surface crowley-crafted-focus crowley-crafted-focus--op'+operation+'" aria-label="'+title+'">'+
-      '<header><span class="eyebrow relphi-eyebrow">Operation '+operation+' · '+op.name+'</span><h3 class="relphi-heading">'+title+'</h3><p>'+context+'</p><strong>'+escapeText(fieldLabel||op.field)+'</strong></header>'+
-      '<div class="crowley-focus-modes"><article class="relphi-card"><b>Story Focus</b><div class="crowley-pair-stack">'+cardReferent(anchor)+'<strong>'+countHarmonic(countValue).aspect.name+' · count '+countValue+'</strong>'+cardReferent(targetIndex())+'</div></article>'+
-      '<article class="relphi-card crowley-pair-focus"><b>Pair Focus · ±'+pair.radius+'</b>'+(left===undefined?'<p>No distinct pair is available in this packet.</p>':'<div class="crowley-pair-stack">'+cardReferent(left)+cardReferent(significatorAnchor)+cardReferent(right)+'</div><p><b>Each card ↔ Significator:</b> '+pair.reference.name+' · <b>Paired cards:</b> '+pair.between.name+'.</p>')+'</article></div>'+
-      '<details class="crowley-focus-summary"><summary>Operation '+operation+' summary</summary><h4>Story</h4><ol>'+story+'</ol><h4>Pairs</h4><ol>'+pairs+'</ol></details>'+
-      '</section>';
+    const story=storySteps.map((step,i)=>'<li><span class="crowley-review-index">Step '+(i+1)+'</span><div class="crowley-story-layout">'+cardReferenceArt(step.from)+aspectDisclosure(countHarmonic(step.count).aspect,'count','Count '+step.count)+cardReferenceArt(step.to)+'</div></li>').join('');
+    const pairs=pairSteps.map(step=>'<li><span class="crowley-review-index">Pair ±'+step.radius+'</span>'+pairVisual(step.left,step.right,step.radius)+'</li>').join('');
+    const pairDiagram=left===undefined?'<p>No distinct pair is available in this packet.</p>':pairVisual(activePacket[left],activePacket[right],pair.radius);
+    return '<section class="relphi-focus-surface crowley-crafted-focus crowley-crafted-focus--op'+operation+'" aria-label="'+title+'"><header><span class="eyebrow relphi-eyebrow">'+escapeText(title)+'</span><h3 class="relphi-heading">'+escapeText(fieldLabel||op.field)+'</h3></header><div class="crowley-focus-modes"><article class="relphi-card"><div class="crowley-focus-heading"><b>Story Focus</b><span>Step '+(storySteps.length+(storyComplete()?0:1))+'</span></div><div class="crowley-story-layout">'+cardReferent(anchor,'Current')+aspectDisclosure(count.aspect,'count','Count '+countValue+' · '+(countDirection<0?'←':'→')+' '+count.movement)+cardReferent(targetIndex(),'Next')+'</div></article><article class="relphi-card crowley-pair-focus"><div class="crowley-focus-heading"><b>Pair Focus</b><span>±'+pair.radius+'</span></div>'+pairDiagram+'</article></div><details class="crowley-focus-summary" '+(storyComplete()&&pairSteps.length>=pairCount()?'open':'')+'><summary>Operation '+operation+' review · '+storySteps.length+' counts · '+pairSteps.length+' pairs</summary><h4>Story</h4><ol class="crowley-visual-review">'+story+'</ol><h4>Pairs</h4><ol class="crowley-visual-review">'+pairs+'</ol></details></section>';
   }
   function renderOperationFocus(){
     const host=document.getElementById('crowleyOperationFocus');
-    if(host)host.innerHTML=operationFocusMarkup();
+    if(!host||phase!=='reading')return;
+    const open=Array.from(host.querySelectorAll('details')).map(d=>d.open);
+    host.innerHTML=operationFocusMarkup();
+    host.querySelectorAll('details').forEach((d,i)=>{if(open[i])d.open=true;});
+    const registry=window.RelphiGlyphRegistry,component=window.RelphiGlyphComponent;
+    host.querySelectorAll('[data-crowley-aspect-glyph]').forEach(svg=>{
+      const id=svg.dataset.crowleyAspectGlyph,entry=registry?.get?.(id)||registry?.resolve?.(id);
+      if(entry&&component?.draw)component.draw(svg,entry.id,{radius:13,padding:1,color:'currentColor'}).catch(()=>{});
+    });
   }
   function readingReferenceMarkup(){
     const entries=[];
@@ -225,9 +225,6 @@
     entries.push('<article class="relphi-reference-tile"><div class="relphi-reference-token"><span>'+count.aspect.angle+'°</span><span>'+count.aspect.name+' · H'+count.aspect.harmonic+'</span></div><p class="relphi-reference-detail">'+interpretiveRelation(count.aspect,'count')+'</p></article>');
     entries.push('<article class="relphi-reference-tile"><div class="relphi-reference-token"><span>Pair ±'+pair.radius+'</span><span>Three-body Pair Focus</span></div><p class="relphi-reference-detail"><b>Each card ↔ Significator:</b> '+pair.reference.name+' '+pair.reference.angle+'° (H'+pair.reference.harmonic+'). '+interpretiveRelation(pair.reference,'count')+'</p><p class="relphi-reference-detail"><b>Paired card ↔ paired card:</b> '+pair.between.name+' '+pair.between.angle+'° (H'+pair.between.harmonic+'). '+interpretiveRelation(pair.between,'pair')+'</p><p class="relphi-reference-detail"><b>Midpoint:</b> the Significator is the structural halfway point between the equidistant cards.</p></article>');
     return '<div class="relphi-reading-reference"><strong>Reading Reference</strong><p class="relphi-reference-detail">Symbols and referents participating in this operation.</p><div class="relphi-reading-reference-grid">'+entries.join('')+'</div></div>';
-  }
-  function renderReadingReference(){
-    const host=document.getElementById('crowleyReadingReference');if(host)host.innerHTML=readingReferenceMarkup();
   }
   function clearMarks(){
     items().forEach(el=>{el.classList.remove('crowley-anchor','crowley-target','crowley-pair','crowley-pair-front','crowley-pair-behind');el.removeAttribute('data-crowley-aspect');el.removeAttribute('data-crowley-reference-aspect');el.removeAttribute('data-crowley-between-aspect');});
@@ -253,9 +250,6 @@
     const op=OPERATIONS[operation-1];
     const opStatus=document.getElementById('crowleyOperationStatus');
     if(opStatus) opStatus.innerHTML='<b>Operation '+op.n+' · '+op.name+'</b> — '+op.field+'. '+op.note;
-    const status=document.getElementById('crowleyHarmonicStatus');
-    if(status) status.innerHTML='<b>Story Focus · Count '+count.value+'</b> · move '+(countDirection<0?'left ':'right ')+count.movement+' · '+count.aspect.name+' '+count.aspect.angle+'° (H'+count.aspect.harmonic+'). '+interpretiveRelation(count.aspect,'count')+'<br><b>Pair Focus · ±'+pair.radius+'</b> · each card ↔ Significator: '+pair.reference.name+' '+pair.reference.angle+'° (H'+pair.reference.harmonic+'); paired cards ↔ each other: '+pair.between.name+' '+pair.between.angle+'° (H'+pair.between.harmonic+'). <b>Midpoint:</b> Significator.';
-    renderReadingReference();
     renderOperationFocus();
   }
   function countOptions(){
@@ -610,10 +604,25 @@
       .crowley-crafted-focus{display:grid;gap:.75rem}
       .crowley-crafted-focus header h3{margin:.15rem 0 .35rem}.crowley-crafted-focus header p{margin:.25rem 0 .55rem;max-width:72ch}
       .crowley-focus-modes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:.75rem}
-      .crowley-pair-stack{display:grid;grid-template-rows:repeat(3,minmax(44px,auto));gap:.4rem;margin:.65rem 0}
-      .crowley-pair-stack>*{display:grid;place-items:center;padding:.5rem;border:1px solid var(--relphi-board-line);border-radius:var(--relphi-radius-md);text-align:center}
-      .crowley-pair-stack strong{border-color:var(--relphi-board-red)}
-      .crowley-pair-stack small{font-size:.7rem;color:#655d56;overflow-wrap:anywhere}
+      .crowley-focus-heading{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.7rem}
+      .crowley-focus-heading>span,.crowley-card-role,.crowley-review-index{font-size:.68rem;color:#655d56;font-weight:750}
+      .crowley-story-layout,.crowley-pair-layout{display:grid;align-items:start;gap:.45rem;min-width:0}
+      .crowley-story-layout{grid-template-columns:minmax(0,1fr) minmax(3.4rem,.65fr) minmax(0,1fr)}
+      .crowley-pair-layout{grid-template-columns:repeat(3,minmax(0,1fr))}
+      .crowley-focus-card{display:grid;justify-items:center;align-content:start;gap:.3rem;margin:0;min-width:0;text-align:center}
+      .crowley-focus-card img{display:block;width:100%;max-width:7rem;aspect-ratio:500/866;object-fit:contain;border-radius:4px;background:#f5eee4}
+      .crowley-focus-card figcaption{display:grid;gap:.18rem;min-width:0;font-size:.76rem;overflow-wrap:anywhere}
+      .crowley-focus-card small,.crowley-aspect-disclosure small{display:block;color:#655d56;font-size:.65rem}
+      .crowley-focus-card summary,.crowley-aspect-disclosure summary{cursor:pointer;font-size:.67rem}
+      .crowley-aspect-disclosure{min-width:0;border:1px solid var(--crowley-aspect);border-radius:8px;padding:.3rem;align-self:center}
+      .crowley-aspect-disclosure summary{display:grid;justify-items:center;gap:.15rem;text-align:center;list-style:none;overflow-wrap:anywhere}
+      .crowley-aspect-disclosure svg{width:1.8rem;height:1.8rem;color:var(--crowley-aspect)}
+      .crowley-aspect-disclosure p{overflow-wrap:anywhere;margin:.4rem 0 0}
+      .crowley-pair-lines{display:block;width:100%;height:1.65rem}
+      .crowley-pair-relations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}
+      .crowley-visual-review{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:.7rem}
+      .crowley-visual-review>li{border:1px solid var(--relphi-board-line);border-radius:8px;padding:.65rem;min-width:0}
+      .crowley-review-index{display:block;margin-bottom:.5rem}
       .crowley-facedown-piles{display:grid;grid-template-columns:repeat(auto-fit,minmax(5rem,1fr));gap:.45rem;margin:.65rem 0}
       .crowley-facedown-piles.is-ihvh{direction:rtl;grid-template-columns:repeat(4,minmax(0,1fr))}
       .crowley-facedown-piles.is-ihvh .crowley-facedown-pile{direction:ltr;overflow-wrap:anywhere}
@@ -701,7 +710,7 @@
     if(!box){
       if(!restoreMethodSession()){phase='failed';terminalMessage='This earlier reading does not contain verifiable validation records. Conclude it and begin a fresh Opening; no unvalidated cards will be exposed.';operation=1;attemptFailed=false;completedOperations=[];activePacket=[];}
       box=document.createElement('section');box.id='crowleyHarmonicGuide';box.className='relphi-panel relphi-stack';box.hidden=true;
-      box.innerHTML='<span class="eyebrow relphi-eyebrow">Crowley Divination Method</span><h3 class="relphi-heading">The Opening of the Key</h3><p class="crowley-method-intro">Relphi keeps the method in sequence and reveals only the part you need now.</p>'+domainGateMarkup()+'<div id="crowleyMethodStage"></div><details id="crowleyCompletedOperations" hidden></details><div id="crowleyMechanics" class="relphi-stack" hidden><div class="crowley-controls relphi-toolbar"><label class="relphi-field" hidden>Operation<select id="crowleyOperation" class="relphi-select">'+OPERATIONS.map(op=>'<option value="'+op.n+'">'+op.n+' · '+op.name+'</option>').join('')+'</select></label><label class="relphi-field">Current card<select id="crowleyAnchor" class="relphi-select"></select></label><label class="relphi-field">Direction<select id="crowleyDirection" class="relphi-select"><option value="1">Right / forward</option><option value="-1">Left / backward</option></select></label><label class="relphi-field">Card Counting<select id="crowleyCount" class="relphi-select">'+countOptions()+'</select></label><label class="relphi-field">Card Pairing<select id="crowleyPair" class="relphi-select">'+Array.from({length:6},(_,i)=>'<option value="'+(i+1)+'">±'+(i+1)+'</option>').join('')+'</select></label><button id="crowleyAdvance" class="relphi-button" type="button">Record count · advance</button><button id="crowleyRecordPair" class="relphi-button" type="button">Record pair · next</button></div><p id="crowleyReadingProgress" aria-live="polite"></p><p id="crowleyOperationStatus"></p><div id="crowleyOperationFocus"></div><p id="crowleyHarmonicStatus" aria-live="polite"></p><div id="crowleyReadingReference"></div><fieldset class="relphi-fieldset"><legend>Accuracy Test</legend><p>After Card Counting and Card Pairing, confirm whether the main lines of the reading are correct.</p><button id="crowleyMainLinesCorrect" class="relphi-button relphi-button--primary" type="button">Main lines are correct · continue</button> <button id="crowleyMainLinesWrong" class="relphi-button" type="button">Main lines are not correct · abandon</button><p id="crowleyAccuracyStatus" aria-live="polite"></p></fieldset></div>';
+      box.innerHTML='<span class="eyebrow relphi-eyebrow">Crowley Divination Method</span><h3 class="relphi-heading">The Opening of the Key</h3><p class="crowley-method-intro">Relphi keeps the method in sequence and reveals only the part you need now.</p>'+domainGateMarkup()+'<div id="crowleyMethodStage"></div><details id="crowleyCompletedOperations" hidden></details><div id="crowleyMechanics" class="relphi-stack" hidden><div class="crowley-controls relphi-toolbar"><label class="relphi-field" hidden>Operation<select id="crowleyOperation" class="relphi-select">'+OPERATIONS.map(op=>'<option value="'+op.n+'">'+op.n+' · '+op.name+'</option>').join('')+'</select></label><label class="relphi-field">Current card<select id="crowleyAnchor" class="relphi-select"></select></label><label class="relphi-field">Direction<select id="crowleyDirection" class="relphi-select"><option value="1">Right / forward</option><option value="-1">Left / backward</option></select></label><label class="relphi-field">Card Counting<select id="crowleyCount" class="relphi-select">'+countOptions()+'</select></label><label class="relphi-field">Card Pairing<select id="crowleyPair" class="relphi-select">'+Array.from({length:6},(_,i)=>'<option value="'+(i+1)+'">±'+(i+1)+'</option>').join('')+'</select></label><button id="crowleyAdvance" class="relphi-button" type="button">Record count · advance</button><button id="crowleyRecordPair" class="relphi-button" type="button">Record pair · next</button></div><p id="crowleyReadingProgress" aria-live="polite"></p><p id="crowleyOperationStatus"></p><div id="crowleyOperationFocus"></div><fieldset class="relphi-fieldset"><legend>Accuracy Test</legend><p>After Card Counting and Card Pairing, confirm whether the main lines of the reading are correct.</p><button id="crowleyMainLinesCorrect" class="relphi-button relphi-button--primary" type="button">Main lines are correct · continue</button> <button id="crowleyMainLinesWrong" class="relphi-button" type="button">Main lines are not correct · abandon</button><p id="crowleyAccuracyStatus" aria-live="polite"></p></fieldset></div>';
       const workspace=r.querySelector('.card-row-workspace');
       if(workspace) workspace.parentNode.insertBefore(box,workspace); else nativeDrawer.insertAdjacentElement('beforebegin',box);
       bindOperationStages(box);
