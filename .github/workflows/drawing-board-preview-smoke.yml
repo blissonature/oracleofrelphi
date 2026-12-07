@@ -140,37 +140,66 @@ jobs:
                 const fields=page.locator('.relphi-building-grid [data-building-key]');
                 await fields.first().waitFor({state:'visible'});
                 assert.equal(await fields.count(),6);
-                assert.equal(await page.locator('.relphi-building-number').count(),0);
-                assert.equal(await page.locator('.relphi-building-tile .relphi-building-category-glyph').count(),6);
-                const tileFor=key=>page.locator('.relphi-building-tile').filter({has:page.locator('[data-building-key="'+key+'"]')});
-                for(const [key,value,id] of [['planet','Sun','sun'],['aspect','Square','square'],['sign','Leo','leo'],['element','Water','water']]){
-                  await page.locator('[data-building-key="'+key+'"]').selectOption(value);
-                  await tileFor(key).locator('.relphi-glyph-'+id).waitFor({state:'visible'});
-                  assert.equal(await tileFor(key).locator('[data-building-glyph]').count(),1);
-                  await page.locator('[data-building-key="'+key+'"]').selectOption('');
-                  assert.equal(await tileFor(key).locator('.relphi-building-category-glyph').count(),1);
-                  assert.equal(await tileFor(key).locator('.relphi-canonical-glyph').count(),0);
+                assert.equal(await page.locator('.relphi-building-number,.relphi-building-category-glyph').count(),0);
+                assert.equal(await page.locator('[data-building-include]:checked').count(),0);
+                const tileFor=key=>page.locator('[data-building-tile="'+key+'"]');
+                const pick=async(key,value)=>{
+                  await tileFor(key).locator('[data-building-key]').click();
+                  const menu=tileFor(key).locator('.relphi-building-menu');
+                  await menu.waitFor({state:'visible'});
+                  await menu.locator('[data-building-option="'+value+'"]').click();
+                  await menu.waitFor({state:'hidden'});
+                  assert.equal(await tileFor(key).locator('[data-building-key]').getAttribute('data-building-value'),value);
+                  assert.equal(await tileFor(key).locator('[data-building-include]').isChecked(),true);
+                };
+                for(const [key,value,id,length] of [['planet','Sun','sun',10],['aspect','Square','square',6],['sign','Leo','leo',12],['element','Water','water',4],['need','Creation','uranus',9]]){
+                  const trigger=tileFor(key).locator('[data-building-key]');
+                  await trigger.click();
+                  const menu=tileFor(key).locator('.relphi-building-menu');
+                  await menu.waitFor({state:'visible'});
+                  assert.equal(await menu.locator('[role="option"]').count(),length);
+                  await page.waitForFunction(key=>[...document.querySelectorAll('[data-building-tile="'+key+'"] .relphi-building-menu [role="option"]')].every(option=>option.querySelector('[data-canonical-fit="registry-component"]')),key);
+                  await menu.locator('[data-building-option="'+value+'"]').click();
+                  await trigger.locator('.relphi-glyph-'+id).waitFor({state:'visible'});
+                  await tileFor(key).locator('[data-building-include]').uncheck();
+                  assert.equal(await trigger.getAttribute('data-building-value'),value);
                 }
-                await page.locator('[data-building-key="need"]').selectOption('Creation');
-                assert.equal(await tileFor('need').locator('.relphi-building-category-glyph').count(),1);
-                await page.locator('[data-building-key="need"]').selectOption('');
+                await pick('element','Fire');
+                await tileFor('element').locator('[data-building-step="-1"]').click();
+                assert.equal(await tileFor('element').locator('[data-building-key]').getAttribute('data-building-value'),'Earth');
+                await tileFor('element').locator('[data-building-step="1"]').click();
+                assert.equal(await tileFor('element').locator('[data-building-key]').getAttribute('data-building-value'),'Fire');
+                await page.waitForFunction(()=>[...document.querySelectorAll('.relphi-building-rocker use')].every(node=>node.getBBox().width>0));
+                await tileFor('house').locator('[data-building-key]').click();
+                const houseMenu=tileFor('house').locator('.relphi-building-menu');
+                await houseMenu.waitFor({state:'visible'});
+                await page.waitForFunction(()=>document.querySelectorAll('#relphiBuildingMenu-house .relphi-house-medallion').length===12);
+                await houseMenu.locator('[data-building-option="4"]').click();
+                assert.equal(await tileFor('house').locator('[data-building-key] .relphi-house-medallion').innerText(),'4');
+                await tileFor('house').locator('[data-building-include]').uncheck();
+                await tileFor('element').locator('[data-building-include]').uncheck();
+                await page.locator('#relphiCancelOptions').click();
+                await page.locator('[data-reading-method="blocks"]').click();
+                assert.equal(await tileFor('element').locator('[data-building-key]').getAttribute('data-building-value'),'Fire');
+                assert.equal(await tileFor('house').locator('[data-building-key]').getAttribute('data-building-value'),'4');
+                assert.equal(await page.locator('[data-building-include]:checked').count(),0);
 
                 const grid=await page.locator('.relphi-building-grid').evaluate(node=>({cols:getComputedStyle(node).gridTemplateColumns.split(' ').length,overflow:node.scrollWidth>node.clientWidth+1,tiles:[...node.children].map(el=>{const b=el.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width};})}));
                 assert.equal(grid.cols,viewport.width<700?2:3);
                 assert.equal(grid.overflow,false);
                 assert.ok(grid.tiles.every(t=>t.w>90));
-                await page.locator('[data-building-key="element"]').selectOption('Fire');
-                await page.locator('[data-building-key="house"]').selectOption('4');
+                await tileFor('element').locator('[data-building-include]').check();
+                await tileFor('house').locator('[data-building-include]').check();
                 assert.equal(await page.locator('[data-building-count]').innerText(),'2 / 6');
-                await tileFor('element').locator('.relphi-glyph-fire').waitFor({state:'visible'});
-                assert.equal(await tileFor('house').locator('.relphi-building-house-glyph').innerText(),'IV');
+                await tileFor('element').locator('[data-building-key] .relphi-glyph-fire').waitFor({state:'visible'});
+                assert.equal(await tileFor('house').locator('[data-building-key] .relphi-house-medallion').innerText(),'4');
 
                 await page.locator('#relphiBuildQuestions').click();
                 const choices=page.locator('[data-suggestion-use]');
                 await choices.first().waitFor({state:'visible'});
                 const total=await choices.count();
-                await tileFor('element').locator('.relphi-glyph-fire').waitFor({state:'visible'});
-                assert.equal(await tileFor('house').locator('.relphi-building-house-glyph').innerText(),'IV');
+                await tileFor('element').locator('[data-building-key] .relphi-glyph-fire').waitFor({state:'visible'});
+                assert.equal(await tileFor('house').locator('[data-building-key] .relphi-house-medallion').innerText(),'4');
 
                 assert.ok(total>=2);
                 await choices.nth(1).uncheck();
@@ -184,8 +213,8 @@ jobs:
                 await page.locator('[data-import-confirm]').click();
                 assert.equal(await choices.count(),total+1);
                 assert.ok((await page.locator('.relphi-suggestion-copy strong').last().innerText()).includes('cultivate, and why?'));
-                assert.equal(await page.locator('[data-building-key="element"]').inputValue(),'Fire');
-                assert.equal(await page.locator('[data-building-key="house"]').inputValue(),'4');
+                assert.equal(await page.locator('[data-building-key="element"]').getAttribute('data-building-value'),'Fire');
+                assert.equal(await page.locator('[data-building-key="house"]').getAttribute('data-building-value'),'4');
                 await page.locator('#relphiApplyOptions').click();
                 await page.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.readingMethod()==='blocks');
                 const blockLayout=await page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture().rowActiveLayout);
