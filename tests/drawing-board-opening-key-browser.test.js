@@ -40,7 +40,7 @@ const domains=['Yod','Heh','Vav','Heh-final'];
         assert.equal(await page.locator('#drawRandomRowCard').isVisible(),false);
         assert.equal(await page.locator('#clearShortListCardsOnly').isVisible(),false);
       }
-      const predictedFirst=()=>page.evaluate(()=>{const l=window.RelphiTarotLedgerBridge,s=l.openingKeySession();return l.openingKeyReaderCuts(l.openingKeyDeck(s.significatorId).deck,39,s.significatorId);});
+      const predictedFirst=()=>page.evaluate(()=>{const l=window.RelphiTarotLedgerBridge,s=l.openingKeySession();return l.openingKeyFirstPackets(l.openingKeyDeck(s.significatorId).deck,39,s.significatorId);});
       async function openFirst(correct=true){
         const prediction=await predictedFirst();
         const selected=correct?prediction.packet:domains.find(id=>id!==prediction.packet);
@@ -52,7 +52,17 @@ const domains=['Yod','Heh','Vav','Heh-final'];
         await page.locator('#crowleyMakeCut').click();
         await waitPhase('domain-test',1);await noExposure();
         assert.equal(await page.locator('.crowley-facedown-pile').count(),4);
+        const pretest=await session();
+        const cutDeck=pretest.operationDeck.slice(39).concat(pretest.operationDeck.slice(0,39));
+        const left=cutDeck.slice(0,39),right=cutDeck.slice(39);
+        const {rightCut,leftCut,packets,querentCut}=pretest.operationStackResult;
+        assert.equal(querentCut,39);
+        assert.deepEqual(packets,[right.slice(rightCut),right.slice(0,rightCut),left.slice(leftCut),left.slice(0,leftCut)],'Reader cuts must move each top portion left');
+        assert.equal(new Set(packets.flat()).size,78);
+        const x=await page.locator('.crowley-facedown-pile').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().x));
+        assert.ok(x.every((v,i)=>i===0||v<x[i-1]),'IHVH packets must display right to left');
         assert.equal(await page.locator('#crowleyRevealPacket').count(),0);
+        if(correct){await resume('domain-test',1);await noExposure();}
         await page.locator('#crowleyTestDomain').click();
         await waitPhase(correct?'validated':'failed',1);await noExposure();
         if(correct){
