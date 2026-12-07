@@ -89,6 +89,24 @@ const domains=['Yod','Heh','Vav','Heh-final'];
         assert.equal(s.countValue,expectedCount);
         assert.equal(await page.locator('#crowleyMainLinesCorrect').isEnabled(),false);
         assert.ok(await page.locator('.crowley-crafted-focus [data-opening-card-id]').count()>=2);
+        const story=page.locator('.crowley-focus-modes .crowley-story-layout');
+        const pair=page.locator('.crowley-focus-modes .crowley-pair-layout');
+        assert.equal(await story.locator('img').count(),2);
+        assert.equal(await pair.locator('img').count(),3);
+        assert.equal(await pair.locator('figure').nth(1).getAttribute('data-opening-card-id'),s.significatorId);
+        await page.waitForFunction(()=>Array.from(document.querySelectorAll('.crowley-focus-modes figure img')).every(img=>img.complete&&img.naturalWidth>0));
+        assert.equal(await page.locator('#crowleyAdvance').count(),1);
+        assert.equal(await page.locator('#crowleyRecordPair').count(),1);
+        assert.equal(await page.locator('#crowleyReadingReference,#crowleyHarmonicStatus').count(),0);
+        assert.equal(await page.locator('.crowley-focus-modes').evaluate(n=>n.scrollWidth>n.clientWidth+1),false);
+        await story.locator('.crowley-aspect-disclosure summary').click();
+        assert.equal(await story.locator('.crowley-aspect-disclosure').evaluate(n=>n.open),true);
+        if(s.activePacket.length>=5){
+          await page.locator('[data-crowley-pair-step="1"]').click();
+          assert.equal((await session()).pairRadius,2);
+          await page.locator('[data-crowley-pair-step="-1"]').click();
+          assert.equal((await session()).pairRadius,1);
+        }
         for(let i=0;i<=s.activePacket.length&&await page.locator('#crowleyAdvance').isEnabled();i++){
           await page.locator('#crowleyAdvance').click();
         }
