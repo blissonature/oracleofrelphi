@@ -2662,7 +2662,9 @@
     if(!cards.length)return '';
     const left=Math.min(...cards.map(c=>c.x-c.hw)),right=Math.max(...cards.map(c=>c.x+c.hw)),top=Math.min(...cards.map(c=>c.y-c.hh)),bottom=Math.max(...cards.map(c=>c.y+c.hh));
     const fit=Math.min((width-24)/Math.max(1,right-left),(height-22)/Math.max(1,bottom-top));
-    return cards.map(c=>{const x=width/2+(c.x-(left+right)/2)*fit,y=height/2+(c.y-(top+bottom)/2)*fit,cw=c.cw*fit,ch=c.ch*fit;
+    // Inset the preview artwork only: canonical centers, rotations, z-order and fit stay intact.
+    const artScale=.78;
+    return cards.map(c=>{const x=width/2+(c.x-(left+right)/2)*fit,y=height/2+(c.y-(top+bottom)/2)*fit,cw=c.cw*fit*artScale,ch=c.ch*fit*artScale;
       return '<g transform="translate('+x+' '+y+') rotate('+c.angle+')"><rect x="'+(-cw/2)+'" y="'+(-ch/2)+'" width="'+cw+'" height="'+ch+'" rx="1.5" fill="#e4d4b2" stroke="#e8ce94" stroke-width=".65"/><image href="assets/tarot/rws/card-back.png" x="'+(-cw/2+.7)+'" y="'+(-ch/2+.7)+'" width="'+Math.max(0,cw-1.4)+'" height="'+Math.max(0,ch-1.4)+'" preserveAspectRatio="none"/></g>';
     }).join('');
   }
