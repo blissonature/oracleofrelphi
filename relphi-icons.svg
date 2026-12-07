@@ -14,4 +14,8 @@
           stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
     <path transform="translate(0 -1)" d="M9.2 4.1h5.6l1.8 2.3H19.9a2.35 2.35 0 0 1 2.35 2.35V18.3a2.35 2.35 0 0 1-2.35 2.35H4.1a2.35 2.35 0 0 1-2.35-2.35V8.75A2.35 2.35 0 0 1 4.1 6.4h3.3L9.2 4.1z M15.35 13a3.35 3.35 0 1 1-6.7 0a3.35 3.35 0 0 1 6.7 0z"/>
   </symbol>
+  <symbol id="relphi-chevron-left" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6l-4 4 4 4"/></symbol>
+  <symbol id="relphi-chevron-right" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l4 4-4 4"/></symbol>
+  <symbol id="relphi-chevron-up" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12l4-4 4 4"/></symbol>
+  <symbol id="relphi-chevron-down" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8l4 4 4-4"/></symbol>
 </svg>
