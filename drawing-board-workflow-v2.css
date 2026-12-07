@@ -3639,6 +3639,9 @@ body:has(.relphi-attune-reader),body:has(.relphi-focus-reader){
 #shortListPanel .relphi-template-tile[aria-pressed="true"]{border-color:#a61712;box-shadow:inset 0 0 0 1px #a61712;background:#fff5f3}
 #shortListPanel .relphi-template-tile:focus-visible{outline:2px solid #a61712;outline-offset:2px}
 #shortListPanel .relphi-template-art{display:block;width:100%;height:auto;border-radius:6px;aspect-ratio:2/1;overflow:hidden}
+#shortListPanel .relphi-template-art-scroll{min-width:0;max-width:100%;max-height:22rem;overflow:auto;border-radius:6px;overscroll-behavior:contain;background:#7d1f28}
+#shortListPanel .relphi-template-art-scroll:focus-visible{outline:2px solid #a61712;outline-offset:2px}
+#shortListPanel .relphi-template-art-scroll>.relphi-template-art{min-width:var(--relphi-template-art-min-width,0px);max-width:none;aspect-ratio:var(--relphi-template-art-ratio,2/1)}
 #shortListPanel .relphi-template-tile strong{font-size:.72rem;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
 #shortListPanel .relphi-template-tile small,#shortListPanel .relphi-template-detail header small{font-size:.66rem;color:#655d56}
 #shortListPanel .relphi-template-detail{display:grid;gap:.5rem;min-width:0;padding:.65rem;border:1px solid #d8cec5;border-radius:9px;background:#fffdf8}
