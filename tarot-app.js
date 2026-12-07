@@ -5083,10 +5083,13 @@
     if (isDedicatedSkyChartPage()) { restoreDedicatedSkyChartView(); return; }
     const current = new URL(location.href);
     const ref = current.searchParams.get('ref');
-    const previewRef = /\\/(?:drawing-board-preview|sky-chart-preview)\\//.test(current.pathname) && /^[a-f0-9]{40}$/i.test(ref || '') ? ref :
-      /^(?:raw|rawcdn)\\.githack\\.com$/i.test(current.hostname) ? current.pathname.match(/^\\/blissonature\\/oracleofrelphi\\/([a-f0-9]{40})\\//i)?.[1] : '';
+    const parts = current.pathname.split('/').filter(Boolean);
+    const exact = value => /^[a-f0-9]{40}$/i.test(value || '');
+    const firstPartyPreview = ['drawing-board-preview','sky-chart-preview'].includes(parts[0]) && exact(ref);
+    const rawPreview = ['raw.githack.com','rawcdn.githack.com'].includes(current.hostname) && parts[0]==='blissonature' && parts[1]==='oracleofrelphi' && exact(parts[2]);
+    const previewRef = firstPartyPreview ? ref : rawPreview ? parts[2] : '';
     const target = previewRef
-      ? new URL('https://oracleofrelphi.com/sky-chart-preview/sky-chart.html?ref=' + previewRef)
+      ? new URL('/sky-chart-preview/sky-chart.html?ref=' + previewRef, firstPartyPreview ? current.origin : 'https://oracleofrelphi.com')
       : new URL('/sky-chart.html', current.origin);
     window.location.assign(target.href);
   }
