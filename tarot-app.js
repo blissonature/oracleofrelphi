@@ -978,6 +978,24 @@
     state.rowActiveLayout={...state.rowActiveLayout,cardCount:0,positions:[],openingOperation:null,openingField:''};
     state.rowPanX=0;state.rowPanY=0;state.rowZoom=1;
   }
+  function cutOpeningDeck(deck,position) {
+    const cards=Array.isArray(deck)?deck.slice():[];
+    if(cards.length<2)return null;
+    const cut=Math.max(1,Math.min(cards.length-1,Math.trunc(Number(position)||1)));
+    return cards.slice(cut).concat(cards.slice(0,cut));
+  }
+  function partitionOpeningDeck(deck,firstCut,rightCut,leftCut) {
+    const cards=Array.isArray(deck)?deck.slice():[];
+    if(cards.length<4)return null;
+    const a=Math.max(2,Math.min(cards.length-2,Math.trunc(Number(firstCut)||2)));
+    // Array index 0 is the top. Move the top portion to the left,
+    // then move the top portion of each resulting pile to its left.
+    const left=cards.slice(0,a),right=cards.slice(a);
+    const b=Math.max(1,Math.min(right.length-1,Math.trunc(Number(rightCut)||1)));
+    const d=Math.max(1,Math.min(left.length-1,Math.trunc(Number(leftCut)||1)));
+    // Physical order from right to left: Yod, Heh, Vav, final Heh.
+    return [right.slice(b),right.slice(0,b),left.slice(d),left.slice(0,d)];
+  }
   function validatedOpeningPacket(session) {
     if(!session || session.version!==2 || !['validated','packet','reading','complete'].includes(session.phase))return null;
     const op=session.operation,sig=session.significatorId,result=session.operationStackResult;
@@ -992,7 +1010,10 @@
       if(index<0||result.packetIndex!==index||session.fieldIndex!==index)return null;
       const packets=result.packets;
       if(!Array.isArray(packets)||packets.length!==4||packets.some(p=>!Array.isArray(p)||!p.length))return null;
-      if(!Array.isArray(session.operationDeck)||packets.flat().join('|')!==session.operationDeck.join('|'))return null;
+      if(!Array.isArray(session.operationDeck)||session.operationDeck.length!==78||!Number.isInteger(session.cutPosition)||session.cutPosition<1||session.cutPosition>=78||result.querentCut!==session.cutPosition)return null;
+      const rotated=cutOpeningDeck(session.operationDeck,session.cutPosition);
+      const expected=partitionOpeningDeck(rotated,result.firstCut,result.rightCut,result.leftCut);
+      if(!expected||packets.some((packet,i)=>packet.join('|')!==expected[i].join('|')))return null;
       ids=packets[index];
     }else if(op===4){
       if(!Array.isArray(session.operationDeckState)||!Array.isArray(result.ring))return null;
@@ -4879,29 +4900,26 @@
       return {deck,significatorCardId:id};
     },
     openingKeyCut(deck, firstCut, rightCut, leftCut) {
-      const cards=Array.isArray(deck)?deck.slice():[];
-      if(cards.length<4)return null;
-      const a=Math.max(2,Math.min(cards.length-2,Math.trunc(Number(firstCut)||2)));
-      const right=cards.slice(0,a), left=cards.slice(a);
-      const b=Math.max(1,Math.min(right.length-1,Number(rightCut)||1));
-      const d=Math.max(1,Math.min(left.length-1,Number(leftCut)||1));
-      // Four packets from right to left: Yod, Heh, Vav, final Heh.
-      return [right.slice(0,b),right.slice(b),left.slice(0,d),left.slice(d)];
+      return partitionOpeningDeck(deck,firstCut,rightCut,leftCut);
     },
     openingKeyReaderCuts(deck, firstCut, significatorCardId) {
       const cards=Array.isArray(deck)?deck.slice():[];
       if(cards.length<4)return null;
       const a=Math.max(2,Math.min(cards.length-2,Math.trunc(Number(firstCut)||2)));
-      const rightSize=a, leftSize=cards.length-a;
-      if(rightSize<2||leftSize<2)return null;
-      // Reader cuts are fresh cut points only. They partition the already locked
-      // order and never call shuffleArray or otherwise reorder the cards.
+      const leftSize=a,rightSize=cards.length-a;
       const rightCut=1+randomInt(rightSize-1);
       const leftCut=1+randomInt(leftSize-1);
-      const packets=this.openingKeyCut(cards,a,rightCut,leftCut);
+      const packets=partitionOpeningDeck(cards,a,rightCut,leftCut);
       const id=String(significatorCardId||'');
       const packetIndex=packets.findIndex(packet=>packet.includes(id));
       return {packets,firstCut:a,rightCut,leftCut,packetIndex,packet:['Yod','Heh','Vav','Heh-final'][packetIndex]||''};
+    },
+    openingKeyFirstPackets(deck,querentCut,significatorCardId) {
+      const rotated=cutOpeningDeck(deck,querentCut);
+      if(!rotated||rotated.length!==78)return null;
+      // The Reader takes the cut deck, splits it in half, then cuts each half.
+      const result=this.openingKeyReaderCuts(rotated,Math.floor(rotated.length/2),significatorCardId);
+      return result?{...result,querentCut:Math.max(1,Math.min(deck.length-1,Math.trunc(Number(querentCut)||1)))}:null;
     },
     openingKeyFreshDeck(significatorCardId) {
       const id=String(significatorCardId||'').trim();
@@ -4910,11 +4928,7 @@
       return {deck:shuffleArray(pool.map(card=>card.card_id)),significatorCardId:id};
     },
     openingKeyQuerentCut(deck, cutPosition) {
-      const cards=Array.isArray(deck)?deck.slice():[];
-      if(cards.length<2)return null;
-      const cut=Math.max(1,Math.min(cards.length-1,Number(cutPosition)||1));
-      // A cut changes the starting point without changing cyclic card order.
-      return cards.slice(cut).concat(cards.slice(0,cut));
+      return cutOpeningDeck(deck,cutPosition);
     },
     openingKeyDealStacks(deck, stackCount, significatorCardId) {
       const cards=Array.isArray(deck)?deck.slice():[];
