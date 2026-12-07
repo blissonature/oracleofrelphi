@@ -66,6 +66,34 @@ jobs:
                 await polarity.click();
                 await verifySeparatedCards(page.locator('.relphi-template-detail .relphi-template-art'));
                 await page.locator('#relphiCancelOptions').click();
+                async function verifyCommandRow() {
+                  const row=page.locator('.relphi-board-command-actions');
+                  const bounds=await row.evaluate(node=>{
+                    const box=el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width};};
+                    const buttons=['undoShortList','redoShortList','clearShortListCardsOnly','drawRandomRowCard'].map(id=>box(node.querySelector('#'+id)));
+                    return {row:box(node),buttons};
+                  });
+                  const [undo,redo,clear,draw]=bounds.buttons;
+                  assert.ok(bounds.buttons.every(b=>b.width>0&&Math.abs((b.top+b.bottom)-(undo.top+undo.bottom))<2),'All four controls must share one row');
+                  assert.ok(undo.right<=redo.left&&redo.right<=clear.left&&clear.right<=draw.left,'Controls must be ordered left to right');
+                  assert.ok(Math.abs(draw.right-bounds.row.right)<2,'Draw must align right');
+                  assert.ok(clear.width<100,'Clear must use content width');
+                  assert.ok(undo.left>=bounds.row.left-1,'No left overflow');
+                  if(viewport.width<760)assert.ok(Math.abs(undo.left-bounds.row.left)<2,'Undo must align left on mobile');
+                }
+                await verifyCommandRow();
+                const count=()=>page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture().shortList.length);
+                await page.locator('#drawRandomRowCard').click();
+                await page.locator('.relphi-focus-close').click();
+                assert.equal(await count(),1);
+                await verifyCommandRow();
+                await page.locator('#undoShortList').click();
+                assert.equal(await count(),0);
+                await page.locator('#redoShortList').click();
+                assert.equal(await count(),1);
+                await page.locator('#clearShortListCardsOnly').click();
+                assert.equal(await count(),0);
+                await verifyCommandRow();
                 console.log('First-party preview verified at '+viewport.width+'px: '+url);
                 await page.close();
               }
