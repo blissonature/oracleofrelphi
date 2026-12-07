@@ -3987,7 +3987,6 @@
     const scope=String(meta.drawScope || snap.rowDrawScope || 'full');
     const keywordTags=scope==='tags'&&Array.isArray(meta.keywordTags)?meta.keywordTags.filter(Boolean):[];
     const keywordMode=meta.keywordMatchMode==='all'?'all':'any';
-    const reversalsAllowed=meta.allowReversals ?? (snap.rowAllowReversals!==false);
     const cardSource=freeManual?'physical':String(meta.cardSource||'digital')==='physical'?'physical':'digital';
     const cardCount=Math.max(1,Number(meta.cardCount)||1),linkTo=String(meta.linkTo??'');
     const questionCardCount=Math.max(1,Number(meta.questionCardCount)||cardCount);
@@ -4029,7 +4028,6 @@
         '<label>Enter the Card You Drew<input type="search" autocomplete="off" placeholder="Type the card you drew"></label>'+
         '<div class="relphi-attune-search-results"><p>Start typing the physical card you drew. Matches from the current sub-pack will appear here.</p></div>'+
         orientationMarkup+'<img data-manual-preview hidden alt="Selected card preview" style="width:110px;height:auto;justify-self:center">'+
-        '<details class="relphi-attune-advanced"><summary>Advanced</summary><div><label>Sub-pack<select data-attune-pack>'+packOptions(scope)+'</select></label><label><input type="checkbox" data-attune-reversals '+(reversalsAllowed?'checked':'')+'> Reversals</label><label><input type="checkbox" data-attune-repeats '+((meta.allowRepeats ?? !!snap.rowAllowRepeats)?'checked':'')+'> Repeats</label></div></details>'+
         '</section>';
       actionMarkup='<div class="relphi-attune-actions relphi-attune-actions--single"><button type="button" class="primary" data-attune-confirm disabled>Confirm</button></div>';
     }else{
@@ -4071,11 +4069,6 @@
       setRecordedCardOrientation(target,reader.dataset.attuneOrientation==='reversed');
       closeAttune();
       setTimeout(()=>enhance(panel()),0);
-    });
-    reader.querySelector('[data-attune-pack]')?.addEventListener('change',event=>{
-      reader.dataset.attuneScope=event.target.value||'full';
-      const input=reader.querySelector('.relphi-attune-search input[type="search"]');
-      renderAttuneSearch(reader,input?.value||'');
     });
 
     reader.querySelectorAll('input[name="relphiPhysicalOrientation"]').forEach(input=>input.addEventListener('change',()=>{
