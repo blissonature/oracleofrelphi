@@ -426,9 +426,20 @@
 #shortListPanel .relphi-building-menu>[role="option"]{display:grid;grid-template-columns:24px minmax(0,1fr);align-items:center;justify-items:start;gap:.4rem;width:100%;margin:0;padding:.2rem .4rem;border:1px solid transparent;border-radius:5px;background:transparent;color:#211c18;text-align:left;cursor:pointer}
 #shortListPanel .relphi-building-menu>[aria-selected="true"]{border-color:var(--relphi-board-line);background:#fff}
 #shortListPanel .relphi-building-menu>[role="option"]:hover{background:#f4eee7}
-#shortListPanel .relphi-building-picker>#relphiBuildQuestions,#shortListPanel .relphi-suggestions-review>#relphiAcceptSuggestions{justify-self:end}
-#shortListPanel .relphi-building-picker>#relphiBuildQuestions{min-height:2.15rem;margin:0;padding:.42rem .75rem;border:1px solid var(--relphi-board-ink);border-radius:7px;background:var(--relphi-board-ink);color:#fff;font:inherit;font-size:.72rem;font-weight:850}
-#shortListPanel .relphi-building-picker>#relphiBuildQuestions:disabled{opacity:.5;cursor:not-allowed}
+#shortListPanel .relphi-suggestions-review[hidden]{display:none}
+#shortListPanel .relphi-building-focus{display:grid;gap:.35rem;padding:.65rem;border:1px solid var(--relphi-board-line);border-radius:8px;background:#fff}
+#shortListPanel .relphi-building-focus>strong,#shortListPanel .relphi-building-author>label{font-size:.75rem;font-weight:800}
+#shortListPanel .relphi-building-focus>p{margin:0;font-size:.72rem;line-height:1.4}
+#shortListPanel .relphi-building-focus-tokens{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;min-width:0}
+#shortListPanel .relphi-building-focus-token{display:inline-flex;align-items:center;gap:.3rem;min-width:0}
+#shortListPanel .relphi-building-author{display:grid;gap:.3rem;min-width:0}
+#shortListPanel .relphi-building-author-controls{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:.35rem;align-items:center}
+#shortListPanel .relphi-building-author-controls input{min-width:0;width:100%;box-sizing:border-box;min-height:2.25rem;border:1px solid var(--relphi-board-line);border-radius:7px;padding:.4rem .55rem;font:inherit}
+#shortListPanel .relphi-building-author-controls button,#shortListPanel .relphi-suggestions-review>#relphiBuildQuestions{min-height:2.25rem;padding:.35rem .65rem;border:1px solid var(--relphi-board-line);border-radius:7px;background:#fff;color:var(--relphi-board-ink);font:inherit;font-size:.72rem;font-weight:800}
+#shortListPanel .relphi-building-author-controls [data-question-import]{display:grid;place-items:center;width:2.25rem;padding:0}
+#shortListPanel .relphi-building-author-controls [data-question-import] svg{width:1.14rem;height:1.14rem;fill:none;stroke:currentColor;stroke-width:2.35;stroke-linecap:round;stroke-linejoin:round}
+#shortListPanel .relphi-suggestions-review>#relphiBuildQuestions{justify-self:start}
+#shortListPanel .relphi-suggestions-review>#relphiBuildQuestions:disabled{opacity:.5;cursor:not-allowed}
 #shortListPanel .relphi-suggestions-review{border-top:1px solid #e4dbd2;padding-top:.65rem}
 #shortListPanel .relphi-block-referent-list{display:grid;gap:.35rem;min-width:0}
 #shortListPanel .relphi-block-referent-list>.relphi-question-edit-row{display:block;align-items:center;padding:.4rem;border:1px solid #ddd4cb;border-radius:8px;background:#fff;min-width:0}
