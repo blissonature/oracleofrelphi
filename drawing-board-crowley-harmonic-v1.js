@@ -21,7 +21,7 @@
     {n:2,name:'Development',field:'12 astrological houses',note:'Deal cyclically into twelve houses. Commit to the expected house before locating the Significator; a cognate house gets one second test.'},
     {n:3,name:'Further Development',field:'12 zodiac signs',note:'Deal cyclically into twelve signs. Commit to the expected sign before locating the Significator; a cognate sign gets one second test.'},
     {n:4,name:'Penultimate Aspects',field:'Significator + 36-card ring',note:'Place the Significator centrally and arrange the following 36 cards around it. Decan correspondences remain attached to the small cards.'},
-    {n:5,name:'Final Result',field:'10 Tree of Life piles',note:'Deal cyclically into ten Sephiroth. Commit to the expected Sephira before locating the Significator; an adjacent Sephira gets one second test.'}
+    {n:5,name:'Final Result',field:'10 Tree of Life piles',note:'Deal cyclically into ten Sephiroth. Commit to the expected Sephira before locating the Significator; a mismatch does not necessarily invalidate this operation.'}
   ];
   const DOMAINS=[
     {id:'Yod',letter:'Yod',element:'Fire',suit:'Wands',core:'Work · business · enterprise',explain:'What you are doing, initiating, building, pursuing, or investing energy into.',terms:['work','job','career','business','enterprise','project','goal','action','activity','ambition','initiative','leadership','creative work','creation','build','launch','purpose','vocation','effort','energy','drive','will','competition','performance','profession','employment','coworker','boss','client','company','startup','study project']},
@@ -134,6 +134,7 @@
     if(domain)domain.hidden=!has;
     if(status)status.textContent=has?'Significator selected: '+significatorTitle()+' · kept hidden in the deck.':'No Significator selected.';
     if(memory)memory.textContent=has?'Significator: '+significatorTitle():'No Significator selected.';
+    const change=box.querySelector('#crowleyChangeSignificator');if(change)change.disabled=phase!=='domain';
   }
 
   function root(){return document.getElementById('shortListPanel');}
@@ -311,7 +312,7 @@
     }
     const pairSelect=box?.querySelector('#crowleyPair');
     if(pairSelect){
-      const max=Math.floor((activePacket.length-1)/2);
+      const max=Math.max(0,Math.floor((activePacket.length-1)/2));
       pairSelect.innerHTML=Array.from({length:max},(_,i)=>'<option value="'+(i+1)+'">±'+(i+1)+'</option>').join('');
       pairRadius=Math.max(1,Math.min(pairRadius,max));
       pairSelect.value=String(pairRadius);
@@ -672,12 +673,10 @@
         if(significatorId)return;
         const button=box.querySelector('#crowleyDrawSignificator');button.disabled=true;
         const bridge=ledger();
-        const silent=typeof bridge?.drawOpeningSignificator==='function';
-        const card=silent ? bridge.drawOpeningSignificator('full') : bridge?.drawCardForBoard?.('full');
+        const card=bridge?.drawOpeningSignificator?.('full');
         if(!card){button.disabled=false;return;}
         chooseSignificator(card);
-        // Older bridges may only know how to draw visibly; hide that fallback.
-        if(!silent)bridge?.hideOpeningSignificator?.();
+
       });
       box.querySelector('#crowleySignificatorSearch').addEventListener('input',e=>{
         const q=String(e.target.value||'').trim();
@@ -690,8 +689,6 @@
         const button=e.target.closest?.('[data-crowley-significator]');if(!button||significatorId)return;
         const card=(ledger()?.searchCards?.(button.textContent,24,'full')||[]).find(item=>item.card_id===button.dataset.crowleySignificator);
         if(!card)return;
-        // Record the method state before adding the card: adding it rerenders
-        // the board and replaces this guide node.
         rememberSignificator(card.card_id);persist();
         // Selection records identity only. The card stays hidden in the deck.
         requestAnimationFrame(()=>{
@@ -721,7 +718,7 @@
         const sel=box.querySelector('#crowleyExpectedDomain'); expectedDomain=expectedDomain||sel?.value||'';
         if(!expectedDomain){box.querySelector('#crowleyDomainStatus').textContent='Choose the question domain before committing.';return;}
         if(!significatorId){box.querySelector('#crowleyDomainStatus').textContent='Choose the Significator first.';return;}
-        domainLocked=true;phase='invocation';persist();
+        domainLocked=true;phase='invocation';persist();renderSignificatorState(box);
         const search=box.querySelector('#crowleyDomainSearch');if(search)search.disabled=true;
         box.querySelectorAll('[data-crowley-domain]').forEach(node=>node.disabled=true);
         box.querySelector('#crowleyDomainResults')?.classList.add('is-locked');
@@ -733,7 +730,7 @@
       box.querySelector('#crowleyInvoke').addEventListener('click',()=>{
         if(!domainLocked||!significatorId||operationDeck)return;
         const prepared=ledger()?.openingKeyDeck?.(significatorId);
-        if(!prepared?.deck?.length)return;
+        if(prepared?.deck?.length!==78){box.querySelector('#crowleyDomainStatus').textContent='Could not prepare the full 78-card deck.';return;}
         operationDeck=prepared.deck.slice();phase='cut';persist();
         box.querySelector('#crowleyInvoke').disabled=true;
         box.querySelector('#crowleyInvocationStep').hidden=true;
@@ -745,9 +742,9 @@
       cutNumber.addEventListener('input',()=>{cutPosition=Math.max(2,Math.min(76,Math.trunc(Number(cutNumber.value)||2)));cutRange.value=String(cutPosition);persist();});
       box.querySelector('#crowleyMakeCut').addEventListener('click',()=>{
         if(phase!=='cut'||!operationDeck)return;
-        const result=ledger()?.openingKeyReaderCuts?.(operationDeck,cutPosition,significatorId);
+        const result=operationStackResult||ledger()?.openingKeyReaderCuts?.(operationDeck,cutPosition,significatorId);
         if(!result?.packet){box.querySelector('#crowleyDomainStatus').textContent='The cut did not form four nonempty packets.';return;}
-        revealedDomain=result.packet;
+        operationStackResult=result;revealedDomain=result.packet;persist();
         if(revealedDomain===expectedDomain){
           const packet=result.packets[result.packetIndex];
           if(beginPacketReading(box,packet,DOMAINS[result.packetIndex].letter+' · '+DOMAINS[result.packetIndex].element,result.packetIndex))operationDeck=null;
