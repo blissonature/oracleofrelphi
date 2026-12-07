@@ -48,19 +48,7 @@ const ASPECT_NAMES={
   quincunx:'Quincunx',
   opposition:'Opposition'
 };
-const ASPECT_REFERENTS={
-  conjunction:'union',
-  'semi-sextile':'accommodation',
-  octile:'focused friction',
-  sextile:'cooperative opening',
-  quintile:'creative pattern-making',
-  square:'activating pressure',
-  trine:'low-resistance flow',
-  'tri-octile':'accumulated friction',
-  'bi-quintile':'refined creative pattern-making',
-  quincunx:'continuing adjustment',
-  opposition:'polarity'
-};
+const ASPECT_REFERENTS=window.RelphiPlacementVocab.aspect;
 const ALIASES={
   rising:'asc',ascendant:'asc',ac:'asc',
   descendant:'dsc',dc:'dsc',
