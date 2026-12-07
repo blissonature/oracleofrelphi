@@ -2068,10 +2068,6 @@
     const referent=field.key==='planet'?window.RELPHI_SYMBOLIC_REFERENCE?.planets?.[item.value]?.principle:field.key==='sign'?BUILDING_SIGN_NAMES[item.value]:'';
     return '<span class="relphi-building-symbol">'+buildingSymbolMarkup(field.key,item.value)+'</span><span class="relphi-building-copy"><span class="relphi-building-value">'+escapeHtml(item.label)+'</span>'+(referent?'<small>'+escapeHtml(referent)+'</small>':'')+'</span>';
   }
-  function buildingNeighborMarkup(field,item,direction){
-    const items=field.items,neighbor=items[(items.indexOf(item)+direction+items.length)%items.length];
-    return '<span class="relphi-building-symbol">'+buildingSymbolMarkup(field.key,neighbor.value)+'</span>';
-  }
   function buildingControlsMarkup(session, disabled=false) {
     const fields=buildingFields(),b=session.building;
     const count=fields.filter(field=>!!b[field.key]).length;
@@ -2080,9 +2076,9 @@
         const {key,label}=field,item=buildingPreference(session,field),included=!!b[key],menuId='relphiBuildingMenu-'+key,off=disabled?' disabled':'';
         return '<section class="relphi-building-tile" data-building-tile="'+key+'"><label class="relphi-building-include"><input type="checkbox" data-building-include="'+key+'" aria-label="Include '+escapeHtml(label)+'"'+(included?' checked':'')+off+'><span><strong>'+escapeHtml(label)+'</strong><small>'+escapeHtml(BUILDING_PURPOSES[key])+'</small></span></label>'+
           '<div class="relphi-building-rocker" role="group" aria-label="'+escapeHtml(label)+' picker">'+
-          '<div class="relphi-building-side"><span class="relphi-building-neighbor" data-building-neighbor="-1" aria-hidden="true">'+buildingNeighborMarkup(field,item,-1)+'</span><button type="button" data-building-step="-1" aria-label="Previous '+escapeHtml(label)+'"'+off+'>'+buildingChevron('left')+'</button></div>'+
+          '<button type="button" data-building-step="-1" aria-label="Previous '+escapeHtml(label)+'"'+off+'>'+buildingChevron('left')+'</button>'+
           '<button type="button" data-building-key="'+key+'" data-building-value="'+escapeHtml(item.value)+'" class="relphi-building-trigger" aria-label="'+escapeHtml(label)+': '+escapeHtml(item.label)+'" aria-haspopup="listbox" aria-expanded="false" aria-controls="'+menuId+'" popovertarget="'+menuId+'"'+off+'>'+buildingDisplayMarkup(field,item)+buildingChevron('down')+'</button>'+
-          '<div class="relphi-building-side"><span class="relphi-building-neighbor" data-building-neighbor="1" aria-hidden="true">'+buildingNeighborMarkup(field,item,1)+'</span><button type="button" data-building-step="1" aria-label="Next '+escapeHtml(label)+'"'+off+'>'+buildingChevron('right')+'</button></div></div>'+
+          '<button type="button" data-building-step="1" aria-label="Next '+escapeHtml(label)+'"'+off+'>'+buildingChevron('right')+'</button></div>'+
           '<div id="'+menuId+'" class="relphi-building-menu" popover="auto" role="listbox" aria-label="'+escapeHtml(label)+' options"></div></section>';
       }).join('')+'</div>'+
       '<button type="button" id="relphiBuildQuestions" '+(disabled?'disabled':'')+'>Surface referents</button></section>';
@@ -2102,7 +2098,6 @@
         trigger.dataset.buildingValue=item.value;
         trigger.setAttribute('aria-label',label+': '+item.label);
         trigger.innerHTML=buildingDisplayMarkup(field,item)+buildingChevron('down');
-        tile.querySelectorAll('[data-building-neighbor]').forEach(host=>{host.innerHTML=buildingNeighborMarkup(field,item,Number(host.dataset.buildingNeighbor));});
         hydrateBoardGlyphs(tile);
         updateCount();
       }
