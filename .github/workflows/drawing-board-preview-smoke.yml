@@ -143,6 +143,8 @@ jobs:
                 assert.deepEqual(skyTypography.header,skyTypography.cardHeader);
                 assert.deepEqual(skyTypography.placement,skyTypography.association);
                 assert.deepEqual(skyTypography.body,skyTypography.interpretation);
+                assert.equal(await skySummary.evaluate(section=>section.previousElementSibling.matches('.relphi-reading-text-interpretation')),true,'Card interpretation must precede Sky Connector');
+                assert.equal(await skySummary.locator('.relphi-reading-text-interpretation em').first().evaluate(n=>getComputedStyle(n).fontStyle),'italic');
                 assert.match(await skySummary.innerText(),/Saturn · Scorpio 25°34′ · H3/);
                 assert.match(await skySummary.innerText(),/Saturn: Freedom/);
                 assert.match(await page.locator('#drawing-board-reading-text .relphi-reading-text-association').innerText(),/Zodiac correspondence: Venus in Scorpio/);
