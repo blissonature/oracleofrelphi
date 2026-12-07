@@ -1954,46 +1954,65 @@
   });
   const MODE_BY_PIP = {2:'Cardinal',3:'Cardinal',4:'Cardinal',5:'Fixed',6:'Fixed',7:'Fixed',8:'Mutable',9:'Mutable',10:'Mutable'};
 
+  // Grammatical realizations of existing referent meanings, not additional symbolic definitions.
+  // The planet supplies the operation; the house supplies the life context;
+  // sign, element, aspect and need remain distinct semantic roles.
+  const BLOCK_LANGUAGE = Object.freeze({
+    planets: {
+      Sun:['express who I am','expressing who I am'],
+      Moon:['receive and incorporate feedback','receiving and incorporating feedback'],
+      Mercury:['make sense of information and connections','making sense of information and connections'],
+      Venus:['give and receive affection','giving and receiving affection'],
+      Mars:['protect what matters and coordinate my efforts','protecting what matters and coordinating my efforts'],
+      Jupiter:['contribute to the larger whole','contributing to the larger whole'],
+      Saturn:['establish boundaries that preserve freedom','establishing boundaries that preserve freedom'],
+      Uranus:['bring something new into being','bringing something new into being'],
+      Neptune:['make room for leisure and release from obligation','making room for leisure and release from obligation'],
+      Pluto:['work with what has been buried or outgrown','working with what has been buried or outgrown']
+    },
+    houses:['my body and personal presence','my possessions and material resources','my learning and everyday exchanges','my home and roots','my creative and personal life','my health and daily responsibilities','my partnerships and dealings with others','my shared resources and dependencies','my beliefs and understanding of the world','my vocation and public responsibilities','my friendships and wider community','the hidden or private parts of my life'],
+    signs:{
+      Aries:'with initiative and courage',Taurus:'with steadiness and attention to value',Gemini:'through exchange and exploration',Cancer:'with care and attention to belonging',Leo:'with creativity and confidence',Virgo:'with discernment and practical refinement',Libra:'with fairness and mutual recognition',Scorpio:'with attention to depth and vulnerability',Sagittarius:'through exploration and the search for meaning',Capricorn:'with structure and responsibility',Aquarius:'with attention to collective patterns and possibilities',Pisces:'with imagination and compassion'
+    },
+    elements:{Fire:'initiative and action',Water:'feelings and emotional attachments',Air:'thought and communication',Earth:'practical and material needs'},
+    aspects:{
+      Conjunction:'what is operating together',Opposition:'the competing demands on either side',Square:'the tension that calls for action',Trine:'what is already flowing readily',Sextile:'the opportunity I can develop',Quincunx:'what needs adjustment'
+    }
+  });
   function candidateQuestionsFromBlocks(blocks={}) {
-    const element=String(blocks.element||'');
-    const planet=String(blocks.planet||'');
-    const aspect=String(blocks.aspect||'');
-    const sign=String(blocks.sign||'');
+    const {planet='',element='',sign='',aspect='',need='',mode=''}=blocks;
     const house=Number(blocks.house)||0;
-    const mode=String(blocks.mode||'');
-    const need=String(blocks.need||'');
-    const planetPhrase=planet ? REFERENT_PLANETS[planet] || planet.toLowerCase() : '';
-    const elementPhrase=element ? REFERENT_ELEMENTS[element] || element.toLowerCase() : '';
-    const signPhrase=sign ? REFERENT_SIGNS[sign] || sign.toLowerCase() : '';
-    const housePhrase=house>=1 && house<=12 ? REFERENT_HOUSES[house-1] : '';
-    const aspectPhrase=aspect ? REFERENT_ASPECTS[aspect] || aspect.toLowerCase() : '';
-    const subject = [
-      planet ? planet+' and '+planetPhrase : '',
-      element ? element+' and '+elementPhrase : '',
-      housePhrase ? 'the '+HOUSE_ORDINALS[house-1]+' House realm of '+housePhrase : '',
-      sign ? sign+' as '+signPhrase : '',
-      need ? 'the universal human need for '+need : '',
-      mode ? mode.toLowerCase()+' movement' : ''
-    ].filter(Boolean);
-    const compact = subject.length ? subject.join(' through ') : 'this matter';
-    const needOnly=!!need && !element && !planet && !aspect && !sign && !house && !mode;
-    if(needOnly && REFERENT_NEED_QUESTIONS[need]) return REFERENT_NEED_QUESTIONS[need].map(item=>item.text);
-    const q1 = planet
-      ? 'What is '+planet+' asking me to understand about '+(housePhrase ? housePhrase : (elementPhrase || signPhrase || (need ? 'the need for '+need : 'this matter')))+'?'
-      : need
-        ? 'What does the universal human need for '+need+' ask me to understand here?'
-        : 'What deserves my attention about '+compact+'?';
-    const q2 = aspect
-      ? 'How should I work with '+aspectPhrase+' in '+(housePhrase || elementPhrase || signPhrase || 'this situation')+'?'
-      : 'What is changing or becoming possible through '+compact+'?';
-    const q3 = mode
-      ? 'What does '+mode.toLowerCase()+' movement ask me to do differently in '+(housePhrase || elementPhrase || 'this situation')+'?'
-      : sign
-        ? 'How is '+sign+' shaping the way this situation is being expressed?'
-        : need
-          ? 'What would better serve the need for '+need+' in this situation?'
-          : 'What practical next question would clarify '+compact+'?';
-    return Array.from(new Set([q1,q2,q3].map(q=>q.replace(/\s+/g,' ').trim()))).slice(0,3);
+    const p=BLOCK_LANGUAGE.planets[planet],h=BLOCK_LANGUAGE.houses[house-1],s=BLOCK_LANGUAGE.signs[sign],e=BLOCK_LANGUAGE.elements[element],a=BLOCK_LANGUAGE.aspects[aspect];
+    if(need && !planet && !element && !sign && !aspect && !house && !mode && REFERENT_NEED_QUESTIONS[need]) return REFERENT_NEED_QUESTIONS[need].map(item=>item.text);
+    const list=items=>items.filter(Boolean).join(' and ');
+    const context=h?' in matters concerning '+h:'';
+    const constraints=list([e,need?'my need for '+need.toLowerCase():'',a,mode?mode.toLowerCase()+' movement':'']);
+    const extra=constraints?' while taking account of '+constraints:'';
+    const finish=(q)=>q.replace(/\s+/g,' ').trim()+'?';
+    const canonical=window.RELPHI_SYMBOLIC_REFERENCE?.planetQuestion?.(planet);
+    if(p && !h && !s && !constraints && canonical){
+      return [canonical,finish('What is affecting my ability to '+p[0]),finish('What practical step would help me '+p[0])];
+    }
+    if(p){
+      const operation=p[0]+context+(s?' '+s:'')+extra;
+      return [
+        finish('What should I understand about '+p[1]+context),
+        finish('How can I '+operation),
+        finish('What would help me '+operation+' more effectively')
+      ];
+    }
+    const topic=list([h,e,need?'my need for '+need.toLowerCase():'',a,mode?mode.toLowerCase()+' movement':''])||'this situation';
+    const manner=s?' '+s:'';
+    if(sign && topic==='this situation')return [
+      finish('What should I understand about approaching this situation'+manner),
+      finish('How can I respond to this situation'+manner),
+      finish('What practical step would help me act'+manner)
+    ];
+    return [
+      finish('What should I understand about '+topic),
+      finish('How can I approach '+topic+manner),
+      finish('What practical step would help me address '+topic+manner)
+    ];
   }
   function suggestionMarkup(session, disabled=false) {
     const suggestions=Array.isArray(session.suggestions)?session.suggestions:[];
