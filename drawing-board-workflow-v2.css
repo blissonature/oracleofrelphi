@@ -284,7 +284,6 @@
 }
 @media(max-width:700px){
   #shortListPanel .relphi-board-document-actions{margin:.4rem .5rem .05rem!important}
-  #shortListPanel .relphi-board-document-buttons > .relphi-board-journal-button{margin-inline-start:auto}
   #shortListPanel .relphi-board-document-status{text-align:left!important}
 }
 @media(max-width:700px){#shortListPanel .relphi-board-reading-text>header{align-items:stretch!important}}
