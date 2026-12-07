@@ -395,8 +395,8 @@
 #shortListPanel .relphi-block-section-heading h3{margin:0;font-size:.88rem;line-height:1.25;color:#211c18}
 #shortListPanel .relphi-block-section-heading p{margin:.14rem 0 0;color:#655d56;font-size:.65rem;line-height:1.35}
 #shortListPanel .relphi-block-section-heading>span{flex:0 0 auto;color:#655d56;font-size:.7rem;font-weight:800;font-variant-numeric:tabular-nums}
-#shortListPanel .relphi-building-grid{display:grid;grid-template-columns:minmax(9rem,1fr) minmax(0,2fr);grid-template-rows:repeat(6,minmax(0,auto));gap:.4rem .65rem;min-width:0;align-items:start}
-#shortListPanel .relphi-building-tile{grid-column:1;grid-row:var(--building-row);display:grid;grid-template-columns:minmax(0,1fr) auto 12px;gap:.35rem;align-items:center;min-width:0;width:100%;min-height:3rem;margin:0;padding:.45rem .55rem;border:1px solid var(--relphi-board-line);border-radius:8px;background:#fff;color:var(--relphi-board-ink);text-align:left;cursor:pointer;box-sizing:border-box}
+#shortListPanel .relphi-building-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,2.2fr);grid-template-rows:repeat(3,minmax(5.5rem,auto));gap:.4rem .65rem;min-width:0;align-items:start}
+#shortListPanel .relphi-building-tile{grid-column:var(--building-col);grid-row:var(--building-row);display:grid;grid-template-columns:minmax(0,1fr) auto 12px;gap:.35rem;align-items:center;min-width:0;width:100%;min-height:5.5rem;height:100%;margin:0;padding:.65rem .65rem;border:1px solid var(--relphi-board-line);border-radius:8px;background:#fff;color:var(--relphi-board-ink);text-align:left;cursor:pointer;box-sizing:border-box}
 #shortListPanel .relphi-building-tile[aria-expanded="true"]{border-color:var(--relphi-board-red);background:#fbf3ef}
 #shortListPanel .relphi-building-category-copy{display:grid;gap:.12rem;min-width:0}
 #shortListPanel .relphi-building-category-copy strong{font-size:.76rem;line-height:1.2}
@@ -404,7 +404,7 @@
 #shortListPanel .relphi-building-tile>svg{width:12px;height:12px;transform:rotate(-90deg)}
 #shortListPanel .relphi-building-tile[aria-expanded="true"]>svg{transform:none}
 #shortListPanel .relphi-building-chip{display:grid;place-items:center;min-width:1.25rem;height:1.25rem;padding:0 .2rem;box-sizing:border-box;border-radius:999px;background:var(--relphi-board-red);color:#fff;font-size:.65rem;font-weight:800}
-#shortListPanel .relphi-building-palette,#shortListPanel .relphi-building-empty{grid-column:2;grid-row:1/7;min-width:0;align-self:start}
+#shortListPanel .relphi-building-palette,#shortListPanel .relphi-building-empty{grid-column:3;grid-row:1/4;min-width:0;align-self:start}
 #shortListPanel .relphi-building-palette{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;padding:.45rem;border:1px solid var(--relphi-board-line);border-radius:8px;background:#fff}
 #shortListPanel .relphi-building-empty{margin:0;padding:.7rem;font-size:.72rem;color:#655d56}
 #shortListPanel .relphi-building-palette>button{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;justify-items:start;gap:.4rem;min-width:0;width:100%;min-height:2.65rem;margin:0;padding:.35rem;border:1px solid var(--relphi-board-line);border-radius:6px;background:#fff;color:var(--relphi-board-ink);text-align:left;cursor:pointer;box-sizing:border-box}
@@ -459,6 +459,7 @@
   #shortListPanel .relphi-options-body{padding:.65rem!important}
   #shortListPanel .relphi-building-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:none}
   #shortListPanel .relphi-building-grid>.relphi-building-tile,#shortListPanel .relphi-building-grid>.relphi-building-palette,#shortListPanel .relphi-building-grid>.relphi-building-empty{grid-column:1;grid-row:auto}
+  #shortListPanel .relphi-building-tile{min-height:3rem;height:auto;padding:.45rem .55rem}
   #shortListPanel .relphi-building-palette{grid-template-columns:repeat(2,minmax(0,1fr))}
   #shortListPanel .relphi-surface-draws{grid-template-columns:1fr!important}
   #shortListPanel .relphi-surface-actions #relphiSurfaceAll{grid-column:auto!important}
