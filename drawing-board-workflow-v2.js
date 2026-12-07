@@ -2656,7 +2656,7 @@
   // The same vector artwork serves the thumbnail and expanded preview.
   function templateReferentArt(label,cw,ch,covering,measure){
     const text=String(label||'').trim();
-    const available=cw*.84,slot=ch*(covering ? .20 : .78),center=covering ? -ch*.375 : 0;
+    const available=cw*.70,slot=ch*(covering ? .20 : .78),center=covering ? -ch*.34 : 0;
     function wrap(size){
       const lines=[];let line='';
       for(const word of text.split(/\s+/)){
@@ -2673,19 +2673,19 @@
       return lines;
     }
     const longest=Math.max(1,...text.split(/\s+/).map(measure));
-    let size=Math.min(cw*(covering ? .14 : .19),Math.max(cw*.10,available/longest)),lines=wrap(size);
+    let size=covering?Math.min(cw*.12,available/Math.max(1,measure(text))):Math.min(cw*.19,Math.max(cw*.10,available/longest)),lines=covering?[text]:wrap(size);
     for(let attempt=0;attempt<100&&lines.length*size*1.18>slot;attempt++){
-      size*=.90;lines=wrap(size);
+      size*=.90;lines=covering?[text]:wrap(size);
     }
     const first=center-(lines.length-1)*size*1.18/2;
-    return '<text class="relphi-template-referent" text-anchor="middle" dominant-baseline="central" font-family="system-ui, sans-serif" font-weight="700" font-size="'+size+'" fill="#601820">'+lines.map((line,i)=>'<tspan x="0" y="'+(first+i*size*1.18)+'">'+escapeHtml(line)+'</tspan>').join('')+'</text>';
+    return '<text class="relphi-template-referent" text-rendering="geometricPrecision" text-anchor="middle" dominant-baseline="central" font-family="system-ui, sans-serif" font-weight="700" font-size="'+size+'" fill="#601820">'+lines.map((line,i)=>'<tspan x="0" y="'+(first+i*size*1.18)+'" textLength="'+Math.min(available,measure(line)*size)+'" lengthAdjust="spacingAndGlyphs">'+escapeHtml(line)+'</tspan>').join('')+'</text>';
   }
   function templateCardArt(positions, width=300, height=150) {
     const cards=positions.map(p=>{
       const t=p.canonicalTransform||p.transform||{},s=Number(t.scale)||.66;
       const x=Number(t.x||0)*CANVAS_W,y=Number(t.y||0)*CANVAS_H,cw=CARD_W*s,ch=CARD_H*s,angle=Number(t.rotation)||0;
       const rad=angle*Math.PI/180,hw=(Math.abs(Math.cos(rad))*cw+Math.abs(Math.sin(rad))*ch)/2,hh=(Math.abs(Math.sin(rad))*cw+Math.abs(Math.cos(rad))*ch)/2;
-      return {x:x+cw/2,y:y+ch/2,cw,ch,angle,hw,hh,z:Number(t.zIndex)||0,label:String(p.label||('Position '+p.drawOrder)),covering:positions.some(other=>other.crosses===p.id)};
+      return {x:x+cw/2,y:y+ch/2,cw,ch,angle,hw,hh,z:Number(t.zIndex)||0,label:String(p.label||'').trim()||('Position '+p.drawOrder),covering:positions.some(other=>other.crosses===p.id)};
     }).sort((a,b)=>a.z-b.z);
     if(!cards.length)return {markup:'',minCardWidth:Infinity};
     const left=Math.min(...cards.map(c=>c.x-c.hw)),right=Math.max(...cards.map(c=>c.x+c.hw)),top=Math.min(...cards.map(c=>c.y-c.hh)),bottom=Math.max(...cards.map(c=>c.y+c.hh));
