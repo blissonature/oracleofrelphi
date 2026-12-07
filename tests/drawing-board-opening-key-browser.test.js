@@ -49,6 +49,7 @@ const domains=['Yod','Heh','Vav','Heh-final'];
         await page.locator('#crowleyInvoke').click();await noExposure();
         await waitPhase('cut',1);
         assert.equal((await session()).operationDeck.length,78);
+        await verifyCutControls(page.locator('#crowleyCutStep'));
         await page.locator('#crowleyMakeCut').click();
         await waitPhase('domain-test',1);await noExposure();
         assert.equal(await page.locator('.crowley-facedown-pile').count(),4);
@@ -143,12 +144,29 @@ const domains=['Yod','Heh','Vav','Heh-final'];
         await waitPhase(op===5?'complete':'stage',op===5?5:op+1);
         assert.equal((await session()).completedOperations.at(-1).mainLines,'My central account');
       }
+      async function verifyCutControls(scope){
+        const range=scope.locator('[data-crowley-cut-range]'),number=scope.locator('[data-crowley-cut-number]');
+        assert.equal(await range.getAttribute('type'),'range');
+        assert.equal(await range.getAttribute('min'),'1');
+        assert.equal(await range.getAttribute('max'),'77');
+        await range.fill('23');
+        assert.equal(await number.inputValue(),'23');
+        assert.equal((await session()).cutPosition,23);
+        await number.fill('61');
+        await number.blur();
+        assert.equal(await range.inputValue(),'61');
+        assert.equal((await session()).cutPosition,61);
+        await range.fill('39');
+        assert.equal(await number.inputValue(),'39');
+        assert.equal((await session()).cutPosition,39);
+      }
       async function dealStack(op,miss,secondMiss=false){
         const expected=await page.evaluate(op=>{const l=window.RelphiTarotLedgerBridge,s=l.openingKeySession(),d=l.openingKeyFreshDeck(s.significatorId).deck;return l.openingKeyDealStacks(l.openingKeyQuerentCut(d,39),op===5?10:12,s.significatorId);},op);
         const count=op===5?10:12;
         await page.locator('[data-crowley-expected-stack]').selectOption(String(miss?(expected.stackIndex+1)%count:expected.stackIndex));
         await page.locator('[data-crowley-fresh-deck]').click();
         assert.equal(await page.locator('[data-crowley-expected-stack]').isEnabled(),false);
+        await verifyCutControls(page.locator('.crowley-stage-cut'));
         await page.locator('[data-crowley-deal-stacks]').click();await noExposure();
         assert.equal(await page.locator('.crowley-facedown-pile').count(),count);
         await page.locator('[data-crowley-test-first]').click();await noExposure();
@@ -197,6 +215,7 @@ const domains=['Yod','Heh','Vav','Heh-final'];
       await readPacket(3);
       console.log('Operation III verified at '+viewport.width+'px');
       await page.locator('[data-crowley-fresh-deck]').click();
+      await verifyCutControls(page.locator('.crowley-stage-cut'));
       await page.locator('[data-crowley-build-ring]').click();
       await waitPhase('validated',4);await noExposure();
       await page.locator('#crowleyRevealPacket').click();
