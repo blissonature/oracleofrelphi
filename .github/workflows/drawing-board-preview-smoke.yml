@@ -62,9 +62,30 @@ jobs:
                     assert.ok(cards[i].left-cards[i-1].right>0.5,'Adjacent preview cards must have visible space');
                   }
                 }
+                async function verifyReferentPlaceholders(art,expectedCount) {
+                  const groups=art.locator('[data-template-referent]');
+                  assert.equal(await art.locator('image').count(),0,'No card-back artwork in template previews');
+                  if(expectedCount!=null)assert.equal(await groups.count(),expectedCount);
+                  const cards=await groups.evaluateAll(nodes=>nodes.map(group=>{
+                    const rect=group.querySelector('rect').getBBox();
+                    const text=group.querySelector('text');
+                    const label=text.getBBox();
+                    return {referent:group.dataset.templateReferent,title:group.querySelector('title').textContent,text:text.textContent,inside:label.x>=rect.x-.1&&label.y>=rect.y-.1&&label.x+label.width<=rect.x+rect.width+.1&&label.y+label.height<=rect.y+rect.height+.1};
+                  }));
+                  for(const card of cards){
+                    assert.equal(card.title,card.referent);
+                    assert.equal(card.text.replace(/\s/g,''),card.referent.replace(/\s/g,''));
+                    assert.ok(card.inside,'Referent must fit inside its placeholder: '+card.referent);
+                  }
+                }
+                const tiles=page.locator('.relphi-template-tile .relphi-template-art');
+                for(let index=0;index<await tiles.count();index++)await verifyReferentPlaceholders(tiles.nth(index));
+                await verifyReferentPlaceholders(polarity.locator('svg'),12);
                 await verifySeparatedCards(polarity.locator('svg'));
                 await polarity.click();
                 await verifySeparatedCards(page.locator('.relphi-template-detail .relphi-template-art'));
+                await verifyReferentPlaceholders(page.locator('.relphi-template-detail .relphi-template-art'),12);
+                assert.ok(await page.locator('.relphi-template-art-scroll').evaluate(node=>node.scrollWidth>node.clientWidth),'Dense detail must be scrollable rather than shrink labels');
                 await page.locator('#relphiCancelOptions').click();
                 async function verifyCommandRow() {
                   const row=page.locator('.relphi-board-command-actions');
