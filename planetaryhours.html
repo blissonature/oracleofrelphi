@@ -2976,7 +2976,7 @@
     return '<line class="' + className + '" x1="' + a.x.toFixed(2) + '" y1="' + a.y.toFixed(2) + '" x2="' + x.toFixed(2) + '" y2="' + y.toFixed(2) + '"></line>';
   }
 
-  const heptagramColors = Object.freeze({saturn:'#8c7a42',jupiter:'#41752f',mars:'#c9211e',sun:'#d08a00',venus:'#b23b79',mercury:'#277390',moon:'#58628a'});
+  const heptagramColors = window.RelphiSkyWheelSpec.PLANET_COLORS;
   const heptagramCanonicalArt = Object.freeze({
     sun:'<circle cx="50" cy="50" r="16.634607932695275" fill="none" stroke="#111111" stroke-width="1.90" stroke-linecap="round" stroke-linejoin="round"/><circle cx="50" cy="50" r="3.5764407055294836" fill="#111111" stroke="#111111" stroke-width="1.30" stroke-linecap="round" stroke-linejoin="round" paint-order="stroke fill"/>',
     moon:'<path d="M47.9220542672045 30.973850765136838C61.31728865008755 33.8880411272652 68.10978064023885 43.8087063489102 65.24081017917813 54.515849875003106C62.37183971811741 65.22299340109602 51.52903648882156 70.41829551040571 38.4713280425339 66.24444120403113C45.950988541848844 63.523247082146234 50.787778085441296 58.068742202403556 52.64417073671588 51.14059050904932C54.50056338799046 44.21243881569508 53.03903321035179 37.07030425297551 47.9220542672045 30.973850765136838Z" fill="none" stroke="#111111" stroke-width="1.90" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>',
