@@ -1290,7 +1290,7 @@
     const pathDrafts={};
     if(path)pathDrafts[path]=clone(draft);
     // Crafted opens directly into a fresh Bespoke draft; other paths keep their own drafts.
-    optionsSession = { baseline:currentSnapshot(), draft, path, pathCollapsed:false, pathSeedDraft:cleanDraftForOptionsPath(draft), pathDrafts, building:{element:'',planet:'',aspect:'',sign:'',house:'',need:''}, suggestions:[], suggestionPacks:[], surfaceSelected:{} };
+    optionsSession = { baseline:currentSnapshot(), draft, path, pathCollapsed:false, pathSeedDraft:cleanDraftForOptionsPath(draft), pathDrafts, building:{element:[],planet:[],aspect:[],sign:[],house:[],need:[]}, suggestions:[], suggestionPacks:[], surfaceSelected:{} };
   }
   function optionsStructuralChanged(session = optionsSession) {
     if (!session) return false;
@@ -2018,8 +2018,28 @@
       finish('What practical step would help me address '+topic+manner)
     ];
   }
-  function buildingHasSelection(session){return buildingFields().some(field=>!!session.building[field.key]);}
-  function buildingFocusMarkup(session){return buildingFields().filter(field=>session.building[field.key]).map(field=>'<span class="relphi-building-focus-token">'+buildingDisplayMarkup(field,buildingPreference(session,field))+'</span>').join('<span aria-hidden="true">·</span>');}
+  function buildingValues(session,field){
+    const value=session.building[field.key];
+    const selected=Array.isArray(value)?value:value?[String(value)]:[];
+    return field.items.filter(item=>selected.includes(item.value));
+  }
+  function buildingHasSelection(session){return buildingFields().some(field=>buildingValues(session,field).length>0);}
+  function buildingFocusMarkup(session){return buildingFields().flatMap(field=>buildingValues(session,field).map(item=>'<span class="relphi-building-focus-token">'+buildingDisplayMarkup(field,item)+'</span>')).join('<span aria-hidden="true">·</span>');}
+  function buildingReferentSuggestions(session){
+    const fields=buildingFields().map(field=>[field.key,buildingValues(session,field).map(item=>item.value)]);
+    const size=Math.max(0,...fields.map(([,values])=>values.length));
+    const seen=new Set(),result=[];
+    // Preserve the established grammar, cover every selected symbol, and avoid
+    // a Cartesian explosion. Shorter categories provide context cyclically.
+    for(let i=0;i<size;i++){
+      const b=Object.fromEntries(fields.map(([key,values])=>[key,values.length?values[i%values.length]:'']));
+      const needOnly=b.need&&!b.element&&!b.planet&&!b.aspect&&!b.sign&&!b.house;
+      const questions=candidateQuestionsFromBlocks(b);
+      const pack=b.need?'uhn':b.planet?'planetary-majors':b.sign?'zodiac-majors':'full';
+      questions.forEach((question,j)=>{if(!seen.has(question)){seen.add(question);result.push({question,pack:needOnly?REFERENT_NEED_QUESTIONS[b.need]?.[j]?.pack||pack:pack});}});
+    }
+    return result;
+  }
   function suggestionMarkup(session, disabled=false) {
     const suggestions=Array.isArray(session.suggestions)?session.suggestions:[];
     const selectedCount=suggestions.filter((_,i)=>session.blockSelection?.[i]!==false).length;
@@ -2033,7 +2053,6 @@
       '<div class="relphi-block-referent-list">'+suggestions.map((value,index)=>'<div class="relphi-question-edit-row"><label class="relphi-suggestion-row"><input type="checkbox" data-question-select="'+index+'" data-suggestion-use="'+index+'" '+(session.blockSelection?.[index]===false?'':'checked ')+(disabled?'disabled':'')+'><span>'+(index+1)+'</span><span class="relphi-suggestion-copy"><strong>'+escapeHtml(value)+'</strong><small>'+escapeHtml(packLabel(candidateSettings(session,'block:'+index+':'+value,session.suggestionPacks?.[index]||'full').pack))+'</small></span></label></div>').join('')+'</div>'+
       '':'')+'</section>';
   }
-  const BUILDING_PREFERENCES_KEY='relphiBuildingBlockPreferencesV1';
   function buildingFields(){
     return [
       ['element','Element',Object.keys(REFERENT_ELEMENTS)],
@@ -2061,14 +2080,6 @@
   function buildingChevron(direction){
     return '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><use href="'+escapeHtml(location.href.split('#')[0])+'#relphi-chevron-'+direction+'"/></svg>';
   }
-  function buildingPreference(session,field){
-    session.buildingPreferences ||= safeLocalJson(BUILDING_PREFERENCES_KEY,{})||{};
-    return field.items.find(item=>item.value===(session.building[field.key]||session.buildingPreferences[field.key]))||field.items[0];
-  }
-  function rememberBuildingPreference(session,key,value){
-    session.buildingPreferences[key]=value;
-    try{localStorage.setItem(BUILDING_PREFERENCES_KEY,JSON.stringify(session.buildingPreferences));}catch(_){}
-  }
   const BUILDING_PURPOSES=Object.freeze({element:'Feelings, passions, thoughts, resources',planet:'What is at work?',aspect:'How do things relate?',sign:'How is it expressed?',house:'What area of life?',need:'What needs to be met?'});
   const BUILDING_SIGN_NAMES=Object.freeze({Aries:'The Ram',Taurus:'The Bull',Gemini:'The Twins',Cancer:'The Crab',Leo:'The Lion',Virgo:'The Maiden',Libra:'The Scales',Scorpio:'The Scorpion',Sagittarius:'The Archer',Capricorn:'The Sea-Goat',Aquarius:'The Water-Bearer',Pisces:'The Fishes'});
   function buildingDisplayMarkup(field,item){
@@ -2076,69 +2087,44 @@
     return '<span class="relphi-building-symbol">'+buildingSymbolMarkup(field.key,item.value)+'</span><span class="relphi-building-copy"><span class="relphi-building-value">'+escapeHtml(item.label)+'</span>'+(referent?'<small>'+escapeHtml(referent)+'</small>':'')+'</span>';
   }
   function buildingControlsMarkup(session, disabled=false) {
-    const fields=buildingFields(),b=session.building;
-    const count=fields.filter(field=>!!b[field.key]).length;
-    return '<section class="relphi-building-picker"><header class="relphi-block-section-heading"><div><h3>Building Blocks</h3><p>Choose the principles relevant to your question.</p></div><span data-building-count aria-live="polite">'+count+' / '+fields.length+'</span></header>'+
-      '<div class="relphi-building-grid">'+fields.map(field=>{
-        const {key,label}=field,item=buildingPreference(session,field),included=!!b[key],menuId='relphiBuildingMenu-'+key,off=disabled?' disabled':'';
-        return '<section class="relphi-building-tile" data-building-tile="'+key+'"><label class="relphi-building-include"><input type="checkbox" data-building-include="'+key+'" aria-label="Include '+escapeHtml(label)+'"'+(included?' checked':'')+off+'><span><strong>'+escapeHtml(label)+'</strong><small>'+escapeHtml(BUILDING_PURPOSES[key])+'</small></span></label>'+
-          '<div class="relphi-building-rocker" role="group" aria-label="'+escapeHtml(label)+' picker">'+
-          '<button type="button" data-building-step="-1" aria-label="Previous '+escapeHtml(label)+'"'+off+'>'+buildingChevron('left')+'</button>'+
-          '<button type="button" data-building-key="'+key+'" data-building-value="'+escapeHtml(item.value)+'" class="relphi-building-trigger" aria-label="'+escapeHtml(label)+': '+escapeHtml(item.label)+'" aria-haspopup="listbox" aria-expanded="false" aria-controls="'+menuId+'" popovertarget="'+menuId+'"'+off+'>'+buildingDisplayMarkup(field,item)+buildingChevron('down')+'</button>'+
-          '<button type="button" data-building-step="1" aria-label="Next '+escapeHtml(label)+'"'+off+'>'+buildingChevron('right')+'</button></div>'+
-          '<div id="'+menuId+'" class="relphi-building-menu" popover="auto" role="listbox" aria-label="'+escapeHtml(label)+' options"></div></section>';
-      }).join('')+'</div>'+
-      '</section>';
+    const fields=buildingFields();
+    const count=fields.reduce((n,field)=>n+buildingValues(session,field).length,0);
+    const active=session.buildingActiveCategory||'';
+    const off=disabled?' disabled':'';
+    return '<section class="relphi-building-picker"><header class="relphi-block-section-heading"><div><h3>Building Blocks</h3><p>Choose the principles relevant to your question.</p></div><span data-building-count aria-live="polite">'+count+' selected</span></header>'+
+      '<div class="relphi-building-grid">'+fields.map((field,index)=>{
+        const {key,label,items}=field,values=buildingValues(session,field).map(item=>item.value),open=key===active,panelId='relphiBuildingPalette-'+key;
+        return '<button type="button" class="relphi-building-tile" data-building-tile="'+key+'" aria-expanded="'+open+'" aria-controls="'+panelId+'"'+off+' style="--building-row:'+(index+1)+'"><span class="relphi-building-category-copy"><strong>'+escapeHtml(label)+'</strong><small>'+escapeHtml(BUILDING_PURPOSES[key])+'</small></span><span class="relphi-building-chip" data-building-chip'+(values.length?'':' hidden')+'>'+values.length+'</span>'+buildingChevron('down')+'</button>'+
+          '<div id="'+panelId+'" class="relphi-building-palette" data-building-palette="'+key+'" role="group" aria-label="'+escapeHtml(label)+' options"'+(open?'':' hidden')+'>'+items.map(item=>'<button type="button" data-building-option="'+escapeHtml(item.value)+'" aria-pressed="'+values.includes(item.value)+'"'+off+'>'+buildingDisplayMarkup(field,item)+'</button>').join('')+'</div>';
+      }).join('')+'<p class="relphi-building-empty" data-building-empty'+(active?' hidden':'')+'>Choose a category to explore its symbols.</p></div></section>';
   }
   function bindBuildingPickers(drawer,session){
     const fields=buildingFields();
-    const updateCount=()=>{const count=drawer.querySelector('[data-building-count]');if(count)count.textContent=fields.filter(field=>!!session.building[field.key]).length+' / '+fields.length;const review=drawer.querySelector('[data-building-review]');if(review){review.hidden=!buildingHasSelection(session);const focus=review.querySelector('[data-building-focus-tokens]');if(focus){focus.innerHTML=buildingFocusMarkup(session);hydrateBoardGlyphs(focus);}}};
-    fields.forEach(field=>{
-      const {key,label,items}=field,tile=drawer.querySelector('[data-building-tile="'+key+'"]');
-      if(!tile||!items.length)return;
-      const trigger=tile.querySelector('[data-building-key]'),include=tile.querySelector('[data-building-include]'),menu=tile.querySelector('.relphi-building-menu');
-      const current=()=>buildingPreference(session,field);
-      function select(item){
-        session.building[key]=item.value;
-        rememberBuildingPreference(session,key,item.value);
-        include.checked=true;
-        trigger.dataset.buildingValue=item.value;
-        trigger.setAttribute('aria-label',label+': '+item.label);
-        trigger.innerHTML=buildingDisplayMarkup(field,item)+buildingChevron('down');
-        hydrateBoardGlyphs(tile);
-        updateCount();
+    const update=()=>{
+      const count=drawer.querySelector('[data-building-count]');
+      if(count)count.textContent=fields.reduce((n,field)=>n+buildingValues(session,field).length,0)+' selected';
+      for(const field of fields){
+        const tile=drawer.querySelector('[data-building-tile="'+field.key+'"]'),palette=drawer.querySelector('[data-building-palette="'+field.key+'"]');
+        if(!tile||!palette)continue;
+        const open=session.buildingActiveCategory===field.key,values=buildingValues(session,field).map(item=>item.value),chip=tile.querySelector('[data-building-chip]');
+        tile.setAttribute('aria-expanded',String(open));palette.hidden=!open;
+        chip.hidden=!values.length;chip.textContent=values.length;
+        palette.querySelectorAll('[data-building-option]').forEach(button=>button.setAttribute('aria-pressed',String(values.includes(button.dataset.buildingOption))));
+        if(open)hydrateBoardGlyphs(palette);
       }
-      include.addEventListener('change',()=>{if(include.checked)select(current());else{session.building[key]='';if(menu.matches(':popover-open'))menu.hidePopover();updateCount();}});
-      tile.querySelectorAll('[data-building-step]').forEach(button=>button.addEventListener('click',()=>{
-        const index=items.indexOf(current()),direction=Number(button.dataset.buildingStep);
-        select(items[(index+direction+items.length)%items.length]);
+      const empty=drawer.querySelector('[data-building-empty]');if(empty)empty.hidden=!!session.buildingActiveCategory;
+      const review=drawer.querySelector('[data-building-review]');
+      if(review){review.hidden=!buildingHasSelection(session);const focus=review.querySelector('[data-building-focus-tokens]');if(focus){focus.innerHTML=buildingFocusMarkup(session);hydrateBoardGlyphs(focus);}}
+    };
+    fields.forEach(field=>{
+      const tile=drawer.querySelector('[data-building-tile="'+field.key+'"]'),palette=drawer.querySelector('[data-building-palette="'+field.key+'"]');
+      if(!tile||!palette)return;
+      tile.addEventListener('click',()=>{session.buildingActiveCategory=session.buildingActiveCategory===field.key?'':field.key;update();});
+      palette.querySelectorAll('[data-building-option]').forEach(button=>button.addEventListener('click',()=>{
+        const value=button.dataset.buildingOption,values=buildingValues(session,field).map(item=>item.value);
+        session.building[field.key]=values.includes(value)?values.filter(item=>item!==value):[...values,value];
+        update();
       }));
-      menu.addEventListener('beforetoggle',event=>{
-        if(event.newState!=='open'){trigger.setAttribute('aria-expanded','false');return;}
-        const value=current().value;
-        menu.innerHTML=items.map(item=>'<button type="button" role="option" data-building-option="'+escapeHtml(item.value)+'" aria-label="'+escapeHtml(item.label)+'" aria-selected="'+(item.value===value)+'">'+buildingDisplayMarkup(field,item)+'</button>').join('');
-        const bounds=trigger.getBoundingClientRect(),width=Math.min(bounds.width,window.innerWidth-16);
-        const left=Math.max(8,Math.min(bounds.left,window.innerWidth-width-8));
-        const below=window.innerHeight-bounds.bottom-8,above=bounds.top-8,openUp=below<180&&above>below;
-        Object.assign(menu.style,{width:width+'px',left:left+'px',top:openUp?'auto':(bounds.bottom+4)+'px',bottom:openUp?(window.innerHeight-bounds.top+4)+'px':'auto',maxHeight:Math.max(64,Math.min(300,openUp?above:below)-4)+'px'});
-        trigger.setAttribute('aria-expanded','true');
-        hydrateBoardGlyphs(menu);
-        requestAnimationFrame(()=>{if(menu.matches(':popover-open'))menu.querySelector('[aria-selected="true"]')?.focus({preventScroll:true});});
-      });
-      menu.addEventListener('click',event=>{
-        const option=event.target.closest('[data-building-option]');
-        if(!option)return;
-        const item=items.find(entry=>entry.value===option.dataset.buildingOption);
-        if(item){select(item);menu.hidePopover();trigger.focus({preventScroll:true});}
-      });
-      trigger.addEventListener('keydown',event=>{if(['ArrowDown','ArrowUp'].includes(event.key)){event.preventDefault();menu.showPopover();}});
-      menu.addEventListener('keydown',event=>{
-        if(event.key==='Tab'){menu.hidePopover();return;}
-        if(event.key==='Escape'){menu.hidePopover();trigger.focus({preventScroll:true});event.preventDefault();return;}
-        const options=[...menu.querySelectorAll('[role="option"]')],index=options.indexOf(document.activeElement);
-        const next=event.key==='ArrowDown'?(index+1)%options.length:event.key==='ArrowUp'?(index+options.length-1)%options.length:event.key==='Home'?0:event.key==='End'?options.length-1:-1;
-        if(next>=0){event.preventDefault();options[next].focus();}
-      });
     });
   }
   const PIP_NUMBER_BY_RANK = {Two:2,Three:3,Four:4,Five:5,Six:6,Seven:7,Eight:8,Nine:9,Ten:10};
@@ -3196,15 +3182,8 @@
     drawer.querySelector('#relphiBuildQuestions')?.addEventListener('click',()=>{
       if(!buildingHasSelection(session))return;
       addBuildingAuthoredQuestion();
-      const generated=candidateQuestionsFromBlocks(session.building);
-      const b=session.building||{};
-      const needOnly=!!b.need && !b.element && !b.planet && !b.aspect && !b.sign && !Number(b.house||0) && !b.mode;
-      if(needOnly && REFERENT_NEED_QUESTIONS[b.need]){
-        appendBuildingSuggestions(generated,REFERENT_NEED_QUESTIONS[b.need].map(item=>item.pack));
-      }else{
-        const suggestedPack=b.need?'uhn':b.planet?'planetary-majors':b.sign?'zodiac-majors':b.element?'full':'full';
-        appendBuildingSuggestions(generated,generated.map(()=>suggestedPack));
-      }
+      const generated=buildingReferentSuggestions(session);
+      appendBuildingSuggestions(generated.map(item=>item.question),generated.map(item=>item.pack));
       renderOptions(root);
     });
 
