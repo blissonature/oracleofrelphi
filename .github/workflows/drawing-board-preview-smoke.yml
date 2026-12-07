@@ -134,6 +134,15 @@ jobs:
                 });
                 const skySummary=page.locator('#drawing-board-reading-text .relphi-reading-text-sky');
                 await skySummary.waitFor({state:'visible'});
+                assert.equal(await skySummary.locator('ul,li').count(),0);
+                const skyTypography=await skySummary.evaluate(section=>{
+                  const card=section.closest('.relphi-reading-text-card');
+                  const style=n=>{const s=getComputedStyle(n);return [s.fontSize,s.fontWeight,s.lineHeight,s.color];};
+                  return {header:style(section.querySelector('h3')),cardHeader:style(card.querySelector('h3')),placement:style(section.querySelector('.relphi-reading-text-association')),association:style(card.querySelector('.relphi-reading-text-association')),body:style(section.querySelector('.relphi-reading-text-interpretation')),interpretation:style(card.querySelector(':scope > .relphi-reading-text-interpretation'))};
+                });
+                assert.deepEqual(skyTypography.header,skyTypography.cardHeader);
+                assert.deepEqual(skyTypography.placement,skyTypography.association);
+                assert.deepEqual(skyTypography.body,skyTypography.interpretation);
                 assert.match(await skySummary.innerText(),/Saturn · Scorpio 25°34′ · H3/);
                 assert.match(await skySummary.innerText(),/Saturn: Freedom/);
                 assert.match(await page.locator('#drawing-board-reading-text .relphi-reading-text-association').innerText(),/Zodiac correspondence: Venus in Scorpio/);
