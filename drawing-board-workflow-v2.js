@@ -58,16 +58,18 @@
   function persistedCraftedPath(){const method=readingMethod();return method==='free'?'':method;}
   function craftedReadingActive(){return !!persistedCraftedPath();}
   function readingActive(){return !!readingMethod();}
+  function openingKeyActive(){return activeLayoutId()==='crowley-harmonic-divination-12';}
   function configuringCrafted(){return settingsOpen&&settingsMode==='crafted';}
   function canDraw(){return !configuringCrafted()&&sacredResumeGateHandled;}
   const READING_METHOD_TITLES=Object.freeze({free:'Free Reading',bespoke:'Bespoke Reading',templates:'Template Reading',blocks:'Building Blocks Reading',surface:'See What Surfaces',astro:'Astrological Tarot Reading'});
   // Native bridge persists the method. This workflow owns transitions and permissions.
-  window.RelphiDrawingBoardFlow=Object.freeze({canDraw,drawNext:drawNextLogical,clearCards:clearCardsOnly,toggleBoard(){setBoardOpen(!boardOpen);},onRestore(){sacredResumeGateHandled=false;}});
+  window.RelphiDrawingBoardFlow=Object.freeze({canDraw,drawNext:drawNextLogical,clearCards:clearCardsOnly,fit:zoomExtents,toggleBoard(){setBoardOpen(!boardOpen);},onRestore(){sacredResumeGateHandled=false;}});
   function zoomToolbarVisibleForState(root=panel()) {
     if(!root)return true;
     if(configuringCrafted()){
       return String(optionsSession?.path||persistedCraftedPath()||'')==='bespoke';
     }
+    if(openingKeyActive())return true;
     if(craftedReadingActive()||boardHasCraftedStructure(root))return persistedCraftedPath(root)==='bespoke';
     return true;
   }
@@ -911,8 +913,8 @@
     conclude.hidden=!readingActive();
     const title=bar.querySelector('.relphi-board-command-title strong');
     if(title)title.textContent=READING_METHOD_TITLES[activeMethod]||'Drawing Board';
-    if(draw)draw.hidden=configuringCrafted();
-    if(clear)clear.hidden=configuringCrafted();
+    if(draw)draw.hidden=configuringCrafted()||openingKeyActive();
+    if(clear)clear.hidden=configuringCrafted()||openingKeyActive();
     if(undo)undo.hidden=!freeMode||configuringCrafted();
     if(redo)redo.hidden=!freeMode||configuringCrafted();
     // Settings is an overlay: anchor it immediately below the command bar
@@ -4479,6 +4481,7 @@
     const recursionRequested=draft.templateId===RECURSION_ID || draft.basedOnTemplateId===RECURSION_ID;
     const crowleyRequested=draft.templateId==='crowley-harmonic-divination-12' || draft.basedOnTemplateId==='crowley-harmonic-divination-12';
     if(session.path==='templates' && crowleyRequested){
+      if(!window.RelphiCrowleyHarmonicBridge?.start){showBoardToast('The Opening of the Key is not ready. Try again after its method has loaded.',{title:'Opening of the Key'});return;}
       const method=templateById('crowley-harmonic-divination-12');
       if(!method)return;
       // Opening of the Key is a method, not a twelve-question spread. Clear any
@@ -4496,7 +4499,7 @@
       const snap=bridge?.capture?.();
       if(!bridge||!snap)return;
       sacredResumeGateHandled=true;
-      Object.assign(snap,{rowSacredMethod:'templates',shortList:[],shortListSelection:[],shortListPositionLabels:[],shortListPositionCardIds:[],rowEnvelopeLayout:{},rowCardTransforms:{},rowPositionMeta:[],rowCardReversals:{},rowCardManual:[],rowDrawDeck:[],rowDrawDeckSignature:'',rowLayoutLocked:false,rowLayoutDesignMode:false,rowActiveLayout:{...clone(method),positions:[]}});
+      Object.assign(snap,{rowSacredMethod:'templates',shortList:[],shortListSelection:[],shortListPositionLabels:[],shortListPositionCardIds:[],rowEnvelopeLayout:{},rowCardTransforms:{},rowPositionMeta:[],rowCardReversals:{},rowCardManual:[],rowDrawDeck:[],rowDrawDeckSignature:'',rowLayoutLocked:true,rowLayoutDesignMode:false,rowAllowReversals:false,rowAllowRepeats:false,rowDrawScope:'full',rowActiveLayout:{...clone(method),cardCount:0,positions:[]}});
       bridge.restore(snap);
       optionsSession=null;
       markSettingsConfirmed();
@@ -5144,7 +5147,7 @@
     return orderedNativePositionIndices().find(index=>!cardAt(index,root) && isEmptyItem(focusItem(index,root))) ?? null;
   }
   function drawNextLogical(root=panel()) {
-    if (!root || !canDraw() || activeDraw) return;
+    if (!root || !canDraw() || activeDraw || openingKeyActive()) return;
     if (recursionActive()) {
       const session=ensureRecursionSession();
       const next=recursionNextCardIndex(session?.level||1);
@@ -5319,16 +5322,10 @@
   function clearCardsOnly(root=panel()) {
     const bridge=optionsBridge();
     const trigger=document.getElementById('relphiOpenDrawingBoardCurrent');
-    if (!root || !bridge || !trigger || !canDraw()) return false;
+    if (!root || !bridge || !trigger || !canDraw() || openingKeyActive()) return false;
     if(!bridge.clearCards())return false;
     boardOpen=true;
     for(const key of ['relphiFreeGridSignature','relphiFreeGridCount','relphiFreeGridManaged','relphiFreeGridCoordinates'])delete root.dataset[key];
-    if (activeLayoutId()==='crowley-harmonic-divination-12') {
-      // Clear starts a fresh Opening while preserving the selected method.
-      // The helper resets ritual state; Reset Board remains the control that
-      // removes the template/settings themselves.
-      setTimeout(()=>window.RelphiCrowleyHarmonicBridge?.start?.(),0);
-    }
     if (recursionActive()) {
       recursionSession={level:1,maxLevel:1,complete:false};
       recursionPortalLevel=0;
