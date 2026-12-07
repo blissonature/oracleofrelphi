@@ -45,6 +45,8 @@ const PLACEMENT_REFERENTS={
   daphne:'self-preservation through transformation',
   vesta:'devotion'
 };
+// Compact display forms of the placement vocabulary, not UHN correspondences.
+const PLANET_SHORT=Object.freeze({sun:'identity',moon:'feelings and emotions',mercury:'thought and communication',venus:'values and attraction',mars:'drive and assertion',jupiter:'growth and opportunity',saturn:'structure and responsibility',uranus:'disruption',neptune:'imagination and surrender',pluto:'power and transformation'});
 const ASPECT_REFERENTS={
   conjunction:'union',
   'semi-sextile':'accommodation',
@@ -67,5 +69,5 @@ function phrase(placement,sign,house){
  const h=house?(HOUSE_MENU_DESCRIPTIONS[Number(house)]||'life area'):'';
  return capitalizeStart(p)+leads.sign+z+(h?leads.house+h:'')+'.';
 }
-window.RelphiPlacementVocab=Object.freeze({placement:Object.freeze(PLACEMENT_REFERENTS),sign:Object.freeze(SIGN_REFERENTS),house:Object.freeze(HOUSE_MENU_DESCRIPTIONS),aspect:Object.freeze(ASPECT_REFERENTS),element:ELEMENT_REFERENTS,leads,capitalizeStart,phrase});
+window.RelphiPlacementVocab=Object.freeze({placement:Object.freeze(PLACEMENT_REFERENTS),planetShort:PLANET_SHORT,sign:Object.freeze(SIGN_REFERENTS),house:Object.freeze(HOUSE_MENU_DESCRIPTIONS),aspect:Object.freeze(ASPECT_REFERENTS),element:ELEMENT_REFERENTS,leads,capitalizeStart,phrase});
 })();
