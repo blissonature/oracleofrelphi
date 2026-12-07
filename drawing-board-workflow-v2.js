@@ -381,8 +381,10 @@
   };
 
 
-  const RECURSION_ID = 'relphi-recursion-22';
-  const RECURSION_LEVELS = 7;
+  const RECURSION_ID = 'relphi-recursion-13';
+  const LEGACY_RECURSION_ID = 'relphi-recursion-22';
+  const RECURSION_LEVELS = 4;
+  const RECURSION_CARD_COUNT = RECURSION_LEVELS*3+1;
   const RECURSION_VEILVA_BODIES = Object.freeze(['saturn','jupiter','mars','sun','venus','mercury','moon']);
   const RECURSION_LOGO_GEOMETRY = Object.freeze({
     // Transform coordinates are the unscaled card-envelope top-lefts.
@@ -397,10 +399,10 @@
     { key:'aleph', label:'Aleph · Air', glyph:'א', role:'recursion-aleph', ...RECURSION_LOGO_GEOMETRY.aleph },
     { key:'shin', label:'Shin · Fire', glyph:'ש', role:'recursion-shin', ...RECURSION_LOGO_GEOMETRY.shin }
   ]);
-  function recursionPositions() {
+  function recursionPositions(levelCount=RECURSION_LEVELS) {
     const positions=[];
     let drawOrder=1;
-    for (let level=1;level<=RECURSION_LEVELS;level++) {
+    for (let level=1;level<=levelCount;level++) {
       RECURSION_TRIAD.forEach(item=>{
         positions.push(position(
           `recursion-${level}-${item.key}`,
@@ -410,13 +412,13 @@
           { role:item.role, recursionLevel:level, recursionElement:item.key, recursionGlyph:item.glyph }
         ));
       });
-      if (level===RECURSION_LEVELS) {
+      if (level===levelCount) {
         positions.push(position(
-          'recursion-7-earth',
-          'Level 7 · Earth · Completion · Seed',
+          `recursion-${level}-earth`,
+          `Level ${level} · Earth · Completion · Seed`,
           drawOrder++,
           transform(RECURSION_LOGO_GEOMETRY.earth.x,RECURSION_LOGO_GEOMETRY.earth.y,.44),
-          { role:'recursion-earth', recursionLevel:7, recursionElement:'earth', recursionGlyph:'🜃' }
+          { role:'recursion-earth', recursionLevel:level, recursionElement:'earth', recursionGlyph:'🜃' }
         ));
       }
     }
@@ -426,8 +428,8 @@
     version:1,
     id:RECURSION_ID,
     name:'Relphi Recursive Reading',
-    cardCount:22,
-    virtualPositionCount:6,
+    cardCount:RECURSION_CARD_COUNT,
+    virtualPositionCount:RECURSION_LEVELS-1,
     source:'shipped',
     editable:false,
     recursion:true,
@@ -490,7 +492,12 @@
     try { localStorage.setItem(CUSTOM_TEMPLATE_KEY, JSON.stringify(items)); } catch (_) {}
   }
   function allTemplates() { return SHIPPED.concat(readCustomTemplates()); }
-  function templateById(id) { return allTemplates().find(item => item.id === id) || null; }
+  function templateById(id) {
+    // Old saved readings keep their original depth and card identities; only the
+    // four-level template is offered for new readings.
+    if(id===LEGACY_RECURSION_ID)return {...RELPHI_RECURSION,id:LEGACY_RECURSION_ID,cardCount:22,virtualPositionCount:6,positions:recursionPositions(7)};
+    return allTemplates().find(item => item.id === id) || null;
+  }
   function readStickerVisibility() {
     try { return localStorage.getItem(STICKER_VISIBILITY_KEY) !== 'false'; } catch (_) { return true; }
   }
@@ -2719,9 +2726,10 @@
       minCardWidth=Math.min(minCardWidth,result.minCardWidth);
       return result.markup;
     };
-    if(template.id===RECURSION_ID){
-      const levels=Array.from({length:RECURSION_LEVELS},(_,i)=>i+1);
-      art=levels.map((level,i)=>{const x=8+(i%4)*73,y=7+Math.floor(i/4)*68;return '<g transform="translate('+x+' '+y+')"><rect width="68" height="63" rx="5" fill="#601820" stroke="#bd8f69" stroke-width=".6"/>'+renderCards(positions.filter(p=>p.recursionLevel===level),68,51)+'<text x="34" y="59" fill="#f5e6ce" text-anchor="middle" font-size="8">'+level+'</text></g>';}).join('');
+    if(template.id===RECURSION_ID||template.id===LEGACY_RECURSION_ID){
+      const levels=Array.from({length:Math.max(...positions.map(p=>p.recursionLevel))},(_,i)=>i+1);
+      const columns=levels.length===4?2:4,w=columns===2?140:68,h=63,pitch=w+5;
+      art=levels.map((level,i)=>{const x=8+(i%columns)*pitch,y=7+Math.floor(i/columns)*68;return '<g transform="translate('+x+' '+y+')" data-recursion-preview-level="'+level+'"><rect width="'+w+'" height="'+h+'" rx="5" fill="#601820" stroke="#bd8f69" stroke-width=".6"/>'+renderCards(positions.filter(p=>p.recursionLevel===level),w,51)+'<text x="'+(w/2)+'" y="59" fill="#f5e6ce" text-anchor="middle" font-size="8">Level '+level+'</text></g>';}).join('');
     }else if(template.methodOperations){
       art=template.methodOperations.map((op,i)=>'<g transform="translate('+(12+i*57)+' 41)"><rect width="48" height="64" rx="4" fill="#601820" stroke="#d6ba88"/><text x="24" y="28" text-anchor="middle" fill="#f2dfb8" font-size="13">'+op.number+'</text><text x="24" y="45" text-anchor="middle" fill="#f2dfb8" font-size="7">'+[4,12,12,36,10][i]+' piles</text></g>').join('');
     }else art=renderCards(positions,300,height);
@@ -2737,7 +2745,7 @@
     const countLabel=item=>item.methodOperations?item.methodOperations.length+' operations':item.cardCount+' cards';
     const tiles=entries.map(item=>'<button type="button" class="relphi-template-tile" data-template-id="'+escapeHtml(item.id)+'" aria-pressed="'+String(selected?.id===item.id)+'" '+(hasCards?'disabled':'')+'>'+templateArt(item)+'<strong>'+escapeHtml(item.name)+'</strong><small>'+escapeHtml(countLabel(item))+'</small></button>').join('');
     const list=selected?.methodOperations?'<ol class="relphi-template-preview">'+selected.methodOperations.map(op=>'<li><strong>'+escapeHtml(op.name)+'</strong> · '+escapeHtml(op.structure)+'</li>').join('')+'</ol>':'<ol class="relphi-template-preview">'+positions.map(item=>'<li>'+escapeHtml(item.label)+'</li>').join('')+'</ol>';
-    const note=selected?.id===RECURSION_ID?'<p class="relphi-template-detail-note">Seven recursive levels. Mem, Aleph and Shin occupy the three black circles. Earth is the portal to the next level and receives card 22 on Level 7. The depth control is the 1×7 Veilva.</p>':'';
+    const note=selected?.id===RECURSION_ID?'<p class="relphi-template-detail-note relphi-recursion-template-note">Four recursive levels · '+RECURSION_CARD_COUNT+' cards. Mem, Aleph and Shin occupy the three black circles. Earth opens the next level and receives card '+RECURSION_CARD_COUNT+' on Level '+RECURSION_LEVELS+'.</p>':'';
     return '<section class="relphi-referent-panel"><div class="relphi-template-picker"><div class="relphi-template-grid" role="group" aria-label="Choose template">'+tiles+'</div>'+
       (selected?'<section class="relphi-template-detail"><header><h3>'+escapeHtml(selected.name)+'</h3><small>'+escapeHtml(countLabel(selected))+'</small></header>'+templateArt(selected,true)+note+list+'<div class="relphi-template-modify"><button type="button" id="relphiModifyTemplate" '+(hasCards?'disabled':'')+'>Modify a copy</button><span>The original remains unchanged.</span></div></section>':'')+'</div></section>';
   }
@@ -3354,9 +3362,11 @@
 
   function recursionLayout() {
     const layout=currentPrefabState().activeLayout || {};
-    return layout.id===RECURSION_ID || layout.basedOn===RECURSION_ID ? layout : null;
+    return [RECURSION_ID,LEGACY_RECURSION_ID].includes(layout.id) || [RECURSION_ID,LEGACY_RECURSION_ID].includes(layout.basedOn) ? layout : null;
   }
   function recursionActive() { return !!recursionLayout(); }
+  function recursionDepthCount(){return Math.max(1,...(recursionLayout()?.positions||[]).map(p=>Number(p.recursionLevel)||0));}
+  function recursionCardCount(){return recursionLayout()?.positions?.length||RECURSION_CARD_COUNT;}
   function recursionPositionAt(index) {
     const snap=currentSnapshot() || {};
     return snap.rowActiveLayout?.positions?.[index] || recursionLayout()?.positions?.[index] || null;
@@ -3387,13 +3397,13 @@
     if (!recursionActive()) { recursionSession=null; recursionPortalLevel=0; return null; }
     if (!recursionSession) {
       let deepest=1;
-      for (let level=1;level<=RECURSION_LEVELS;level++) {
+      for (let level=1;level<=recursionDepthCount();level++) {
         if (recursionIndicesForLevel(level).some(index=>!!cardAt(index))) deepest=level;
       }
       recursionSession={level:deepest,maxLevel:deepest,complete:recursionEarthIndex()>=0 && !!cardAt(recursionEarthIndex())};
     }
-    recursionSession.level=clamp(recursionSession.level,1,RECURSION_LEVELS);
-    recursionSession.maxLevel=clamp(Math.max(recursionSession.maxLevel||1,recursionSession.level),1,RECURSION_LEVELS);
+    recursionSession.level=clamp(recursionSession.level,1,recursionDepthCount());
+    recursionSession.maxLevel=clamp(Math.max(recursionSession.maxLevel||1,recursionSession.level),1,recursionDepthCount());
     recursionSession.complete=recursionEarthIndex()>=0 && !!cardAt(recursionEarthIndex());
     return recursionSession;
   }
@@ -3428,16 +3438,18 @@
   }
   function recursionDepthMarkup(session,compact=false) {
     if (!session) return '';
-    const buttons=Array.from({length:RECURSION_LEVELS},(_,index)=>{
+    const depthCount=recursionDepthCount();
+    const buttons=Array.from({length:depthCount},(_,index)=>{
       const level=index+1;
       const opened=level<=session.maxLevel;
       const current=level===session.level;
-      const body=RECURSION_VEILVA_BODIES[index];
-      const name=body.charAt(0).toUpperCase()+body.slice(1);
-      return '<button type="button" data-recursion-depth="'+level+'" '+(opened?'':'disabled ')+'class="'+(current?'is-current ':'')+(opened?'is-opened':'is-future')+'" aria-label="Level '+level+' · '+name+'" title="Level '+level+' · '+name+'"><svg class="relphi-veilva-glyph" data-relphi-veilva-glyph="'+body+'" viewBox="-14 -14 28 28" aria-hidden="true"></svg></button>';
+      const body=depthCount===7?RECURSION_VEILVA_BODIES[index]:null;
+      const name='Level '+level+(body?' · '+body.charAt(0).toUpperCase()+body.slice(1):'');
+      const glyph=body?'<svg class="relphi-veilva-glyph" data-relphi-veilva-glyph="'+body+'" viewBox="-14 -14 28 28" aria-hidden="true"></svg>':String(level);
+      return '<button type="button" data-recursion-depth="'+level+'" '+(opened?'':'disabled ')+'class="'+(current?'is-current ':'')+(opened?'is-opened':'is-future')+'" aria-label="'+name+'" title="'+name+'">'+glyph+'</button>';
     }).join('');
     return '<span class="relphi-recursion-depth-line" aria-hidden="true"></span>'+buttons+
-      (session.complete?'<strong class="relphi-recursion-complete-mark">22 / 22 · complete</strong>':'');
+      (session.complete?'<strong class="relphi-recursion-complete-mark">'+recursionCardCount()+' / '+recursionCardCount()+' · complete</strong>':'');
   }
   function hydrateVeilvaGlyphs(root,attempt=0) {
     if (!root?.querySelectorAll) return;
@@ -3519,12 +3531,13 @@
       depth.setAttribute('aria-label','Veilva · recursion depth');
       workspace.appendChild(depth);
     }
+    depth.style.setProperty('--relphi-recursion-depth-count',String(recursionDepthCount()));
     depth.innerHTML=recursionDepthMarkup(session,true);
     hydrateVeilvaGlyphs(depth);
     depth.querySelectorAll('[data-recursion-depth]').forEach(button=>button.addEventListener('click',()=>{
       setRecursionLevel(Number(button.dataset.recursionDepth));
     }));
-    if (session.level<RECURSION_LEVELS) {
+    if (session.level<recursionDepthCount()) {
       if (!portal) {
         portal=document.createElement('button');
         portal.type='button';
@@ -3549,7 +3562,7 @@
       const earthIndex=recursionEarthIndex();
       const earthItem=Number.isInteger(earthIndex) && earthIndex>=0 ? root.querySelector('.card-row-board>.card-row-item[data-row-index="'+earthIndex+'"]') : null;
       const earthDrawn=Number.isInteger(earthIndex) && earthIndex>=0 && !!cardAt(earthIndex);
-      const ready=recursionTriadComplete(RECURSION_LEVELS) && !earthDrawn;
+      const ready=recursionTriadComplete(recursionDepthCount()) && !earthDrawn;
       earthItem?.classList.toggle('is-recursion-earth-ready',!!ready);
       if (earthDrawn) {
         portal?.remove();
@@ -3563,8 +3576,8 @@
         portal.disabled=!ready;
         portal.classList.toggle('is-ready',ready);
         portal.classList.toggle('is-locked',!ready);
-        portal.dataset.recursionPortal='7';
-        portal.innerHTML='<span class="relphi-recursion-earth-glyph" aria-hidden="true">🜃</span><strong>Earth</strong><small>'+(ready?'Draw card 22':'Mem · Aleph · Shin first')+'</small>';
+        portal.dataset.recursionPortal=String(recursionDepthCount());
+        portal.innerHTML='<span class="relphi-recursion-earth-glyph" aria-hidden="true">🜃</span><strong>Earth</strong><small>'+(ready?'Draw card '+recursionCardCount():'Mem · Aleph · Shin first')+'</small>';
         portal.onclick=()=>{
           if (ready && Number.isInteger(earthIndex) && earthIndex>=0) openAttune(earthIndex);
         };
@@ -3613,7 +3626,7 @@
   function openRecursionPortal(level) {
     const session=ensureRecursionSession();
     const reader=document.querySelector('.relphi-focus-reader');
-    if (!session || !reader || level>=RECURSION_LEVELS || !recursionTriadComplete(level)) return false;
+    if (!session || !reader || level>=recursionDepthCount() || !recursionTriadComplete(level)) return false;
     session.level=level;
     recursionPortalLevel=level;
     focusIndex=-1;
@@ -3637,7 +3650,7 @@
   }
   function descendRecursion(level) {
     const session=ensureRecursionSession();
-    if (!session || level>=RECURSION_LEVELS || !recursionTriadComplete(level)) return false;
+    if (!session || level>=recursionDepthCount() || !recursionTriadComplete(level)) return false;
     const nextLevel=level+1;
     session.maxLevel=Math.max(session.maxLevel,nextLevel);
     session.level=nextLevel;
@@ -3676,7 +3689,7 @@
       navigateFocusTo(order[current+1]);
       return true;
     }
-    if (level<RECURSION_LEVELS) openRecursionPortal(level);
+    if (level<recursionDepthCount()) openRecursionPortal(level);
     return true;
   }
 
@@ -4480,7 +4493,7 @@
       setTimeout(()=>{const next=nextUndrawnNativeIndex(panel());if(next!=null)openAttune(next);},0);
       return;
     }
-    const recursionRequested=draft.templateId===RECURSION_ID || draft.basedOnTemplateId===RECURSION_ID;
+    const recursionRequested=[RECURSION_ID,LEGACY_RECURSION_ID].includes(draft.templateId) || [RECURSION_ID,LEGACY_RECURSION_ID].includes(draft.basedOnTemplateId);
     const crowleyRequested=draft.templateId==='crowley-harmonic-divination-12' || draft.basedOnTemplateId==='crowley-harmonic-divination-12';
     if(session.path==='templates' && crowleyRequested){
       if(!window.RelphiCrowleyHarmonicBridge?.start){showBoardToast('The Opening of the Key is not ready. Try again after its method has loaded.',{title:'Opening of the Key'});return;}
@@ -4530,7 +4543,7 @@
         return;
       }
       if(recursionSession && recursionActive()){
-        showBoardToast('Each level takes the shape of the Relphi logo. The active black circle opens white, then holds its card. When Mem, Aleph, and Shin are complete, the red Earth circle wakes up as the portal. Veilva marks the seven depths.',{
+        showBoardToast('Each level takes the shape of the Relphi logo. The active black circle opens white, then holds its card. When Mem, Aleph, and Shin are complete, the red Earth circle wakes up as the portal. The depth control marks your progress.',{
           title:'Relphi Recursive Reading',duration:0,actionLabel:'Enter Level 1',
           onAction:()=>{const first=recursionIndicesForLevel(1)[0];if(Number.isInteger(first))openAttune(first);}
         });
@@ -4565,7 +4578,7 @@
       enhance(panel());
       zoomExtents();
       if (recursionSession && recursionActive()) {
-        showBoardToast('Each level takes the shape of the Relphi logo. The active black circle opens white, then holds its card. When Mem, Aleph, and Shin are complete, the red Earth circle wakes up as the portal. Veilva marks the seven depths.',{
+        showBoardToast('Each level takes the shape of the Relphi logo. The active black circle opens white, then holds its card. When Mem, Aleph, and Shin are complete, the red Earth circle wakes up as the portal. The depth control marks your progress.',{
           title:'Relphi Recursive Reading',
           duration:0,
           actionLabel:'Enter Level 1',
@@ -5154,7 +5167,7 @@
       const session=ensureRecursionSession();
       const next=recursionNextCardIndex(session?.level||1);
       if (next!=null) { openAttune(next); return; }
-      if (session?.level<RECURSION_LEVELS && recursionTriadComplete(session.level)) {
+      if (session?.level<recursionDepthCount() && recursionTriadComplete(session.level)) {
         const last=recursionTriadIndices(session.level).slice(-1)[0];
         if (Number.isInteger(last) && cardAt(last)) {
           openFocus(last);
