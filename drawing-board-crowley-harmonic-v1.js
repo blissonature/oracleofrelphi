@@ -21,7 +21,7 @@
     {n:2,name:'Development',field:'12 astrological houses',note:'Deal cyclically into twelve houses. Commit to the expected house before locating the Significator; a cognate house gets one second test.'},
     {n:3,name:'Further Development',field:'12 zodiac signs',note:'Deal cyclically into twelve signs. Commit to the expected sign before locating the Significator; a cognate sign gets one second test.'},
     {n:4,name:'Penultimate Aspects',field:'Significator + 36-card ring',note:'Place the Significator centrally and arrange the following 36 cards around it. Decan correspondences remain attached to the small cards.'},
-    {n:5,name:'Final Result',field:'10 Tree of Life piles',note:'Deal cyclically into ten Sephiroth. Commit to the expected Sephira before locating the Significator; an adjacent Sephira gets one second test.'}
+    {n:5,name:'Final Result',field:'10 Tree of Life piles',note:'Deal cyclically into ten Sephiroth. Commit to the expected Sephira before locating the Significator; a mismatch does not necessarily invalidate this operation.'}
   ];
   const DOMAINS=[
     {id:'Yod',letter:'Yod',element:'Fire',suit:'Wands',core:'Work · business · enterprise',explain:'What you are doing, initiating, building, pursuing, or investing energy into.',terms:['work','job','career','business','enterprise','project','goal','action','activity','ambition','initiative','leadership','creative work','creation','build','launch','purpose','vocation','effort','energy','drive','will','competition','performance','profession','employment','coworker','boss','client','company','startup','study project']},
@@ -51,6 +51,43 @@
 
   let operation=1, anchor=0, significatorAnchor=0, countDirection=1, countValue=3, pairRadius=1, expectedDomain='', domainLocked=false, revealedDomain='', significatorId='', operationDeck=null, attemptFailed=false, retrySameSelections=true;
   let activePacket=[], operationDeckState=null, operationStackResult=null, expectedStackIndex=-1, secondStackIndex=-1;
+  let phase='domain', stageStep='choose', fieldLabel='', fieldIndex=-1, terminalMessage='', cutPosition=39, storySteps=[], pairSteps=[], completedOperations=[];
+  const ledgerBridge=()=>window.RelphiTarotLedgerBridge;
+  const escapeText=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  function sessionSnapshot(){
+    return {version:2,operation,anchor,significatorAnchor,countDirection,countValue,pairRadius,expectedDomain,domainLocked,revealedDomain,significatorId,operationDeck,attemptFailed,activePacket,operationDeckState,operationStackResult,expectedStackIndex,secondStackIndex,phase,stageStep,fieldLabel,fieldIndex,terminalMessage,cutPosition,storySteps,pairSteps,completedOperations};
+  }
+  function persist(){ledgerBridge()?.saveOpeningKeySession?.(sessionSnapshot());}
+  function restoreMethodSession(){
+    const saved=ledgerBridge()?.openingKeySession?.();
+    if(saved?.version!==2)return false;
+    ({operation,anchor,significatorAnchor,countDirection,countValue,pairRadius,expectedDomain,domainLocked,revealedDomain,significatorId,operationDeck,attemptFailed,activePacket,operationDeckState,operationStackResult,expectedStackIndex,secondStackIndex,phase,stageStep,fieldLabel,fieldIndex,terminalMessage,cutPosition,storySteps,pairSteps,completedOperations}=saved);
+    return true;
+  }
+  function wrapIndex(value,length){return ((value%length)+length)%length;}
+  function targetIndex(){
+    const length=activePacket.length,movement=countHarmonic(countValue).movement*countDirection;
+    if(!length)return -1;
+    if(operation===4&&length===37){
+      if(anchor===0)return movement===0?0:(movement>0?1+wrapIndex(movement-1,36):1+wrapIndex(movement,36));
+      return 1+wrapIndex(anchor-1+movement,36);
+    }
+    return wrapIndex(anchor+movement,length);
+  }
+  function pairIndices(radius=pairRadius){
+    const length=activePacket.length;
+    if(length<3||radius<1)return [];
+    if(operation===4&&length===37)return [radius,37-radius];
+    const left=wrapIndex(significatorAnchor-radius,length),right=wrapIndex(significatorAnchor+radius,length);
+    return left===right||left===significatorAnchor||right===significatorAnchor?[]:[left,right];
+  }
+  function cardTitle(id){return ledgerBridge()?.titleFor?.(id)||id||'—';}
+  function cardReferent(index){
+    const id=activePacket[index],ref=ledgerBridge()?.openingKeyCardReference?.(id);
+    if(!ref)return '<span>—</span>';
+    const decan=ref.decan?[ref.decanRuler,ref.sign,ref.range].filter(Boolean).join(' · '):'';
+    return '<span data-opening-card-id="'+escapeText(id)+'"><b>'+escapeText(ref.title)+'</b>'+(ref.referent?'<small>'+escapeText(ref.referent)+'</small>':'')+(ref.themes.length?'<small>'+escapeText(ref.themes.join(' · '))+'</small>':'')+(decan?'<small>'+escapeText(decan)+'</small>':'')+'</span>';
+  }
 
   function storedSignificator(){
     try{return String(localStorage.getItem(SIGNIFICATOR_KEY)||'');}catch(_){return '';}
@@ -67,8 +104,8 @@
     return window.RelphiTarotLedgerBridge?.titleFor?.(significatorId)||'Selected card';
   }
   function resetAttemptControls(box){
+    expectedDomain='';domainLocked=false;revealedDomain='';operationDeck=null;attemptFailed=false;retrySameSelections=true;phase='domain';cutPosition=39;terminalMessage='';
     if(!box)return;
-    expectedDomain='';domainLocked=false;revealedDomain='';operationDeck=null;attemptFailed=false;retrySameSelections=true;
     const expected=box.querySelector('#crowleyExpectedDomain');if(expected)expected.value='';
     const search=box.querySelector('#crowleyDomainSearch');if(search){search.value='';search.disabled=false;}
     box.querySelectorAll('[data-crowley-domain]').forEach(node=>node.disabled=false);
@@ -97,14 +134,12 @@
     if(domain)domain.hidden=!has;
     if(status)status.textContent=has?'Significator selected: '+significatorTitle()+' · kept hidden in the deck.':'No Significator selected.';
     if(memory)memory.textContent=has?'Significator: '+significatorTitle():'No Significator selected.';
+    const change=box.querySelector('#crowleyChangeSignificator');if(change)change.disabled=phase!=='domain';
   }
 
   function root(){return document.getElementById('shortListPanel');}
   function active(){
-    const select=root()?.querySelector('#relphiSpreadTemplateSelect');
-    if(select?.value===TEMPLATE_ID) return true;
-    const state=window.RelphiDrawingBoardPrefabsBridge?.getState?.();
-    return state?.activeLayout?.id===TEMPLATE_ID || state?.currentLayout?.id===TEMPLATE_ID;
+    return window.RelphiDrawingBoardOptionsBridge?.capture?.()?.rowActiveLayout?.id===TEMPLATE_ID;
   }
   function items(){return Array.from(root()?.querySelectorAll('.card-row-board .card-row-item')||[]);}
   function circularDistance(a,b){const d=Math.abs(a-b)%12;return Math.min(d,12-d);}
@@ -165,18 +200,14 @@
       4:'Keep the active decan and its place in the 36-fold zodiacal field visible. The Significator is the central reference for the surrounding ring.',
       5:'Keep the active Sephira and its place on the Tree visible as the containing structure while the final Story and Pair Focus are read.'
     }[operation]||op.note;
-    const field={
-      1:'IHVH packet',
-      2:'House · '+(anchor+1),
-      3:'Zodiac position · '+(anchor+1),
-      4:'Decan field · 36 positions',
-      5:'Tree of Life · Sephira'
-    }[operation];
+    const [left,right]=pairIndices();
+    const story=storySteps.map(step=>'<li>'+escapeText(cardTitle(step.from))+' → '+escapeText(cardTitle(step.to))+' · '+step.count+'</li>').join('');
+    const pairs=pairSteps.map(step=>'<li>'+escapeText(cardTitle(step.left))+' ↔ '+escapeText(cardTitle(step.right))+' · ±'+step.radius+'</li>').join('');
     return '<section class="relphi-focus-surface crowley-crafted-focus crowley-crafted-focus--op'+operation+'" aria-label="'+title+'">'+
-      '<header><span class="eyebrow relphi-eyebrow">Operation '+operation+' · '+op.name+'</span><h3 class="relphi-heading">'+title+'</h3><p>'+context+'</p><strong>'+field+'</strong></header>'+
-      '<div class="crowley-focus-modes"><article class="relphi-card"><b>Story Focus</b><p>Significator ↔ counted card. Show both card referents and the exact relationship referent.</p></article>'+
-      '<article class="relphi-card crowley-pair-focus"><b>Pair Focus · ±'+pair.radius+'</b><div class="crowley-pair-stack"><span>Front card · referent</span><strong>Significator · referent</strong><span>Behind card · referent</span></div><p><b>Front ↔ Significator:</b> '+pair.reference.name+' · <b>Significator ↔ Behind:</b> '+pair.reference.name+' · <b>Front ↔ Behind:</b> '+pair.between.name+'.</p><p><b>Midpoint:</b> the Significator is the structural halfway point of the pair.</p></article></div>'+
-      '<details class="crowley-focus-summary"><summary>Operation '+operation+' summary</summary><p>As each Story and Pair step is read, keep its card referents, relationship referents, and notes available here for review.</p></details>'+
+      '<header><span class="eyebrow relphi-eyebrow">Operation '+operation+' · '+op.name+'</span><h3 class="relphi-heading">'+title+'</h3><p>'+context+'</p><strong>'+escapeText(fieldLabel||op.field)+'</strong></header>'+
+      '<div class="crowley-focus-modes"><article class="relphi-card"><b>Story Focus</b><div class="crowley-pair-stack">'+cardReferent(anchor)+'<strong>'+countHarmonic(countValue).aspect.name+' · count '+countValue+'</strong>'+cardReferent(targetIndex())+'</div></article>'+
+      '<article class="relphi-card crowley-pair-focus"><b>Pair Focus · ±'+pair.radius+'</b>'+(left===undefined?'<p>No distinct pair is available in this packet.</p>':'<div class="crowley-pair-stack">'+cardReferent(left)+cardReferent(significatorAnchor)+cardReferent(right)+'</div><p><b>Each card ↔ Significator:</b> '+pair.reference.name+' · <b>Paired cards:</b> '+pair.between.name+'.</p>')+'</article></div>'+
+      '<details class="crowley-focus-summary"><summary>Operation '+operation+' summary</summary><h4>Story</h4><ol>'+story+'</ol><h4>Pairs</h4><ol>'+pairs+'</ol></details>'+
       '</section>';
   }
   function renderOperationFocus(){
@@ -186,8 +217,8 @@
   function readingReferenceMarkup(){
     const entries=[];
     const sky=window.RelphiSkyConnector;
-    if(operation===2&&sky){
-      const h=sky.houseReference(anchor+1);
+    if(operation===2&&sky&&fieldIndex>=0){
+      const h=sky.houseReference(fieldIndex+1);
       entries.push('<article class="relphi-reference-tile"><div class="relphi-reference-token"><span class="house-medallion">'+h.houseNumber+'</span><span>'+h.glyph+' '+h.sign+'</span></div><p class="relphi-reference-detail"><b>'+h.houseName+'</b> · '+h.referent+'</p><p class="relphi-reference-detail">'+h.signReferent+'</p><p class="relphi-reference-detail">'+h.fullReferent+'</p></article>');
     }
     const count=countHarmonic(countValue),pair=pairHarmonic(pairRadius);
@@ -199,7 +230,7 @@
     const host=document.getElementById('crowleyReadingReference');if(host)host.innerHTML=readingReferenceMarkup();
   }
   function clearMarks(){
-    items().forEach(el=>{el.classList.remove('crowley-anchor','crowley-target','crowley-pair');el.removeAttribute('data-crowley-aspect');el.removeAttribute('data-crowley-reference-aspect');el.removeAttribute('data-crowley-between-aspect');});
+    items().forEach(el=>{el.classList.remove('crowley-anchor','crowley-target','crowley-pair','crowley-pair-front','crowley-pair-behind');el.removeAttribute('data-crowley-aspect');el.removeAttribute('data-crowley-reference-aspect');el.removeAttribute('data-crowley-between-aspect');});
   }
   function mark(){
     clearMarks();
@@ -207,12 +238,11 @@
     const count=countHarmonic(countValue), pair=pairHarmonic(pairRadius);
     // The twelve visible helper positions are a harmonic reference, not a claim
     // that every Opening operation physically contains twelve cards.
-    if(cards.length){
-      const len=cards.length;
-      const target=((anchor+(countDirection*count.movement))%len+len)%len;
+    if(phase==='reading'&&cards.length){
+      const target=targetIndex();
       cards[anchor]?.classList.add('crowley-anchor');
       cards[target]?.classList.add('crowley-target');
-      const left=((significatorAnchor-pairRadius)%len+len)%len, right=(significatorAnchor+pairRadius)%len;
+      const [left,right]=pairIndices();
       cards[left]?.classList.add('crowley-pair','crowley-pair-front'); cards[right]?.classList.add('crowley-pair','crowley-pair-behind');
       cards[left]?.setAttribute('data-crowley-reference-aspect',pair.reference.name);
       cards[right]?.setAttribute('data-crowley-reference-aspect',pair.reference.name);
@@ -265,7 +295,7 @@
         '<details class="crowley-domain-help"><summary>Why four domains?</summary><p>The First Operation divides the deck into four IHVH packets, corresponding in sequence to Fire, Water, Air, and Earth. The choices below are the four question domains used to predict which packet will contain the Significator.</p></details>'+
         '<label class="relphi-field crowley-domain-search">Search by subject<input id="crowleyDomainSearch" class="relphi-input" type="search" autocomplete="off" placeholder="Career, romance, conflict, rent, home…"></label><div id="crowleyDomainResults" class="crowley-domain-results">'+domainCardsMarkup('')+'</div><input id="crowleyExpectedDomain" type="hidden" value=""><p id="crowleyDomainSelection" class="crowley-domain-selection">No domain selected yet.</p><div class="crowley-controls relphi-toolbar"><button id="crowleyLockDomain" class="relphi-button relphi-button--primary" type="button">Commit domain</button></div></div>'+
       '<div id="crowleyDomainReveal" hidden><div id="crowleyInvocationStep"><div class="crowley-step-heading"><strong>Invocation</strong><span>Say the invocation before Relphi shuffles the deck.</span></div><blockquote class="crowley-invocation relphi-card relphi-card--soft">I invoke thee, I A O, that thou wilt send H R U, the great Angel that is set over the operations of this Secret Wisdom, to lay his hand invisibly upon these consecrated cards of art, that thereby we may obtain true knowledge of hidden things, to the glory of thine ineffable Name. Amen.</blockquote><button type="button" id="crowleyInvoke" class="relphi-button relphi-button--primary">Invocation complete · shuffle</button></div>'+
-      '<div id="crowleyCutStep" hidden><div class="crowley-step-heading"><strong>Querent cut</strong><span>Choose the cut position. Relphi keeps the shuffled deck order fixed for this attempt.</span></div><div class="crowley-controls relphi-toolbar"><label class="relphi-field">Cut position<input id="crowleyCutRange" class="relphi-range" type="range" min="1" max="77" value="39"></label><label class="relphi-field">Position<input id="crowleyCutNumber" class="relphi-input" type="number" min="1" max="77" value="39"></label><button type="button" id="crowleyMakeCut" class="relphi-button relphi-button--primary">Make cut</button></div><p><b>Significator packet:</b> <span id="crowleyActualDomain">Awaiting cuts</span></p></div>'+
+      '<div id="crowleyCutStep" hidden><div class="crowley-step-heading"><strong>Querent cut</strong><span>Choose where to cut the shuffled deck. Relphi then makes the Reader’s cuts to form the four IHVH packets.</span></div><div class="crowley-controls relphi-toolbar"><label class="relphi-field">Cut position<input id="crowleyCutRange" class="relphi-range" type="range" min="1" max="77" value="39"></label><label class="relphi-field">Position<input id="crowleyCutNumber" class="relphi-input" type="number" min="1" max="77" value="39"></label><button type="button" id="crowleyMakeCut" class="relphi-button relphi-button--primary">Make cut</button></div><p><b>Significator packet:</b> <span id="crowleyActualDomain">Awaiting cuts</span></p></div>'+
       '<div id="crowleyFailureStep" class="crowley-failure-step" hidden><div class="crowley-failure-result"><span><small>Found in</small><strong id="crowleyFoundPacket">—</strong></span><span><small>Expected</small><strong id="crowleyExpectedPacket">—</strong></span></div><p>The divination is abandoned. Operation I has no cognate-domain second chance.</p></div></div><p id="crowleyDomainStatus" aria-live="polite"></p></fieldset>';
   }
 
@@ -282,12 +312,14 @@
     }
     const pairSelect=box?.querySelector('#crowleyPair');
     if(pairSelect){
-      const max=Math.max(1,Math.floor((activePacket.length-1)/2));
+      const max=Math.max(0,Math.floor((activePacket.length-1)/2));
       pairSelect.innerHTML=Array.from({length:max},(_,i)=>'<option value="'+(i+1)+'">±'+(i+1)+'</option>').join('');
-      pairRadius=Math.min(pairRadius,max);
+      pairRadius=Math.max(1,Math.min(pairRadius,max));
       pairSelect.value=String(pairRadius);
+      pairSelect.disabled=max===0;
     }
     syncCurrentCardCount(box);
+    const count=box?.querySelector('#crowleyCount');if(count)count.disabled=true;
   }
   function syncCurrentCardCount(box){
     const id=activePacket[anchor];
@@ -324,139 +356,207 @@
       '<div class="crowley-operation-five-failure" hidden><p>The Significator is not in the expected Sephira. In Operation V this does not necessarily invalidate the divination.</p><button type="button" class="relphi-button relphi-button--primary" data-crowley-use-actual>Proceed with the actual Sephira</button> <button type="button" class="relphi-button" data-crowley-abandon>Abandon</button></div>'+
       '<p class="crowley-stage-status" aria-live="polite"></p></fieldset>';
   }
-  function renderOperationStage(box,op){
-    operation=op;
-    anchor=0;
-    operationDeckState=null;operationStackResult=null;expectedStackIndex=-1;secondStackIndex=-1;
-    const host=box?.querySelector('#crowleyMethodStage');if(!host)return;
-    host.innerHTML=operationStageMarkup(op);
-    box.querySelector('#crowleyMechanics').hidden=true;
-    const select=box.querySelector('#crowleyOperation');if(select)select.value=String(op);
-    clearMarks();
-    host.scrollIntoView({block:'nearest'});
+  function faceDownPiles(labels,packets,rightToLeft=false){
+    return '<div class="crowley-facedown-piles'+(rightToLeft?' is-ihvh':'')+'" aria-label="Face-down packets">'+labels.map((label,i)=>'<div class="crowley-facedown-pile"><span aria-hidden="true">◇</span><b>'+escapeText(label)+'</b><small>'+packets[i].length+' cards</small></div>').join('')+'</div>';
   }
-  function beginPacketReading(box,packet,label){
-    const ledger=window.RelphiTarotLedgerBridge;
-    const ids=Array.isArray(packet)?packet.slice():[];
-    ledger?.showOpeningPacket?.(ids);
-    activePacket=ids;
-    significatorAnchor=Math.max(0,ids.indexOf(significatorId));
-    anchor=significatorAnchor;
-    pairRadius=1;
-    countDirection=1;
-    box.querySelector('#crowleyMechanics').hidden=false;
-    const opSelect=box.querySelector('#crowleyOperation');if(opSelect)opSelect.value=String(operation);
-    const status=box.querySelector('#crowleyAccuracyStatus');if(status)status.textContent='';
-    syncPacketControls(box,ids);
-    const direction=box.querySelector('#crowleyDirection');if(direction)direction.value='1';
+  function storyComplete(){
+    if(!storySteps.length)return false;
+    const last=storySteps[storySteps.length-1];
+    return storySteps.some(step=>step.from===last.to);
+  }
+  function pairCount(){return Math.max(0,Math.floor((activePacket.length-1)/2));}
+  function updateReadingControls(box){
+    const storyDone=storyComplete(),pairsDone=pairSteps.length>=pairCount();
+    box.querySelector('#crowleyAdvance').disabled=storyDone;
+    box.querySelector('#crowleyRecordPair').disabled=pairsDone||!pairIndices().length||pairSteps.some(step=>step.radius===pairRadius);
+    box.querySelector('#crowleyMainLinesCorrect').disabled=!storyDone||!pairsDone;
+    box.querySelector('#crowleyReadingProgress').textContent=(storyDone?'Story complete':storySteps.length+' counting steps recorded')+' · '+pairSteps.length+' of '+pairCount()+' pairs recorded'+(storyDone&&pairsDone?' · ready for the accuracy test.':'');
+  }
+  function renderPhase(box){
+    if(!box)return;
+    const gate=box.querySelector('#crowleyDomainGate');
+    gate.hidden=!(phase==='domain'||phase==='invocation'||phase==='cut'||phase==='domain-test'||(phase==='failed'&&operation===1&&attemptFailed));
+    if(!gate.hidden){
+      rehydrateDomainGate(box);
+      box.querySelector('#crowleyCutRange').value=String(cutPosition);
+      box.querySelector('#crowleyCutNumber').value=String(cutPosition);
+    }
     const host=box.querySelector('#crowleyMethodStage');
-    if(host)host.innerHTML='<fieldset class="relphi-fieldset crowley-operation-stage"><legend>Operation '+operation+' · '+OPERATIONS[operation-1].name+'</legend><p><b>'+label+'</b> contains the Significator. Relphi has spread that packet in preserved order. Count and pair it before continuing.</p></fieldset>';
+    const mechanics=box.querySelector('#crowleyMechanics');
+    mechanics.hidden=phase!=='reading';
+    if(phase==='domain-test'){
+      host.innerHTML='<fieldset class="relphi-fieldset crowley-operation-stage"><legend>Operation I · Four face-down packets</legend>'+faceDownPiles(DOMAINS.map(d=>d.letter+' · '+d.element),operationStackResult.packets,true)+'<p>Your committed domain: <b>'+escapeText(DOMAINS.find(d=>d.id===expectedDomain)?.letter||expectedDomain)+'</b>. Test for the Significator before exposing any cards.</p><button class="relphi-button relphi-button--primary" id="crowleyTestDomain" type="button">Test the committed domain</button></fieldset>';
+    }else if(phase==='validated'){
+      host.innerHTML='<fieldset class="relphi-fieldset crowley-operation-stage"><legend>Operation '+operation+' · '+(operation===4?'Ring prepared':'Packet validated')+'</legend><p><b>'+escapeText(fieldLabel)+'</b> · '+(operation===4?'The preceding operations passed.':'The required Significator test passed or the final-operation exception was accepted.')+' Cards remain hidden.</p><button type="button" class="relphi-button relphi-button--primary" id="crowleyRevealPacket">Reveal '+(operation===4?'36-card ring':'validated packet')+'</button></fieldset>';
+    }else if(phase==='stage'){
+      host.innerHTML=operationStageMarkup(operation);
+      const stage=host.querySelector('[data-crowley-operation-stage]');
+      const expected=stage.querySelector('[data-crowley-expected-stack]');
+      if(expected){expected.value=expectedStackIndex<0?'':String(expectedStackIndex);expected.disabled=stageStep!=='choose';}
+      stage.querySelector('[data-crowley-fresh-deck]').disabled=stageStep!=='choose';
+      const cut=stage.querySelector('.crowley-stage-cut');if(cut)cut.hidden=stageStep!=='cut';
+      stage.querySelector('[data-crowley-stage-cut]').value=String(cutPosition);
+      const cognate=stage.querySelector('.crowley-cognate-step');
+      if(cognate){
+        cognate.hidden=stageStep!=='cognate';
+        const second=stage.querySelector('[data-crowley-second-stack]');
+        second.value=secondStackIndex<0?'':String(secondStackIndex);
+        Array.from(second.options).forEach(opt=>{if(opt.value!==''&&Number(opt.value)===expectedStackIndex)opt.disabled=true;});
+      }
+      const failure=stage.querySelector('.crowley-operation-five-failure');if(failure)failure.hidden=stageStep!=='sephira';
+      const status=stage.querySelector('.crowley-stage-status');
+      if(['test','cognate','sephira'].includes(stageStep)&&operationStackResult?.stacks){
+        const source=operation===2?HOUSES:operation===3?SIGNS:SEPHIROTH;
+        const piles=document.createElement('div');
+        piles.innerHTML=faceDownPiles(source.map(item=>item[0]),operationStackResult.stacks);
+        status.before(piles);
+        if(stageStep==='test'){
+          status.textContent='The packets are dealt face down. Test the committed '+(operation===2?'house':operation===3?'sign':'Sephira')+'.';
+          status.insertAdjacentHTML('afterend','<button type="button" class="relphi-button relphi-button--primary" data-crowley-test-first>Test committed packet</button>');
+        }
+      }
+      if(stageStep==='cut')status.textContent='Deck shuffled once and locked. The Querent now cuts.';
+      if(stageStep==='cognate')status.textContent='First test failed. Choose one cognate '+(operation===2?'house':'sign')+' without revealing the actual stack.';
+      if(stageStep==='sephira')status.textContent='The expected Sephira did not contain the Significator. The fifth operation permits continuing with the actual Sephira.';
+    }else if(phase==='packet'||phase==='reading'){
+      host.innerHTML='<fieldset class="relphi-fieldset crowley-operation-stage"><legend>Operation '+operation+' · '+OPERATIONS[operation-1].name+'</legend><p><b>'+escapeText(fieldLabel)+'</b> · '+escapeText(cardTitle(significatorId))+' is the Significator. '+activePacket.length+' cards are exposed in preserved order.</p>'+(phase==='packet'?'<button class="relphi-button relphi-button--primary" type="button" id="crowleyBeginStory">Begin card counting</button>':'')+'</fieldset>';
+      if(phase==='reading'){
+        const opSelect=box.querySelector('#crowleyOperation');opSelect.value=String(operation);
+        box.querySelector('#crowleyDirection').value=String(countDirection);
+        syncPacketControls(box,activePacket);
+        box.querySelector('#crowleyAnchor').disabled=true;
+        updateReadingControls(box);
+      }
+    }else if(phase==='failed'||phase==='complete'){
+      host.innerHTML='<fieldset class="relphi-fieldset crowley-operation-stage"><legend>Opening of the Key · '+(phase==='complete'?'Complete':'Abandoned')+'</legend><p>'+escapeText(terminalMessage)+'</p><p>Use Conclude to close this Sacred Reading. Your Significator remains selected until you explicitly change it.</p></fieldset>';
+    }else host.innerHTML='';
+    const history=box.querySelector('#crowleyCompletedOperations');
+    if(history){
+      history.hidden=!completedOperations.length;
+      history.innerHTML='<summary>Completed operations ('+completedOperations.length+'/5)</summary>'+completedOperations.map(item=>'<details><summary>'+item.operation+' · '+escapeText(item.field)+'</summary><h4>Story</h4><ol>'+item.story.map(step=>'<li>'+escapeText(cardTitle(step.from))+' → '+escapeText(cardTitle(step.to))+' · count '+step.count+'</li>').join('')+'</ol><h4>Pairs</h4><ol>'+item.pairs.map(step=>'<li>'+escapeText(cardTitle(step.left))+' ↔ '+escapeText(cardTitle(step.right))+'</li>').join('')+'</ol></details>').join('');
+    }
     mark();
   }
+  function renderOperationStage(box,op){
+    operation=op;phase='stage';stageStep='choose';cutPosition=39;fieldIndex=-1;fieldLabel='';
+    anchor=0;significatorAnchor=0;activePacket=[];storySteps=[];pairSteps=[];
+    operationDeckState=null;operationStackResult=null;expectedStackIndex=-1;secondStackIndex=-1;
+    persist();ledgerBridge()?.hideOpeningSignificator?.();renderPhase(box);
+    box?.querySelector('#crowleyMethodStage')?.scrollIntoView({block:'nearest'});
+  }
+  function validatePacket(box,label,index=-1){
+    fieldLabel=label;fieldIndex=index;phase='validated';
+    persist();renderPhase(box);
+  }
+  function revealValidatedPacket(box){
+    if(phase!=='validated'||!operationStackResult)return false;
+    const packet=operation===1?operationStackResult.packets[fieldIndex]:operation===4?[significatorId,...operationStackResult.ring]:operationStackResult.stacks[fieldIndex];
+    return beginPacketReading(box,packet,fieldLabel,fieldIndex);
+  }
+  function beginPacketReading(box,packet,label,index=-1){
+    if(phase!=='validated')return false;
+    const ids=Array.isArray(packet)?packet.slice():[];
+    if(!ledgerBridge()?.showOpeningPacket?.(ids,{operation,significatorId,field:label})){
+      const status=box.querySelector('.crowley-stage-status')||box.querySelector('#crowleyDomainStatus');
+      if(status)status.textContent='The validated packet could not be displayed. Your current operation remains locked.';
+      return false;
+    }
+    activePacket=ids;significatorAnchor=ids.indexOf(significatorId);anchor=significatorAnchor;
+    fieldLabel=label;fieldIndex=index;pairRadius=1;countDirection=1;storySteps=[];pairSteps=[];
+    phase=operation===1?'packet':'reading';
+    attemptFailed=false;
+    syncCurrentCardCount(box);
+    persist();renderPhase(box);
+    return true;
+  }
+  function abandonOperation(box,message){
+    phase='failed';terminalMessage=message;
+    persist();ledgerBridge()?.hideOpeningSignificator?.();renderPhase(box);clearMarks();
+  }
   function completeOperation(box){
+    if(phase!=='reading'||!storyComplete()||pairSteps.length<pairCount())return;
+    completedOperations.push({operation,field:fieldLabel,packet:activePacket.slice(),story:storySteps.slice(),pairs:pairSteps.slice()});
     if(operation<5){renderOperationStage(box,operation+1);return;}
-    box.querySelector('#crowleyMechanics').hidden=true;
-    const host=box.querySelector('#crowleyMethodStage');
-    if(host)host.innerHTML='<fieldset class="relphi-fieldset crowley-operation-stage"><legend>Opening of the Key · Complete</legend><p>All five operations have been completed in sequence.</p></fieldset>';
-    clearMarks();
+    phase='complete';terminalMessage='All five operations have been completed in sequence.';
+    persist();renderPhase(box);clearMarks();
   }
   function bindOperationStages(box){
     const host=box.querySelector('#crowleyMethodStage');if(!host||host.dataset.crowleyBound==='true')return;
     host.dataset.crowleyBound='true';
     host.addEventListener('change',event=>{
-      if(event.target.matches('[data-crowley-expected-stack]'))expectedStackIndex=event.target.value===''?-1:Number(event.target.value);
-      if(event.target.matches('[data-crowley-second-stack]'))secondStackIndex=event.target.value===''?-1:Number(event.target.value);
+      if(phase!=='stage')return;
+      if(stageStep==='choose'&&event.target.matches('[data-crowley-expected-stack]'))expectedStackIndex=event.target.value===''?-1:Number(event.target.value);
+      if(stageStep==='cognate'&&event.target.matches('[data-crowley-second-stack]'))secondStackIndex=event.target.value===''?-1:Number(event.target.value);
+      persist();
+    });
+    host.addEventListener('input',event=>{
+      if(phase==='stage'&&stageStep==='cut'&&event.target.matches('[data-crowley-stage-cut]')){
+        cutPosition=Math.max(1,Math.min(77,Math.trunc(Number(event.target.value)||39)));persist();
+      }
     });
     host.addEventListener('click',event=>{
       const button=event.target.closest('button');if(!button)return;
-      const ledger=window.RelphiTarotLedgerBridge;
-      const stage=host.querySelector('[data-crowley-operation-stage]');
-      const status=host.querySelector('.crowley-stage-status');
-      if(button.matches('[data-crowley-fresh-deck]')){
-        if(operation!==4&&expectedStackIndex<0){if(status)status.textContent='Choose the expected '+(operation===2?'house':operation===3?'sign':'Sephira')+' before shuffling.';return;}
-        const prepared=ledger?.openingKeyFreshDeck?.(significatorId);
-        if(!prepared?.deck?.length){if(status)status.textContent='Could not prepare the full deck.';return;}
-        operationDeckState=prepared.deck.slice();
-        button.disabled=true;
-        const cut=stage?.querySelector('.crowley-stage-cut');if(cut)cut.hidden=false;
-        if(status)status.textContent='Deck shuffled once and locked. The Querent now cuts.';
+      if(button.id==='crowleyTestDomain'&&phase==='domain-test'){
+        const result=operationStackResult;
+        revealedDomain=result.packet;
+        if(revealedDomain===expectedDomain)validatePacket(box,DOMAINS[result.packetIndex].letter+' · '+DOMAINS[result.packetIndex].element,result.packetIndex);
+        else{attemptFailed=true;abandonOperation(box,'The Significator was found in '+revealedDomain+', not '+expectedDomain+'. Operation I has no second chance.');}
         return;
       }
-      if(button.matches('[data-crowley-deal-stacks]')){
+      if(button.id==='crowleyRevealPacket'&&phase==='validated'){revealValidatedPacket(box);return;}
+      if(button.id==='crowleyBeginStory'&&phase==='packet'){phase='reading';persist();renderPhase(box);return;}
+      if(phase!=='stage')return;
+      const ledger=ledgerBridge(),stage=host.querySelector('[data-crowley-operation-stage]'),status=host.querySelector('.crowley-stage-status');
+      if(button.matches('[data-crowley-fresh-deck]')&&stageStep==='choose'){
+        if(operation!==4&&expectedStackIndex<0){status.textContent='Choose the expected '+(operation===2?'house':operation===3?'sign':'Sephira')+' before shuffling.';return;}
+        const prepared=ledger?.openingKeyFreshDeck?.(significatorId);
+        if(prepared?.deck?.length!==78){status.textContent='Could not prepare the full deck.';return;}
+        operationDeckState=prepared.deck.slice();stageStep='cut';persist();renderPhase(box);return;
+      }
+      if(button.matches('[data-crowley-deal-stacks]')&&stageStep==='cut'){
         if(!operationDeckState)return;
-        const cutAt=Math.max(1,Math.min(77,Number(stage.querySelector('[data-crowley-stage-cut]')?.value)||39));
-        const cutDeck=ledger?.openingKeyQuerentCut?.(operationDeckState,cutAt);
+        const cutDeck=ledger?.openingKeyQuerentCut?.(operationDeckState,cutPosition);
         const count=operation===5?10:12;
         operationStackResult=ledger?.openingKeyDealStacks?.(cutDeck,count,significatorId);
-        if(!operationStackResult||operationStackResult.stackIndex<0)return;
-        button.disabled=true;
-        const actual=operationStackResult.stackIndex;
-        const source=operation===2?HOUSES:operation===3?SIGNS:SEPHIROTH;
-        if(actual===expectedStackIndex){
-          if(status)status.textContent='Confirmed: the Significator is in '+source[actual][0]+'.';
-          beginPacketReading(box,operationStackResult.stacks[actual],source[actual][0]);
-        }else if(operation===5){
-          if(status)status.textContent='The Significator is not in '+source[expectedStackIndex][0]+'. Crowley says this failure does not necessarily imply the divination has gone astray.';
-          const fail=stage.querySelector('.crowley-operation-five-failure');if(fail)fail.hidden=false;
-        }else{
-          if(status)status.textContent='First test failed. The Significator is not in '+source[expectedStackIndex][0]+'. Choose one cognate '+(operation===2?'house':'sign')+' without revealing the actual stack.';
-          const cog=stage.querySelector('.crowley-cognate-step');if(cog)cog.hidden=false;
-          const second=stage.querySelector('[data-crowley-second-stack]');
-          if(second)Array.from(second.options).forEach(opt=>{if(opt.value!==''&&Number(opt.value)===expectedStackIndex)opt.disabled=true;});
-        }
-        return;
+        if(!operationStackResult||operationStackResult.stackIndex<0){status.textContent='The Significator could not be located in the dealt stacks.';return;}
+        stageStep='test';persist();renderPhase(box);return;
       }
-      if(button.matches('[data-crowley-test-second]')){
-        if(!operationStackResult||secondStackIndex<0)return;
-        const source=operation===2?HOUSES:SIGNS;
-        const actual=operationStackResult.stackIndex;
-        button.disabled=true;
-        if(secondStackIndex===actual){
-          if(status)status.textContent='Cognate test confirmed: the Significator is in '+source[actual][0]+'.';
-          beginPacketReading(box,operationStackResult.stacks[actual],source[actual][0]);
-        }else{
-          if(status)status.textContent='Second failure. The Significator is in neither the first choice nor the cognate choice. The divination is abandoned.';
-          box.querySelector('#crowleyMechanics').hidden=true;clearMarks();
-        }
-        return;
-      }
-      if(button.matches('[data-crowley-use-actual]')){
+      if(button.matches('[data-crowley-test-first]')&&stageStep==='test'){
         if(!operationStackResult)return;
-        const actual=operationStackResult.stackIndex;
-        beginPacketReading(box,operationStackResult.stacks[actual],SEPHIROTH[actual][0]);
+        const actual=operationStackResult.stackIndex,source=operation===2?HOUSES:operation===3?SIGNS:SEPHIROTH;
+        if(actual===expectedStackIndex){stageStep='first-passed';validatePacket(box,source[actual][0],actual);}
+        else{stageStep=operation===5?'sephira':'cognate';persist();renderPhase(box);}
         return;
       }
-      if(button.matches('[data-crowley-abandon]')){
-        if(status)status.textContent='The divination is abandoned.';box.querySelector('#crowleyMechanics').hidden=true;clearMarks();return;
+      if(button.matches('[data-crowley-test-second]')&&stageStep==='cognate'){
+        if(!operationStackResult||secondStackIndex<0||secondStackIndex===expectedStackIndex){status.textContent='Choose a different cognate stack.';return;}
+        const source=operation===2?HOUSES:SIGNS,actual=operationStackResult.stackIndex;
+        if(secondStackIndex===actual){stageStep='cognate-passed';validatePacket(box,source[actual][0],actual);}
+        else abandonOperation(box,'Second failure. The Significator is in neither the first choice nor the cognate choice.');
+        return;
       }
-      if(button.matches('[data-crowley-build-ring]')){
+      if(button.matches('[data-crowley-use-actual]')&&stageStep==='sephira'){
+        const actual=operationStackResult.stackIndex;stageStep='sephira-accepted';validatePacket(box,SEPHIROTH[actual][0],actual);return;
+      }
+      if(button.matches('[data-crowley-abandon]')&&stageStep==='sephira'){
+        abandonOperation(box,'The fifth operation was abandoned after the expected Sephira did not match.');return;
+      }
+      if(button.matches('[data-crowley-build-ring]')&&stageStep==='cut'){
         if(!operationDeckState)return;
-        const cutAt=Math.max(1,Math.min(77,Number(stage.querySelector('[data-crowley-stage-cut]')?.value)||39));
-        const cutDeck=ledger?.openingKeyQuerentCut?.(operationDeckState,cutAt);
+        const cutDeck=ledger?.openingKeyQuerentCut?.(operationDeckState,cutPosition);
         const ring=ledger?.openingKeyRing36?.(cutDeck,significatorId);
-        if(!ring?.ring?.length)return;
-        button.disabled=true;
-        // Board order is Significator followed by the 36-card ring sequence.
-        const ringPacket=[significatorId].concat(ring.ring);
-        ledger?.showOpeningPacket?.(ringPacket);
-        activePacket=ringPacket;significatorAnchor=0;anchor=0;pairRadius=1;countDirection=1;
-        box.querySelector('#crowleyMechanics').hidden=false;
-        syncPacketControls(box,ringPacket);
-        const direction=box.querySelector('#crowleyDirection');if(direction)direction.value='1';
-        const opSelect=box.querySelector('#crowleyOperation');if(opSelect)opSelect.value='4';
-        if(status)status.textContent='The Significator has been set as the reference and the 36 following cards preserved in ring order. Count and pair this field.';
-        mark();
+        if(ring?.ring?.length!==36){status.textContent='The complete 36-card ring could not be formed.';return;}
+        operationStackResult=ring;stageStep='ring-prepared';validatePacket(box,'Significator + 36-card ring');
       }
     });
   }
-
   function installStyle(){
     if(document.getElementById('crowleyHarmonicStyle')) return;
     const s=document.createElement('style');s.id='crowleyHarmonicStyle';
     s.textContent=`
       /* Method CSS is geometry/state only. Reusable visual styling lives in relphi-design-system.css. */
       #crowleyHarmonicGuide{margin:.65rem 0;padding:.82rem!important}
-      #crowleyHarmonicGuide[hidden],#crowleyMechanics[hidden]{display:none!important}
+      #crowleyHarmonicGuide[hidden],#crowleyMechanics[hidden],#crowleyDomainGate[hidden]{display:none!important}
       #crowleyHarmonicGuide>.eyebrow{margin:0 0 .18rem!important;font-size:.6rem!important;letter-spacing:.11em!important}
       #crowleyHarmonicGuide>.relphi-heading{margin:0!important;font-size:1.08rem!important;line-height:1.18!important}
       #crowleyHarmonicGuide .crowley-method-intro{margin:.28rem 0 .78rem!important;color:#655d56!important;font-size:.73rem!important;font-style:italic!important;line-height:1.45!important}
@@ -510,6 +610,13 @@
       .crowley-pair-stack{display:grid;grid-template-rows:repeat(3,minmax(44px,auto));gap:.4rem;margin:.65rem 0}
       .crowley-pair-stack>*{display:grid;place-items:center;padding:.5rem;border:1px solid var(--relphi-board-line);border-radius:var(--relphi-radius-md);text-align:center}
       .crowley-pair-stack strong{border-color:var(--relphi-board-red)}
+      .crowley-pair-stack small{font-size:.7rem;color:#655d56;overflow-wrap:anywhere}
+      .crowley-facedown-piles{display:grid;grid-template-columns:repeat(auto-fit,minmax(5rem,1fr));gap:.45rem;margin:.65rem 0}
+      .crowley-facedown-piles.is-ihvh{direction:rtl;grid-template-columns:repeat(4,minmax(0,1fr))}
+      .crowley-facedown-piles.is-ihvh .crowley-facedown-pile{direction:ltr;overflow-wrap:anywhere}
+      .crowley-facedown-pile{display:grid;justify-items:center;align-content:center;gap:.2rem;min-height:5rem;padding:.4rem;border:1px solid #d6ba88;border-radius:6px;background:#fff8e9;color:#601820;text-align:center}
+      .crowley-facedown-pile span{display:grid;place-items:center;width:1.5rem;height:2.2rem;background:#7d1f28;color:#fff8e9;border-radius:3px}
+      .crowley-facedown-pile b,.crowley-facedown-pile small{font-size:.7rem}
       .crowley-focus-summary summary{cursor:pointer;font-weight:800}
       @media(max-width:720px){#crowleyHarmonicGuide{padding:.7rem!important}.crowley-focus-modes,.crowley-domain-results{grid-template-columns:1fr}.crowley-failure-result{grid-template-columns:1fr 1fr}.crowley-significator-memory{align-items:center}.crowley-step-heading>span{font-size:.7rem}}
     `;
@@ -518,11 +625,6 @@
   function syncSignificatorFromBoard(box){
     if(!box)return;
     if(!significatorId)significatorId=storedSignificator();
-    if(!significatorId){
-      const snap=window.RelphiDrawingBoardOptionsBridge?.capture?.()||{};
-      const ids=Array.isArray(snap.shortList)?snap.shortList.filter(Boolean):[];
-      if(ids.length===1)rememberSignificator(ids[0]);
-    }
     renderSignificatorState(box);
   }
   function rehydrateDomainGate(box){
@@ -564,7 +666,7 @@
         if(operationDeck){
           if(invocation)invocation.hidden=true;
           if(invoke)invoke.disabled=true;
-          if(cut)cut.hidden=false;
+          if(cut)cut.hidden=phase!=='cut';
         }else{
           if(invocation)invocation.hidden=false;
           if(invoke)invoke.disabled=false;
@@ -588,20 +690,22 @@
 
   function ensureGuide(){
     const r=root(); if(!r) return;
+    if(!active()){r.querySelector('#crowleyHarmonicGuide')?.remove();return;}
     const nativeDrawer=r.querySelector('.card-row-drawing-board');
     if(!nativeDrawer) return;
     installStyle();
     let box=document.getElementById('crowleyHarmonicGuide');
     if(!box){
+      if(!restoreMethodSession()){phase='failed';terminalMessage='This earlier reading does not contain verifiable validation records. Conclude it and begin a fresh Opening; no unvalidated cards will be exposed.';operation=1;attemptFailed=false;completedOperations=[];activePacket=[];}
       box=document.createElement('section');box.id='crowleyHarmonicGuide';box.className='relphi-panel relphi-stack';box.hidden=true;
-      box.innerHTML='<span class="eyebrow relphi-eyebrow">Crowley Divination Method</span><h3 class="relphi-heading">The Opening of the Key</h3><p class="crowley-method-intro">Relphi keeps the method in sequence and reveals only the part you need now.</p>'+domainGateMarkup()+'<div id="crowleyMethodStage"></div><div id="crowleyMechanics" class="relphi-stack" hidden><div class="crowley-controls relphi-toolbar"><label class="relphi-field" hidden>Operation<select id="crowleyOperation" class="relphi-select">'+OPERATIONS.map(op=>'<option value="'+op.n+'">'+op.n+' · '+op.name+'</option>').join('')+'</select></label><label class="relphi-field">Current card<select id="crowleyAnchor" class="relphi-select"></select></label><label class="relphi-field">Direction<select id="crowleyDirection" class="relphi-select"><option value="1">Right / forward</option><option value="-1">Left / backward</option></select></label><label class="relphi-field">Card Counting<select id="crowleyCount" class="relphi-select">'+countOptions()+'</select></label><label class="relphi-field">Card Pairing<select id="crowleyPair" class="relphi-select">'+Array.from({length:6},(_,i)=>'<option value="'+(i+1)+'">±'+(i+1)+'</option>').join('')+'</select></label><button id="crowleyAdvance" class="relphi-button" type="button">Continue Card Counting</button></div><p id="crowleyOperationStatus"></p><div id="crowleyOperationFocus"></div><p id="crowleyHarmonicStatus" aria-live="polite"></p><div id="crowleyReadingReference"></div><fieldset class="relphi-fieldset"><legend>Accuracy Test</legend><p>After Card Counting and Card Pairing, confirm whether the main lines of the reading are correct.</p><button id="crowleyMainLinesCorrect" class="relphi-button relphi-button--primary" type="button">Main lines are correct · continue</button> <button id="crowleyMainLinesWrong" class="relphi-button" type="button">Main lines are not correct · abandon</button><p id="crowleyAccuracyStatus" aria-live="polite"></p></fieldset></div>';
+      box.innerHTML='<span class="eyebrow relphi-eyebrow">Crowley Divination Method</span><h3 class="relphi-heading">The Opening of the Key</h3><p class="crowley-method-intro">Relphi keeps the method in sequence and reveals only the part you need now.</p>'+domainGateMarkup()+'<div id="crowleyMethodStage"></div><details id="crowleyCompletedOperations" hidden></details><div id="crowleyMechanics" class="relphi-stack" hidden><div class="crowley-controls relphi-toolbar"><label class="relphi-field" hidden>Operation<select id="crowleyOperation" class="relphi-select">'+OPERATIONS.map(op=>'<option value="'+op.n+'">'+op.n+' · '+op.name+'</option>').join('')+'</select></label><label class="relphi-field">Current card<select id="crowleyAnchor" class="relphi-select"></select></label><label class="relphi-field">Direction<select id="crowleyDirection" class="relphi-select"><option value="1">Right / forward</option><option value="-1">Left / backward</option></select></label><label class="relphi-field">Card Counting<select id="crowleyCount" class="relphi-select">'+countOptions()+'</select></label><label class="relphi-field">Card Pairing<select id="crowleyPair" class="relphi-select">'+Array.from({length:6},(_,i)=>'<option value="'+(i+1)+'">±'+(i+1)+'</option>').join('')+'</select></label><button id="crowleyAdvance" class="relphi-button" type="button">Record count · advance</button><button id="crowleyRecordPair" class="relphi-button" type="button">Record pair · next</button></div><p id="crowleyReadingProgress" aria-live="polite"></p><p id="crowleyOperationStatus"></p><div id="crowleyOperationFocus"></div><p id="crowleyHarmonicStatus" aria-live="polite"></p><div id="crowleyReadingReference"></div><fieldset class="relphi-fieldset"><legend>Accuracy Test</legend><p>After Card Counting and Card Pairing, confirm whether the main lines of the reading are correct.</p><button id="crowleyMainLinesCorrect" class="relphi-button relphi-button--primary" type="button">Main lines are correct · continue</button> <button id="crowleyMainLinesWrong" class="relphi-button" type="button">Main lines are not correct · abandon</button><p id="crowleyAccuracyStatus" aria-live="polite"></p></fieldset></div>';
       const workspace=r.querySelector('.card-row-workspace');
       if(workspace) workspace.parentNode.insertBefore(box,workspace); else nativeDrawer.insertAdjacentElement('beforebegin',box);
       bindOperationStages(box);
       const ledger=()=>window.RelphiTarotLedgerBridge;
       const chooseSignificator=card=>{
-        if(!card?.card_id||significatorId)return;
-        rememberSignificator(card.card_id);
+        if(phase!=='domain'||!card?.card_id||significatorId)return;
+        rememberSignificator(card.card_id);persist();
         requestAnimationFrame(()=>{
           const live=document.getElementById('crowleyHarmonicGuide');if(!live)return;
           renderSignificatorState(live);
@@ -611,15 +715,13 @@
         });
       };
       box.querySelector('#crowleyDrawSignificator').addEventListener('click',()=>{
-        if(significatorId)return;
+        if(phase!=='domain'||significatorId)return;
         const button=box.querySelector('#crowleyDrawSignificator');button.disabled=true;
         const bridge=ledger();
-        const silent=typeof bridge?.drawOpeningSignificator==='function';
-        const card=silent ? bridge.drawOpeningSignificator('full') : bridge?.drawCardForBoard?.('full');
+        const card=bridge?.drawOpeningSignificator?.('full');
         if(!card){button.disabled=false;return;}
         chooseSignificator(card);
-        // Older bridges may only know how to draw visibly; hide that fallback.
-        if(!silent)bridge?.hideOpeningSignificator?.();
+
       });
       box.querySelector('#crowleySignificatorSearch').addEventListener('input',e=>{
         const q=String(e.target.value||'').trim();
@@ -629,25 +731,15 @@
         host.innerHTML=found.map(card=>'<button class="relphi-button" type="button" data-crowley-significator="'+card.card_id+'">'+card.title+'</button>').join('');
       });
       box.querySelector('#crowleySignificatorResults').addEventListener('click',e=>{
-        const button=e.target.closest?.('[data-crowley-significator]');if(!button||significatorId)return;
-        const card=(ledger()?.searchCards?.(button.textContent,24,'full')||[]).find(item=>item.card_id===button.dataset.crowleySignificator);
-        if(!card)return;
-        // Record the method state before adding the card: adding it rerenders
-        // the board and replaces this guide node.
-        rememberSignificator(card.card_id);
-        // Selection records identity only. The card stays hidden in the deck.
-        ledger()?.hideOpeningSignificator?.();
-        requestAnimationFrame(()=>{
-          const live=document.getElementById('crowleyHarmonicGuide');if(!live)return;
-          renderSignificatorState(live);
-          live.querySelector('#crowleySignificatorResults').innerHTML='';
-          live.querySelector('#crowleyDomainSearch')?.focus();
-        });
+        const button=e.target.closest?.('[data-crowley-significator]');if(phase!=='domain'||!button||significatorId)return;
+        const id=button.dataset.crowleySignificator;
+        if(!ledger()?.openingKeyCardReference?.(id))return;
+        chooseSignificator({card_id:id});
       });
       box.querySelector('#crowleyChangeSignificator').addEventListener('click',()=>{
+        if(phase!=='domain')return;
         rememberSignificator('');
-        resetAttemptControls(box);
-        ledger()?.hideOpeningSignificator?.();
+        resetAttemptControls(box);persist();
         renderSignificatorState(box);
         box.querySelector('#crowleySignificatorResults').innerHTML='';
         const search=box.querySelector('#crowleySignificatorSearch');if(search){search.value='';search.focus();}
@@ -655,16 +747,17 @@
       });
             box.querySelector('#crowleyDomainSearch').addEventListener('input',()=>renderDomainFilter(box));
       box.querySelector('#crowleyDomainResults').addEventListener('click',event=>{
-        const card=event.target.closest?.('[data-crowley-domain]');if(!card||domainLocked)return;
-        expectedDomain=card.dataset.crowleyDomain||'';
+        const card=event.target.closest?.('[data-crowley-domain]');if(phase!=='domain'||!card||domainLocked)return;
+        expectedDomain=card.dataset.crowleyDomain||'';persist();
         const hidden=box.querySelector('#crowleyExpectedDomain');if(hidden)hidden.value=expectedDomain;
         renderDomainFilter(box);
       });
       box.querySelector('#crowleyLockDomain').addEventListener('click',()=>{
+        if(phase!=='domain')return;
         const sel=box.querySelector('#crowleyExpectedDomain'); expectedDomain=expectedDomain||sel?.value||'';
         if(!expectedDomain){box.querySelector('#crowleyDomainStatus').textContent='Choose the question domain before committing.';return;}
         if(!significatorId){box.querySelector('#crowleyDomainStatus').textContent='Choose the Significator first.';return;}
-        domainLocked=true;
+        domainLocked=true;phase='invocation';persist();renderSignificatorState(box);
         const search=box.querySelector('#crowleyDomainSearch');if(search)search.disabled=true;
         box.querySelectorAll('[data-crowley-domain]').forEach(node=>node.disabled=true);
         box.querySelector('#crowleyDomainResults')?.classList.add('is-locked');
@@ -674,104 +767,65 @@
         box.querySelector('#crowleyActualDomain').textContent='Awaiting cuts';
       });
       box.querySelector('#crowleyInvoke').addEventListener('click',()=>{
-        if(!domainLocked||!significatorId||operationDeck)return;
+        if(phase!=='invocation'||!domainLocked||!significatorId||operationDeck)return;
         const prepared=ledger()?.openingKeyDeck?.(significatorId);
-        if(!prepared?.deck?.length)return;
-        operationDeck=prepared.deck.slice();
+        if(prepared?.deck?.length!==78){box.querySelector('#crowleyDomainStatus').textContent='Could not prepare the full 78-card deck.';return;}
+        operationDeck=prepared.deck.slice();phase='cut';persist();
         box.querySelector('#crowleyInvoke').disabled=true;
         box.querySelector('#crowleyInvocationStep').hidden=true;
         box.querySelector('#crowleyCutStep').hidden=false;
         box.querySelector('#crowleyDomainStatus').textContent='Deck shuffled once and locked. Make the querent cut; no further shuffle is permitted in Operation I.';
       });
       const cutRange=box.querySelector('#crowleyCutRange'),cutNumber=box.querySelector('#crowleyCutNumber');
-      cutRange.addEventListener('input',()=>{cutNumber.value=cutRange.value;});
-      cutNumber.addEventListener('input',()=>{const v=Math.max(1,Math.min(77,Number(cutNumber.value)||1));cutRange.value=String(v);});
+      cutRange.addEventListener('input',()=>{cutPosition=Number(cutRange.value);cutNumber.value=cutRange.value;persist();});
+      cutNumber.addEventListener('input',()=>{cutPosition=Math.max(1,Math.min(77,Math.trunc(Number(cutNumber.value)||1)));cutRange.value=String(cutPosition);persist();});
       box.querySelector('#crowleyMakeCut').addEventListener('click',()=>{
-        if(!operationDeck)return;
-        const first=Math.max(1,Math.min(77,Number(cutNumber.value)||1));
-        const result=ledger()?.openingKeyReaderCuts?.(operationDeck,first,significatorId);
-        if(!result?.packet)return;
-        box.querySelector('#crowleyMakeCut').disabled=true;
-        revealedDomain=result.packet;
-        box.querySelector('#crowleyActualDomain').textContent=revealedDomain;
-        const agrees=revealedDomain===expectedDomain;
-        box.querySelector('#crowleyDomainStatus').textContent=agrees
-          ? 'Querent cut at '+first+'. Relphi completed the reader cuts without reshuffling. The Significator is in '+revealedDomain+', matching the committed domain. Continue with Operation I.'
-          : 'Querent cut at '+first+'. Relphi completed the reader cuts without reshuffling. The Significator is in '+revealedDomain+', not '+expectedDomain+'. The Opening is abandoned.';
-        box.querySelector('#crowleyMechanics').hidden=true;
-        if(agrees){
-          attemptFailed=false;
-          operation=1;
-          // Step 6: immediately spread the actual packet containing the
-          // Significator. This is method progression, not another user choice.
-          const packet=result.packets?.[result.packetIndex]||[];
-          ledger()?.showOpeningPacket?.(packet);
-          requestAnimationFrame(()=>{
-            const live=document.getElementById('crowleyHarmonicGuide');if(!live)return;
-            live.querySelector('#crowleyDomainGate').innerHTML='<legend><b>First Operation · Success</b></legend><p><b>'+ (ledger()?.titleFor?.(significatorId)||'The Significator') +'</b> was found in <b>'+revealedDomain+'</b>, the domain you committed to. The reading continues.</p><p>Relphi has spread that packet face up in its preserved deck order. The Significator remains the reference point inside this packet. Next, the cards are read as a connected story by counting from the Significator; each count is also mapped onto the twelve-fold harmonic reference so the card-to-card movement carries an aspect relationship.</p><button type="button" id="crowleyBeginStory">Begin card counting</button>';
-            live.querySelector('#crowleyBeginStory')?.addEventListener('click',()=>{live.querySelector('#crowleyDomainGate').innerHTML='<legend><b>First Operation · Story Focus</b></legend><p><b>'+ (ledger()?.titleFor?.(significatorId)||'The Significator') +'</b> is the reference. Read the prescribed counted sequence once, then Pair Focus adds the relationships across that reference.</p>';live.querySelector('#crowleyMechanics').hidden=false;mark();live.querySelector('#crowleyOperationFocus')?.scrollIntoView({block:'nearest'});});
-          });
-        } else {
-          clearMarks();
-          // Resolve the failed attempt visibly before offering a fresh one.
-          // Keep the committed packet list locked so the user can compare the
-          // prediction with the packet that actually contained the Significator.
-          attemptFailed=true;
-          operationDeck=null;
-          retrySameSelections=false;
-          ledger()?.hideOpeningSignificator?.();
-          requestAnimationFrame(()=>{
-            const live=document.getElementById('crowleyHarmonicGuide');if(!live)return;
-            renderSignificatorState(live);
-            rehydrateDomainGate(live);
-          });
-        }
+        if(phase!=='cut'||!operationDeck)return;
+        const result=operationStackResult||ledger()?.openingKeyFirstPackets?.(operationDeck,cutPosition,significatorId);
+        if(!result?.packet){box.querySelector('#crowleyDomainStatus').textContent='The cut did not form four nonempty packets.';return;}
+        operationStackResult=result;phase='domain-test';persist();renderPhase(box);
       });
-      box.querySelector('#crowleyMainLinesCorrect').addEventListener('click',()=>{box.querySelector('#crowleyAccuracyStatus').textContent='Operation '+operation+' complete.';completeOperation(box);});
-      box.querySelector('#crowleyMainLinesWrong').addEventListener('click',()=>{box.querySelector('#crowleyMechanics').hidden=true;box.querySelector('#crowleyAccuracyStatus').textContent='The divination is abandoned because its main lines do not correspond.';clearMarks();});
-      box.querySelector('#crowleyOperation').addEventListener('change',e=>{const requested=Math.max(1,Math.min(5,Number(e.target.value)||1));if(requested===operation)mark();else e.target.value=String(operation);});
-      box.querySelector('#crowleyAnchor').addEventListener('change',e=>{anchor=Number(e.target.value)||0;syncCurrentCardCount(box);mark();});
-      box.querySelector('#crowleyDirection').addEventListener('change',e=>{countDirection=Number(e.target.value)<0?-1:1;mark();});
-      box.querySelector('#crowleyCount').addEventListener('change',e=>{countValue=Number(e.target.value)||3;mark();});
-      box.querySelector('#crowleyPair').addEventListener('change',e=>{pairRadius=Number(e.target.value)||1;mark();});
-      box.querySelector('#crowleyAdvance').addEventListener('click',()=>{const len=Math.max(1,activePacket.length||items().length);anchor=((anchor+(countDirection*countHarmonic(countValue).movement))%len+len)%len;box.querySelector('#crowleyAnchor').value=String(anchor);syncCurrentCardCount(box);mark();});
-      box.querySelector('#crowleyCount').value='3';
+      box.querySelector('#crowleyMainLinesCorrect').addEventListener('click',()=>completeOperation(box));
+      box.querySelector('#crowleyMainLinesWrong').addEventListener('click',()=>{if(phase==='reading')abandonOperation(box,'The main lines of the reading do not correspond. The divination is abandoned.');});
+      box.querySelector('#crowleyDirection').addEventListener('change',e=>{if(phase!=='reading')return;countDirection=Number(e.target.value)<0?-1:1;persist();mark();});
+      box.querySelector('#crowleyPair').addEventListener('change',e=>{if(phase!=='reading')return;pairRadius=Number(e.target.value)||1;persist();updateReadingControls(box);mark();});
+      box.querySelector('#crowleyAdvance').addEventListener('click',()=>{
+        if(phase!=='reading'||storyComplete())return;
+        const target=targetIndex();if(target<0)return;
+        storySteps.push({from:activePacket[anchor],to:activePacket[target],count:countValue,direction:countDirection});
+        anchor=target;box.querySelector('#crowleyAnchor').value=String(anchor);syncCurrentCardCount(box);
+        persist();updateReadingControls(box);mark();
+      });
+      box.querySelector('#crowleyRecordPair').addEventListener('click',()=>{
+        if(phase!=='reading'||pairSteps.some(step=>step.radius===pairRadius))return;
+        const [left,right]=pairIndices();if(left===undefined)return;
+        pairSteps.push({radius:pairRadius,left:activePacket[left],right:activePacket[right]});
+        const next=Array.from({length:pairCount()},(_,i)=>i+1).find(radius=>!pairSteps.some(step=>step.radius===radius));
+        if(next){pairRadius=next;box.querySelector('#crowleyPair').value=String(next);}
+        persist();updateReadingControls(box);mark();
+      });
+      renderPhase(box);
     }
-    box.hidden=!active();
-    if(!box.hidden){rehydrateDomainGate(box);mark();} else clearMarks();
+    box.hidden=!window.RelphiDrawingBoardFlow?.canDraw?.();
+    if(!box.hidden)mark();
   }
   function start(){
+    if(!active())return false;
     operation=1;anchor=0;significatorAnchor=0;countDirection=1;countValue=3;pairRadius=1;activePacket=[];significatorId=storedSignificator();
+    stageStep='choose';fieldLabel='';fieldIndex=-1;storySteps=[];pairSteps=[];completedOperations=[];operationDeckState=null;operationStackResult=null;expectedStackIndex=-1;secondStackIndex=-1;
+    resetAttemptControls(null);persist();ledgerBridge()?.hideOpeningSignificator?.();
     ensureGuide();
     const box=document.getElementById('crowleyHarmonicGuide');
     if(!box)return false;
-    box.hidden=false;
-    box.querySelector('#crowleyMechanics').hidden=true;
-    const stage=box.querySelector('#crowleyMethodStage');if(stage)stage.innerHTML='';
-    resetAttemptControls(box);
-    renderSignificatorState(box);
+    resetAttemptControls(box);persist();renderPhase(box);box.hidden=false;
     box.querySelector('#crowleyDomainStatus').textContent=significatorId
       ? 'Significator retained. Commit to the question domain for this fresh Operation I attempt.'
       : 'Begin with Operation I: choose a Significator, then commit to the question domain.';
     box.scrollIntoView({block:'nearest'});
     return true;
   }
-  window.RelphiCrowleyHarmonicBridge=Object.freeze({start,getInterpretationContext:()=>interpretationContext(),getReadingReference:()=>({html:readingReferenceMarkup(),sky:window.RelphiSkyConnector?.context?.()||null})});
+  window.RelphiCrowleyHarmonicBridge=Object.freeze({start,refresh:ensureGuide,getInterpretationContext:()=>interpretationContext(),getReadingReference:()=>({html:readingReferenceMarkup(),sky:window.RelphiSkyConnector?.context?.()||null})});
   window.addEventListener('relphi:sky-context-change',()=>{if(active())mark();});
-  document.addEventListener('change',e=>{if(e.target?.id==='relphiSpreadTemplateSelect') setTimeout(ensureGuide,0);});
   document.addEventListener('relphi:drawing-board-rendered',()=>setTimeout(ensureGuide,0));
-  let guideQueued=false;
-  const queueGuide=()=>{
-    if(guideQueued)return;
-    guideQueued=true;
-    requestAnimationFrame(()=>{guideQueued=false;ensureGuide();});
-  };
-  new MutationObserver(records=>{
-    // Ignore mutations inside the guide itself. ensureGuide()/mark() writes its
-    // status/reference DOM, which otherwise retriggers this observer forever as
-    // soon as Opening of the Key becomes active.
-    if(records.every(record=>document.getElementById('crowleyHarmonicGuide')?.contains(record.target)))return;
-    queueGuide();
-  }).observe(document.documentElement,{childList:true,subtree:true});
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',ensureGuide,{once:true}); else ensureGuide();
 })();

@@ -22,7 +22,6 @@
   let boardOpen = false;
   let initialized = false;
   let optionsSession = null;
-  let craftedReadingActive = false;
   let focusIndex = -1;
   let suppressStripClickUntil = 0;
   let pendingFocusIndex = null;
@@ -41,10 +40,10 @@
   let settingsBaseline = null;
   let freeSettingsSession = null;
   let boardSetupConfirmed = false;
-  let activeCraftedPath = '';
   let boardConfigurationOpen = false;
   let boardBackgroundMode = '';
-  let sacredResumeGateHandled = false;
+  // Native persistence can finish before this dynamically loaded workflow starts.
+  let sacredResumeGateHandled = !window.RelphiDrawingBoardOptionsBridge?.readingMethod?.();
   const BOARD_TRANSFORM_LOCKS_KEY = 'relphiBoardTransformLocksV1';
   const BOARD_CARD_CONTROLS_FREE_KEY = 'relphiBoardCardControlsFreeV1';
   const BOARD_CARD_CONTROLS_BESPOKE_KEY = 'relphiBoardCardControlsBespokeV1';
@@ -56,27 +55,28 @@
   function prefabBridge() { return window.RelphiDrawingBoardPrefabsBridge || null; }
   function optionsBridge() { return window.RelphiDrawingBoardOptionsBridge || null; }
   function ledgerBridge() { return window.RelphiTarotLedgerBridge || null; }
-  function persistedCraftedPath(root=panel()) {
-    const snap=currentSnapshot()||{};
-    return String(
-      activeCraftedPath ||
-      snap.rowActiveLayout?.relphiCraftedPath ||
-      snap.rowPositionMeta?.find?.(meta=>meta?.craftedPath)?.craftedPath ||
-      ''
-    );
-  }
+  function readingMethod(){return optionsBridge()?.readingMethod?.()||'';}
+  function persistedCraftedPath(){const method=readingMethod();return method==='free'?'':method;}
+  function craftedReadingActive(){return !!persistedCraftedPath();}
+  function readingActive(){return !!readingMethod();}
+  function openingKeyActive(){return activeLayoutId()==='crowley-harmonic-divination-12';}
+  function configuringCrafted(){return settingsOpen&&settingsMode==='crafted';}
+  function canDraw(){return !configuringCrafted()&&sacredResumeGateHandled;}
+  const READING_METHOD_TITLES=Object.freeze({free:'Free Reading',bespoke:'Bespoke Reading',templates:'Template Reading',blocks:'Building Blocks Reading',surface:'See What Surfaces',astro:'Astrological Tarot Reading'});
+  // Native bridge persists the method. This workflow owns transitions and permissions.
+  window.RelphiDrawingBoardFlow=Object.freeze({canDraw,drawNext:drawNextLogical,clearCards:clearCardsOnly,fit:zoomExtents,toggleBoard(){setBoardOpen(!boardOpen);},onRestore(){sacredResumeGateHandled=false;}});
   function zoomToolbarVisibleForState(root=panel()) {
     if(!root)return true;
-    if(settingsOpen){
-      if(settingsMode==='free')return true;
-      return String(optionsSession?.path||activeCraftedPath||'')==='bespoke';
+    if(configuringCrafted()){
+      return String(optionsSession?.path||persistedCraftedPath()||'')==='bespoke';
     }
-    if(craftedReadingActive||boardHasCraftedStructure(root))return persistedCraftedPath(root)==='bespoke';
+    if(openingKeyActive())return true;
+    if(craftedReadingActive()||boardHasCraftedStructure(root))return persistedCraftedPath(root)==='bespoke';
     return true;
   }
   function cardControlsPath(root=panel()) {
-    if(settingsOpen) return settingsMode==='free' ? 'free' : (String(optionsSession?.path||activeCraftedPath||'')==='bespoke' ? 'bespoke' : '');
-    if(craftedReadingActive||boardHasCraftedStructure(root)) return persistedCraftedPath(root)==='bespoke' ? 'bespoke' : '';
+    if(configuringCrafted())return optionsSession?.path==='bespoke'?'bespoke':'';
+    if(craftedReadingActive()||boardHasCraftedStructure(root)) return persistedCraftedPath(root)==='bespoke' ? 'bespoke' : '';
     return 'free';
   }
   function cardControlsEnabled(root=panel()){
@@ -92,11 +92,11 @@
     try{localStorage.setItem(key,String(!!enabled));}catch(_){}
     return true;
   }
-  function bespokeEditingAllowed(){ return (optionsSession?.path || activeCraftedPath || 'bespoke') === 'bespoke'; }
+  function bespokeEditingAllowed(){ return (optionsSession?.path || persistedCraftedPath() || 'bespoke') === 'bespoke'; }
   function transformEditingAllowed(root=panel()) {
     if(!root||!cardControlsEnabled(root))return false;
-    if(settingsOpen)return settingsMode==='free' || String(optionsSession?.path||activeCraftedPath||'')==='bespoke';
-    if(craftedReadingActive||boardHasCraftedStructure(root))return persistedCraftedPath(root)==='bespoke';
+    if(configuringCrafted())return optionsSession?.path==='bespoke';
+    if(craftedReadingActive()||boardHasCraftedStructure(root))return persistedCraftedPath(root)==='bespoke';
     return true;
   }
   function syncTransformEditingAvailability(root=panel()) {
@@ -121,18 +121,6 @@
     const toolbar=root?.querySelector('.card-row-workspace-toolbar.relphi-board-controller');
     return toolbar && getComputedStyle(toolbar).display!=='none' ? toolbar.offsetHeight : 0;
   }
-  function stampCraftedPath(path,root=panel()) {
-    const bridge=optionsBridge(),snap=bridge?.capture?.();
-    if(!bridge||!snap)return false;
-    const craftedPath=String(path||'');
-    activeCraftedPath=craftedPath;
-    if(snap.rowActiveLayout)snap.rowActiveLayout={...snap.rowActiveLayout,relphiCraftedPath:craftedPath};
-    if(Array.isArray(snap.rowPositionMeta))snap.rowPositionMeta=snap.rowPositionMeta.map(meta=>({...meta,craftedPath}));
-    bridge.restore(snap);
-    syncZoomToolbarVisibility(root);
-    return true;
-  }
-
   function zoomLimits() {
     const limits=optionsBridge()?.zoomLimits || {};
     const min=Number(limits.min),max=Number(limits.max);
@@ -393,8 +381,10 @@
   };
 
 
-  const RECURSION_ID = 'relphi-recursion-22';
-  const RECURSION_LEVELS = 7;
+  const RECURSION_ID = 'relphi-recursion-13';
+  const LEGACY_RECURSION_ID = 'relphi-recursion-22';
+  const RECURSION_LEVELS = 4;
+  const RECURSION_CARD_COUNT = RECURSION_LEVELS*3+1;
   const RECURSION_VEILVA_BODIES = Object.freeze(['saturn','jupiter','mars','sun','venus','mercury','moon']);
   const RECURSION_LOGO_GEOMETRY = Object.freeze({
     // Transform coordinates are the unscaled card-envelope top-lefts.
@@ -409,10 +399,10 @@
     { key:'aleph', label:'Aleph · Air', glyph:'א', role:'recursion-aleph', ...RECURSION_LOGO_GEOMETRY.aleph },
     { key:'shin', label:'Shin · Fire', glyph:'ש', role:'recursion-shin', ...RECURSION_LOGO_GEOMETRY.shin }
   ]);
-  function recursionPositions() {
+  function recursionPositions(levelCount=RECURSION_LEVELS) {
     const positions=[];
     let drawOrder=1;
-    for (let level=1;level<=RECURSION_LEVELS;level++) {
+    for (let level=1;level<=levelCount;level++) {
       RECURSION_TRIAD.forEach(item=>{
         positions.push(position(
           `recursion-${level}-${item.key}`,
@@ -422,13 +412,13 @@
           { role:item.role, recursionLevel:level, recursionElement:item.key, recursionGlyph:item.glyph }
         ));
       });
-      if (level===RECURSION_LEVELS) {
+      if (level===levelCount) {
         positions.push(position(
-          'recursion-7-earth',
-          'Level 7 · Earth · Completion · Seed',
+          `recursion-${level}-earth`,
+          `Level ${level} · Earth · Completion · Seed`,
           drawOrder++,
           transform(RECURSION_LOGO_GEOMETRY.earth.x,RECURSION_LOGO_GEOMETRY.earth.y,.44),
-          { role:'recursion-earth', recursionLevel:7, recursionElement:'earth', recursionGlyph:'🜃' }
+          { role:'recursion-earth', recursionLevel:level, recursionElement:'earth', recursionGlyph:'🜃' }
         ));
       }
     }
@@ -438,8 +428,8 @@
     version:1,
     id:RECURSION_ID,
     name:'Relphi Recursive Reading',
-    cardCount:22,
-    virtualPositionCount:6,
+    cardCount:RECURSION_CARD_COUNT,
+    virtualPositionCount:RECURSION_LEVELS-1,
     source:'shipped',
     editable:false,
     recursion:true,
@@ -489,8 +479,7 @@
         };
       }),
       rules:{allowReversals:false,allowRepeats:false,drawScope:'full'}
-    },
-    {version:1,id:'focus-1',name:'Focus',cardCount:1,source:'shipped',editable:false,positions:singleRowPositions(['Focus']),rules:{allowReversals:true,allowRepeats:false,drawScope:'full'}}
+    }
   ]);
 
   function readCustomTemplates() {
@@ -503,7 +492,12 @@
     try { localStorage.setItem(CUSTOM_TEMPLATE_KEY, JSON.stringify(items)); } catch (_) {}
   }
   function allTemplates() { return SHIPPED.concat(readCustomTemplates()); }
-  function templateById(id) { return allTemplates().find(item => item.id === id) || null; }
+  function templateById(id) {
+    // Old saved readings keep their original depth and card identities; only the
+    // four-level template is offered for new readings.
+    if(id===LEGACY_RECURSION_ID)return {...RELPHI_RECURSION,id:LEGACY_RECURSION_ID,cardCount:22,virtualPositionCount:6,positions:recursionPositions(7)};
+    return allTemplates().find(item => item.id === id) || null;
+  }
   function readStickerVisibility() {
     try { return localStorage.getItem(STICKER_VISIBILITY_KEY) !== 'false'; } catch (_) { return true; }
   }
@@ -656,6 +650,7 @@
     session.pathCollapsed=false;
     session.suggestions=[];
     session.suggestionPacks=[];
+    session.blockSelection={};
     return true;
   }
 
@@ -784,12 +779,12 @@
     settingsBaseline={
       snapshot:clone(currentSnapshot()||{}),
       stickers:showPositionStickers,
-      craftedReadingActive:!!craftedReadingActive,
+      method:readingMethod(),
       surfaceReadingSession:clone(surfaceReadingSession),
       recursionSession:clone(recursionSession),
       recursionPortalLevel:Number(recursionPortalLevel)||0
     };
-    settingsMode=(craftedReadingActive||boardHasCraftedStructure(root))?'crafted':'free';
+    settingsMode='free';
     freeSettingsSession={draft:freeSettingsDraftFromState()};
   }
 
@@ -817,13 +812,32 @@
     window.visualViewport?.addEventListener('scroll',sync,{passive:true});
   }
 
+  const READING_METHOD_ICONS=Object.freeze({
+    free:'<rect x="7" y="3" width="13" height="17" rx="2"/><path d="M4 7H3v14h13"/>',
+    bespoke:'<path d="M4 5h12M4 10h9M4 15h5m3 5 2-5 6-6 3 3-6 6z"/>',
+    templates:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M10 9v11"/>',
+    blocks:'<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/>',
+    surface:'<path d="M2 8c3-4 5-4 8 0s5 4 8 0l4-2M2 14c3-4 5-4 8 0s5 4 8 0l4-2M2 20c3-4 5-4 8 0s5 4 8 0l4-2"/>',
+    astro:'<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9" transform="rotate(45 12 12)"/><circle cx="12" cy="12" r="1"/>'
+  });
+  function selectedReadingMethod(){return configuringCrafted()?optionsSession?.path||'bespoke':readingMethod()||'free';}
+  function readingMethodMarkup(){
+    return Object.entries(READING_METHOD_ICONS).map(([id,shape])=>'<button type="button" data-reading-method="'+id+'" '+(id==='free'?'':'data-referent-path="'+id+'" ')+'aria-label="'+escapeHtml(READING_METHOD_TITLES[id])+'" title="'+escapeHtml(READING_METHOD_TITLES[id])+'" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+shape+'</svg></button>').join('');
+  }
+  function chooseReadingMethod(root,id){
+    if(!root||readingActive()||!READING_METHOD_ICONS[id])return false;
+    if(id==='free'){
+      if(configuringCrafted())cancelBoardSettings(root);
+      return true;
+    }
+    return openOptions(root,id);
+  }
   function ensureBoardChrome(root=panel()) {
     const boardDrawer=root?.querySelector('.card-row-drawing-board');
     const summary=boardDrawer?.querySelector(':scope > summary');
     const boardMode=root?.querySelector('.drawing-board-board-mode');
-    const modeSwitch=root?.querySelector('.drawing-board-mode-switch');
     const topActions=root?.querySelector('.drawing-board-top-actions');
-    if(!root||!boardDrawer||!summary||!boardMode||!modeSwitch||!topActions)return null;
+    if(!root||!boardDrawer||!summary||!boardMode||!topActions)return null;
 
     boardDrawer.open=true;
     summary.hidden=true;
@@ -832,8 +846,9 @@
     if(!bar){
       bar=document.createElement('div');
       bar.className='relphi-board-commandbar';
-      bar.innerHTML='<div class="relphi-board-command-left"><div class="relphi-board-command-title"><strong>Drawing Board</strong><span class="relphi-board-command-count">0</span></div><button type="button" id="relphiBoardSettingsButton" aria-expanded="false">Settings</button></div>';
+      bar.innerHTML='<div class="relphi-board-command-title"><strong>Drawing Board</strong><span class="relphi-board-command-count">0</span></div><div class="relphi-reading-methods" role="group" aria-label="Reading method">'+readingMethodMarkup()+'</div><div class="relphi-board-sky-row"></div><div class="relphi-board-command-left"><button type="button" id="relphiBoardSettingsButton" aria-expanded="false">Settings</button></div>';
       summary.insertAdjacentElement('afterend',bar);
+      bar.querySelectorAll('[data-reading-method]').forEach(button=>button.addEventListener('click',()=>chooseReadingMethod(root,button.dataset.readingMethod)));
     }
     const count=bar.querySelector('.relphi-board-command-count');
     if(count)count.textContent=String(currentCardCount(root));
@@ -857,14 +872,15 @@
     }
     reset.title='Restore default settings';
     reset.setAttribute('aria-label','Restore default settings');
-    reset.disabled=!boardCanReset(root);
-    topActions.appendChild(reset);
+    reset.hidden=readingActive()||configuringCrafted();
+    reset.disabled=reset.hidden||!boardCanReset(root);
+    bar.querySelector('.relphi-board-command-left').prepend(reset);
     if(clear){
       clear.textContent='Clear';
       clear.title='Clear the cards without changing settings';
       clear.setAttribute('aria-label','Clear the cards without changing settings');
     }
-    const freeMode=!(craftedReadingActive||boardHasCraftedStructure(root));
+    const freeMode=!craftedReadingActive();
     bar.classList.toggle('relphi-board-free-mode',freeMode);
     if(undo)undo.hidden=!freeMode;
     if(redo)redo.hidden=!freeMode;
@@ -893,14 +909,28 @@
       settingsPanel.innerHTML='<div class="relphi-board-settings-body"></div>';
       bar.insertAdjacentElement('afterend',settingsPanel);
     }
-    const body=settingsPanel.querySelector('.relphi-board-settings-body');
-    if(body && modeSwitch.parentElement!==body)body.appendChild(modeSwitch);
+    const left=bar.querySelector('.relphi-board-command-left');
+    const activeMethod=selectedReadingMethod();
+    bar.querySelectorAll('[data-reading-method]').forEach(button=>{
+      const selected=button.dataset.readingMethod===activeMethod;
+      button.setAttribute('aria-pressed',String(selected));
+      button.disabled=readingActive();
+    });
+    let conclude=bar.querySelector('#relphiConcludeReading');
+    if(!conclude){conclude=document.createElement('button');conclude.type='button';conclude.id='relphiConcludeReading';conclude.textContent='Conclude';left.appendChild(conclude);}
+    conclude.hidden=!readingActive();
+    const title=bar.querySelector('.relphi-board-command-title strong');
+    if(title)title.textContent=READING_METHOD_TITLES[activeMethod]||'Drawing Board';
+    if(draw)draw.hidden=configuringCrafted()||openingKeyActive();
+    if(clear)clear.hidden=configuringCrafted()||openingKeyActive();
+    if(undo)undo.hidden=!freeMode||configuringCrafted();
+    if(redo)redo.hidden=!freeMode||configuringCrafted();
     // Settings is an overlay: anchor it immediately below the command bar
     // without allowing it to participate in the board's vertical layout.
     const commandBottom=Math.max(0,bar.offsetTop+bar.offsetHeight);
     settingsPanel.style.setProperty('--relphi-settings-top',commandBottom+'px');
 
-    reset.disabled=!boardCanReset(root);
+    reset.disabled=reset.hidden||!boardCanReset(root);
 
     [...root.querySelectorAll('.relphi-global-board-actions')].forEach(node=>node.remove());
     settingsPanel.hidden=!settingsOpen;
@@ -913,8 +943,8 @@
     }
     const settingsButton=bar.querySelector('#relphiBoardSettingsButton');
     if(settingsButton){
-      settingsButton.setAttribute('aria-expanded',String(settingsOpen));
-      settingsButton.classList.toggle('is-active',settingsOpen);
+      settingsButton.setAttribute('aria-expanded',String(settingsOpen&&!configuringCrafted()));
+      settingsButton.classList.toggle('is-active',settingsOpen&&!configuringCrafted());
     }
     return settingsPanel;
   }
@@ -922,7 +952,7 @@
   function boardConfigurationAllowed(root=panel()) {
     if(!root||!settingsOpen)return false;
     if(settingsMode==='free')return true;
-    return String(optionsSession?.path||activeCraftedPath||'')==='bespoke';
+    return String(optionsSession?.path||persistedCraftedPath()||'')==='bespoke';
   }
 
   function renderBoardConfiguration(root=panel()) {
@@ -930,7 +960,7 @@
     const body=settingsPanel?.querySelector('.relphi-board-settings-body');
     if(!settingsPanel||!body)return;
     const drawer=settingsMode==='free' ? null : body.querySelector('.relphi-reading-options-drawer');
-    const bespokeAppearanceHost=settingsMode==='crafted' && String(optionsSession?.path||activeCraftedPath||'')==='bespoke'
+    const bespokeAppearanceHost=settingsMode==='crafted' && String(optionsSession?.path||persistedCraftedPath()||'')==='bespoke'
       ? drawer?.querySelector('.relphi-bespoke-appearance-host')
       : null;
     const host=settingsMode==='free'
@@ -1136,16 +1166,15 @@
   function renderFreeSettings(root=panel()) {
     const settingsPanel=ensureBoardChrome(root);
     const body=settingsPanel?.querySelector('.relphi-board-settings-body');
-    const modeSwitch=body?.querySelector('.drawing-board-mode-switch');
-    if(!settingsPanel||!body||!modeSwitch)return;
+    if(!settingsPanel||!body)return;
     body.querySelector('.relphi-reading-options-drawer')?.remove();
     body.querySelector('.relphi-free-settings')?.remove();
     const draft=freeSettingsSession?.draft || (freeSettingsSession={draft:freeSettingsDraftFromState()}).draft;
     const free=document.createElement('section');
     free.className='relphi-free-settings';
     draft.stickers=false;
-    free.innerHTML='<div class="relphi-free-settings-fields"><label class="relphi-free-pack">Sub-pack<select id="relphiFreePack">'+packOptions(draft.pack||'full')+'</select></label>'+keywordDraftMarkup(draft)+'<div class="relphi-free-toggles"><label><input id="relphiFreeReversals" type="checkbox" '+(draft.reversals!==false?'checked':'')+'> Reversals</label><label><input id="relphiFreeRepeats" type="checkbox" '+(draft.repeats?'checked':'')+'> Repeats</label></div></div><div class="relphi-board-settings-footer"><button type="button" id="relphiCancelFreeSettings">Cancel</button><button type="button" id="relphiConfirmFreeSettings" class="primary">Confirm</button></div>';
-    modeSwitch.insertAdjacentElement('afterend',free);
+    free.innerHTML=(craftedReadingActive()?'':'<div class="relphi-free-settings-fields"><label class="relphi-free-pack">Sub-pack<select id="relphiFreePack">'+packOptions(draft.pack||'full')+'</select></label>'+keywordDraftMarkup(draft)+'<div class="relphi-free-toggles"><label><input id="relphiFreeReversals" type="checkbox" '+(draft.reversals!==false?'checked':'')+'> Reversals</label><label><input id="relphiFreeRepeats" type="checkbox" '+(draft.repeats?'checked':'')+'> Repeats</label></div></div>')+'<div class="relphi-board-settings-footer"><button type="button" id="relphiCancelFreeSettings">Cancel</button><button type="button" id="relphiConfirmFreeSettings" class="primary">Confirm</button></div>';
+    body.appendChild(free);
     renderBoardConfiguration(root);
 
     free.querySelector('#relphiFreePack')?.addEventListener('change',event=>{
@@ -1188,10 +1217,10 @@
 
   function openBoardSettings(root=panel()) {
     if(!root)return;
-    if(settingsOpen){cancelBoardSettings(root);return;}
+    if(settingsOpen){if(configuringCrafted()){root.querySelector('.relphi-board-configuration summary')?.click();return;}cancelBoardSettings(root);return;}
+    settingsMode='free';
     settingsOpen=true;
     ensureSettingsTransaction(root);
-    if(settingsMode==='crafted'&&!optionsSession)beginOptionsSession();
     renderBoardSettings(root);
     // The popover is anchored below the board command bar; bring its header
     // into view instead of opening a screen-covering modal at the scroll point.
@@ -1200,21 +1229,12 @@
     }
   }
 
-  function switchSettingsMode(mode,root=panel()) {
-    if(!settingsOpen||!root)return;
-    settingsMode=mode==='crafted'?'crafted':'free';
-    if(settingsMode==='crafted'){
-      if(!optionsSession)beginOptionsSession();
-    }else{
-      optionsSession=null;
-      if(!freeSettingsSession)freeSettingsSession={draft:freeSettingsDraftFromState()};
-    }
-    syncZoomToolbarVisibility(root);
-    renderBoardSettings(root);
-  }
+
 
   function cancelBoardSettings(root=panel()) {
     if(!root)return;
+    const baseline=settingsBaseline?.snapshot;
+    const restoreDraft=configuringCrafted();
     optionsSession=null;
     freeSettingsSession=null;
     settingsBaseline=null;
@@ -1222,7 +1242,8 @@
     boardConfigurationOpen=false;
     root.querySelector('.relphi-reading-options-drawer')?.remove();
     root.querySelector('.relphi-free-settings')?.remove();
-    setBoardMode(root,craftedReadingActive||boardHasCraftedStructure(root)?'crafted':'board');
+    if(restoreDraft&&baseline)optionsBridge()?.restore?.(baseline);
+    setBoardMode(root,craftedReadingActive()||boardHasCraftedStructure(root)?'crafted':'board');
     ensureBoardChrome(root);
     syncZoomToolbarVisibility(root);
   }
@@ -1231,17 +1252,9 @@
     if(!root||!freeSettingsSession)return;
     const draft=clone(freeSettingsSession.draft);
     draft.stickers=false;
-    if(craftedReadingActive||boardHasCraftedStructure(root)){
-      clearCraftedStructure(root);
-      craftedReadingActive=false;
-      surfaceReadingSession=null;
-      recursionSession=null;
-      recursionPortalLevel=0;
-    }
-    applyDrawSettings(draft);
-    writeStickerVisibility(false);
+    if(!craftedReadingActive()){applyDrawSettings(draft);writeStickerVisibility(false);}
     boardSetupConfirmed=true;
-    activeCraftedPath='';
+
     settingsOpen=false;
     boardConfigurationOpen=false;
     settingsMode='free';
@@ -1249,10 +1262,10 @@
     freeSettingsSession=null;
     settingsBaseline=null;
     root.querySelector('.relphi-free-settings')?.remove();
-    setBoardMode(root,'board');
+    setBoardMode(root,craftedReadingActive()?'crafted':'board');
     ensureBoardChrome(root);
     syncZoomToolbarVisibility(root);
-    showBoardToast('Free Draw settings confirmed.',{title:'Drawing Board',duration:2600});
+    showBoardToast('Drawing Board settings confirmed.',{title:'Drawing Board',duration:2600});
     setTimeout(()=>enhance(panel()),0);
   }
 
@@ -1265,18 +1278,16 @@
 
   function beginOptionsSession() {
     if (optionsSession) return;
-    const draft=draftFromState();
-    const crowleyActive=draft.templateId==='crowley-harmonic-divination-12'||draft.basedOnTemplateId==='crowley-harmonic-divination-12';
-    const path=crowleyActive?'templates':(activeCraftedPath||'');
-    if(crowleyActive)activeCraftedPath='templates';
+    const draft=cleanDraftForOptionsPath(draftFromState());
+    draft.labels=[''];
+    const path='bespoke';
     if(path==='bespoke' && !draft.templateId) draft.templateName='Unnamed Template';
     // Each Crafted path owns its own draft. Browsing a template must never
     // overwrite Bespoke questions; "Modify a copy" is the explicit bridge.
     const pathDrafts={};
     if(path)pathDrafts[path]=clone(draft);
-    // Settings always reopen visually collapsed. Keep the last configured path
-    // in state, but never imply that Bespoke (or any other path) was reopened.
-    optionsSession = { baseline:currentSnapshot(), draft, path, pathCollapsed:true, pathSeedDraft:cleanDraftForOptionsPath(draft), pathDrafts, building:{element:'',planet:'',aspect:'',sign:'',house:'',need:''}, suggestions:[], suggestionPacks:[], surfaceSelected:{} };
+    // Crafted opens directly into a fresh Bespoke draft; other paths keep their own drafts.
+    optionsSession = { baseline:currentSnapshot(), draft, path, pathCollapsed:false, pathSeedDraft:cleanDraftForOptionsPath(draft), pathDrafts, building:{element:'',planet:'',aspect:'',sign:'',house:'',need:''}, suggestions:[], suggestionPacks:[], surfaceSelected:{} };
   }
   function optionsStructuralChanged(session = optionsSession) {
     if (!session) return false;
@@ -1290,13 +1301,7 @@
   }
 
   function interruptedSacredReading(root=panel()) {
-    if(!root)return false;
-    const path=persistedCraftedPath(root);
-    if(!path)return false;
-    const snap=currentSnapshot()||{};
-    const hasLayout=!!snap.rowActiveLayout?.id || (Array.isArray(snap.rowPositionMeta)&&snap.rowPositionMeta.length>0);
-    const hasReferents=Array.isArray(snap.shortListPositionLabels)&&snap.shortListPositionLabels.some(label=>String(label||'').trim());
-    return hasLayout || hasReferents;
+    return !!root&&readingActive();
   }
 
   function removeSacredResumeGate(root=panel()) {
@@ -1308,28 +1313,18 @@
     if(!root)return false;
     removeSacredResumeGate(root);
     sacredResumeGateHandled=true;
-    craftedReadingActive=true;
-    if(!activeCraftedPath)activeCraftedPath=persistedCraftedPath(root);
-    setBoardMode(root,'crafted');
+
+    setBoardMode(root,craftedReadingActive()?'crafted':'board');
     syncZoomToolbarVisibility(root);
     enhance(root);
+    if(openingKeyActive())window.RelphiCrowleyHarmonicBridge?.refresh?.();
     requestAnimationFrame(()=>requestAnimationFrame(zoomExtents));
     return true;
   }
 
   function concludeSacredReading(root=panel()) {
-    if(!root)return false;
-    removeSacredResumeGate(root);
-    if(!resetBoardGlobal(root,{openSettings:false}))return false;
-    sacredResumeGateHandled=true;
-    const reconcile=()=>{
-      const live=panel();
-      if(!live)return;
-      ensureBoardChrome(live);
-      const reset=live.querySelector('#relphiResetBoard');
-      if(reset)reset.disabled=!boardCanReset(live);
-    };
-    requestAnimationFrame(()=>requestAnimationFrame(reconcile));
+    if(!root||!readingActive())return false;
+    if(!resetBoardGlobal(root,{openSettings:false,conclude:true}))return false;
     showBoardToast('The Sacred Reading has been concluded.',{title:'Reading concluded',duration:4200});
     return true;
   }
@@ -1337,7 +1332,7 @@
   function installSacredResumeGate(root=panel()) {
     if(!root||sacredResumeGateHandled||!interruptedSacredReading(root))return false;
     if(root.querySelector('.relphi-sacred-resume-gate'))return true;
-    craftedReadingActive=false;
+
     settingsOpen=false;
     optionsSession=null;
     root.querySelector('.relphi-reading-options-drawer')?.remove();
@@ -1520,8 +1515,7 @@
     // register as a surface, without wasting the first view on empty gutter.
     snapshot.rowPanX = Math.round(START_EDGE_GUTTER-bounds.minX*zoom);
     snapshot.rowPanY = Math.round(START_EDGE_GUTTER-bounds.minY*zoom);
-    bridge.restore(snapshot);
-    return true;
+    return bridge.applyGeometry({rowZoom:snapshot.rowZoom,rowPanX:snapshot.rowPanX,rowPanY:snapshot.rowPanY});
   }
 
   function icon(kind) {
@@ -1754,14 +1748,6 @@
     });
   }
 
-  function templateCountLabel(item) {
-    return item?.id===RECURSION_ID ? '22 cards' : String(item?.cardCount || 0);
-  }
-  function optionTemplateMarkup(draft) {
-    const entries = allTemplates();
-    const selectedId=entries.some(item=>item.id===draft.templateId) ? draft.templateId : (entries[0]?.id||'');
-    return entries.map(item => `<option value="${escapeHtml(item.id)}" ${selectedId===item.id?'selected':''}>${escapeHtml(templateCountLabel(item))} · ${escapeHtml(item.name)}</option>`).join('');
-  }
   function packItems(){
     const built=[
       ['full','Full Pack'],['shown','Shown cards'],['uhn','Universal Human Needs'],['majors','Majors'],
@@ -1845,7 +1831,7 @@
     const rows=labels.length ? labels : [''];
     return rows.map((label,index)=>{
       const defaults=bespokeDefaultQuestionSettings(draft);
-      const inherited=draft?.positionSettings?.[index] || defaults;
+      const inherited=draft?normalizedBespokeQuestionSettings(draft,index):defaults;
       if(draft && !draft.positionSettings?.[index]){
         draft.positionSettings ||= [];
         draft.positionSettings[index]={
@@ -1858,18 +1844,13 @@
         draft.positionPacks ||= [];
         draft.positionPacks[index]=draft.positionSettings[index].pack;
       }
-      return `<div class="relphi-label-row relphi-bespoke-question-row" data-label-row="${index}"><label class="relphi-question-select"><input type="checkbox" data-question-select="${index}" aria-label="Select question ${index+1} for editing"><span>${index+1}</span></label><div class="relphi-bespoke-question-main"><input type="text" value="${escapeHtml(label)}" ${index===0&&!label?'placeholder="Commas split questions"':''} aria-label="Question ${index+1}" data-position-label="${index}"></div></div>`;
+      return `<div class="relphi-label-row relphi-bespoke-question-row" data-label-row="${index}"><label class="relphi-question-select"><input type="checkbox" data-question-select="${index}" aria-label="Select question ${index+1} for editing"><span>${index+1}</span></label><div class="relphi-bespoke-question-main"><input type="text" value="${escapeHtml(label)}" ${index===0&&!label?'placeholder="Write your question…"':''} aria-label="Question ${index+1}" data-position-label="${index}"></div></div>`;
     }).join('');
-  }
-  function parseBulkQuestions(value) {
-    return String(value || '').split(',').map(item=>item.trim()).filter(Boolean).slice(0,MAX_POSITIONS);
   }
   function markQuestionEditCustom(drawer,draft) {
     if (draft.templateId) draft.basedOnTemplateId=draft.templateId;
     draft.templateId='';
     draft.templateName='Unnamed Template';
-    const templateSelect=drawer.querySelector('#relphiSpreadTemplateSelect');
-    if (templateSelect) templateSelect.value='';
     const nameField=drawer.querySelector('#relphiTemplateName');
     if (nameField) nameField.value='Unnamed Template';
   }
@@ -1973,10 +1954,6 @@
   });
   const MODE_BY_PIP = {2:'Cardinal',3:'Cardinal',4:'Cardinal',5:'Fixed',6:'Fixed',7:'Fixed',8:'Mutable',9:'Mutable',10:'Mutable'};
 
-  function referentPathButton(id,label,description,path,disabled=false,expanded=false) {
-    const active=path===id;
-    return '<button type="button" aria-pressed="'+(active?'true':'false')+'" aria-expanded="'+(expanded?'true':'false')+'" aria-controls="relphiReferentPanel-'+id+'" class="relphi-referent-path'+(active?' is-active':'')+'" data-referent-path="'+id+'" '+(disabled&&!active?'disabled':'')+'><strong>'+escapeHtml(label)+'</strong><span>'+escapeHtml(description)+'</span></button>';
-  }
   function candidateQuestionsFromBlocks(blocks={}) {
     const element=String(blocks.element||'');
     const planet=String(blocks.planet||'');
@@ -2020,23 +1997,119 @@
   }
   function suggestionMarkup(session, disabled=false) {
     const suggestions=Array.isArray(session.suggestions)?session.suggestions:[];
-    if (!suggestions.length) return '<p class="relphi-referent-empty">Choose or draw building blocks to surface candidate referents.</p>';
-    return '<div class="relphi-suggestions-review"><div class="relphi-options-subhead"><strong>Review the referents</strong><span>Each generated question includes its assigned sub-pack. Use Bespoke to author a different question and experiment.</span></div>'+
-      suggestions.map((value,index)=>'<label class="relphi-suggestion-row"><input type="checkbox" data-suggestion-use="'+index+'" checked '+(disabled?'disabled':'')+'><span>'+(index+1)+'</span><span class="relphi-suggestion-copy"><strong>'+escapeHtml(value)+'</strong><small>'+escapeHtml(packLabel(session.suggestionPacks?.[index]||'full'))+'</small></span></label>').join('')+
-      '<button type="button" id="relphiAcceptSuggestions" '+(disabled?'disabled':'')+'>Use selected referents</button></div>';
+    const selectedCount=suggestions.filter((_,i)=>session.blockSelection?.[i]!==false).length;
+    const heading='<header class="relphi-block-section-heading"><div><h3>Referents</h3><p>Include the questions you want to ask. Select Edit to change their draw settings.</p></div><span data-block-review-count aria-live="polite">'+selectedCount+' / '+suggestions.length+'</span></header>';
+    const toolbar=questionSettingsBar(session.draft,{link:false,import:true,disabled});
+    if (!suggestions.length) return '<section class="relphi-suggestions-review">'+heading+toolbar+
+      '<p class="relphi-referent-empty">Choose building blocks above to surface questions, or import your own.</p></section>';
+    return '<section class="relphi-suggestions-review">'+heading+toolbar+
+      '<div class="relphi-block-referent-list">'+suggestions.map((value,index)=>'<div class="relphi-question-edit-row">'+questionEditBox(index)+'<label class="relphi-suggestion-row"><input type="checkbox" data-suggestion-use="'+index+'" '+(session.blockSelection?.[index]===false?'':'checked ')+(disabled?'disabled':'')+'><span>'+(index+1)+'</span><span class="relphi-suggestion-copy"><strong>'+escapeHtml(value)+'</strong><small>'+escapeHtml(packLabel(candidateSettings(session,'block:'+index+':'+value,session.suggestionPacks?.[index]||'full').pack))+'</small></span></label></div>').join('')+'</div>'+
+      '<button type="button" id="relphiAcceptSuggestions" '+(disabled?'disabled':'')+'>Use selected referents</button></section>';
+  }
+  const BUILDING_PREFERENCES_KEY='relphiBuildingBlockPreferencesV1';
+  function buildingFields(){
+    return [
+      ['element','Element',Object.keys(REFERENT_ELEMENTS)],
+      ['planet','Planet',Object.keys(REFERENT_PLANETS)],
+      ['aspect','Aspect',Object.keys(REFERENT_ASPECTS)],
+      ['sign','Sign',Object.keys(REFERENT_SIGNS)],
+      ['house','House',HOUSE_ORDINALS.map((name,index)=>[String(index+1),name+' House'])],
+      ['need','Human need',REFERENT_UNIVERSAL_HUMAN_NEEDS]
+    ].map(([key,label,items])=>({key,label,items:items.map(item=>Array.isArray(item)?{value:item[0],label:item[1]}:{value:item,label:item})}));
+  }
+  function buildingGlyphIdentity(key,value){
+    if(key==='need'){
+      // The Ledger's Venus-to-Earth interval identifies Earth with Subsistence.
+      // The other needs use the planetary principles in the shared reference.
+      if(value==='Subsistence')return 'Earth';
+      return Object.entries(window.RELPHI_SYMBOLIC_REFERENCE?.planets||{}).find(([,entry])=>entry.principle===value)?.[0]||'';
+    }
+    return value;
+  }
+  function buildingSymbolMarkup(key,value){
+    if(key==='house')return '<span data-building-house="'+escapeHtml(value)+'" aria-hidden="true"></span>';
+    const glyph=buildingGlyphIdentity(key,value);
+    return glyph?'<svg class="relphi-building-glyph" data-building-glyph="'+escapeHtml(glyph)+'" viewBox="-19 -19 38 38" aria-hidden="true"></svg>':'';
+  }
+  function buildingChevron(direction){
+    return '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><use href="'+escapeHtml(location.href.split('#')[0])+'#relphi-chevron-'+direction+'"/></svg>';
+  }
+  function buildingPreference(session,field){
+    session.buildingPreferences ||= safeLocalJson(BUILDING_PREFERENCES_KEY,{})||{};
+    return field.items.find(item=>item.value===(session.building[field.key]||session.buildingPreferences[field.key]))||field.items[0];
+  }
+  function rememberBuildingPreference(session,key,value){
+    session.buildingPreferences[key]=value;
+    try{localStorage.setItem(BUILDING_PREFERENCES_KEY,JSON.stringify(session.buildingPreferences));}catch(_){}
+  }
+  function buildingDisplayMarkup(field,item){
+    return '<span class="relphi-building-symbol">'+buildingSymbolMarkup(field.key,item.value)+'</span><span class="relphi-building-value">'+escapeHtml(item.label)+'</span>';
   }
   function buildingControlsMarkup(session, disabled=false) {
-    const b=session.building || (session.building={element:'',planet:'',aspect:'',sign:'',house:'',need:''});
-    const option=(value,current)=>'<option value="'+escapeHtml(value)+'" '+(current===value?'selected':'')+'>'+escapeHtml(value||'Choose…')+'</option>';
-    const options=(values,current)=>option('',current)+values.map(value=>option(value,current)).join('');
-    return '<div class="relphi-building-grid">'+
-      '<label>Element<select data-building-key="element" '+(disabled?'disabled':'')+'>'+options(Object.keys(REFERENT_ELEMENTS),b.element)+'</select></label>'+
-      '<label>Planet<select data-building-key="planet" '+(disabled?'disabled':'')+'>'+options(Object.keys(REFERENT_PLANETS),b.planet)+'</select></label>'+
-      '<label>Aspect<select data-building-key="aspect" '+(disabled?'disabled':'')+'>'+options(Object.keys(REFERENT_ASPECTS),b.aspect)+'</select></label>'+
-      '<label>Sign<select data-building-key="sign" '+(disabled?'disabled':'')+'>'+options(Object.keys(REFERENT_SIGNS),b.sign)+'</select></label>'+
-      '<label>House<select data-building-key="house" '+(disabled?'disabled':'')+'>'+option('',String(b.house||''))+HOUSE_ORDINALS.map((name,index)=>'<option value="'+(index+1)+'" '+(String(b.house)===String(index+1)?'selected':'')+'>'+name+' House</option>').join('')+'</select></label>'+
-      '<label>Universal Human Need<select data-building-key="need" '+(disabled?'disabled':'')+'>'+options(REFERENT_UNIVERSAL_HUMAN_NEEDS,b.need)+'</select></label>'+
-      '</div><button type="button" id="relphiBuildQuestions" '+(disabled?'disabled':'')+'>Surface referents</button>';
+    const fields=buildingFields(),b=session.building;
+    const count=fields.filter(field=>!!b[field.key]).length;
+    return '<section class="relphi-building-picker"><header class="relphi-block-section-heading"><div><h3>Building Blocks</h3><p>Choose the principles relevant to your question.</p></div><span data-building-count aria-live="polite">'+count+' / '+fields.length+'</span></header>'+
+      '<div class="relphi-building-grid">'+fields.map(field=>{
+        const {key,label}=field,item=buildingPreference(session,field),included=!!b[key],menuId='relphiBuildingMenu-'+key,off=disabled?' disabled':'';
+        return '<section class="relphi-building-tile" data-building-tile="'+key+'"><label class="relphi-building-include"><input type="checkbox" data-building-include="'+key+'" aria-label="Include '+escapeHtml(label)+'"'+(included?' checked':'')+off+'><strong>'+escapeHtml(label)+'</strong></label>'+
+          '<div class="relphi-building-rocker" role="group" aria-label="'+escapeHtml(label)+' picker">'+
+          '<button type="button" data-building-step="-1" aria-label="Previous '+escapeHtml(label)+'"'+off+'>'+buildingChevron('left')+'</button>'+
+          '<button type="button" data-building-key="'+key+'" data-building-value="'+escapeHtml(item.value)+'" class="relphi-building-trigger" aria-label="'+escapeHtml(label)+': '+escapeHtml(item.label)+'" aria-haspopup="listbox" aria-expanded="false" aria-controls="'+menuId+'" popovertarget="'+menuId+'"'+off+'>'+buildingDisplayMarkup(field,item)+buildingChevron('down')+'</button>'+
+          '<button type="button" data-building-step="1" aria-label="Next '+escapeHtml(label)+'"'+off+'>'+buildingChevron('right')+'</button></div>'+
+          '<div id="'+menuId+'" class="relphi-building-menu" popover="auto" role="listbox" aria-label="'+escapeHtml(label)+' options"></div></section>';
+      }).join('')+'</div>'+
+      '<button type="button" id="relphiBuildQuestions" '+(disabled?'disabled':'')+'>Surface referents</button></section>';
+  }
+  function bindBuildingPickers(drawer,session){
+    const fields=buildingFields();
+    const updateCount=()=>{const count=drawer.querySelector('[data-building-count]');if(count)count.textContent=fields.filter(field=>!!session.building[field.key]).length+' / '+fields.length;};
+    fields.forEach(field=>{
+      const {key,label,items}=field,tile=drawer.querySelector('[data-building-tile="'+key+'"]');
+      if(!tile||!items.length)return;
+      const trigger=tile.querySelector('[data-building-key]'),include=tile.querySelector('[data-building-include]'),menu=tile.querySelector('.relphi-building-menu');
+      const current=()=>buildingPreference(session,field);
+      function select(item){
+        session.building[key]=item.value;
+        rememberBuildingPreference(session,key,item.value);
+        include.checked=true;
+        trigger.dataset.buildingValue=item.value;
+        trigger.setAttribute('aria-label',label+': '+item.label);
+        trigger.innerHTML=buildingDisplayMarkup(field,item)+buildingChevron('down');
+        hydrateBoardGlyphs(trigger);
+        updateCount();
+      }
+      include.addEventListener('change',()=>{if(include.checked)select(current());else{session.building[key]='';updateCount();}});
+      tile.querySelectorAll('[data-building-step]').forEach(button=>button.addEventListener('click',()=>{
+        const index=items.indexOf(current()),direction=Number(button.dataset.buildingStep);
+        select(items[(index+direction+items.length)%items.length]);
+      }));
+      menu.addEventListener('beforetoggle',event=>{
+        if(event.newState!=='open'){trigger.setAttribute('aria-expanded','false');return;}
+        const value=current().value;
+        menu.innerHTML=items.map(item=>'<button type="button" role="option" data-building-option="'+escapeHtml(item.value)+'" aria-label="'+escapeHtml(item.label)+'" aria-selected="'+(item.value===value)+'">'+buildingDisplayMarkup(field,item)+'</button>').join('');
+        const bounds=trigger.getBoundingClientRect(),width=Math.min(Math.max(tile.getBoundingClientRect().width,180),window.innerWidth-16);
+        const left=Math.max(8,Math.min(bounds.left,window.innerWidth-width-8));
+        const below=window.innerHeight-bounds.bottom-8,above=bounds.top-8,openUp=below<180&&above>below;
+        Object.assign(menu.style,{width:width+'px',left:left+'px',top:openUp?'auto':(bounds.bottom+4)+'px',bottom:openUp?(window.innerHeight-bounds.top+4)+'px':'auto',maxHeight:Math.max(64,Math.min(300,openUp?above:below)-4)+'px'});
+        trigger.setAttribute('aria-expanded','true');
+        hydrateBoardGlyphs(menu);
+        requestAnimationFrame(()=>{if(menu.matches(':popover-open'))menu.querySelector('[aria-selected="true"]')?.focus({preventScroll:true});});
+      });
+      menu.addEventListener('click',event=>{
+        const option=event.target.closest('[data-building-option]');
+        if(!option)return;
+        const item=items.find(entry=>entry.value===option.dataset.buildingOption);
+        if(item){select(item);menu.hidePopover();trigger.focus({preventScroll:true});}
+      });
+      trigger.addEventListener('keydown',event=>{if(['ArrowDown','ArrowUp'].includes(event.key)){event.preventDefault();menu.showPopover();}});
+      menu.addEventListener('keydown',event=>{
+        if(event.key==='Tab'){menu.hidePopover();return;}
+        if(event.key==='Escape'){menu.hidePopover();trigger.focus({preventScroll:true});event.preventDefault();return;}
+        const options=[...menu.querySelectorAll('[role="option"]')],index=options.indexOf(document.activeElement);
+        const next=event.key==='ArrowDown'?(index+1)%options.length:event.key==='ArrowUp'?(index+options.length-1)%options.length:event.key==='Home'?0:event.key==='End'?options.length-1:-1;
+        if(next>=0){event.preventDefault();options[next].focus();}
+      });
+    });
   }
   const PIP_NUMBER_BY_RANK = {Two:2,Three:3,Four:4,Five:5,Six:6,Seven:7,Eight:8,Nine:9,Ten:10};
   const SURFACE_DRAW_KEYS = ['primordial','ace','planet','sign','need','court','pip'];
@@ -2265,6 +2338,7 @@
   }
   function astrologyQuestionCategory(question) {
     const source=String(question?.source||'');
+    if(source==='imported')return {id:'imported',label:'Imported questions'};
     if(['pattern','cluster','configuration'].includes(source))return {id:'patterns',label:'Patterns & concentrations'};
     if(source==='card-hit')return {id:'card-hits',label:'Card Hits'};
     if(source==='polarity-derived-sign')return {id:'polarity',label:'Polarity'};
@@ -2273,7 +2347,7 @@
     if(source==='tag')return {id:'themes',label:'Repeated themes'};
     return {id:'other',label:'Other suggestions'};
   }
-  function astrologyQuestionKey(question) { return String(question?.source||'question')+'|'+String(question?.text||'').trim(); }
+  function astrologyQuestionKey(question) { return question?.importId ? 'imported|'+question.importId : String(question?.source||'question')+'|'+String(question?.text||'').trim(); }
   function astrologyQuestionIsSelected(session,question,index) {
     const selection=session?.astrologyQuestionSelection,key=astrologyQuestionKey(question);
     return selection&&Object.prototype.hasOwnProperty.call(selection,key)?!!selection[key]:index<3;
@@ -2284,7 +2358,7 @@
     return groups.map(group=>{
       const selectedCount=group.items.filter(({question,index})=>astrologyQuestionIsSelected(session,question,index)).length;
       const categoryChecked=selectedCount===group.items.length&&group.items.length?' checked':'';
-      return '<section class="relphi-astrology-question-group" data-astrology-question-group="'+escapeHtml(group.id)+'"><div class="relphi-astrology-question-group-head"><label class="relphi-astrology-category-toggle"><input type="checkbox" data-astrology-category-toggle="'+escapeHtml(group.id)+'"'+categoryChecked+'><strong>'+escapeHtml(group.label)+'</strong></label></div>'+group.items.map(({question,index})=>'<label class="relphi-astrology-question"><input type="checkbox" data-astrology-question="'+index+'" data-astrology-question-category="'+escapeHtml(group.id)+'" '+(astrologyQuestionIsSelected(session,question,index)?'checked':'')+'><span><strong>'+escapeHtml(question.text)+'</strong><small>'+escapeHtml(packLabel(question.pack))+'</small></span></label>').join('')+'</section>';
+      return '<section class="relphi-astrology-question-group" data-astrology-question-group="'+escapeHtml(group.id)+'"><div class="relphi-astrology-question-group-head"><label class="relphi-astrology-category-toggle"><input type="checkbox" data-astrology-category-toggle="'+escapeHtml(group.id)+'"'+categoryChecked+'><strong>'+escapeHtml(group.label)+'</strong></label></div>'+group.items.map(({question,index})=>'<div class="relphi-question-edit-row">'+questionEditBox(index)+'<label class="relphi-astrology-question"><input type="checkbox" data-astrology-question="'+index+'" data-astrology-question-category="'+escapeHtml(group.id)+'" '+(astrologyQuestionIsSelected(session,question,index)?'checked':'')+'><span><strong>'+escapeHtml(question.text)+'</strong><small>'+escapeHtml(packLabel(candidateSettings(session,'astro:'+astrologyQuestionKey(question),question.pack).pack))+'</small></span></label></div>').join('')+'</section>';
     }).join('');
   }
   function astrologyEvidenceCategory(item) {
@@ -2323,13 +2397,11 @@
     const pd=analysis.polarityDiagnostic,polarityDetail=pd?' <small class="relphi-polarity-bin">'+pd.winner+' '+(pd.share*100).toFixed(1)+'% · excess '+(pd.excess*100).toFixed(1)+' points → <strong>'+pd.sign+'</strong> · bin '+(pd.index+1)+'/6</small>':'';
     const summary=summaries.map(x=>evidenceBox(x,'<strong>'+escapeHtml(x.value)+'</strong> · '+escapeHtml(x.type)+(x.count?' ×'+x.count:'')+(x.kind==='polarity'?polarityDetail:''))).join('');
     const diagnostic=pd?'<div class="relphi-polarity-diagnostic"><strong>Experimental polarity → sign test</strong><span>'+pd.winner+' selects the '+(pd.winner==='Active'?'Yang':'Yin')+' signs; '+(pd.excess*100).toFixed(1)+'-point excess selects bin '+(pd.index+1)+'/6 → <strong>'+pd.sign+'</strong>.</span><span class="relphi-polarity-test-result"><strong>Independent check:</strong> '+(pd.observed?escapeHtml(pd.sign)+' is independently concentrated ×'+pd.observedCount:'no independent '+escapeHtml(pd.sign)+' concentration')+'.</span><small>Experimental derived-sign evidence — included in the question generator while Polarity is checked.</small></div>':'';
-    const enabled=new Set(analysis.evidence.map(astrologyEvidenceKey).filter(key=>!disabled.has(key))),questionList=astrologyQuestionSuggestions(analysis,enabled),questions=astrologyQuestionGroupsMarkup(questionList,session);
+    const enabled=new Set(analysis.evidence.map(astrologyEvidenceKey).filter(key=>!disabled.has(key))),questionList=[...astrologyQuestionSuggestions(analysis,enabled),...(session.astrologyImportedQuestions||[])],questions=astrologyQuestionGroupsMarkup(questionList,session);
     session.astrologyVisibleQuestions=questionList;
     const skyChannels=analysis.perSky.map(s=>{const items=s.skyEvidence.filter(x=>['placement','house','aspect','configuration'].includes(x.kind)).map(x=>evidenceBox(x,'<strong>'+escapeHtml(x.value)+'</strong>'+(x.detail?' · '+escapeHtml(x.detail):''))).join('');return items?'<section><h4>Sky evidence · '+escapeHtml(s.name)+'</h4><div class="relphi-evidence-list">'+items+'</div></section>':''}).join('');
-    const ownPack=String(session?.astrologyOwnPack||'');
-    const ownPackOptions='<option value="">Choose sub-pack…</option>'+packOptions(ownPack);
     const evidenceControls=astrologyEvidenceControlsMarkup(analysis,disabled);
-    return '<div class="relphi-astrology-analysis">'+evidenceControls+'<section><h4>Card Hits</h4><div class="relphi-evidence-list">'+hits+'</div></section>'+skyChannels+'<section><h4>Patterns & concentrations</h4><div class="relphi-evidence-list">'+summary+'</div>'+diagnostic+'</section><section class="relphi-astrology-questions"><div class="relphi-astrology-question-head"><h4>Suggested questions</h4><label class="relphi-astrology-category-master"><input type="checkbox" data-astrology-category-master> <strong>All categories</strong></label></div><p class="relphi-question-prompt">Checked evidence is factored into these suggestions. Check or clear a category box to change every question in that category at once. The All categories box controls the entire suggestion set. Accepting a generated question also accepts its assigned sub-pack. To use a different sub-pack, author your own question below.</p>'+questions+'<div class="relphi-astrology-own-question"><label><span>Your question</span><input type="text" data-astrology-own-question value="'+escapeHtml(session?.astrologyOwnQuestion||'')+'" placeholder="Write your own question…"></label><label><span>Sub-pack</span><select data-astrology-own-pack>'+ownPackOptions+'</select></label></div></section></div>';
+    return '<div class="relphi-astrology-analysis">'+evidenceControls+'<section><h4>Card Hits</h4><div class="relphi-evidence-list">'+hits+'</div></section>'+skyChannels+'<section><h4>Patterns & concentrations</h4><div class="relphi-evidence-list">'+summary+'</div>'+diagnostic+'</section><section class="relphi-astrology-questions"><div class="relphi-astrology-question-head"><h4>Suggested questions</h4><label class="relphi-astrology-category-master"><input type="checkbox" data-astrology-category-master> <strong>All categories</strong></label></div><p class="relphi-question-prompt">Checked evidence is factored into these suggestions. Check or clear a category box to change every question in that category at once. The All categories box controls the entire suggestion set. Use the Edit checkboxes and shared toolbar to change question settings.</p>'+questionSettingsBar(session.draft,{link:false,import:true})+questions+'<div class="relphi-astrology-own-question">'+questionEditBox(questionList.length)+'<label><span>Your question</span><input type="text" data-astrology-own-question value="'+escapeHtml(session?.astrologyOwnQuestion||'')+'" placeholder="Write your own question…"></label></div></section></div>';
   }
   function astrologySavedSkies() {
     try {
@@ -2476,22 +2548,197 @@
     const normalized=values.map(value=>String(value??''));
     return normalized.length && normalized.every(value=>value===normalized[0]) ? normalized[0] : '__mixed__';
   }
-  function bespokeQuestionControllerMarkup(draft) {
+  function questionSettingsCogMarkup(){
+    return '<button type="button" class="relphi-question-settings-cog relphi-question-icon-button" data-question-settings-cog aria-label="Card options for selected questions" title="Card options for selected questions" aria-expanded="false" aria-controls="relphiQuestionSettingsPanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>';
+  }
+  function questionSettingsToolbarMarkup(draft,{link=true}={}) {
     const defaults=bespokeDefaultQuestionSettings(draft);
-    return '<div class="relphi-question-toolbar-settings" aria-label="Card options for selected questions">'+
+    return '<div id="relphiQuestionSettingsPanel" class="relphi-question-toolbar-settings" aria-label="Card options for selected questions" hidden>'+
       '<div class="relphi-question-toolbar-pack" title="Sub-pack"><select id="relphiQuestionControllerPack" class="relphi-select" aria-label="Sub-pack">'+packOptions(defaults.pack)+'</select><button type="button" class="relphi-subpack-create" data-create-subpack aria-label="Create a sub-pack"><span aria-hidden="true"></span></button></div>'+
       '<label class="relphi-question-toolbar-cards" title="Cards per question"><input id="relphiQuestionControllerCards" class="relphi-input" type="number" inputmode="numeric" min="1" max="12" step="1" value="'+defaults.cardCount+'" aria-label="Cards per selected question"><span>× Cards</span></label>'+
-      '<label class="relphi-question-toolbar-link" title="Share card with"><select id="relphiQuestionControllerLink" class="relphi-select" aria-label="Share card with"><option value="">No link</option></select></label>'+
+      (link?'<label class="relphi-question-toolbar-link" title="Share card with"><select id="relphiQuestionControllerLink" class="relphi-select" aria-label="Share card with"><option value="">No link</option></select></label>':'')+
       '<label class="relphi-question-toolbar-check"><input id="relphiQuestionControllerReversals" type="checkbox" '+(defaults.reversals?'checked':'')+'> <span>Reversals</span></label>'+
       '<label class="relphi-question-toolbar-check"><input id="relphiQuestionControllerRepeats" type="checkbox" '+(defaults.repeats?'checked':'')+'> <span>Repeats</span></label>'+
     '</div>';
+  }
+
+  function questionImportButtonMarkup(disabled=false){
+    return '<button type="button" class="relphi-question-icon-button" data-question-import aria-label="Import questions" title="Import questions" '+(disabled?'disabled':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg></button>';
+  }
+  function parseQuestionCsv(value){
+    const records=[];let row=[],field='',quoted=false;
+    const pushField=()=>{row.push(field);field='';};
+    const pushRow=()=>{pushField();if(row.some(x=>x.trim()))records.push(row);row=[];};
+    for(let i=0;i<value.length;i++){
+      const c=value[i];
+      if(c==='"'&&quoted&&value[i+1]==='"'){field+='"';i++;}
+      else if(c==='"'&&(quoted||!field))quoted=!quoted;
+      else if(!quoted&&c===',')pushField();
+      else if(!quoted&&(c==='\n'||c==='\r')){if(c==='\r'&&value[i+1]==='\n')i++;pushRow();}
+      else field+=c;
+    }
+    if(quoted)throw Error('Unclosed CSV quote.');
+    if(field||row.length)pushRow();
+    if(!records.length)return [];
+    const header=records[0].map(v=>v.trim().toLowerCase()),col=header.findIndex(v=>['question','questions','text'].includes(v));
+    if(col<0){if(records.some(r=>r.length!==1))throw Error('Multi-column CSV needs a Question column; quote fields containing commas.');return records.map(r=>({text:r[0]}));}
+    return records.slice(1).map(r=>{const get=(...names)=>{const i=header.findIndex(v=>names.includes(v));return i<0?undefined:r[i];};return {text:r[col],pack:get('pack','sub-pack','subpack'),cardCount:get('cards','cardcount'),linkTo:get('linkto'),reversals:get('reversals'),repeats:get('repeats')};});
+  }
+  function parseImportedQuestions(value,format='text'){
+    const input=String(value||'').replace(/^\uFEFF/,'').trim();if(!input)return [];
+    let rows;
+    if(format==='csv')rows=parseQuestionCsv(input);
+    else if(/^\s*\{/.test(input)&&/"relphiQuestions"\s*:/.test(input)){
+      rows=JSON.parse(input).relphiQuestions;if(!Array.isArray(rows))throw Error('Invalid Relphi question list.');
+    }else if(/^\d+\.\s+.+\r?\n\s+Sub-pack: /m.test(input)){
+      rows=input.split(/\r?\n\r?\n(?=\d+\.\s)/).map(block=>{
+        const m=block.match(/^\d+\.\s+([\s\S]+?)\r?\n\s+Sub-pack: (.+)\r?\n\s+Cards: (\d+)\r?\n\s+Share card with: (No link|Question \d+)\r?\n\s+Reversals: (On|Off)\r?\n\s+Repeats: (On|Off)\s*$/);
+        if(!m)throw Error('Incomplete copied Relphi question list.');
+        return {text:m[1],pack:m[2],cardCount:m[3],linkTo:m[4]==='No link'?'':String(Number(m[4].slice(9))-1),reversals:m[5],repeats:m[6]};
+      });
+    }else rows=input.split(/\r?\n|\r/).map(text=>({text:text.replace(/^\s*(?:\d+[.)]\s+|[-*•]\s+)/,'')}));
+    const clean=rows.map(item=>{
+      if(typeof item==='string')item={text:item};
+      const text=String(item?.text||'').trim();if(!text)return null;
+      const settings={};
+      if(item.pack!=null&&String(item.pack).trim()){
+        const value=String(item.pack).trim(),matches=packItems().filter(([id,label])=>id===value||label===value);
+        if(matches.length!==1)throw Error('Unknown or ambiguous sub-pack: '+value);settings.pack=matches[0][0];
+      }
+      if(item.cardCount!=null&&String(item.cardCount).trim()){const count=Number(item.cardCount);if(!Number.isInteger(count)||count<1||count>12)throw Error('Cards per question must be 1–12.');settings.cardCount=count;}
+      for(const key of ['reversals','repeats'])if(item[key]!=null&&String(item[key]).trim()){const v=String(item[key]).toLowerCase();if(!['true','false','on','off','1','0'].includes(v))throw Error('Invalid '+key+' value.');settings[key]=['true','on','1'].includes(v);}
+      if(item.linkTo!=null&&String(item.linkTo)!=='')settings.linkTo=String(item.linkTo);
+      if(Array.isArray(item.keywordTags))settings.keywordTags=item.keywordTags.map(String);
+      if(item.keywordMatchMode==='all'||item.keywordMatchMode==='any')settings.keywordMatchMode=item.keywordMatchMode;
+      return {text,settings};
+    }).filter(Boolean);
+    clean.forEach((row,i)=>{if(row.settings.linkTo==null)return;const link=Number(row.settings.linkTo);if(!Number.isInteger(link)||link<0||link>=clean.length||link===i)throw Error('Invalid linked question in row '+(i+1)+'.');});
+    return clean;
+  }
+  async function readQuestionDocx(file){
+    const bytes=new Uint8Array(await file.arrayBuffer()),view=new DataView(bytes.buffer);
+    let end=-1;for(let i=bytes.length-22;i>=Math.max(0,bytes.length-65557);i--)if(view.getUint32(i,true)===0x06054b50){end=i;break;}
+    if(end<0)throw Error('Invalid DOCX file.');
+    let pos=view.getUint32(end+16,true);const count=view.getUint16(end+10,true),decoder=new TextDecoder();
+    for(let i=0;i<count;i++){
+      if(pos+46>bytes.length||view.getUint32(pos,true)!==0x02014b50)throw Error('Invalid DOCX directory.');
+      const method=view.getUint16(pos+10,true),size=view.getUint32(pos+20,true),expanded=view.getUint32(pos+24,true),nameLen=view.getUint16(pos+28,true),extra=view.getUint16(pos+30,true),comment=view.getUint16(pos+32,true),local=view.getUint32(pos+42,true);
+      const name=decoder.decode(bytes.slice(pos+46,pos+46+nameLen));pos+=46+nameLen+extra+comment;if(name!=='word/document.xml')continue;
+      if(expanded>8*1024*1024||local+30>bytes.length||view.getUint32(local,true)!==0x04034b50)throw Error('DOCX document is too large or invalid.');
+      const start=local+30+view.getUint16(local+26,true)+view.getUint16(local+28,true);if(start+size>bytes.length)throw Error('Invalid DOCX document data.');
+      let data=bytes.slice(start,start+size);
+      if(method===8)data=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+      else if(method!==0)throw Error('Unsupported DOCX compression.');
+      const xml=new DOMParser().parseFromString(decoder.decode(data),'application/xml');if(xml.querySelector('parsererror'))throw Error('Invalid DOCX document text.');
+      const ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+      return Array.from(xml.getElementsByTagNameNS(ns,'p')).map(p=>Array.from(p.getElementsByTagNameNS(ns,'t')).map(t=>t.textContent).join('')).join('\n');
+    }
+    throw Error('No document text found in DOCX.');
+  }
+  function openQuestionImport(host,{capacity,onImport,allowLinks=true}){
+    if(!host.isConnected)return;
+    const dialog=document.createElement('dialog');dialog.className='relphi-question-import-dialog';dialog.setAttribute('aria-label','Import questions');
+    dialog.innerHTML='<header class="relphi-question-import-header"><span class="relphi-question-import-emblem" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg></span><div><span class="relphi-question-import-eyebrow">Question Builder</span><h3>Import questions</h3><p>Add to your reading without replacing existing questions.</p></div></header>'+
+      '<div class="relphi-question-import-body">'+
+      '<label class="relphi-question-import-file"><input type="file" accept=".txt,.csv,.docx" data-import-file><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M12 18v-7m-3 3 3-3 3 3"/></svg><span class="relphi-question-import-file-copy"><strong data-import-filename>Choose a file</strong><small>or drop it here · TXT, CSV, DOCX</small></span><span class="relphi-question-import-browse" aria-hidden="true">Browse</span></label>'+
+      '<div class="relphi-question-import-separator"><span>or paste</span></div>'+
+      '<label class="relphi-question-import-paste"><span>Questions <small>One per line</small></span><textarea rows="5" data-import-text placeholder="What should I recognize?&#10;What should I cultivate?&#10;What should I release?"></textarea></label>'+
+      '<div class="relphi-question-import-review"><div data-import-status role="status" aria-live="polite"></div><ol data-import-preview class="relphi-question-import-preview"></ol></div></div>'+
+      '<footer class="relphi-question-import-actions"><button type="button" data-import-cancel>Cancel</button><button type="button" data-import-confirm class="primary" disabled>Import questions</button></footer>';
+    document.body.append(dialog);
+    const area=dialog.querySelector('[data-import-text]'),status=dialog.querySelector('[data-import-status]'),preview=dialog.querySelector('[data-import-preview]'),confirm=dialog.querySelector('[data-import-confirm]');
+    const filename=dialog.querySelector('[data-import-filename]');
+    let format='text',parsed=[],generation=0;
+    const review=()=>{
+      parsed=[];preview.replaceChildren();confirm.disabled=true;status.classList.remove('is-error');
+      try{
+        parsed=parseImportedQuestions(area.value,format);
+        if(parsed.length>capacity())throw Error('Only '+capacity()+' additional questions fit. Shorten the list.');
+        if(!allowLinks&&parsed.some(row=>row.settings.linkTo!=null))throw Error('Shared-card links are supported in Bespoke and See What Surfaces. Import this linked list there.');
+        for(const row of parsed){const li=document.createElement('li');li.textContent=row.text;const details=Object.entries(row.settings).map(([k,v])=>k+': '+v).join(' · ');if(details){const small=document.createElement('small');small.textContent=details;li.append(small);}preview.append(li);}
+        status.textContent=parsed.length?parsed.length+' question'+(parsed.length===1?'':'s')+' ready to append.':'Paste or choose a file to preview questions.';confirm.disabled=!parsed.length;
+      }catch(e){status.textContent=e.message;status.classList.add('is-error');parsed=[];}
+    };
+    area.addEventListener('input',()=>{generation++;review();});
+    const load=async file=>{
+      if(!file)return;const token=++generation;confirm.disabled=true;status.classList.remove('is-error');status.textContent='Reading file…';filename.textContent=file.name;
+      try{
+        if(file.size>5*1024*1024)throw Error('Choose a file smaller than 5 MB.');
+        const ext=file.name.split('.').pop().toLowerCase();if(!['txt','csv','docx'].includes(ext))throw Error('Choose a TXT, CSV or DOCX file.');
+        const content=ext==='docx'?await readQuestionDocx(file):await file.text();if(token!==generation||!dialog.isConnected)return;
+        area.value=content;format=ext==='csv'?'csv':'text';review();
+      }catch(e){if(token===generation){status.textContent=e.message;status.classList.add('is-error');parsed=[];preview.replaceChildren();confirm.disabled=true;}}
+    };
+    dialog.querySelector('[data-import-file]').addEventListener('change',e=>load(e.target.files[0]));
+    const drop=dialog.querySelector('.relphi-question-import-file');drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('is-dragging');});drop.addEventListener('dragleave',e=>{if(!drop.contains(e.relatedTarget))drop.classList.remove('is-dragging');});drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('is-dragging');load(e.dataTransfer.files[0]);});
+    dialog.querySelector('[data-import-cancel]').addEventListener('click',()=>dialog.close());
+    confirm.addEventListener('click',()=>{if(!host.isConnected){dialog.close();return;}if(!parsed.length||parsed.length>capacity())return;onImport(parsed);dialog.close();});
+    dialog.addEventListener('close',()=>dialog.remove(),{once:true});review();dialog.showModal();
+  }
+  function importedQuestionSettings(row,defaults,offset){
+    const settings={...defaults,...row.settings};if(row.settings.linkTo!=null)settings.linkTo=String(offset+Number(row.settings.linkTo));return settings;
+  }
+
+  function questionSettingsBar(draft,options={}) {
+    return '<div class="relphi-question-toolbar"><label class="relphi-question-select-all"><input type="checkbox" id="relphiSelectAllQuestions" aria-label="Select all questions for editing"> <span>Select all</span></label><div class="relphi-question-toolbar-actions">'+questionSettingsCogMarkup()+(options.import?questionImportButtonMarkup(options.disabled):'')+'</div></div>'+questionSettingsToolbarMarkup(draft,options);
+  }
+  function questionEditBox(index,checked=false) {
+    return '<label class="relphi-question-settings-select"><input type="checkbox" data-question-select="'+index+'" aria-label="Edit settings for question '+(index+1)+'" '+(checked?'checked':'')+'> Edit</label>';
+  }
+  function bindQuestionSettingsToolbar(host,{labels,defaults,read,write,onSelection=()=>{},onChange=()=>{},importOptions=null}) {
+    const selected=()=>Array.from(host.querySelectorAll('[data-question-select]:checked')).map(box=>Number(box.dataset.questionSelect)).filter(i=>Number.isInteger(i)&&i>=0&&i<labels().length).sort((a,b)=>a-b);
+    const c={pack:host.querySelector('#relphiQuestionControllerPack'),cards:host.querySelector('#relphiQuestionControllerCards'),link:host.querySelector('#relphiQuestionControllerLink'),reversals:host.querySelector('#relphiQuestionControllerReversals'),repeats:host.querySelector('#relphiQuestionControllerRepeats'),createPack:host.querySelector('[data-create-subpack]')};
+    const all=host.querySelector('#relphiSelectAllQuestions');
+    const cog=host.querySelector('[data-question-settings-cog]');
+    const optionsPanel=host.querySelector('#relphiQuestionSettingsPanel');
+    // Disclosure state belongs to the current builder session, not to individual
+    // questions. Keep it across rerenders without persisting it across readings.
+    const disclosure=host.closest('.relphi-surface-question-composer')||optionsSession;
+    const isOpen=()=>disclosure?.questionSettingsOpen===true;
+    const setOpen=open=>{
+      if(disclosure)disclosure.questionSettingsOpen=open;
+      if(optionsPanel)optionsPanel.hidden=!open;
+      cog?.setAttribute('aria-expanded',String(open));
+    };
+    setOpen(isOpen());
+    if(importOptions)host.querySelector('[data-question-import]')?.addEventListener('click',()=>openQuestionImport(host,importOptions));
+    cog?.addEventListener('click',()=>setOpen(optionsPanel?.hidden===true));
+    const sync=()=>{
+      const indexes=selected(),any=indexes.length>0,allSelected=any&&indexes.length===labels().length;
+      if(all){all.checked=allSelected;all.indeterminate=any&&!allSelected;}
+      Object.values(c).forEach(node=>{if(node)node.disabled=!any;});
+      const values=any?indexes.map(read):[defaults()];
+      const pack=mixedValue(values.map(item=>item.pack)),cards=mixedValue(values.map(item=>item.cardCount)),links=mixedValue(values.map(item=>item.linkTo??''));
+      if(c.pack){c.pack.innerHTML=(pack==='__mixed__'?'<option value="__mixed__">Mixed — choose to change</option>':pack===''?'<option value="">Choose sub-pack…</option>':'')+packOptions(pack==='__mixed__'?'':pack);c.pack.value=pack;}
+      if(c.cards)c.cards.value=cards==='__mixed__'?'':cards;
+      if(c.link){c.link.innerHTML=(links==='__mixed__'?'<option value="__mixed__">Mixed — choose to change</option>':'')+'<option value="">No link</option>'+labels().map((label,i)=>indexes.includes(i)?'':'<option value="'+i+'">Question '+(i+1)+'</option>').join('');c.link.value=links;}
+      for(const key of ['reversals','repeats'])if(c[key]){const states=values.map(item=>key==='reversals'?item[key]!==false:!!item[key]);c[key].checked=states.every(Boolean);c[key].indeterminate=states.some(Boolean)&&!states.every(Boolean);}
+      onSelection(indexes);
+    };
+    const apply=patch=>{const indexes=selected();if(!indexes.length)return false;indexes.forEach(i=>write(i,patch));sync();onChange(patch,indexes);return true;};
+    all?.addEventListener('change',()=>{host.querySelectorAll('[data-question-select]').forEach(box=>{box.checked=all.checked;});sync();});
+    host.addEventListener('change',event=>{if(event.target.matches('[data-question-select]'))sync();});
+    c.pack?.addEventListener('change',()=>{if(c.pack.value&&c.pack.value!=='__mixed__')apply({pack:c.pack.value});});
+    c.cards?.addEventListener('change',()=>{if(c.cards.value!=='')apply({cardCount:Math.max(1,Math.min(12,Math.trunc(Number(c.cards.value)||1)))});});
+    c.link?.addEventListener('change',()=>{if(c.link.value!=='__mixed__')apply({linkTo:c.link.value});});
+    for(const key of ['reversals','repeats'])c[key]?.addEventListener('change',()=>apply({[key]:c[key].checked}));
+    c.createPack?.addEventListener('click',()=>window.RelphiCustomSubpacks?.open?.({onSave:pack=>{if(host.isConnected)apply({pack:'custom:'+pack.id});}}));
+    sync();return {selected,sync,apply};
+  }
+  function candidateSettings(session,key,pack) {
+    return {pack:String(pack??'full'),cardCount:1,linkTo:'',reversals:session.draft.reversals!==false,repeats:!!session.draft.repeats,...session.candidateSettings?.[key]};
+  }
+  function writeCandidateSettings(session,key,pack,patch) {
+    session.candidateSettings ||= {};
+    session.candidateSettings[key]={...candidateSettings(session,key,pack),...patch};
   }
 
   function bespokeMarkup(draft,hasCards) {
     const clonedFrom=!draft.templateId&&draft.basedOnTemplateId?templateById(draft.basedOnTemplateId):null;
     return '<section class="relphi-referent-panel">'+
       (clonedFrom?'<div class="relphi-template-clone-note"><strong>Editing a copy of '+escapeHtml(clonedFrom.name)+'</strong><span>The original template stays untouched. Name and save this Bespoke version if you want to keep it; you can also continue without saving.</span></div>':'')+
-      '<div class="relphi-question-toolbar"><label class="relphi-question-select-all"><input type="checkbox" id="relphiSelectAllQuestions" aria-label="Select all questions for editing"> <span>Select all</span></label>'+bespokeQuestionControllerMarkup(draft)+'<div class="relphi-question-toolbar-actions"><button type="button" id="relphiCopyBespokeQuestions" class="relphi-button relphi-question-copy" aria-label="Copy all Bespoke questions and advanced settings"></button><button type="button" id="relphiMoveQuestionsUp" class="relphi-question-icon-button" aria-label="Move selected questions up"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 18V6M7 11l5-5 5 5"></path></svg></button><button type="button" id="relphiMoveQuestionsDown" class="relphi-question-icon-button" aria-label="Move selected questions down"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6v12M7 13l5 5 5-5"></path></svg></button><button type="button" id="relphiDeleteQuestions" class="relphi-question-icon-button" aria-label="Delete selected questions"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 7l10 10M17 7L7 17"></path></svg></button><button type="button" id="relphiAddPosition" class="relphi-question-icon-button" aria-label="Add question" '+(hasCards||draft.labels.length>=MAX_POSITIONS?'disabled':'')+'><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6v12M6 12h12"></path></svg></button></div></div>'+
+      '<div class="relphi-question-toolbar"><label class="relphi-question-select-all"><input type="checkbox" id="relphiSelectAllQuestions" aria-label="Select all questions for editing"> <span>Select all</span></label><div class="relphi-question-toolbar-actions">'+questionSettingsCogMarkup()+questionImportButtonMarkup(hasCards)+'<button type="button" id="relphiCopyBespokeQuestions" class="relphi-button relphi-question-copy" aria-label="Copy all Bespoke questions and advanced settings"></button><button type="button" id="relphiMoveQuestionsUp" class="relphi-question-icon-button" aria-label="Move selected questions up"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 18V6M7 11l5-5 5 5"></path></svg></button><button type="button" id="relphiMoveQuestionsDown" class="relphi-question-icon-button" aria-label="Move selected questions down"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6v12M7 13l5 5 5-5"></path></svg></button><button type="button" id="relphiDeleteQuestions" class="relphi-question-icon-button" aria-label="Delete selected questions"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 7l10 10M17 7L7 17"></path></svg></button><button type="button" id="relphiAddPosition" class="relphi-question-icon-button" aria-label="Add question" '+(hasCards||draft.labels.length>=MAX_POSITIONS?'disabled':'')+'><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6v12M6 12h12"></path></svg></button></div></div>'+
+      questionSettingsToolbarMarkup(draft)+
       '<div id="relphiPositionLabels">'+labelsMarkup(draft.labels,draft)+'</div>'+
       '<div class="relphi-bespoke-appearance-host"></div>'+
       '<div class="relphi-template-save"><input id="relphiTemplateName" class="'+((draft.templateName||'Unnamed Template')==='Unnamed Template'?'is-unnamed':'')+'" type="text" maxlength="60" aria-label="Template name" value="'+escapeHtml(draft.templateName||'Unnamed Template')+'" '+(hasCards?'disabled':'')+'><button type="button" id="relphiSaveTemplate" '+(hasCards?'disabled':'')+'>Save template</button></div>'+
@@ -2512,27 +2759,91 @@
     return true;
   }
 
+  // Fit the actual referent inside the card, including long custom questions.
+  // The same vector artwork serves the thumbnail and expanded preview.
+  function templateReferentArt(label,cw,ch,covering,measure){
+    const text=String(label||'').trim();
+    const available=cw*.70,slot=ch*(covering ? .20 : .78),center=covering ? -ch*.34 : 0;
+    function wrap(size){
+      const lines=[];let line='';
+      for(const word of text.split(/\s+/)){
+        const candidate=line?line+' '+word:word;
+        if(measure(candidate)*size<=available){line=candidate;continue;}
+        if(line){lines.push(line);line='';}
+        if(measure(word)*size<=available){line=word;continue;}
+        for(const letter of Array.from(word)){
+          if(line&&measure(line+letter)*size>available){lines.push(line);line='';}
+          line+=letter;
+        }
+      }
+      if(line)lines.push(line);
+      return lines;
+    }
+    const longest=Math.max(1,...text.split(/\s+/).map(measure));
+    let size=covering?Math.min(cw*.12,available/Math.max(1,measure(text))):Math.min(cw*.19,Math.max(cw*.10,available/longest)),lines=covering?[text]:wrap(size);
+    for(let attempt=0;attempt<100&&lines.length*size*1.18>slot;attempt++){
+      size*=.90;lines=covering?[text]:wrap(size);
+    }
+    const first=center-(lines.length-1)*size*1.18/2;
+    return '<text class="relphi-template-referent" text-rendering="geometricPrecision" text-anchor="middle" dominant-baseline="central" font-family="system-ui, sans-serif" font-weight="700" font-size="'+size+'" fill="#601820">'+lines.map((line,i)=>'<tspan x="0" y="'+(first+i*size*1.18)+'" textLength="'+Math.min(available,measure(line)*size)+'" lengthAdjust="spacingAndGlyphs">'+escapeHtml(line)+'</tspan>').join('')+'</text>';
+  }
+  function templateCardArt(positions, width=300, height=150) {
+    const cards=positions.map(p=>{
+      const t=p.canonicalTransform||p.transform||{},s=Number(t.scale)||.66;
+      const x=Number(t.x||0)*CANVAS_W,y=Number(t.y||0)*CANVAS_H,cw=CARD_W*s,ch=CARD_H*s,angle=Number(t.rotation)||0;
+      const rad=angle*Math.PI/180,hw=(Math.abs(Math.cos(rad))*cw+Math.abs(Math.sin(rad))*ch)/2,hh=(Math.abs(Math.sin(rad))*cw+Math.abs(Math.cos(rad))*ch)/2;
+      return {x:x+cw/2,y:y+ch/2,cw,ch,angle,hw,hh,z:Number(t.zIndex)||0,label:String(p.label||'').trim()||('Position '+p.drawOrder),covering:positions.some(other=>other.crosses===p.id)};
+    }).sort((a,b)=>a.z-b.z);
+    if(!cards.length)return {markup:'',minCardWidth:Infinity};
+    const left=Math.min(...cards.map(c=>c.x-c.hw)),right=Math.max(...cards.map(c=>c.x+c.hw)),top=Math.min(...cards.map(c=>c.y-c.hh)),bottom=Math.max(...cards.map(c=>c.y+c.hh));
+    const fit=Math.min((width-24)/Math.max(1,right-left),(height-22)/Math.max(1,bottom-top));
+    // Inset the preview artwork only: canonical centers, rotations, z-order and fit stay intact.
+    const artScale=.78;
+    // Measure in the same typeface as SVG at a stable reference size.
+    const context=document.createElement('canvas').getContext('2d');
+    if(context)context.font='700 100px system-ui, sans-serif';
+    const measure=value=>context?context.measureText(value).width/100:Array.from(value).length*.8;
+    const markup=cards.map(c=>{const x=width/2+(c.x-(left+right)/2)*fit,y=height/2+(c.y-(top+bottom)/2)*fit,cw=c.cw*fit*artScale,ch=c.ch*fit*artScale;
+      return '<g data-template-referent="'+escapeHtml(c.label)+'" transform="translate('+x+' '+y+') rotate('+c.angle+')"><title>'+escapeHtml(c.label)+'</title><rect x="'+(-cw/2)+'" y="'+(-ch/2)+'" width="'+cw+'" height="'+ch+'" rx="'+Math.min(2,cw*.06)+'" fill="#fff8e9" stroke="#d6ba88" stroke-width="'+Math.min(.65,cw*.035)+'"/>'+templateReferentArt(c.label,cw,ch,c.covering,measure)+'</g>';
+    }).join('');
+    return {markup,minCardWidth:Math.min(...cards.map(c=>c.cw*fit*artScale))};
+  }
+  function templateArt(template,detail=false){
+    const positions=template.positions||[];
+    // Keep dense single rows compact vertically in the expanded, readable artwork.
+    const singleRow=detail&&positions.length>5&&!template.methodOperations&&positions.every(p=>{
+      const t=p.canonicalTransform||p.transform||{},first=positions[0].canonicalTransform||positions[0].transform||{};
+      return Number(t.y)===Number(first.y)&&!Number(t.rotation);
+    });
+    const height=singleRow?70:150;
+    let art='',minCardWidth=Infinity;
+    const renderCards=(items,w,h)=>{
+      const result=templateCardArt(items,w,h);
+      minCardWidth=Math.min(minCardWidth,result.minCardWidth);
+      return result.markup;
+    };
+    if(template.id===RECURSION_ID||template.id===LEGACY_RECURSION_ID){
+      const levels=Array.from({length:Math.max(...positions.map(p=>p.recursionLevel))},(_,i)=>i+1);
+      const columns=levels.length===4?2:4,w=columns===2?140:68,h=63,pitch=w+5;
+      art=levels.map((level,i)=>{const x=8+(i%columns)*pitch,y=7+Math.floor(i/columns)*68;return '<g transform="translate('+x+' '+y+')" data-recursion-preview-level="'+level+'"><rect width="'+w+'" height="'+h+'" rx="5" fill="#601820" stroke="#bd8f69" stroke-width=".6"/>'+renderCards(positions.filter(p=>p.recursionLevel===level),w,51)+'<text x="'+(w/2)+'" y="59" fill="#f5e6ce" text-anchor="middle" font-size="8">Level '+level+'</text></g>';}).join('');
+    }else if(template.methodOperations){
+      art=template.methodOperations.map((op,i)=>'<g transform="translate('+(12+i*57)+' 41)"><rect width="48" height="64" rx="4" fill="#601820" stroke="#d6ba88"/><text x="24" y="28" text-anchor="middle" fill="#f2dfb8" font-size="13">'+op.number+'</text><text x="24" y="45" text-anchor="middle" fill="#f2dfb8" font-size="7">'+[4,12,12,36,10][i]+' piles</text></g>').join('');
+    }else art=renderCards(positions,300,height);
+    const svg='<svg class="relphi-template-art" viewBox="0 0 300 '+height+'" role="img" aria-label="'+escapeHtml(template.name)+' layout"'+(detail?' style="--relphi-template-art-ratio:300 / '+height+';--relphi-template-art-min-width:'+Math.min(2400,Math.ceil(300*64/minCardWidth))+'px"':'')+'><rect width="300" height="'+height+'" fill="#7d1f28"/><rect x="4" y="4" width="292" height="'+(height-8)+'" rx="6" fill="none" stroke="#b88867" stroke-opacity=".4"/>'+art+'</svg>';
+    return detail?'<div class="relphi-template-art-scroll" tabindex="0" role="region" aria-label="Expanded template layout">'+svg+'</div>':svg;
+  }
   function templatesMarkup(draft,hasCards) {
     const entries=allTemplates();
     const requestedId=draft.templateId||draft.basedOnTemplateId;
-    const effectiveId=entries.some(item=>item.id===requestedId)?requestedId:(entries[0]?.id||'');
-    // Templates are authoritative. Entering this path replaces stale Bespoke
-    // question state with the selected template's own canonical positions.
-    const selected=templateById(effectiveId);
-    if(!draft.templateId && selected) hydrateTemplateDraft(draft,selected);
-    const positions=selected?.positions?.slice?.().sort((a,b)=>a.drawOrder-b.drawOrder) || [];
-    const preview=selected?.id===RECURSION_ID
-      ? '<div class="relphi-recursion-template-note"><strong>Seven recursive levels · 22 cards</strong><span>Each level uses the Relphi logo: Mem, Aleph, and Shin occupy the three black circles. The red circle is Earth, the portal to the next level; on Level 7 it receives card 22. The seven-level depth control is the 1×7 Veilva.</span></div>'
-      : selected?.id==='crowley-harmonic-divination-12'
-        ? '<div class="relphi-recursion-template-note"><strong>Five-operation method · not a 12-position spread</strong><span>I · IHVH four piles · II · 12 houses · III · 12 signs · IV · Significator + 36-card ring · V · 10 Tree of Life piles.</span></div>'
-        : positions.length
-          ? '<ol class="relphi-template-preview">'+positions.map(item=>'<li>'+escapeHtml(item.label)+'</li>').join('')+'</ol>'
-          : '<p class="relphi-referent-empty">Choose a template to preview its referents.</p>';
-    return '<section class="relphi-referent-panel">'+
-      '<label class="relphi-options-field relphi-template-selector"><span class="sr-only">Choose template</span><select id="relphiSpreadTemplateSelect" aria-label="Choose template" '+(hasCards?'disabled':'')+'>'+optionTemplateMarkup(draft)+'</select></label>'+
-      preview+
-      (selected?'<div class="relphi-template-modify"><button type="button" id="relphiModifyTemplate" '+(hasCards?'disabled':'')+'>Modify a copy</button><span>Clones this template into Bespoke so the original remains unchanged.</span></div>':'')+
-      '</section>';
+    const selected=entries.find(item=>item.id===requestedId)||entries[0];
+    if(selected&&draft.templateId!==selected.id)hydrateTemplateDraft(draft,selected);
+    const positions=selected?.positions?.slice().sort((a,b)=>a.drawOrder-b.drawOrder)||[];
+    const countLabel=item=>item.methodOperations?item.methodOperations.length+' operations':item.cardCount+' cards';
+    const tiles=entries.map(item=>'<button type="button" class="relphi-template-tile" data-template-id="'+escapeHtml(item.id)+'" aria-pressed="'+String(selected?.id===item.id)+'" '+(hasCards?'disabled':'')+'>'+templateArt(item)+'<strong>'+escapeHtml(item.name)+'</strong><small>'+escapeHtml(countLabel(item))+'</small></button>').join('');
+    const list=selected?.methodOperations?'<ol class="relphi-template-preview">'+selected.methodOperations.map(op=>'<li><strong>'+escapeHtml(op.name)+'</strong> · '+escapeHtml(op.structure)+'</li>').join('')+'</ol>':'<ol class="relphi-template-preview">'+positions.map(item=>'<li>'+escapeHtml(item.label)+'</li>').join('')+'</ol>';
+    const note=selected?.id===RECURSION_ID?'<p class="relphi-template-detail-note relphi-recursion-template-note">Four recursive levels · '+RECURSION_CARD_COUNT+' cards. Mem, Aleph and Shin occupy the three black circles. Earth opens the next level and receives card '+RECURSION_CARD_COUNT+' on Level '+RECURSION_LEVELS+'.</p>':'';
+    return '<section class="relphi-referent-panel"><div class="relphi-template-picker"><div class="relphi-template-grid" role="group" aria-label="Choose template">'+tiles+'</div>'+
+      (selected?'<section class="relphi-template-detail"><header><h3>'+escapeHtml(selected.name)+'</h3><small>'+escapeHtml(countLabel(selected))+'</small></header>'+templateArt(selected,true)+note+list+'<div class="relphi-template-modify"><button type="button" id="relphiModifyTemplate" '+(hasCards?'disabled':'')+'>Modify a copy</button><span>The original remains unchanged.</span></div></section>':'')+'</div></section>';
   }
   function sacredCardSourceMarkup(session,disabled=false) {
     const source=session?.sacredCardSource==='physical'?'physical':'digital';
@@ -2583,8 +2894,8 @@
     const previousBody=previousDrawer?.querySelector('.relphi-options-body');
     const previousScrollTop=preserveScroll&&previousBody ? previousBody.scrollTop : null;
     previousDrawer?.remove();
-    const modeTabs = root.querySelector('.drawing-board-mode-switch');
-    if (!modeTabs) return;
+    const settingsBody=root.querySelector('.relphi-board-settings-body');
+    if(!settingsBody)return;
     const session=optionsSession;
     const draft = session.draft;
     const hasCards = currentCardCount(root) > 0;
@@ -2596,20 +2907,10 @@
     draft.stickers=true;
     if(!['digital','physical'].includes(session.sacredCardSource))session.sacredCardSource='digital';
     const activePathPanel=pathPanelMarkup(session,hasCards);
-    const pathEntry=(id,label,description)=>{
-      const expanded=session.path===id && !session.pathCollapsed;
-      return referentPathButton(id,label,description,session.path,hasCards,expanded)+(expanded?'<div class="relphi-referent-path-drawer" id="relphiReferentPanel-'+id+'" data-referent-path-panel="'+id+'">'+activePathPanel+'</div>':'');
-    };
     drawer.innerHTML = '<div class="relphi-options-heading"><div><span class="eyebrow">Drawing Board</span><h3>Crafted Draw</h3></div></div>'+
       (hasCards ? '<p class="relphi-options-note relphi-options-note-visible">Reset Board before changing referents. The reading structure is locked once cards are drawn.</p>' : '')+
       '<div class="relphi-options-body">'+
-        '<div class="relphi-referent-paths" role="list" aria-label="Referent paths">'+
-          pathEntry('bespoke','Bespoke','Write your own referents.')+
-          pathEntry('templates','Templates','Use a saved or established spread.')+
-          pathEntry('blocks','Building Blocks','Choose elements planets aspects signs houses and Universal Human Needs.')+
-          pathEntry('surface','See What Surfaces','Draw symbolic cards to discover what to ask.')+
-          pathEntry('astro','Astrological Tarot Reading','Connect one or two skies and surface questions from exact card hits.')+
-        '</div>'+
+        '<div class="relphi-referent-path-drawer" id="relphiReferentPanel-'+session.path+'" data-referent-path-panel="'+session.path+'">'+activePathPanel+'</div>'+
         (session.path==='surface'&&!session.pathCollapsed
           ? (()=>{const count=selectedSurfaceKinds(session).length,ready=count>0;return '<aside class="relphi-surface-readiness '+(ready?'is-ready':'')+'" data-surface-readiness role="status" aria-live="polite">'+
               '<div class="relphi-surface-readiness-rail" aria-label="Crafted reading progress">'+
@@ -2625,7 +2926,8 @@
           : '')+
       '</div>'+
       '<div class="relphi-options-commitbar"><button type="button" id="relphiCancelOptions">Cancel</button><span></span><button type="button" id="relphiApplyOptions" class="primary" '+(session.path==='surface'&&!selectedSurfaceKinds(session).length?'disabled':'')+'>Confirm</button></div>';
-    modeTabs.insertAdjacentElement('afterend',drawer);
+    settingsBody.appendChild(drawer);
+    if(session.path==='blocks')hydrateBoardGlyphs(drawer);
     renderBoardConfiguration(root);
     const nextBody=drawer.querySelector('.relphi-options-body');
     if(nextBody&&Number.isFinite(previousScrollTop))nextBody.scrollTop=previousScrollTop;
@@ -2640,17 +2942,6 @@
     // Resolve the final Astrological viewport before this DOM update paints.
     // Path changes may choose a new landing position; in-path rerenders preserve it.
     if(session.path==='astro' && !session.astrologyAnalysis)keepAstrologyConnectorInView(root);
-
-    drawer.querySelectorAll('[data-referent-path]').forEach(button=>button.addEventListener('click',()=>{
-      const nextPath=button.dataset.referentPath || '';
-      if(session.path===nextPath){
-        session.pathCollapsed=!session.pathCollapsed;
-      }else{
-        switchOptionsPath(session,nextPath);
-      }
-      syncZoomToolbarVisibility(root);
-      renderOptions(root,{preserveScroll:false});
-    }));
 
     drawer.querySelector('[data-add-astrology-sky]')?.addEventListener('click',()=>{
       session.astrologySkyCount=2;
@@ -2682,7 +2973,10 @@
       renderOptions(root);
     });
     drawer.querySelector('[data-astrology-own-question]')?.addEventListener('input',event=>{session.astrologyOwnQuestion=event.target.value;});
-    drawer.querySelector('[data-astrology-own-pack]')?.addEventListener('change',event=>{session.astrologyOwnPack=event.target.value||'';});
+    if(session.path==='astro'&&session.astrologyAnalysis){const questionAt=i=>session.astrologyVisibleQuestions?.[i];const key=i=>questionAt(i)?'astro:'+astrologyQuestionKey(questionAt(i)):'astro:own';const pack=i=>questionAt(i)?.pack??'';bindQuestionSettingsToolbar(drawer,{labels:()=>[...(session.astrologyVisibleQuestions||[]).map(q=>q.text),session.astrologyOwnQuestion||'Your question'],defaults:()=>bespokeDefaultQuestionSettings(draft),read:i=>candidateSettings(session,key(i),pack(i)),write:(i,patch)=>writeCandidateSettings(session,key(i),pack(i),patch),importOptions:{allowLinks:false,capacity:()=>Math.max(0,MAX_POSITIONS-(session.astrologyVisibleQuestions||[]).length-(session.astrologyOwnQuestion?.trim()?1:0)),onImport:items=>{
+      session.astrologyImportedQuestions ||= [];session.astrologyQuestionSelection ||= {};
+      items.forEach(item=>{const settings=importedQuestionSettings(item,bespokeDefaultQuestionSettings(draft),0),q={text:item.text,pack:settings.pack,source:'imported',importId:String(session.astrologyImportedQuestions.length)};session.astrologyImportedQuestions.push(q);session.astrologyQuestionSelection[astrologyQuestionKey(q)]=true;writeCandidateSettings(session,'astro:'+astrologyQuestionKey(q),q.pack,settings);});renderOptions(root);
+    }}});}
     const rememberAstrologyQuestionSelection=box=>{
       const index=Number(box.dataset.astrologyQuestion),question=session.astrologyVisibleQuestions?.[index];
       if(!question)return;
@@ -2729,6 +3023,7 @@
       try{
         const skyA=await astrologyResolveSource(session.astrologySkyASource||'here-now');
         const skyB=mode==='AB'?await astrologyResolveSource(session.astrologySkyBSource||'here-now'):null;
+        if(optionsSession!==session||session.path!=='astro'||!configuringCrafted())return;
         session.astrologyResolved={mode,skyA,skyB,houseSystem:session.astrologyHouseSystem||'whole-sign',resolvedAt:new Date().toISOString()};
         session.astrologyQuestionSelection={};
         session.astrologyAnalysis=astrologyAnalyzeResolved(skyA,skyB);
@@ -2744,14 +3039,10 @@
       finally{if(button?.isConnected){button.disabled=false;button.textContent='Use '+(count>1?'These Skies':'This Sky')}}
     });
 
-    const templateSelect = drawer.querySelector('#relphiSpreadTemplateSelect');
-    templateSelect?.addEventListener('change',()=>{
-      const chosen=templateById(templateSelect.value);
-      if(chosen)hydrateTemplateDraft(draft,chosen);
-      // Rerender only the settings UI so the selected template preview is current;
-      // applying the canonical board layout still waits for Confirm.
-      renderOptions(root);
-    });
+    drawer.querySelectorAll('[data-template-id]').forEach(button=>button.addEventListener('click',()=>{
+      const chosen=templateById(button.dataset.templateId);
+      if(chosen&&!hasCards){hydrateTemplateDraft(draft,chosen);renderOptions(root);root.querySelector('[data-template-id="'+CSS.escape(chosen.id)+'"]')?.focus({preventScroll:true});}
+    }));
     drawer.querySelector('#relphiModifyTemplate')?.addEventListener('click',()=>{
       const chosen=templateById(draft.templateId||draft.basedOnTemplateId);
       if(!chosen||hasCards)return;
@@ -2781,19 +3072,10 @@
     const refreshBespokeLabels=()=>{
       if (!labelsList?.isConnected) return;
       labelsList.innerHTML=labelsMarkup(draft.labels,draft);
+      bespokeToolbar?.sync();
       const add=drawer.querySelector('#relphiAddPosition');
       if (add) add.disabled=hasCards || draft.labels.length>=MAX_POSITIONS;
       drawer.querySelector('.relphi-referent-review')?.remove();
-    };
-    const acceptCommaList=(value)=>{
-      const labels=parseBulkQuestions(value);
-      if (!labels.length) return false;
-      draft.labels=labels;
-      draft.positionPacks=[];
-      draft.positionSettings=[];
-      markQuestionEditCustom(drawer,draft);
-      refreshBespokeLabels();
-      return true;
     };
     labelsList?.addEventListener('input',event=>{
       const row=event.target.closest('.relphi-label-row');
@@ -2801,16 +3083,7 @@
       const index=Number(row.dataset.labelRow);
       while (draft.labels.length<=index) draft.labels.push('');
       draft.labels[index]=event.target.value;
-      draft.positionPacks=[];
       markQuestionEditCustom(drawer,draft);
-    });
-    labelsList?.addEventListener('focusout',event=>{
-      const row=event.target.closest('.relphi-label-row');
-      if (!row || !event.target.matches('[data-position-label]') || Number(row.dataset.labelRow)!==0) return;
-      const value=event.target.value;
-      if (!value.includes(',') || parseBulkQuestions(value).length<2) return;
-      // Parse only after Question 1 loses focus so commas never interrupt typing.
-      queueMicrotask(()=>{ if (optionsSession && labelsList?.isConnected) acceptCommaList(value); });
     });
     labelsList?.addEventListener('click',event=>{
       const mover=event.target.closest('[data-move-label]');
@@ -2832,84 +3105,21 @@
       draft.positionSettings?.splice?.(index,1);
       markQuestionEditCustom(drawer,draft); renderOptions(root);
     });
-    const selectedQuestionIndexes=()=>Array.from(drawer.querySelectorAll('[data-question-select]:checked')).map(box=>Number(box.dataset.questionSelect)).filter(Number.isInteger).sort((a,b)=>a-b);
-    const controller={
-      pack:drawer.querySelector('#relphiQuestionControllerPack'),
-      cards:drawer.querySelector('#relphiQuestionControllerCards'),
-      link:drawer.querySelector('#relphiQuestionControllerLink'),
-      reversals:drawer.querySelector('#relphiQuestionControllerReversals'),
-      repeats:drawer.querySelector('#relphiQuestionControllerRepeats'),
-      createPack:drawer.querySelector('[data-create-subpack]')
-    };
-    const ensureQuestionSettings=index=>{
-      draft.positionSettings ||= [];
-      const prior=normalizedBespokeQuestionSettings(draft,index);
-      draft.positionSettings[index]={...prior};
-      draft.positionPacks ||= [];
-      draft.positionPacks[index]=prior.pack;
-      return draft.positionSettings[index];
-    };
-    const syncQuestionController=()=>{
-      const selected=selectedQuestionIndexes();
-      const up=drawer.querySelector('#relphiMoveQuestionsUp'),down=drawer.querySelector('#relphiMoveQuestionsDown'),del=drawer.querySelector('#relphiDeleteQuestions'),all=drawer.querySelector('#relphiSelectAllQuestions');
-      const any=selected.length>0,allSelected=selected.length===draft.labels.length&&draft.labels.length>0;
-      if(up)up.disabled=!any||allSelected||selected[0]===0;
-      if(down)down.disabled=!any||allSelected||selected[selected.length-1]===draft.labels.length-1;
-      if(del)del.disabled=!any;
-      if(all){all.checked=allSelected;all.indeterminate=any&&!allSelected}
-      Object.values(controller).forEach(node=>{if(node&&'disabled' in node)node.disabled=!any});
-      if(!any){
-        const baseline=bespokeDefaultQuestionSettings(draft);
-        if(controller.pack){controller.pack.innerHTML=packOptions(baseline.pack);controller.pack.value=baseline.pack}
-        if(controller.cards)controller.cards.value=String(baseline.cardCount);
-        if(controller.link){controller.link.innerHTML='<option value="">No link</option>';controller.link.value=''}
-        if(controller.reversals){controller.reversals.checked=baseline.reversals;controller.reversals.indeterminate=false}
-        if(controller.repeats){controller.repeats.checked=baseline.repeats;controller.repeats.indeterminate=false}
-        return;
-      }
-      const settings=selected.map(ensureQuestionSettings);
-      const pack=mixedValue(settings.map(item=>item.pack));
-      if(controller.pack){
-        controller.pack.innerHTML=(pack==='__mixed__'?'<option value="__mixed__" selected>Mixed — choose to change</option>':'')+packOptions(pack==='__mixed__'?'':pack);
-        if(pack!=='__mixed__')controller.pack.value=pack;
-      }
-      const cards=mixedValue(settings.map(item=>item.cardCount));
-      if(controller.cards)controller.cards.value=cards==='__mixed__'?'':cards;
-      const links=mixedValue(settings.map(item=>item.linkTo));
-      if(controller.link){
-        controller.link.innerHTML=(links==='__mixed__'?'<option value="__mixed__" selected>Mixed — choose to change</option>':'<option value="">No link</option>')+
-          draft.labels.map((label,index)=>selected.includes(index)?'':`<option value="${index}">Question ${index+1}</option>`).join('');
-        if(links!=='__mixed__')controller.link.value=links;
-      }
-      const reversalValues=settings.map(item=>item.reversals!==false);
-      if(controller.reversals){controller.reversals.checked=reversalValues.every(Boolean);controller.reversals.indeterminate=!reversalValues.every(Boolean)&&reversalValues.some(Boolean)}
-      const repeatValues=settings.map(item=>!!item.repeats);
-      if(controller.repeats){controller.repeats.checked=repeatValues.every(Boolean);controller.repeats.indeterminate=!repeatValues.every(Boolean)&&repeatValues.some(Boolean)}
-    };
-    const applyToSelected=(patch)=>{
-      const selected=selectedQuestionIndexes();
-      if(!selected.length)return false;
-      selected.forEach(index=>{
-        const prior=ensureQuestionSettings(index);
-        draft.positionSettings[index]={...prior,...patch};
-        if(patch.pack){draft.positionPacks[index]=patch.pack;draft.pack='question-by-question'}
-      });
-      markQuestionEditCustom(drawer,draft);
-      syncQuestionController();
-      return true;
-    };
-    const applyQuestionController=(patch)=>selectedQuestionIndexes().length?applyToSelected(patch):false;
-    drawer.querySelector('#relphiSelectAllQuestions')?.addEventListener('change',event=>{drawer.querySelectorAll('[data-question-select]').forEach(box=>{box.checked=event.target.checked});syncQuestionController()});
-    drawer.querySelectorAll('[data-question-select]').forEach(box=>box.addEventListener('change',syncQuestionController));
-    controller.pack?.addEventListener('change',()=>{if(controller.pack.value&&controller.pack.value!=='__mixed__')applyQuestionController({pack:controller.pack.value})});
-    controller.cards?.addEventListener('change',()=>{
-      const value=Math.max(1,Math.min(12,Math.trunc(Number(controller.cards.value)||1)));
-      controller.cards.value=String(value);
-      applyQuestionController({cardCount:value});
-    });
-    controller.link?.addEventListener('change',()=>{if(controller.link.value!=='__mixed__')applyQuestionController({linkTo:controller.link.value})});
-    controller.reversals?.addEventListener('change',()=>{controller.reversals.indeterminate=false;applyQuestionController({reversals:controller.reversals.checked})});
-    controller.repeats?.addEventListener('change',()=>{controller.repeats.indeterminate=false;applyQuestionController({repeats:controller.repeats.checked})});
+    const bespokeToolbar=session.path==='bespoke'?bindQuestionSettingsToolbar(drawer,{
+      labels:()=>draft.labels,defaults:()=>bespokeDefaultQuestionSettings(draft),
+      read:i=>normalizedBespokeQuestionSettings(draft,i),
+      write:(i,patch)=>{draft.positionSettings ||= [];draft.positionPacks ||= [];draft.positionSettings[i]={...normalizedBespokeQuestionSettings(draft,i),...patch};draft.positionPacks[i]=draft.positionSettings[i].pack;if(patch.pack)draft.pack='question-by-question';},
+      onSelection:selected=>{const any=selected.length>0,all=selected.length===draft.labels.length,up=drawer.querySelector('#relphiMoveQuestionsUp'),down=drawer.querySelector('#relphiMoveQuestionsDown'),del=drawer.querySelector('#relphiDeleteQuestions');if(up)up.disabled=!any||all||selected[0]===0;if(down)down.disabled=!any||all||selected[selected.length-1]===draft.labels.length-1;if(del)del.disabled=!any;},
+      importOptions:{capacity:()=>MAX_POSITIONS-(draft.labels.length===1&&!draft.labels[0].trim()?0:draft.labels.length),onImport:rows=>{
+        if(draft.labels.length===1&&!draft.labels[0].trim()){draft.labels=[];draft.positionPacks=[];draft.positionSettings=[];}
+        const offset=draft.labels.length,defaults=bespokeDefaultQuestionSettings(draft);
+        draft.positionPacks ||= [];draft.positionSettings ||= [];
+        rows.forEach(row=>{const settings=importedQuestionSettings(row,defaults,offset);draft.labels.push(row.text);draft.positionPacks.push(settings.pack);draft.positionSettings.push(settings);});
+        markQuestionEditCustom(drawer,draft);renderOptions(root);
+      }},
+      onChange:()=>markQuestionEditCustom(drawer,draft)
+    }):null;
+    const selectedQuestionIndexes=()=>bespokeToolbar?.selected()||[];
     drawer.querySelector('#relphiCopyBespokeQuestions')?.addEventListener('click',async event=>{
       const button=event.currentTarget;
       const text=bespokeQuestionsClipboardText(draft);
@@ -2922,14 +3132,6 @@
         button.setAttribute('aria-label','Copy all Bespoke questions and advanced settings');
       },1200);
     });
-    drawer.querySelector('[data-create-subpack]')?.addEventListener('click',()=>window.RelphiCustomSubpacks?.open?.({
-      onSave:pack=>{
-        const scope='custom:'+pack.id;
-        applyQuestionController({pack:scope});
-        renderOptions(root);
-      }
-    }));
-    syncQuestionController();
     const moveSelectedQuestions=direction=>{const selected=selectedQuestionIndexes();if(!selected.length)return;const order=Array.from({length:draft.labels.length},(_,i)=>i);if(direction<0){for(const i of selected){const p=order.indexOf(i);if(p>0&&!selected.includes(order[p-1]))[order[p-1],order[p]]=[order[p],order[p-1]]}}else{for(const i of selected.slice().reverse()){const p=order.indexOf(i);if(p<order.length-1&&!selected.includes(order[p+1]))[order[p],order[p+1]]=[order[p+1],order[p]]}}draft.labels=order.map(i=>draft.labels[i]);draft.positionPacks=(draft.positionPacks||[]).length?order.map(i=>draft.positionPacks[i]):[];draft.positionSettings=(draft.positionSettings||[]).length?order.map(i=>draft.positionSettings[i]):[];markQuestionEditCustom(drawer,draft);renderOptions(root)};
     drawer.querySelector('#relphiMoveQuestionsUp')?.addEventListener('click',()=>moveSelectedQuestions(-1));
     drawer.querySelector('#relphiMoveQuestionsDown')?.addEventListener('click',()=>moveSelectedQuestions(1));
@@ -2942,11 +3144,9 @@
     drawer.querySelector('#relphiTemplateName')?.addEventListener('input',event=>{draft.templateName=event.target.value.slice(0,60);event.target.classList.toggle('is-unnamed',draft.templateName==='Unnamed Template');});
     drawer.querySelector('#relphiSaveTemplate')?.addEventListener('click',()=>saveDraftTemplate(root));
 
-    drawer.querySelectorAll('[data-building-key]').forEach(select=>select.addEventListener('change',()=>{
-      session.building ||= {};
-      session.building[select.dataset.buildingKey]=select.value;
-    }));
+    if(session.path==='blocks')bindBuildingPickers(drawer,session);
     drawer.querySelector('#relphiBuildQuestions')?.addEventListener('click',()=>{
+      session.blockSelection={};
       session.suggestions=candidateQuestionsFromBlocks(session.building);
       const b=session.building||{};
       const needOnly=!!b.need && !b.element && !b.planet && !b.aspect && !b.sign && !Number(b.house||0) && !b.mode;
@@ -3017,14 +3217,23 @@
     drawer.querySelectorAll('[data-suggestion-text]').forEach(input=>input.addEventListener('input',()=>{
       session.suggestions[Number(input.dataset.suggestionText)]=input.value;
     }));
+    if(session.path==='blocks'){
+      const blockKey=i=>'block:'+i+':'+session.suggestions[i];
+      drawer.querySelectorAll('[data-suggestion-use]').forEach(box=>box.addEventListener('change',()=>{session.blockSelection ||= {};session.blockSelection[Number(box.dataset.suggestionUse)]=box.checked;const inputs=[...drawer.querySelectorAll('[data-suggestion-use]')],count=drawer.querySelector('[data-block-review-count]');if(count)count.textContent=inputs.filter(node=>node.checked).length+' / '+inputs.length;}));
+      bindQuestionSettingsToolbar(drawer,{labels:()=>session.suggestions,defaults:()=>bespokeDefaultQuestionSettings(draft),read:i=>candidateSettings(session,blockKey(i),session.suggestionPacks?.[i]||'full'),write:(i,patch)=>writeCandidateSettings(session,blockKey(i),session.suggestionPacks?.[i]||'full',patch),onChange:(_patch,indexes)=>indexes.forEach(i=>{const label=drawer.querySelector('[data-suggestion-use="'+i+'"]')?.closest('label')?.querySelector('.relphi-suggestion-copy small');if(label)label.textContent=packLabel(candidateSettings(session,blockKey(i),session.suggestionPacks?.[i]||'full').pack);}),importOptions:{allowLinks:false,capacity:()=>MAX_POSITIONS-session.suggestions.length,onImport:items=>{
+        items.forEach(item=>{const i=session.suggestions.length,settings=importedQuestionSettings(item,bespokeDefaultQuestionSettings(draft),i);session.suggestions.push(item.text);session.suggestionPacks.push(settings.pack);writeCandidateSettings(session,blockKey(i),settings.pack,settings);});
+        renderOptions(root);
+      }}});
+    }
     const commitSelectedSuggestions=()=>{
       const chosen=Array.from(drawer.querySelectorAll('[data-suggestion-use]')).filter(box=>box.checked).map(box=>{
         const index=Number(box.dataset.suggestionUse);
-        return {text:String(session.suggestions[index]||'').trim(),pack:String(session.suggestionPacks?.[index]||'')};
+        return {text:String(session.suggestions[index]||'').trim(),...candidateSettings(session,'block:'+index+':'+session.suggestions[index],session.suggestionPacks?.[index]||'full')};
       }).filter(item=>item.text).slice(0,MAX_POSITIONS);
       if (!chosen.length) return false;
       draft.labels=chosen.map(item=>item.text);
       draft.positionPacks=chosen.map(item=>item.pack);
+      draft.positionSettings=chosen.map(item=>({...item}));
       draft.templateId='';
       draft.basedOnTemplateId='';
       draft.templateName='';
@@ -3042,13 +3251,13 @@
       if (session.path==='surface' && !prepareSurfaceDraft(session)) return;
       if (session.path==='blocks' && session.suggestions.length) commitSelectedSuggestions();
       if(session.path==='astro'){
-        const chosen=Array.from(drawer.querySelectorAll('[data-astrology-question]')).filter(box=>box.checked).map(box=>session.astrologyVisibleQuestions?.[Number(box.dataset.astrologyQuestion)]).filter(Boolean);
+        const chosen=Array.from(drawer.querySelectorAll('[data-astrology-question]')).filter(box=>box.checked).map(box=>session.astrologyVisibleQuestions?.[Number(box.dataset.astrologyQuestion)]).filter(Boolean).map(q=>({...q,...candidateSettings(session,'astro:'+astrologyQuestionKey(q),q.pack)}));
         const own=String(drawer.querySelector('[data-astrology-own-question]')?.value||session.astrologyOwnQuestion||'').trim();
-        const ownPack=String(drawer.querySelector('[data-astrology-own-pack]')?.value||session.astrologyOwnPack||'');
-        if(own&&!ownPack){showBoardToast('Choose a sub-pack for your authored question.',{title:'Astrological Tarot Reading',duration:4200});drawer.querySelector('[data-astrology-own-pack]')?.focus();return}
-        if(own)chosen.push({text:own,pack:ownPack,source:'authored'});
+        const ownSettings=candidateSettings(session,'astro:own',''),ownPack=ownSettings.pack;
+        if(own&&!ownPack){showBoardToast('Choose a sub-pack for your authored question.',{title:'Astrological Tarot Reading',duration:4200});drawer.querySelector('[data-astrology-own-question]')?.focus();return}
+        if(own)chosen.push({text:own,...ownSettings,source:'authored'});
         if(!chosen.length){showBoardToast('Select at least one suggested question or write your own.',{title:'Astrological Tarot Reading',duration:4200});return}
-        const accepted=chosen.slice(0,MAX_POSITIONS);draft.labels=accepted.map(q=>q.text);draft.positionPacks=accepted.map(q=>q.pack||'full');draft.positionSettings=accepted.map(q=>({pack:q.pack||'full',reversals:draft.reversals!==false,repeats:!!draft.repeats,source:q.source||'suggested'}));draft.templateId='';draft.basedOnTemplateId='';draft.templateName='Astrological Tarot Reading';session.astrologyChosenQuestions=accepted.map(q=>({text:q.text,pack:q.pack||'full',source:q.source||'suggested'}));
+        const accepted=chosen.slice(0,MAX_POSITIONS);draft.labels=accepted.map(q=>q.text);draft.positionPacks=accepted.map(q=>q.pack||'full');draft.positionSettings=accepted.map(q=>({pack:q.pack||'full',cardCount:q.cardCount||1,reversals:q.reversals!==false,repeats:!!q.repeats,source:q.source||'suggested'}));draft.templateId='';draft.basedOnTemplateId='';draft.templateName='Astrological Tarot Reading';session.astrologyChosenQuestions=accepted.map(q=>({text:q.text,pack:q.pack||'full',source:q.source||'suggested'}));
       }
       applyOptions(root);
     });
@@ -3083,85 +3292,31 @@
     return resetBoardGlobal(root);
   }
 
-  function resetBoardGlobal(root = panel(), {openSettings=true} = {}) {
-    if(!root)return false;
-    openTool='';
-    surfaceReadingSession=null;
-    recursionSession=null;
-    recursionPortalLevel=0;
-    pendingFocusIndex=null;
-    attuneIndex=-1;
-    craftedReadingActive=false;
-    optionsSession=null;
+  function resetBoardGlobal(root=panel(),{openSettings=false,conclude=false}={}) {
+    if(!root||(!conclude&&readingActive()))return false;
+    const bridge=optionsBridge(),previous=bridge?.capture?.();
+    if(!previous)return false;
+    openTool='';surfaceReadingSession=null;recursionSession=null;recursionPortalLevel=0;
+    pendingFocusIndex=null;attuneIndex=-1;optionsSession=null;freeSettingsSession=null;settingsBaseline=null;
+    settingsOpen=false;settingsMode='free';boardSetupConfirmed=false;boardConfigurationOpen=false;
     document.querySelector('.relphi-surface-question-composer')?.remove();
+    document.querySelector('.relphi-clarifier-modal')?.remove();
     root.querySelector('.relphi-board-toast')?.remove();
-    closeAttune();
-    closeFocus({acknowledge:false,advanceSurface:false});
-
-    settingsOpen=!!openSettings;
-    settingsMode='free';
-    boardSetupConfirmed=false;
-    activeCraftedPath='';
-    clearCraftedStructure(root);
-    const defaults=blankDraft();
-    applyDrawSettings(defaults);
-    writeStickerVisibility(false);
-    const bridge=optionsBridge();
-    const resetSnapshot=bridge?.capture?.();
-    if(bridge&&resetSnapshot){
-      const background=boardBackgroundDefault();
-      resetSnapshot.rowEnvelopeColor='#f3f0ea';
-      resetSnapshot.rowEnvelopeImage='';
-      resetSnapshot.rowEnvelopeArt={};
-      resetSnapshot.customCardArt={};
-      resetSnapshot.rowTableColor=String(background.color||'#7d1f28');
-      resetSnapshot.rowTableImage=background.mode==='image'?String(background.image||''):'';
-      resetSnapshot.rowSnapEnabled=true;
-      resetSnapshot.rowSnapGrid='one-eighth';
-      resetSnapshot.rowRotationSnapEnabled=true;
-      resetSnapshot.rowRotationSnapDegrees=15;
-      resetSnapshot.rowEnvelopeLayout={};
-      resetSnapshot.rowCardTransforms={};
-      bridge.restore(resetSnapshot);
-    }
-
+    closeAttune();closeFocus({acknowledge:false,advanceSurface:false});
+    removeSacredResumeGate(root);sacredResumeGateHandled=true;
+    delete window.RELPHI_ASTROLOGICAL_TAROT_CONTEXT;
+    const next={...previous,rowSacredMethod:'',shortList:[],shortListSelection:[],shortListSelectMode:false,shortListPositionLabels:[],shortListPositionCardIds:[],shortListName:'',shortListNotes:'',
+      rowEnvelopeLayout:{},rowCardTransforms:{},rowPositionMeta:[],rowActiveLayout:null,rowLayoutLocked:false,rowLayoutDesignMode:false,rowCardReversals:{},rowCardManual:[],rowDrawDeck:[],rowDrawDeckSignature:'',
+      rowDrawScope:'full',rowTagQuery:'',rowSelectedTags:[],rowTagMatchMode:'any',rowAllowRepeats:conclude&&!!previous.rowAllowRepeats,rowAllowReversals:!conclude||previous.rowAllowReversals!==false,
+      rowZoom:1,rowPanX:0,rowPanY:0,rowTransformTarget:0,rowShuffled:false,rowShuffleCount:0,rowEnvelopeArt:{},customCardArt:{},cardRowBoardOpen:true};
+    if(!conclude){const background=boardBackgroundDefault();Object.assign(next,{rowEnvelopeColor:'#f3f0ea',rowEnvelopeImage:'',rowTableColor:String(background.color||'#7d1f28'),rowTableImage:background.mode==='image'?String(background.image||''):'',rowSnapEnabled:true,rowSnapGrid:'one-eighth',rowRotationSnapEnabled:true,rowRotationSnapDegrees:15});}
     const trigger=document.getElementById('relphiOpenDrawingBoardCurrent');
-    if(trigger){
-      trigger.textContent='Close Drawing Board';
-      trigger.setAttribute('aria-expanded','true');
-    }
-    boardOpen=true;
-    root.hidden=false;
-    root.removeAttribute('hidden');
-    const nativeDrawer=root.querySelector('.card-row-drawing-board');
-    if(nativeDrawer)nativeDrawer.open=true;
-
+    if(trigger){trigger.textContent='Close Drawing Board';trigger.setAttribute('aria-expanded','true');}
+    boardOpen=true;root.hidden=false;root.removeAttribute('hidden');writeStickerVisibility(false);
+    for(const key of ['relphiFreeGridSignature','relphiFreeGridCount','relphiFreeGridManaged','relphiFreeGridCoordinates'])delete root.dataset[key];
+    if(!bridge.restore(next,{clearHistory:true}))return false;
     setBoardMode(root,'board');
-    if(openSettings){
-      settingsOpen=true;
-      freeSettingsSession={draft:freeSettingsDraftFromState()};
-      settingsBaseline={
-        snapshot:clone(currentSnapshot()||{}),
-        stickers:false,
-        craftedReadingActive:false,
-        surfaceReadingSession:null,
-        recursionSession:null,
-        recursionPortalLevel:0
-      };
-      ensureBoardChrome(root);
-      renderBoardSettings(root);
-    }else{
-      settingsOpen=false;
-      boardConfigurationOpen=false;
-      optionsSession=null;
-      freeSettingsSession=null;
-      settingsBaseline=null;
-      root.querySelector('.relphi-reading-options-drawer')?.remove();
-      root.querySelector('.relphi-free-settings')?.remove();
-      ensureBoardChrome(root);
-      syncZoomToolbarVisibility(root);
-      enhance(root);
-    }
+    if(openSettings)openBoardSettings(root);else enhance(root);
     return true;
   }
 
@@ -3174,55 +3329,25 @@
       (Array.isArray(snap.rowPositionMeta)&&snap.rowPositionMeta.length)
     );
   }
-  function clearCraftedStructure(root = panel()) {
-    const bridge=optionsBridge();if(!bridge)return false;
-    const snap=bridge.capture();if(!snap)return false;
-    Object.assign(snap,{
-      shortList:[],shortListSelection:[],shortListPositionLabels:[],shortListPositionCardIds:[],
-      rowEnvelopeLayout:{},rowCardTransforms:{},rowPositionMeta:[],rowActiveLayout:null,
-      rowLayoutLocked:false,rowLayoutDesignMode:false,rowCardReversals:{},rowCardManual:[],
-      rowDrawDeck:[],rowDrawDeckSignature:'',shortListName:'',shortListNotes:'',
-      rowDrawScope:'full',rowTagQuery:'',rowSelectedTags:[],rowTagMatchMode:'any',
-      rowAllowRepeats:false,rowAllowReversals:true,rowZoom:1,rowPanX:0,rowPanY:0,rowTransformTarget:0,
-      cardRowBoardOpen:true
-    });
-    bridge.restore(snap);
-    surfaceReadingSession=null;recursionSession=null;recursionPortalLevel=0;
-    pendingFocusIndex=null;attuneIndex=-1;
-    activeCraftedPath='';
-    removeSacredResumeGate(root);
-    sacredResumeGateHandled=false;
-    syncZoomToolbarVisibility(root);
-    return true;
-  }
-  function setBoardMode(root = panel(), mode = 'board') {
-    if (!root) return;
-    const configuring=mode==='referents',crafted=configuring||mode==='crafted';
-    root.classList.toggle('relphi-referents-mode',configuring);
-    const boardTab=root.querySelector('#drawingBoardBoardTab');
-    const referentsTab=root.querySelector('#drawingBoardOptionsButton');
-    if (boardTab) {
-      boardTab.classList.toggle('is-active',!crafted);
-      boardTab.setAttribute('aria-checked',String(!crafted));
-    }
-    if (referentsTab) {
-      referentsTab.classList.toggle('is-active',crafted);
-      referentsTab.setAttribute('aria-checked',String(crafted));
-      referentsTab.setAttribute('aria-expanded',String(configuring));
-    }
+
+  function setBoardMode(root=panel(),mode='board') {
+    root?.classList.toggle('relphi-referents-mode',mode==='referents');
   }
   function closeOptions(root = panel()) {
     cancelBoardSettings(root);
   }
-  function openOptions(root = panel()) {
-    if(!root)return;
-    if(!settingsOpen){
-      settingsOpen=true;
-      ensureSettingsTransaction(root);
-    }
+  function openOptions(root = panel(),path='bespoke') {
+    if(!root||readingActive()||!READING_METHOD_ICONS[path]||path==='free')return false;
+    if(settingsOpen&&!configuringCrafted())cancelBoardSettings(root);
+    settingsOpen=true;
+    ensureSettingsTransaction(root);
     settingsMode='crafted';
-    if(!optionsSession)beginOptionsSession();
+    beginOptionsSession();
+    if(optionsSession.path!==path)switchOptionsPath(optionsSession,path);
+    optionsSession.pathCollapsed=false;
     renderBoardSettings(root);
+    if(path==='bespoke')root.querySelector('[data-position-label="0"]')?.focus();
+    return true;
   }
 
   function expandBespokeDraftForLaunch(draft) {
@@ -3331,9 +3456,11 @@
 
   function recursionLayout() {
     const layout=currentPrefabState().activeLayout || {};
-    return layout.id===RECURSION_ID || layout.basedOn===RECURSION_ID ? layout : null;
+    return [RECURSION_ID,LEGACY_RECURSION_ID].includes(layout.id) || [RECURSION_ID,LEGACY_RECURSION_ID].includes(layout.basedOn) ? layout : null;
   }
   function recursionActive() { return !!recursionLayout(); }
+  function recursionDepthCount(){return Math.max(1,...(recursionLayout()?.positions||[]).map(p=>Number(p.recursionLevel)||0));}
+  function recursionCardCount(){return recursionLayout()?.positions?.length||RECURSION_CARD_COUNT;}
   function recursionPositionAt(index) {
     const snap=currentSnapshot() || {};
     return snap.rowActiveLayout?.positions?.[index] || recursionLayout()?.positions?.[index] || null;
@@ -3364,13 +3491,13 @@
     if (!recursionActive()) { recursionSession=null; recursionPortalLevel=0; return null; }
     if (!recursionSession) {
       let deepest=1;
-      for (let level=1;level<=RECURSION_LEVELS;level++) {
+      for (let level=1;level<=recursionDepthCount();level++) {
         if (recursionIndicesForLevel(level).some(index=>!!cardAt(index))) deepest=level;
       }
       recursionSession={level:deepest,maxLevel:deepest,complete:recursionEarthIndex()>=0 && !!cardAt(recursionEarthIndex())};
     }
-    recursionSession.level=clamp(recursionSession.level,1,RECURSION_LEVELS);
-    recursionSession.maxLevel=clamp(Math.max(recursionSession.maxLevel||1,recursionSession.level),1,RECURSION_LEVELS);
+    recursionSession.level=clamp(recursionSession.level,1,recursionDepthCount());
+    recursionSession.maxLevel=clamp(Math.max(recursionSession.maxLevel||1,recursionSession.level),1,recursionDepthCount());
     recursionSession.complete=recursionEarthIndex()>=0 && !!cardAt(recursionEarthIndex());
     return recursionSession;
   }
@@ -3405,33 +3532,40 @@
   }
   function recursionDepthMarkup(session,compact=false) {
     if (!session) return '';
-    const buttons=Array.from({length:RECURSION_LEVELS},(_,index)=>{
+    const depthCount=recursionDepthCount();
+    const buttons=Array.from({length:depthCount},(_,index)=>{
       const level=index+1;
       const opened=level<=session.maxLevel;
       const current=level===session.level;
-      const body=RECURSION_VEILVA_BODIES[index];
-      const name=body.charAt(0).toUpperCase()+body.slice(1);
-      return '<button type="button" data-recursion-depth="'+level+'" '+(opened?'':'disabled ')+'class="'+(current?'is-current ':'')+(opened?'is-opened':'is-future')+'" aria-label="Level '+level+' · '+name+'" title="Level '+level+' · '+name+'"><svg class="relphi-veilva-glyph" data-relphi-veilva-glyph="'+body+'" viewBox="-14 -14 28 28" aria-hidden="true"></svg></button>';
+      const body=depthCount===7?RECURSION_VEILVA_BODIES[index]:null;
+      const name='Level '+level+(body?' · '+body.charAt(0).toUpperCase()+body.slice(1):'');
+      const glyph=body?'<svg class="relphi-veilva-glyph" data-relphi-veilva-glyph="'+body+'" viewBox="-14 -14 28 28" aria-hidden="true"></svg>':String(level);
+      return '<button type="button" data-recursion-depth="'+level+'" '+(opened?'':'disabled ')+'class="'+(current?'is-current ':'')+(opened?'is-opened':'is-future')+'" aria-label="'+name+'" title="'+name+'">'+glyph+'</button>';
     }).join('');
     return '<span class="relphi-recursion-depth-line" aria-hidden="true"></span>'+buttons+
-      (session.complete?'<strong class="relphi-recursion-complete-mark">22 / 22 · complete</strong>':'');
+      (session.complete?'<strong class="relphi-recursion-complete-mark">'+recursionCardCount()+' / '+recursionCardCount()+' · complete</strong>':'');
   }
-  function hydrateVeilvaGlyphs(root,attempt=0) {
-    if (!root?.querySelectorAll) return;
+  function hydrateBoardGlyphs(root,attempt=0) {
+    if (!root?.querySelectorAll || !root.isConnected) return;
     const registry=window.RelphiGlyphRegistry;
     const component=window.RelphiGlyphComponent;
-    if (!registry || !component?.draw) {
-      if (attempt<40) setTimeout(()=>hydrateVeilvaGlyphs(root,attempt+1),50);
+    if (!registry || !component?.draw || (root.querySelector('[data-building-house]')&&!window.RelphiHouseMedallion?.create)) {
+      if (attempt<40) setTimeout(()=>hydrateBoardGlyphs(root,attempt+1),50);
       return;
     }
-    root.querySelectorAll('[data-relphi-veilva-glyph]').forEach(host=>{
+    root.querySelectorAll('[data-building-house]').forEach(host=>{
+      if(host.childElementCount)return;
+      const marker=window.RelphiHouseMedallion?.create?.(Number(host.dataset.buildingHouse));
+      if(marker)host.appendChild(marker);
+    });
+    root.querySelectorAll('[data-relphi-veilva-glyph],[data-building-glyph]').forEach(host=>{
       if (host.dataset.relphiCanonicalGlyph==='true') return;
-      const identity=String(host.dataset.relphiVeilvaGlyph||'');
+      const identity=String(host.dataset.relphiVeilvaGlyph||host.dataset.buildingGlyph||'');
       const entry=registry.get?.(identity) || registry.resolve?.(identity);
       if (!entry) return;
       host.replaceChildren();
       host.dataset.relphiCanonicalGlyph='true';
-      Promise.resolve(component.draw(host,entry.id,{radius:10.5,padding:.75,color:'currentColor'})).catch(()=>{
+      Promise.resolve(component.draw(host,entry.id,{radius:host.hasAttribute('data-building-glyph')?15:10.5,padding:.75,color:'currentColor'})).catch(()=>{
         delete host.dataset.relphiCanonicalGlyph;
       });
     });
@@ -3496,12 +3630,13 @@
       depth.setAttribute('aria-label','Veilva · recursion depth');
       workspace.appendChild(depth);
     }
+    depth.style.setProperty('--relphi-recursion-depth-count',String(recursionDepthCount()));
     depth.innerHTML=recursionDepthMarkup(session,true);
-    hydrateVeilvaGlyphs(depth);
+    hydrateBoardGlyphs(depth);
     depth.querySelectorAll('[data-recursion-depth]').forEach(button=>button.addEventListener('click',()=>{
       setRecursionLevel(Number(button.dataset.recursionDepth));
     }));
-    if (session.level<RECURSION_LEVELS) {
+    if (session.level<recursionDepthCount()) {
       if (!portal) {
         portal=document.createElement('button');
         portal.type='button';
@@ -3526,7 +3661,7 @@
       const earthIndex=recursionEarthIndex();
       const earthItem=Number.isInteger(earthIndex) && earthIndex>=0 ? root.querySelector('.card-row-board>.card-row-item[data-row-index="'+earthIndex+'"]') : null;
       const earthDrawn=Number.isInteger(earthIndex) && earthIndex>=0 && !!cardAt(earthIndex);
-      const ready=recursionTriadComplete(RECURSION_LEVELS) && !earthDrawn;
+      const ready=recursionTriadComplete(recursionDepthCount()) && !earthDrawn;
       earthItem?.classList.toggle('is-recursion-earth-ready',!!ready);
       if (earthDrawn) {
         portal?.remove();
@@ -3540,8 +3675,8 @@
         portal.disabled=!ready;
         portal.classList.toggle('is-ready',ready);
         portal.classList.toggle('is-locked',!ready);
-        portal.dataset.recursionPortal='7';
-        portal.innerHTML='<span class="relphi-recursion-earth-glyph" aria-hidden="true">🜃</span><strong>Earth</strong><small>'+(ready?'Draw card 22':'Mem · Aleph · Shin first')+'</small>';
+        portal.dataset.recursionPortal=String(recursionDepthCount());
+        portal.innerHTML='<span class="relphi-recursion-earth-glyph" aria-hidden="true">🜃</span><strong>Earth</strong><small>'+(ready?'Draw card '+recursionCardCount():'Mem · Aleph · Shin first')+'</small>';
         portal.onclick=()=>{
           if (ready && Number.isInteger(earthIndex) && earthIndex>=0) openAttune(earthIndex);
         };
@@ -3565,7 +3700,7 @@
     if (!nav || !session) return;
     nav.hidden=false;
     nav.innerHTML=recursionDepthMarkup(session,false);
-    hydrateVeilvaGlyphs(nav);
+    hydrateBoardGlyphs(nav);
     nav.querySelectorAll('[data-recursion-depth]').forEach(button=>button.addEventListener('click',()=>{
       const level=Number(button.dataset.recursionDepth);
       if (!setRecursionLevel(level)) return;
@@ -3590,7 +3725,7 @@
   function openRecursionPortal(level) {
     const session=ensureRecursionSession();
     const reader=document.querySelector('.relphi-focus-reader');
-    if (!session || !reader || level>=RECURSION_LEVELS || !recursionTriadComplete(level)) return false;
+    if (!session || !reader || level>=recursionDepthCount() || !recursionTriadComplete(level)) return false;
     session.level=level;
     recursionPortalLevel=level;
     focusIndex=-1;
@@ -3614,7 +3749,7 @@
   }
   function descendRecursion(level) {
     const session=ensureRecursionSession();
-    if (!session || level>=RECURSION_LEVELS || !recursionTriadComplete(level)) return false;
+    if (!session || level>=recursionDepthCount() || !recursionTriadComplete(level)) return false;
     const nextLevel=level+1;
     session.maxLevel=Math.max(session.maxLevel,nextLevel);
     session.level=nextLevel;
@@ -3653,7 +3788,7 @@
       navigateFocusTo(order[current+1]);
       return true;
     }
-    if (level<RECURSION_LEVELS) openRecursionPortal(level);
+    if (level<recursionDepthCount()) openRecursionPortal(level);
     return true;
   }
 
@@ -3794,7 +3929,7 @@
   function openAttune(index) {
     const root=panel();
     const item=focusItem(index,root);
-    if (!(surfaceReadingSession || recursionActive() || craftedReadingActive) || !root || !isEmptyItem(item)) return false;
+    if (!canDraw() || !(surfaceReadingSession || recursionActive() || craftedReadingActive()) || !root || !isEmptyItem(item)) return false;
     closeFocus({acknowledge:true});
     closeAttune();
     attuneIndex=index;
@@ -4035,42 +4170,13 @@
   }
 
   function surfaceComposerRowMarkup(row,index,rows) {
-    const linkOptions=rows.map((other,j)=>j===index?'':'<option value="'+j+'" '+(String(row.linkTo)===String(j)?'selected':'')+'>Question '+(j+1)+'</option>').join('');
     return '<article class="relphi-surface-composer-row" data-surface-composer-row="'+index+'">'+
-      '<label class="relphi-surface-composer-select"><input type="checkbox" data-surface-select '+(row.selected!==false?'checked':'')+'><span>Ask</span></label>'+
-      '<div class="relphi-surface-composer-main"><textarea rows="2" data-surface-text '+(row.sourceKind==='authored'&&!row.text?'placeholder="Commas split questions" ':'')+'aria-label="Question '+(index+1)+'">'+escapeHtml(row.text||'')+'</textarea>'+
-      '<section class="relphi-surface-composer-controls" aria-label="Question '+(index+1)+' draw settings">'+
-        '<label>Sub-pack<div class="relphi-surface-subpack-control"><select data-surface-pack>'+packOptions(row.pack||'full')+'</select><button type="button" data-surface-create-subpack aria-label="Create a sub-pack">+</button></div></label>'+
-        '<label class="relphi-surface-card-count">Cards per question<div><input type="number" min="1" max="12" step="1" value="'+Math.max(1,Math.min(12,Number(row.cardCount)||1))+'" data-surface-card-count><span>× Cards</span></div></label>'+
-        '<label>Share card with<select data-surface-link><option value="">No link</option>'+linkOptions+'</select></label>'+
-        '<label class="relphi-surface-toggle"><input type="checkbox" data-surface-reversals '+(row.reversals!==false?'checked':'')+'> Reversals</label>'+
-        '<label class="relphi-surface-toggle"><input type="checkbox" data-surface-repeats '+(row.repeats?'checked':'')+'> Repeats</label>'+
-      '</section>'+
+      '<div class="relphi-surface-composer-select"><label><input type="checkbox" data-surface-select '+(row.selected!==false?'checked':'')+'> Ask</label>'+questionEditBox(index,!!row.editing)+'</div>'+
+      '<div class="relphi-surface-composer-main"><textarea rows="2" data-surface-text '+(row.sourceKind==='authored'&&!row.text?'placeholder="Write your question…" ':'')+'aria-label="Question '+(index+1)+'">'+escapeHtml(row.text||'')+'</textarea>'+
       surfaceKeywordMarkup(row,index)+
       '</div>'+
       '<button type="button" class="relphi-surface-composer-remove" data-surface-remove aria-label="Remove question '+(index+1)+'">×</button>'+
     '</article>';
-  }
-
-  function splitAuthoredSurfaceRow(rows,index,value) {
-    const questions=parseBulkQuestions(value);
-    if(questions.length<2)return false;
-    const source=rows[index];if(!source||source.sourceKind!=='authored')return false;
-    const delta=questions.length-1;
-    const copies=questions.map(text=>({
-      ...clone(source),
-      text,
-      selected:true,
-      sourceKind:'authored',
-      keywordTags:Array.isArray(source.keywordTags)?source.keywordTags.slice():[]
-    }));
-    rows.forEach((row,rowIndex)=>{
-      if(rowIndex===index)return;
-      const linked=row.linkTo===''||row.linkTo==null?null:Number(row.linkTo);
-      if(Number.isInteger(linked)&&linked>index)row.linkTo=String(linked+delta);
-    });
-    rows.splice(index,1,...copies);
-    return true;
   }
 
   function openSurfaceQuestionComposer(entries,{title='Unpack Questions',intro='Choose the questions you want to add to this reading.',completeOnCancel=true}={}) {
@@ -4101,57 +4207,19 @@
         '<h2>Choose what to ask next</h2>'+
         '<p class="relphi-surface-composer-intro">'+escapeHtml(intro)+'</p>'+
         '<p class="relphi-surface-composer-status" data-surface-composer-status hidden></p>'+
-        '<div class="relphi-surface-composer-rows">'+rows.map((row,index)=>surfaceComposerRowMarkup(row,index,rows)).join('')+'</div>'+
+        questionSettingsBar({pack:'full',reversals:true,repeats:false},{import:true})+'<div class="relphi-surface-composer-rows">'+rows.map((row,index)=>surfaceComposerRowMarkup(row,index,rows)).join('')+'</div>'+
         '<div class="relphi-surface-composer-footer"><button type="button" data-surface-suggest>Suggest another question</button><button type="button" data-surface-add>Add my own question</button><span></span><button type="button" data-surface-done class="primary">Add selected questions</button></div>'+
       '</div>';
       const syncRow=(article,index)=>{
         const row=rows[index];if(!row)return;
         row.selected=!!article.querySelector('[data-surface-select]')?.checked;
         row.text=article.querySelector('[data-surface-text]')?.value||'';
-        row.pack=article.querySelector('[data-surface-pack]')?.value||'full';
-        row.cardCount=Math.max(1,Math.min(12,Math.trunc(Number(article.querySelector('[data-surface-card-count]')?.value)||1)));
-        row.linkTo=article.querySelector('[data-surface-link]')?.value??'';
-        row.reversals=article.querySelector('[data-surface-reversals]')?.checked!==false;
-        row.repeats=!!article.querySelector('[data-surface-repeats]')?.checked;
         row.keywordTags=Array.isArray(row.keywordTags)?row.keywordTags:[];
-        row.keywordMatchMode=article.querySelector('[name="surfaceTagMode'+index+'"]:checked')?.value==='all'?'all':'any';
+        const keywordMode=article.querySelector('[name="surfaceTagMode'+index+'"]:checked');if(keywordMode)row.keywordMatchMode=keywordMode.value==='all'?'all':'any';
       };
       composer.querySelectorAll('[data-surface-composer-row]').forEach((article,index)=>{
         const row=rows[index];
         ['change','input'].forEach(type=>article.addEventListener(type,()=>syncRow(article,index)));
-        article.querySelector('[data-surface-text]')?.addEventListener('focusout',event=>{
-          if(row.sourceKind!=='authored')return;
-          syncRow(article,index);
-          const value=event.target.value;
-          if(!value.includes(',')||parseBulkQuestions(value).length<2)return;
-          // Match Bespoke Question 1: commas are parsed only after typing is
-          // finished, and every resulting question inherits this row's settings.
-          queueMicrotask(()=>{
-            if(!composer.isConnected)return;
-            if(splitAuthoredSurfaceRow(rows,index,value)){
-              render();
-              setTimeout(()=>composer.querySelector('[data-surface-composer-row="'+index+'"] [data-surface-text]')?.focus(),0);
-            }
-          });
-        });
-        article.querySelector('[data-surface-pack]')?.addEventListener('change',()=>{
-          syncRow(article,index);
-          if(row.pack!=='tags'){row.keywordTags=[];row.keywordMatchMode='any';}
-          render();
-        });
-        article.querySelector('[data-surface-create-subpack]')?.addEventListener('click',()=>{
-          syncRow(article,index);
-          window.RelphiCustomSubpacks?.open?.({
-            onSave:pack=>{
-              row.pack='custom:'+pack.id;
-              render();
-            }
-          });
-        });
-        article.querySelector('[data-surface-card-count]')?.addEventListener('change',event=>{
-          row.cardCount=Math.max(1,Math.min(12,Math.trunc(Number(event.target.value)||1)));
-          event.target.value=String(row.cardCount);
-        });
         const query=article.querySelector('[data-surface-tag-query]');
         const matchesHost=article.querySelector('[data-surface-tag-matches]');
         const bindTagChoices=()=>{
@@ -4184,6 +4252,11 @@
         }));
         article.querySelector('[data-surface-remove]')?.addEventListener('click',()=>{syncRow(article,index);rows.splice(index,1);render();});
       });
+      bindQuestionSettingsToolbar(composer,{labels:()=>rows.map(row=>row.text),defaults:()=>({pack:'full',cardCount:1,linkTo:'',reversals:true,repeats:false}),read:i=>rows[i],write:(i,patch)=>{Object.assign(rows[i],patch);if(patch.pack&&patch.pack!=='tags'){rows[i].keywordTags=[];rows[i].keywordMatchMode='any';}},onSelection:indexes=>rows.forEach((row,i)=>{row.editing=indexes.includes(i);}),onChange:patch=>{if(patch.pack)render();},importOptions:{capacity:()=>Math.max(0,MAX_POSITIONS-session.initialCount-session.followupCount-rows.length+(rows.length===1&&!rows[0].text.trim()?1:0)),onImport:items=>{
+        if(rows.length===1&&!rows[0].text.trim())rows.splice(0,1);
+        const offset=rows.length;
+        items.forEach(item=>rows.push({text:item.text,selected:true,sourceKind:'authored',...importedQuestionSettings(item,{pack:'full',cardCount:1,linkTo:'',keywordTags:[],keywordMatchMode:'any',keywordQuery:'',reversals:true,repeats:false},offset)}));render();
+      }}});
       composer.querySelector('[data-surface-suggest]')?.addEventListener('click',()=>{
         composer.querySelectorAll('[data-surface-composer-row]').forEach((article,index)=>syncRow(article,index));
         const suggestion=nextSurfaceSuggestion(rows,suggestionCursor);
@@ -4229,7 +4302,7 @@
         session.conclusionOffered=false;
         session.followupDecisionPending=false;
         session.composerOpen=false;
-        craftedReadingActive=true;
+
         optionsSession=null;
         composer.remove();
         setBoardMode(root,'crafted');
@@ -4412,9 +4485,7 @@
         onAction:()=>{
           const active=panel();
           if(!active)return;
-          zoomExtents();
-          if(surfaceReadingSession)surfaceReadingSession.conclusionOffered=true;
-          showBoardToast('The reading is concluded. The completed spread remains at zoom extents for review.',{title:'Reading concluded',duration:5200});
+          concludeSacredReading(active);
         }
       });
     },0);
@@ -4445,7 +4516,7 @@
   }
 
   function usesAuthoredSpreadGeometry(prefab) {
-    const protectedIds=new Set(['saturn-square-9','celtic-cross-10',RECURSION_ID]);
+    const protectedIds=new Set(['saturn-square-9','celtic-cross-10',RECURSION_ID,LEGACY_RECURSION_ID]);
     return protectedIds.has(prefab?.id) || protectedIds.has(prefab?.basedOn);
   }
   function adaptiveReadingPrefab(prefab) {
@@ -4461,62 +4532,42 @@
     return {...prefab,positions};
   }
   function launchConfiguredReading(root,draft) {
-    const bridge=optionsBridge(),prefabs=prefabBridge(),prefab=adaptiveReadingPrefab(draftPrefab(draft));
-    const snap=bridge?.capture();
-    const craftedPath=String(optionsSession?.path||activeCraftedPath||'');
-    if(!snap||!prefabs||!prefab.positions.length)return false;
-    craftedReadingActive=true;
+    const prefabs=prefabBridge(),prefab=adaptiveReadingPrefab(draftPrefab(draft));
+    const craftedPath=String(optionsSession?.path||'');
+    if(!optionsBridge()||!prefabs||!prefab?.positions?.length||!craftedPath||readingActive())return false;
+    const cardSource=optionsSession?.sacredCardSource==='physical'?'physical':'digital';
+    const layout={...prefab,relphiCraftedPath:craftedPath,
+      positions:prefab.positions.map(position=>({...position,craftedPath,cardSource})),
+      rules:{...prefab.rules,drawScope:draft.pack,allowRepeats:!!draft.repeats,allowReversals:!!draft.reversals}};
+    const wasOpen=settingsOpen;
     sacredResumeGateHandled=true;
-    Object.assign(snap,{shortList:[],shortListSelection:[],shortListPositionLabels:[],shortListPositionCardIds:[],rowEnvelopeLayout:{},rowCardTransforms:{},rowPositionMeta:[],rowActiveLayout:null,rowLayoutLocked:false,rowLayoutDesignMode:false,rowCardReversals:{},rowCardManual:[],rowDrawDeck:[],rowDrawDeckSignature:''});
-    bridge.restore(snap);
-    if(!prefabs.applyLayout(prefab)){craftedReadingActive=false;return false;}
-    applyTemplateAppearance(prefab,root);
-    stampCraftedPath(craftedPath,root);
-    const sacredCardSource=optionsSession?.sacredCardSource==='physical'?'physical':'digital';
+    // The native layout transaction establishes the method, referents, appearance
+    // and drawing rules before emitting its one render. No intermediate board.
+    settingsOpen=false;
+    if(!prefabs.applyLayout(layout,{readingMethod:craftedPath,appearance:normalizedTemplateAppearance(prefab),
+      keywordTags:draft.pack==='tags'?(draft.keywordTags||[]).slice():[],
+      keywordMatchMode:draft.keywordMatchMode==='all'?'all':'any'})){
+      settingsOpen=wasOpen;
+      return false;
+    }
     markSettingsConfirmed();
-    applyDrawSettings(draft);
-    stampSacredCardSource(sacredCardSource,root);
     optionsSession=null;
     root.querySelector('.relphi-reading-options-drawer')?.remove();
     setBoardMode(root,'crafted');
-    const crafted=root.querySelector('#drawingBoardOptionsButton'),free=root.querySelector('#drawingBoardBoardTab');
-    crafted?.classList.add('is-active');crafted?.setAttribute('aria-checked','true');
-    free?.classList.remove('is-active');free?.setAttribute('aria-checked','false');
     setTimeout(()=>{markSemanticPositions(root);updateLayoutClasses(root);zoomExtents();},0);
     return true;
   }
 
-  function stampSacredCardSource(source, root=panel()) {
-    const bridge=optionsBridge();
-    const snap=bridge?.capture?.();
-    if(!bridge||!snap)return false;
-    const cardSource=source==='physical'?'physical':'digital';
-    const count=Math.max(
-      Array.isArray(snap.shortListPositionLabels)?snap.shortListPositionLabels.length:0,
-      Array.isArray(snap.rowPositionMeta)?snap.rowPositionMeta.length:0
-    );
-    snap.rowPositionMeta=Array.from({length:count},(_,index)=>({
-      ...(snap.rowPositionMeta?.[index]||{}),
-      cardSource
-    }));
-    if(snap.rowActiveLayout?.positions){
-      snap.rowActiveLayout={...snap.rowActiveLayout,positions:snap.rowActiveLayout.positions.map((position,index)=>({
-        ...position,
-        cardSource
-      }))};
-    }
-    bridge.restore(snap);
-    return true;
-  }
-
   function applyOptions(root = panel()) {
-    if (!optionsSession || !root) return;
+    if (!optionsSession || !root || readingActive() || !configuringCrafted()) return;
     const session=optionsSession;
+    if(!session.path||session.pathCollapsed)return;
     let draft=clone(session.draft);
-    if(session.path==='bespoke'){
+    if(session.path==='bespoke'&&(!draft.labels.length||draft.labels.some(label=>!String(label||'').trim()))){showBoardToast('Enter a question before confirming.',{title:'Bespoke'});return;}
+    if(['bespoke','astro','blocks'].includes(session.path)){
       const expanded=expandBespokeDraftForLaunch(draft);
       if(!expanded.draft){
-        showBoardToast('This Bespoke reading requests '+expanded.total+' cards. The current safety limit is '+MAX_POSITIONS+'. Reduce the card count or number of questions before starting.',{title:'Bespoke',duration:6200});
+        showBoardToast('This reading requests '+expanded.total+' cards. The current safety limit is '+MAX_POSITIONS+'. Reduce the card count or number of questions before starting.',{title:'Bespoke',duration:6200});
         return;
       }
       draft=expanded.draft;
@@ -4537,14 +4588,14 @@
         showBoardToast('The See What Surfaces reading could not be established. Your setup has been kept open.',{title:'See What Surfaces',duration:5200});
         return;
       }
-      stampSacredCardSource(surfaceReadingSession.cardSource,root);
       // Start Reading is the only start action. Go directly into the first sacred attunement.
       setTimeout(()=>{const next=nextUndrawnNativeIndex(panel());if(next!=null)openAttune(next);},0);
       return;
     }
-    const recursionRequested=draft.templateId===RECURSION_ID || draft.basedOnTemplateId===RECURSION_ID;
+    const recursionRequested=[RECURSION_ID,LEGACY_RECURSION_ID].includes(draft.templateId) || [RECURSION_ID,LEGACY_RECURSION_ID].includes(draft.basedOnTemplateId);
     const crowleyRequested=draft.templateId==='crowley-harmonic-divination-12' || draft.basedOnTemplateId==='crowley-harmonic-divination-12';
     if(session.path==='templates' && crowleyRequested){
+      if(!window.RelphiCrowleyHarmonicBridge?.start){showBoardToast('The Opening of the Key is not ready. Try again after its method has loaded.',{title:'Opening of the Key'});return;}
       const method=templateById('crowley-harmonic-divination-12');
       if(!method)return;
       // Opening of the Key is a method, not a twelve-question spread. Clear any
@@ -4561,8 +4612,9 @@
       const bridge=optionsBridge();
       const snap=bridge?.capture?.();
       if(!bridge||!snap)return;
-      Object.assign(snap,{shortList:[],shortListSelection:[],shortListPositionLabels:[],shortListPositionCardIds:[],rowEnvelopeLayout:{},rowCardTransforms:{},rowPositionMeta:[],rowCardReversals:{},rowCardManual:[],rowDrawDeck:[],rowDrawDeckSignature:'',rowLayoutLocked:false,rowLayoutDesignMode:false,rowActiveLayout:{...clone(method),positions:[]}});
-      bridge.restore(snap);
+      sacredResumeGateHandled=true;
+      Object.assign(snap,{rowSacredMethod:'templates',shortList:[],shortListSelection:[],shortListPositionLabels:[],shortListPositionCardIds:[],rowEnvelopeLayout:{},rowCardTransforms:{},rowPositionMeta:[],rowCardReversals:{},rowCardManual:[],rowDrawDeck:[],rowDrawDeckSignature:'',rowLayoutLocked:true,rowLayoutDesignMode:false,rowAllowReversals:false,rowAllowRepeats:false,rowDrawScope:'full',rowActiveLayout:{...clone(method),cardCount:0,positions:[]}});
+      bridge.restore(snap,{clearHistory:true});
       optionsSession=null;
       markSettingsConfirmed();
       root.querySelector('.relphi-reading-options-drawer')?.remove();
@@ -4590,7 +4642,7 @@
         return;
       }
       if(recursionSession && recursionActive()){
-        showBoardToast('Each level takes the shape of the Relphi logo. The active black circle opens white, then holds its card. When Mem, Aleph, and Shin are complete, the red Earth circle wakes up as the portal. Veilva marks the seven depths.',{
+        showBoardToast('Each level takes the shape of the Relphi logo. The active black circle opens white, then holds its card. When Mem, Aleph, and Shin are complete, the red Earth circle wakes up as the portal. The depth control marks your progress.',{
           title:'Relphi Recursive Reading',duration:0,actionLabel:'Enter Level 1',
           onAction:()=>{const first=recursionIndicesForLevel(1)[0];if(Number.isInteger(first))openAttune(first);}
         });
@@ -4625,7 +4677,7 @@
       enhance(panel());
       zoomExtents();
       if (recursionSession && recursionActive()) {
-        showBoardToast('Each level takes the shape of the Relphi logo. The active black circle opens white, then holds its card. When Mem, Aleph, and Shin are complete, the red Earth circle wakes up as the portal. Veilva marks the seven depths.',{
+        showBoardToast('Each level takes the shape of the Relphi logo. The active black circle opens white, then holds its card. When Mem, Aleph, and Shin are complete, the red Earth circle wakes up as the portal. The depth control marks your progress.',{
           title:'Relphi Recursive Reading',
           duration:0,
           actionLabel:'Enter Level 1',
@@ -5135,7 +5187,7 @@
     requestAnimationFrame(()=>zoomExtents());
     if (acknowledge && isCrossingPosition(leaving)) acknowledgeCelticCrossing();
     if(surfaceReadingSession && panel()){
-      craftedReadingActive=true;
+
       optionsSession=null;
       setBoardMode(panel(),'crafted');
       if(acknowledge && advanceSurface && leaving>=0){
@@ -5156,7 +5208,7 @@
     const leaving=focusIndex;
     if (leaving>=0 && leaving!==next && isCrossingPosition(leaving)) acknowledgeCelticCrossing();
     if (cardAt(next)) openFocus(next);
-    else if (surfaceReadingSession || recursionActive() || craftedReadingActive) openAttune(next);
+    else if (surfaceReadingSession || recursionActive() || craftedReadingActive()) openAttune(next);
     else drawInto(focusItem(next),next);
   }
   function navigateFocusBy(delta) {
@@ -5178,7 +5230,7 @@
   function isEmptyItem(item) { return !!item && !item.querySelector('[data-row-card]') && item.classList.contains('card-row-placeholder-item'); }
   function drawInto(item, suppliedIndex) {
     const root=panel();
-    if (!root || activeDraw || !isEmptyItem(item) || currentPrefabState().designMode) return;
+    if (!root || !canDraw() || activeDraw || !isEmptyItem(item) || currentPrefabState().designMode) return;
     const draw=root.querySelector('#drawRandomRowCard');
     if (!draw || draw.disabled) return;
     const targetIndex=Number.isInteger(suppliedIndex)?suppliedIndex:Number(item.dataset.rowIndex);
@@ -5199,41 +5251,22 @@
       optionsBridge()?.restore?.(snap);
     }
     activeDraw=true;
-    // Focus belongs to the referent slot, not necessarily the append slot used
-    // internally by the native draw.
-    pendingFocusIndex=targetIndex;
-    draw.click();
-    if (targetIndex!==drawnIndex) prefabBridge()?.swapPositionSlots?.(drawnIndex,targetIndex);
-    activeDraw=false;
-    if(surfaceReadingSession){
-      // The draw itself owns this transition. Wait for the native renderer to
-      // put the card in its referent slot, then show that answer. Nothing else
-      // in the surface workflow may advance until the user presses Next.
-      const expected=targetIndex;
-      let attempts=0;
-      const showDrawnAnswer=()=>{
-        const live=panel();
-        if(live && cardAt(expected,live)){
-          pendingFocusIndex=null;
-          closeAttune();
-          openFocus(expected);
-          return;
-        }
-        if(++attempts<40)setTimeout(showDrawnAnswer,50);
-      };
-      setTimeout(showDrawnAnswer,0);
-    } else setTimeout(()=>enhance(panel()),0);
+    try {
+      if(!optionsBridge()?.draw?.())return;
+      if(targetIndex!==drawnIndex)prefabBridge()?.swapPositionSlots?.(drawnIndex,targetIndex);
+    }finally{activeDraw=false;}
+    if(cardAt(targetIndex,panel()))openFocus(targetIndex);
   }
   function nextUndrawnNativeIndex(root=panel()) {
     return orderedNativePositionIndices().find(index=>!cardAt(index,root) && isEmptyItem(focusItem(index,root))) ?? null;
   }
   function drawNextLogical(root=panel()) {
-    if (!root || activeDraw) return;
+    if (!root || !canDraw() || activeDraw || openingKeyActive()) return;
     if (recursionActive()) {
       const session=ensureRecursionSession();
       const next=recursionNextCardIndex(session?.level||1);
       if (next!=null) { openAttune(next); return; }
-      if (session?.level<RECURSION_LEVELS && recursionTriadComplete(session.level)) {
+      if (session?.level<recursionDepthCount() && recursionTriadComplete(session.level)) {
         const last=recursionTriadIndices(session.level).slice(-1)[0];
         if (Number.isInteger(last) && cardAt(last)) {
           openFocus(last);
@@ -5243,14 +5276,14 @@
       return;
     }
     const next=nextUndrawnNativeIndex(root);
-    if (next!=null) { if (surfaceReadingSession || craftedReadingActive) openAttune(next); else drawInto(focusItem(next,root),next); return; }
+    if (next!=null) { if (surfaceReadingSession || craftedReadingActive()) openAttune(next); else drawInto(focusItem(next,root),next); return; }
     if (configuredPositionCount()>0) return;
     const draw=root.querySelector('#drawRandomRowCard');
     if (!draw || draw.disabled) return;
+    const target=currentCardCount(root);
     activeDraw=true;
-    pendingFocusIndex=currentCardCount(root);
-    draw.click();
-    activeDraw=false;
+    try{if(!optionsBridge()?.draw?.())return;}finally{activeDraw=false;}
+    if(cardAt(target,panel())){zoomExtents();openFocus(target);}
   }
 
   function installLockedLayoutPointerGuards(root) {
@@ -5266,96 +5299,12 @@
       });
     });
   }
-  function installBoardCapture(root) {
-    const board=root.querySelector('.card-row-board');
-    if (!board || board.dataset.relphiUnifiedCapture==='true') return;
-    board.dataset.relphiUnifiedCapture='true';
-    board.addEventListener('click',event=>{
-      const item=event.target.closest('.card-row-item[data-row-index]');
-      if (!item || !board.contains(item)) return;
-      if (event.target.closest('button,input,textarea,select,label,[contenteditable="true"],[data-row-transform-handle]')) return;
-      const index=Number(item.dataset.rowIndex);
-      if (!Number.isInteger(index)) return;
-      if (item.querySelector('[data-row-card]')) {
-        event.preventDefault(); openFocus(index); return;
-      }
-      if (isEmptyItem(item)) {
-        event.preventDefault(); event.stopImmediatePropagation();
-        if (surfaceReadingSession || recursionActive() || craftedReadingActive) openAttune(index); else drawInto(item,index);
-      }
-    },true);
-  }
+
   function ensureGlobalBoardActions(root) {
     return ensureBoardChrome(root);
   }
 
-  function installTopActions(root) {
-    ensureBoardChrome(root);
-    const settings=root.querySelector('#relphiBoardSettingsButton');
-    if(settings && settings.dataset.relphiSettingsBound!=='true'){
-      settings.dataset.relphiSettingsBound='true';
-      settings.addEventListener('click',event=>{event.preventDefault();event.stopImmediatePropagation();openBoardSettings(root);},true);
-    }
 
-    const boardTab=root.querySelector('#drawingBoardBoardTab');
-    if(boardTab){
-      boardTab.textContent='Free';
-      boardTab.setAttribute('aria-label','Free settings');
-      if(boardTab.dataset.relphiUnifiedBoardTab!=='true'){
-        boardTab.dataset.relphiUnifiedBoardTab='true';
-        boardTab.addEventListener('click',event=>{event.preventDefault();event.stopImmediatePropagation();switchSettingsMode('free',root);},true);
-      }
-    }
-
-    const options=root.querySelector('#drawingBoardOptionsButton');
-    if(options){
-      options.textContent='Crafted';
-      options.setAttribute('aria-label','Crafted settings');
-      options.setAttribute('aria-expanded',String(settingsOpen&&settingsMode==='crafted'));
-      options.onclick=null;
-      if(options.dataset.relphiUnifiedOptions!=='true'){
-        options.dataset.relphiUnifiedOptions='true';
-        options.addEventListener('click',event=>{event.preventDefault();event.stopImmediatePropagation();switchSettingsMode('crafted',root);},true);
-      }
-    }
-
-    const draw=root.querySelector('#drawRandomRowCard');
-    if(draw && draw.dataset.relphiUnifiedDraw!=='true'){
-      draw.dataset.relphiUnifiedDraw='true';
-      draw.addEventListener('click',event=>{
-        if(!activeDraw && (surfaceReadingSession || recursionActive() || craftedReadingActive)){
-          const next=recursionActive()?recursionNextCardIndex(ensureRecursionSession()?.level||1):nextUndrawnNativeIndex(root);
-          if(next!=null){
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            openAttune(next);
-            return;
-          }
-        }
-        const freeDraw=!(surfaceReadingSession || recursionActive() || craftedReadingActive || boardHasCraftedStructure(root));
-        pendingFocusIndex=currentCardCount(root);
-        if(freeDraw){
-          const before=currentCardCount(root);
-          requestAnimationFrame(()=>requestAnimationFrame(()=>{
-            const live=panel();if(!live||currentCardCount(live)<=before)return;
-            const bridge=optionsBridge(),snap=bridge?.capture?.();
-            if(bridge&&snap){
-              const count=currentCardCount(live),scale=1;
-              snap.rowEnvelopeLayout={...(snap.rowEnvelopeLayout||{})};
-              snap.rowCardTransforms={...(snap.rowCardTransforms||{})};
-              for(let i=0;i<count;i++){
-                snap.rowEnvelopeLayout[i]={x:i*CARD_W*scale,y:0};
-                snap.rowCardTransforms[i]={...(snap.rowCardTransforms[i]||{}),scale,rotation:0,zIndex:i+1};
-              }
-              bridge.restore(snap);
-            }
-            requestAnimationFrame(()=>requestAnimationFrame(zoomExtents));
-          }));
-        }
-      },true);
-    }
-    ensureBoardChrome(root);
-  }
 
   function markSemanticPositions(root) {
     const snap=currentSnapshot() || {};
@@ -5373,7 +5322,7 @@
     const isCeltic=id==='celtic-cross-10' || layout.basedOn==='celtic-cross-10';
     root.classList.toggle('relphi-celtic-cross',isCeltic);
     root.classList.toggle('relphi-six-polarities',id==='six-polarities-houses-12' || layout.basedOn==='six-polarities-houses-12');
-    root.classList.toggle('relphi-recursion-layout',id===RECURSION_ID || layout.basedOn===RECURSION_ID);
+    root.classList.toggle('relphi-recursion-layout',!!recursionLayout());
     const snap=isCeltic?currentSnapshot():null;
     const acknowledged=!!snap?.rowPositionMeta?.some?.(meta=>meta?.celticCrossAcknowledged);
     root.classList.toggle('relphi-celtic-crossed',isCeltic&&acknowledged);
@@ -5381,7 +5330,7 @@
 
   let freeAutoLayoutBusy=false;
   function fitFreeReadingGrid(root=panel()) {
-    if(freeAutoLayoutBusy || !root || settingsOpen || craftedReadingActive || boardHasCraftedStructure(root))return false;
+    if(freeAutoLayoutBusy || !root || settingsOpen || craftedReadingActive() || boardHasCraftedStructure(root))return false;
     const bridge=optionsBridge(),snap=bridge?.capture?.();
     if(!snap)return false;
     const count=Array.isArray(snap.shortList)?snap.shortList.length:0;
@@ -5417,7 +5366,7 @@
       root.dataset.relphiFreeGridCount=String(count);
       root.dataset.relphiFreeGridManaged='true';
       root.dataset.relphiFreeGridCoordinates=JSON.stringify(snap.rowEnvelopeLayout);
-      bridge.restore(snap);
+      bridge.applyGeometry({rowEnvelopeLayout:snap.rowEnvelopeLayout,rowCardTransforms:snap.rowCardTransforms,rowPanX:0,rowPanY:0,rowZoom:1});
       requestAnimationFrame(()=>zoomExtents());
       return true;
     }finally{freeAutoLayoutBusy=false;}
@@ -5428,11 +5377,7 @@
     const trigger=document.getElementById('relphiOpenDrawingBoardCurrent');
     if (!initialized) initialized=true;
     boardOpen=trigger?.getAttribute('aria-expanded')==='true';
-    if(!activeCraftedPath){
-      const snap=currentSnapshot()||{};
-      activeCraftedPath=String(snap.rowActiveLayout?.relphiCraftedPath||snap.rowPositionMeta?.find?.(meta=>meta?.craftedPath)?.craftedPath||'');
-    }
-    setBoardMode(root,settingsOpen&&settingsMode==='crafted'?'referents':(craftedReadingActive||boardHasCraftedStructure(root))?'crafted':'board');
+    setBoardMode(root,settingsOpen&&settingsMode==='crafted'?'referents':(craftedReadingActive()||boardHasCraftedStructure(root))?'crafted':'board');
     if (!boardOpen) {
       root.hidden=true;
       if (trigger) { trigger.textContent='Open Drawing Board'; trigger.setAttribute('aria-expanded','false'); }
@@ -5441,21 +5386,19 @@
     root.hidden=false;
     root.removeAttribute('hidden');
     if (migrateLegacyDenseAutoLayout(root)) { requestAnimationFrame(()=>enhance(root)); return; }
-    if (fitFreeReadingGrid(root)) { requestAnimationFrame(()=>enhance(root)); return; }
     root.classList.toggle('relphi-hide-position-stickers',!showPositionStickers);
     markSemanticPositions(root);
     updateLayoutClasses(root);
     installRecursionBoard(root);
     ensureBoardChrome(root);
-    installTopActions(root);
     installPermanentControls(root);
+    fitFreeReadingGrid(root);
     installBespokeContinuation(root);
     syncZoomToolbarVisibility(root);
     installPinchZoom(root);
     installReadingTextArea(root);
     installExportArea(root);
     installLockedLayoutPointerGuards(root);
-    installBoardCapture(root);
     if(settingsOpen)renderBoardSettings(root);
     else {
       root.querySelector('.relphi-reading-options-drawer')?.remove();
@@ -5493,28 +5436,10 @@
   function clearCardsOnly(root=panel()) {
     const bridge=optionsBridge();
     const trigger=document.getElementById('relphiOpenDrawingBoardCurrent');
-    if (!root || !bridge || !trigger) return false;
-    const snapshot=bridge.capture();
-    if (!snapshot) return false;
+    if (!root || !bridge || !trigger || !canDraw() || openingKeyActive()) return false;
+    if(!bridge.clearCards())return false;
     boardOpen=true;
-    trigger.textContent='Close Drawing Board';
-    trigger.setAttribute('aria-expanded','true');
-    root.hidden=false;
-    root.removeAttribute('hidden');
-    snapshot.shortList=[];
-    snapshot.shortListSelection=[];
-    snapshot.rowCardReversals={};
-    snapshot.rowCardManual=[];
-    snapshot.rowDrawDeck=[];
-    snapshot.rowDrawDeckSignature='';
-    snapshot.cardRowBoardOpen=true;
-    bridge.restore(snapshot);
-    if (activeLayoutId()==='crowley-harmonic-divination-12') {
-      // Clear starts a fresh Opening while preserving the selected method.
-      // The helper resets ritual state; Reset Board remains the control that
-      // removes the template/settings themselves.
-      setTimeout(()=>window.RelphiCrowleyHarmonicBridge?.start?.(),0);
-    }
+    for(const key of ['relphiFreeGridSignature','relphiFreeGridCount','relphiFreeGridManaged','relphiFreeGridCoordinates'])delete root.dataset[key];
     if (recursionActive()) {
       recursionSession={level:1,maxLevel:1,complete:false};
       recursionPortalLevel=0;
@@ -5526,7 +5451,7 @@
   function installBespokeContinuation(root=panel()) {
     if(!root)return;
     root.querySelector('.relphi-bespoke-continue')?.remove();
-    const bespoke=bespokeEditingAllowed(root)&&craftedReadingActive;
+    const bespoke=bespokeEditingAllowed(root)&&craftedReadingActive();
     const draw=root.querySelector('#drawRandomRowCard');
     if(draw&&bespoke){
       const complete=nextUndrawnNativeIndex(root)==null;
@@ -5549,41 +5474,13 @@
 
   function globalCapture(event) {
     const root=panel();
-    const openCloseTrigger=event.target.closest?.('#relphiOpenDrawingBoardCurrent');
-    if(openCloseTrigger){
-      // The workflow owns the visible open/closed state once enhanced. The native
-      // Tarot handler can reopen/rerender the panel, so consume this command here.
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      setBoardOpen(!boardOpen);
-      return;
-    }
+    const command=event.target.closest?.('#shortListPanel #relphiConcludeReading');
+    if(command&&root?.contains(command)){event.preventDefault();event.stopImmediatePropagation();concludeSacredReading(root);return;}
     const settingsTrigger=event.target.closest?.('#shortListPanel #relphiBoardSettingsButton');
     if(settingsTrigger&&root?.contains(settingsTrigger)){
       event.preventDefault();
       event.stopImmediatePropagation();
       openBoardSettings(root);
-      return;
-    }
-    const boardTrigger=event.target.closest?.('#shortListPanel #drawingBoardBoardTab');
-    if(boardTrigger&&root?.contains(boardTrigger)){
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      switchSettingsMode('free',root);
-      return;
-    }
-    const optionsTrigger=event.target.closest?.('#shortListPanel #drawingBoardOptionsButton');
-    if(optionsTrigger&&root?.contains(optionsTrigger)){
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      switchSettingsMode('crafted',root);
-      return;
-    }
-    const clearCardsTrigger=event.target.closest?.('#shortListPanel #clearShortListCardsOnly');
-    if (clearCardsTrigger && root?.contains(clearCardsTrigger)) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      clearCardsOnly(root);
       return;
     }
     const resetBoardTrigger=event.target.closest?.('#shortListPanel #relphiResetBoard');
@@ -5593,16 +5490,9 @@
       resetBoardGlobal(root);
       return;
     }
-    const drawTrigger=event.target.closest?.('#shortListPanel #drawRandomRowCard');
-    if (drawTrigger && root?.contains(drawTrigger) && !activeDraw) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      drawNextLogical(root);
-      return;
-    }
     const item=event.target.closest?.('#shortListPanel .card-row-board>.card-row-item[data-row-index]');
     const positionSticker=event.target.closest?.('#shortListPanel .card-row-position-panel');
-    if(positionSticker&&root?.contains(positionSticker)&&(craftedReadingActive||surfaceReadingSession||recursionActive()||boardHasCraftedStructure(root))){
+    if(positionSticker&&root?.contains(positionSticker)&&(craftedReadingActive()||surfaceReadingSession||recursionActive()||boardHasCraftedStructure(root))){
       // Once a reading has begun, its questions/referents are part of the reading record.
       // A sticker click must not fall through to legacy/custom-layout question editing.
       event.preventDefault();
@@ -5619,7 +5509,8 @@
         }
         if (isEmptyItem(item)) {
           event.preventDefault(); event.stopImmediatePropagation();
-          if (surfaceReadingSession || recursionActive() || craftedReadingActive || boardHasCraftedStructure(root)) openAttune(index); else drawInto(item,index);
+          if(!canDraw())return;
+          if (surfaceReadingSession || recursionActive() || craftedReadingActive() || boardHasCraftedStructure(root)) openAttune(index); else drawInto(item,index);
           return;
         }
       }
@@ -5634,12 +5525,9 @@
     const root=panel();
     const text=String(question||'').trim();
     if(!root||!text||!optionsBridge()||!prefabBridge())return false;
-    // Clear first: clearCraftedStructure restores a snapshot whose board-open
-    // state may predate this launch. Open only after the reset so the launch
-    // cannot be hidden again by that restore.
-    if(currentCardCount(root)||boardHasCraftedStructure(root))clearCraftedStructure(root);
+    if(readingActive()||settingsOpen)return false;
     setBoardOpen(true);
-    activeCraftedPath='bespoke';
+    settingsOpen=true;ensureSettingsTransaction(root);settingsMode='crafted';
     optionsSession=null;
     beginOptionsSession();
     optionsSession.path='bespoke';
@@ -5665,7 +5553,7 @@
   function appendBespokeQuestion(question) {
     const root=panel(),bridge=optionsBridge();
     const text=String(question||'').trim();
-    if(!root||!bridge||!text||!bespokeEditingAllowed(root))return false;
+    if(!root||!bridge||!text||!craftedReadingActive()||persistedCraftedPath()!=='bespoke'||!canDraw())return false;
     const snap=bridge.capture();if(!snap)return false;
     const labels=Array.isArray(snap.shortListPositionLabels)?snap.shortListPositionLabels.slice():[];
     if(labels.length>=MAX_POSITIONS)return false;
@@ -5678,12 +5566,11 @@
     snap.rowPositionMeta=positions.map((item,index)=>{
       snap.rowEnvelopeLayout[index]={x:item.transform.x*CANVAS_W,y:item.transform.y*CANVAS_H};
       snap.rowCardTransforms[index]={scale:item.transform.scale,rotation:item.transform.rotation||0,zIndex:item.transform.zIndex||1};
-      return {...(originalMeta[index]||{}),id:item.id,drawScope:originalMeta[index]?.drawScope||'full',allowReversals:originalMeta[index]?.allowReversals??true,allowRepeats:originalMeta[index]?.allowRepeats??false,cardCount:1,craftedPath:'bespoke',questionText:labels[index],openTransform:null};
+      return {...(originalMeta[index]||{}),id:item.id,drawScope:originalMeta[index]?.drawScope||snap.rowDrawScope||'full',allowReversals:originalMeta[index]?.allowReversals??(snap.rowAllowReversals!==false),allowRepeats:originalMeta[index]?.allowRepeats??!!snap.rowAllowRepeats,cardCount:1,craftedPath:'bespoke',questionText:labels[index],openTransform:null};
     });
     snap.rowActiveLayout={version:1,id:'custom-active',name:String(snap.rowActiveLayout?.name||'Bespoke'),cardCount:labels.length,source:'custom',editable:true,basedOn:snap.rowActiveLayout?.basedOn||null,relphiCraftedPath:'bespoke',positions:positions.map((item,index)=>({...item,drawOrder:index+1,drawScope:snap.rowPositionMeta[index].drawScope,allowReversals:snap.rowPositionMeta[index].allowReversals,allowRepeats:snap.rowPositionMeta[index].allowRepeats,cardCount:1})),rules:{allowReversals:snap.rowAllowReversals!==false,allowRepeats:!!snap.rowAllowRepeats,drawScope:snap.rowDrawScope||'full'}};
     snap.rowLayoutLocked=false;
     bridge.restore(snap);
-    craftedReadingActive=true;activeCraftedPath='bespoke';
     setBoardMode(root,'crafted');
     setTimeout(()=>{const live=panel();if(!live)return;markSemanticPositions(live);updateLayoutClasses(live);zoomExtents();const next=nextUndrawnNativeIndex(live);if(next!=null)openAttune(next);},0);
     return true;
@@ -5711,8 +5598,8 @@
     add?.addEventListener('click',()=>{
       const question=String(input?.value||'').trim();
       if(!question)return;
-      close();
-      appendBespokeQuestion(question);
+      if(appendBespokeQuestion(question))close();
+      else {let error=modal.querySelector('[role="alert"]');if(!error){error=document.createElement('p');error.setAttribute('role','alert');add.parentElement.before(error);}error.textContent='Could not add a clarifier to this reading.';}
     });
     document.body.appendChild(modal);
     requestAnimationFrame(()=>input?.focus());

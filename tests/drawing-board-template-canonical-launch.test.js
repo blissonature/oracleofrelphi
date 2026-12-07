@@ -25,6 +25,6 @@ assert.match(js,/const startX=\(CANVAS_W-totalWidth\)\/2/);
 assert.match(js,/startX\+\(index\*cardWidth\)/);
 assert.match(js,/positions:singleRowPositions\(item\.labels\)/);
 assert.match(js,/positions:singleRowPositions\(HOUSE_POLARITY_LABELS\)/);
-assert.match(js,/id:'focus-1'[\s\S]*?positions:singleRowPositions\(\['Focus'\]\)/);
+assert.doesNotMatch(js,/id:'focus-1'/);
 
 console.log('Templates launch their canonical layouts; standard spreads pack flush in one row while special layouts remain canonical.');

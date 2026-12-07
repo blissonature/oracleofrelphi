@@ -921,6 +921,7 @@
   }
   function boardSnapshot() {
     return {
+      rowSacredMethod: String(state.rowSacredMethod || ''),
       shortList: (state.shortList || []).slice(),
       shortListPositionLabels: (state.shortListPositionLabels || []).slice(),
       shortListPositionCardIds: (state.shortListPositionCardIds || []).slice(),
@@ -969,6 +970,69 @@
       cardRowSettingsOpen: !!state.cardRowSettingsOpen
     };
   }
+  // The Opening is a method, not an ordinary spread. A packet may be rendered
+  // only after the method's committed prediction was tested against its cut deck.
+  function clearOpeningProjection() {
+    state.shortList=[];state.shortListSelection=[];state.shortListPositionLabels=[];state.shortListPositionCardIds=[];
+    state.rowCardReversals={};state.rowCardManual=[];state.rowEnvelopeLayout={};state.rowCardTransforms={};state.rowPositionMeta=[];
+    state.rowActiveLayout={...state.rowActiveLayout,cardCount:0,positions:[],openingOperation:null,openingField:''};
+    state.rowPanX=0;state.rowPanY=0;state.rowZoom=1;
+  }
+  function cutOpeningDeck(deck,position) {
+    const cards=Array.isArray(deck)?deck.slice():[];
+    if(cards.length<2)return null;
+    const cut=Math.max(1,Math.min(cards.length-1,Math.trunc(Number(position)||1)));
+    return cards.slice(cut).concat(cards.slice(0,cut));
+  }
+  function partitionOpeningDeck(deck,firstCut,rightCut,leftCut) {
+    const cards=Array.isArray(deck)?deck.slice():[];
+    if(cards.length<4)return null;
+    const a=Math.max(2,Math.min(cards.length-2,Math.trunc(Number(firstCut)||2)));
+    // Array index 0 is the top. Move the top portion to the left,
+    // then move the top portion of each resulting pile to its left.
+    const left=cards.slice(0,a),right=cards.slice(a);
+    const b=Math.max(1,Math.min(right.length-1,Math.trunc(Number(rightCut)||1)));
+    const d=Math.max(1,Math.min(left.length-1,Math.trunc(Number(leftCut)||1)));
+    // Physical order from right to left: Yod, Heh, Vav, final Heh.
+    return [right.slice(b),right.slice(0,b),left.slice(d),left.slice(0,d)];
+  }
+  function validatedOpeningPacket(session) {
+    if(!session || session.version!==2 || !['validated','packet','reading','complete'].includes(session.phase))return null;
+    const op=session.operation,sig=session.significatorId,result=session.operationStackResult;
+    if(!Number.isInteger(op)||op<1||op>5||!sig||!result)return null;
+    const history=session.completedOperations;
+    const priorCount=op-1+(session.phase==='complete'?1:0);
+    if(!Array.isArray(history)||history.length!==priorCount||history.some((item,index)=>item.operation!==index+1))return null;
+    let ids;
+    if(op===1){
+      if(!session.domainLocked || session.expectedDomain!==session.revealedDomain || result.packet!==session.expectedDomain)return null;
+      const index=['Yod','Heh','Vav','Heh-final'].indexOf(session.expectedDomain);
+      if(index<0||result.packetIndex!==index||session.fieldIndex!==index)return null;
+      const packets=result.packets;
+      if(!Array.isArray(packets)||packets.length!==4||packets.some(p=>!Array.isArray(p)||!p.length))return null;
+      if(!Array.isArray(session.operationDeck)||session.operationDeck.length!==78||!Number.isInteger(session.cutPosition)||session.cutPosition<1||session.cutPosition>=78||result.querentCut!==session.cutPosition)return null;
+      const rotated=cutOpeningDeck(session.operationDeck,session.cutPosition);
+      const expected=partitionOpeningDeck(rotated,result.firstCut,result.rightCut,result.leftCut);
+      if(!expected||packets.some((packet,i)=>packet.join('|')!==expected[i].join('|')))return null;
+      ids=packets[index];
+    }else if(op===4){
+      if(!Array.isArray(session.operationDeckState)||!Array.isArray(result.ring))return null;
+      const deck=session.operationDeckState,at=deck.indexOf(sig);
+      if(at<0||result.ring.length!==36||result.ring.some((id,i)=>id!==deck[(at+i+1)%deck.length]))return null;
+      ids=[sig,...result.ring];
+    }else{
+      const stacks=result.stacks,actual=result.stackIndex,count=op===5?10:12;
+      if(!Array.isArray(stacks)||stacks.length!==count||!Number.isInteger(actual)||actual<0||actual>=count||actual!==session.fieldIndex)return null;
+      const deck=session.operationDeckState,cut=session.cutPosition;
+      if(!Array.isArray(deck)||deck.length!==78||!Number.isInteger(cut)||cut<1||cut>=78)return null;
+      const rotated=deck.slice(cut).concat(deck.slice(0,cut));
+      if(stacks.some((stack,index)=>!Array.isArray(stack)||stack.join('|')!==rotated.filter((_,i)=>i%count===index).join('|')))return null;
+      if(actual!==session.expectedStackIndex && !(op===5?session.stageStep==='sephira-accepted':actual===session.secondStackIndex&&session.stageStep==='cognate-passed'))return null;
+      ids=stacks[actual];
+    }
+    if(!Array.isArray(ids)||!ids.includes(sig)||new Set(ids).size!==ids.length||ids.some(id=>!cardById(id)))return null;
+    return ids;
+  }
   function restoreBoardSnapshot(snapshot) {
     if (Array.isArray(snapshot)) {
       state.shortList = snapshot.slice().filter(id => cardById(id));
@@ -999,6 +1063,8 @@
     state.rowCardTransforms = cloneBoardValue(snapshot.rowCardTransforms, {});
     state.rowActiveLayout = cloneBoardValue(snapshot.rowActiveLayout, null);
     state.rowPositionMeta = Array.isArray(snapshot.rowPositionMeta) ? cloneBoardValue(snapshot.rowPositionMeta, []) : [];
+    // Migrate legacy saved readings; new snapshots always carry an explicit method.
+    state.rowSacredMethod = has('rowSacredMethod') ? String(snapshot.rowSacredMethod || '') : String(state.rowActiveLayout?.relphiCraftedPath || state.rowPositionMeta.find(meta=>meta?.craftedPath)?.craftedPath || (state.rowActiveLayout ? (state.rowActiveLayout.id==='see-what-surfaces-active'?'surface':state.rowActiveLayout.source==='custom'?'bespoke':'templates') : state.shortListPositionLabels.some(Boolean)?'bespoke':state.shortList.length?'free':''));
     state.rowLayoutDesignMode = !!snapshot.rowLayoutDesignMode && !(state.shortList || []).length;
     state.rowLayoutLocked = !!snapshot.rowLayoutLocked || !!(state.shortList || []).length;
     state.rowCenterOpen = false;
@@ -1025,6 +1091,10 @@
     if (has('customCardArt')) state.customCardArt = cloneBoardValue(snapshot.customCardArt, {});
     if (has('cardRowBoardOpen')) state.cardRowBoardOpen = snapshot.cardRowBoardOpen !== false;
     if (has('cardRowSettingsOpen')) state.cardRowSettingsOpen = !!snapshot.cardRowSettingsOpen;
+    if(crowleyOpeningActive()){
+      const s=state.rowActiveLayout.openingKeySession,verified=validatedOpeningPacket(s);
+      if(!verified||s.phase==='validated'||verified.join('|')!==state.shortList.join('|'))clearOpeningProjection();
+    }
   }
 
   const DRAWING_BOARD_STORAGE_KEY = 'relphiDrawingBoardSessionV1';
@@ -1035,6 +1105,7 @@
   function drawingBoardHasContent(snapshot) {
     if (!snapshot || typeof snapshot !== 'object') return false;
     return !!(
+      !!snapshot.rowSacredMethod ||
       (snapshot.shortList || []).length ||
       (snapshot.shortListPositionLabels || []).some(Boolean) ||
       (snapshot.shortListPositionCardIds || []).some(Boolean) ||
@@ -1058,7 +1129,7 @@
     if (!drawingBoardPersistenceReady || drawingBoardRestoring) return false;
     const snapshot = { version:1, savedAt:new Date().toISOString(), ...boardSnapshot() };
     try {
-      if (!drawingBoardHasContent(snapshot)) {
+      if (!drawingBoardHasContent(snapshot) && !snapshot.rowAllowRepeats && snapshot.rowAllowReversals !== false) {
         localStorage.removeItem(DRAWING_BOARD_STORAGE_KEY);
         return true;
       }
@@ -1103,8 +1174,9 @@
   function restoreDrawingBoardSession() {
     const snapshot = storedDrawingBoardSnapshot();
     drawingBoardRestoring = true;
-    if (drawingBoardHasContent(snapshot)) {
+    if (snapshot) {
       restoreBoardSnapshot(snapshot);
+      if(state.rowSacredMethod)window.RelphiDrawingBoardFlow?.onRestore?.();
       state.shortListUndo = [];
       state.shortListRedo = [];
       refreshShortListViews();
@@ -1120,8 +1192,11 @@
   }
   function installDrawingBoardPersistence() {
     const restore = () => setTimeout(restoreDrawingBoardSession, 0);
-    if (document.readyState === 'complete') restore();
-    else window.addEventListener('load', restore, { once:true });
+    // The board is initialized from DOMContentLoaded; image/font/CDN loading is
+    // not a prerequisite for restoring or saving its data. This also works in
+    // the exact-commit preview, whose loader writes the document after load.
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', restore, { once:true });
+    else restore();
 
     const watchBoardEvent = event => {
       if (event.target && event.target.closest && event.target.closest('#shortListPanel')) queueDrawingBoardSave();
@@ -1164,9 +1239,11 @@
   }
 
   function commitShortList(next, options = {}) {
+    if(crowleyOpeningActive())return;
     next = next.filter(Boolean);
     if (shortListSame(state.shortList, next)) return;
-    if (next.length && state.rowLayoutDesignMode) return;
+    if (next.length && (state.rowLayoutDesignMode || window.RelphiDrawingBoardFlow?.canDraw?.() === false)) return;
+    if (next.length && !state.rowSacredMethod) state.rowSacredMethod = 'free';
     const nextManual=rowCardManualForNextList(next, options.newCardsManual !== false);
     pushBoardUndo();
     if (next.length) {
@@ -1180,7 +1257,7 @@
     refreshShortListViews();
   }
   function clearShortListCardsOnlyNative() {
-    if (!(state.shortList || []).length) return;
+    if (crowleyOpeningActive() || !(state.shortList || []).length) return;
     state.mode = 'board';
     state.cardRowBoardOpen = true;
     const trigger = $('relphiOpenDrawingBoardCurrent');
@@ -1189,15 +1266,19 @@
       trigger.setAttribute('aria-expanded', 'true');
     }
     commitShortList([]);
+    state.rowCardReversals={};state.rowCardManual=[];resetRowDrawDeck();
+    queueDrawingBoardSave();
     const wrap = $('shortListPanel');
     if (wrap) {
       wrap.hidden = false;
       const drawer = wrap.querySelector('.card-row-drawing-board');
       if (drawer) drawer.open = true;
     }
+    return true;
   }
 
   function clearDrawingBoardNative() {
+    if(state.rowSacredMethod || window.RelphiDrawingBoardFlow?.canDraw?.() === false)return false;
     pushBoardUndo();
     state.shortListName = '';
     state.shortListNotes = '';
@@ -1236,15 +1317,21 @@
   }
 
   function undoShortList() {
+    if(crowleyOpeningActive() || window.RelphiDrawingBoardFlow?.canDraw?.()===false)return;
     if (!state.shortListUndo.length) return;
     state.shortListRedo.push(boardSnapshot());
+    const method=state.rowSacredMethod;
     restoreBoardSnapshot(state.shortListUndo.pop());
+    state.rowSacredMethod=method;
     refreshShortListViews();
   }
   function redoShortList() {
+    if(crowleyOpeningActive() || window.RelphiDrawingBoardFlow?.canDraw?.()===false)return;
     if (!state.shortListRedo.length) return;
     state.shortListUndo.push(boardSnapshot());
+    const method=state.rowSacredMethod;
     restoreBoardSnapshot(state.shortListRedo.pop());
+    state.rowSacredMethod=method;
     refreshShortListViews();
   }
   function shortListCards(scope='active') {
@@ -2394,6 +2481,7 @@
   }
 
   function drawRandomRowCard() {
+    if(crowleyOpeningActive() || window.RelphiDrawingBoardFlow?.canDraw?.() === false)return;
     if (state.rowLayoutDesignMode) {
       const status = $('downloadStatus');
       if (status) status.textContent = 'Finish the layout design before drawing cards.';
@@ -2425,6 +2513,7 @@
     refreshShortListViews();
     expandCardRow();
     scrollCardRowToEnd();
+    return true;
   }
   function setDragCardPayload(event, cardId, rowIndex = '') {
     if (!event?.dataTransfer || !cardId) return;
@@ -2438,6 +2527,7 @@
     return String(event?.dataTransfer?.getData('application/x-relphi-card-id') || event?.dataTransfer?.getData('text/x-relphi-card-id') || '').trim();
   }
   function placeCardInRow(cardId, targetIndex) {
+    if(window.RelphiDrawingBoardFlow?.canDraw?.() === false)return;
     if (state.rowLayoutDesignMode) return;
     cardId = String(cardId || '').trim();
     if (!cardById(cardId)) return;
@@ -2557,7 +2647,7 @@
   function rowEnvelopePosition(index) {
     const saved = state.rowEnvelopeLayout?.[index];
     if (saved && Number.isFinite(Number(saved.x)) && Number.isFinite(Number(saved.y))) {
-      if (!state.rowLayoutSpacingAccepted && isRowOldDefaultPosition(index, saved)) return rowEnvelopeDefaultPosition(index);
+      if (!crowleyOpeningActive() && !state.rowLayoutSpacingAccepted && isRowOldDefaultPosition(index, saved)) return rowEnvelopeDefaultPosition(index);
       return { x: Number(saved.x), y: Number(saved.y) };
     }
     return rowEnvelopeDefaultPosition(index);
@@ -2782,7 +2872,8 @@
   function applyPrefabLayout(prefab, options = {}) {
     if (!prefab || !Array.isArray(prefab.positions) || !prefab.positions.length) return false;
     if ((state.shortList || []).length || (state.rowLayoutLocked && !state.rowLayoutDesignMode)) return false;
-    pushBoardUndo();
+    if(options.readingMethod&&state.rowSacredMethod)return false;
+    if(options.readingMethod){state.rowSacredMethod=String(options.readingMethod);state.shortListUndo=[];state.shortListRedo=[];}else pushBoardUndo();
     const positions = prefab.positions.slice().sort((a,b) => Number(a.drawOrder) - Number(b.drawOrder));
     state.shortList = [];
     state.shortListSelection = [];
@@ -2824,6 +2915,11 @@
     state.rowAllowReversals = rules.allowReversals !== false;
     state.rowAllowRepeats = !!rules.allowRepeats;
     state.rowDrawScope = rules.drawScope || 'full';
+    if(options.readingMethod){
+      state.rowSelectedTags=Array.isArray(options.keywordTags)?options.keywordTags.slice():[];
+      state.rowTagMatchMode=options.keywordMatchMode==='all'?'all':'any';
+      if(options.appearance){const a=options.appearance;state.rowTableColor=a.tableColor;state.rowTableImage=a.tableImage;state.rowEnvelopeColor=a.placeholderColor;state.rowEnvelopeImage=a.placeholderImage;}
+    }
     resetRowDrawDeck();
     const maxX = Math.max(...positions.map((position, index) => {
       const transform = normalizedPrefabTransform(position.canonicalTransform || position.transform);
@@ -2952,9 +3048,10 @@
       rowTableImage:String(source.rowTableImage || '')
     };
   }
-  function restoreDrawingBoardOptionsSnapshot(snapshot) {
+  function restoreDrawingBoardOptionsSnapshot(snapshot, {clearHistory=false}={}) {
     if (!snapshot || typeof snapshot !== 'object') return false;
     restoreBoardSnapshot(cloneBoardValue(snapshot, {}));
+    if(clearHistory){state.shortListUndo=[];state.shortListRedo=[];}
     customCardArtStore = { ...(state.customCardArt || {}) };
     writeCustomCardArtStore(customCardArtStore);
     refreshShortListViews();
@@ -2991,6 +3088,10 @@
   window.RelphiDrawingBoardOptionsBridge = Object.freeze({
     zoomLimits:Object.freeze({ min:CARD_ROW_ZOOM_MIN, max:CARD_ROW_ZOOM_MAX }),
     capture() { return cloneBoardValue(boardSnapshot(), {}); },
+    readingMethod() { return String(state.rowSacredMethod || ''); },
+    draw:drawRandomRowCard,
+    clearCards:clearShortListCardsOnlyNative,
+    applyGeometry:applyBoardGeometry,
     restore:restoreDrawingBoardOptionsSnapshot,
     changedFrom:drawingBoardOptionsChangedFrom,
     saveAndClear:saveDrawingBoardOptionsAndClear
@@ -3062,7 +3163,7 @@
     qsa('.card-row-item[data-row-index]', board).forEach(item => {
       item.addEventListener('pointerdown', event => {
         if (event.button !== 0) return;
-        if (event.target.closest?.('input, textarea, select, label, [data-row-transform-handle], .card-row-position-editor, .or-card-layer, .relphi-info-layer, .relphi-info-scroll')) return;
+        if (event.target.closest?.('button, a, input, textarea, select, label, [data-row-transform-handle], .card-row-position-editor, .or-card-layer, .relphi-info-layer, .relphi-info-scroll')) return;
         event.preventDefault();
         event.stopPropagation();
         const index = Number(item.dataset.rowIndex) || 0;
@@ -3120,13 +3221,14 @@
     return true;
   }
 
+  let boardResizeBound=false;
   function bindCardRowWorkspacePan(wrap) {
     const workspace = wrap.querySelector('.card-row-workspace');
     const board = wrap.querySelector('.short-list-row.card-row-board');
     if (!workspace || !board) return;
-    if (!workspace.dataset.resizeBound) {
-      workspace.dataset.resizeBound = '1';
-      window.addEventListener('resize', () => applyCardRowLayoutLive(wrap));
+    if (!boardResizeBound) {
+      boardResizeBound=true;
+      window.addEventListener('resize', () => applyCardRowLayoutLive());
     }
     workspace.addEventListener('wheel', event => {
       // Guided Crafted readings are already fitted to their prescribed layout.
@@ -3180,6 +3282,21 @@
       window.addEventListener('pointerup', finish);
       window.addEventListener('pointercancel', finish);
     });
+  }
+
+  function applyBoardGeometry(geometry) {
+    if (!geometry || typeof geometry!=='object') return false;
+    if (geometry.rowEnvelopeLayout) state.rowEnvelopeLayout=cloneBoardValue(geometry.rowEnvelopeLayout,{});
+    if (geometry.rowCardTransforms) state.rowCardTransforms=cloneBoardValue(geometry.rowCardTransforms,{});
+    if (Number.isFinite(geometry.rowZoom)) state.rowZoom=rowZoomValue(geometry.rowZoom);
+    if (Number.isFinite(geometry.rowPanX)) state.rowPanX=geometry.rowPanX;
+    if (Number.isFinite(geometry.rowPanY)) state.rowPanY=geometry.rowPanY;
+    const zoom=$('rowZoom'),value=$('rowZoomValue');
+    if(zoom)zoom.value=String(rowZoomValue());
+    if(value)value.textContent=Math.round(rowZoomValue()*100)+'%';
+    applyCardRowLayoutLive();
+    queueDrawingBoardSave();
+    return true;
   }
 
   function applyCardRowLayoutLive(wrap = $('shortListPanel')) {
@@ -3301,19 +3418,10 @@
       };
     };
 
-    bind('drawingBoardOptionsButton', () => {
-      if (typeof window.RelphiDrawingBoardToggleOptions === 'function') {
-        window.RelphiDrawingBoardToggleOptions();
-        return;
-      }
-      document.dispatchEvent(new CustomEvent('relphi:drawing-board-options-toggle', {
-        detail: { panelId:'shortListPanel' }
-      }));
-    });
-    bind('drawRandomRowCard', () => drawRandomRowCard());
+    bind('drawRandomRowCard', () => window.RelphiDrawingBoardFlow ? window.RelphiDrawingBoardFlow.drawNext() : drawRandomRowCard());
     bind('undoShortList', () => undoShortList());
     bind('redoShortList', () => redoShortList());
-    bind('clearShortListCardsOnly', () => clearShortListCardsOnlyNative());
+    bind('clearShortListCardsOnly', () => window.RelphiDrawingBoardFlow ? window.RelphiDrawingBoardFlow.clearCards() : clearShortListCardsOnlyNative());
 
     qsa('.card-row-board .or-card-title-banner.card-title-link[data-card-id]', wrap).forEach(link => {
       const open = event => {
@@ -3332,6 +3440,7 @@
   function renderShortList() {
     const wrap = $('shortListPanel');
     if (!wrap) return;
+    const retainedOpeningGuide = crowleyOpeningActive() ? wrap.querySelector('#crowleyHarmonicGuide') : null;
     const boardDrawerWasOpen = wrap.querySelector('.card-row-drawing-board')?.open;
     const optionsWasOpen = wrap.querySelector('.card-row-more-options')?.open;
     const items = state.shortList.map(cardById).filter(Boolean);
@@ -3357,9 +3466,11 @@
     const boardDrawerOpen = boardDrawerWasOpen !== false || state.cardRowBoardOpen;
     const optionsOpen = !!(optionsWasOpen || state.cardRowSettingsOpen);
     const boardStatsHtml = items.length ? rowStatsHtml(items, selectedItems) : '';
-    const boardHtml = `${items.length ? '' : '<p class="short-list-empty card-row-board-empty">Draw a card or add placeholders. The board is ready.</p>'}<div class="card-row-workspace" style="${cardRowWorkspaceStyle(displaySlots)}" aria-label="Pan-and-zoom Drawing Board workspace"><div class="card-row-workspace-toolbar"><label class="card-row-zoom-label" title="Zoom the board">Zoom <input id="rowZoom" type="range" min="${CARD_ROW_ZOOM_MIN}" max="${CARD_ROW_ZOOM_MAX}" step="0.01" value="${rowZoom}"><span id="rowZoomValue">${Math.round(rowZoom * 100)}%</span></label><button type="button" id="resetCardRowPan" title="Center the Drawing Board">Center</button><span class="card-row-pan-note">Drag the table background to pan. Position stickers appear only when you add a placeholder or type a sticker.</span></div><div class="short-list-row card-row-board" style="${cardRowBoardStyle(displaySlots)}" aria-label="Movable Drawing Board">${Array.from({ length: displaySlots }).map((_, i) => { const card = items[i]; const envelopeArt = rowEnvelopeArtFor(i); const panel = rowPositionPanelHtml(i, { force: !card }); if (card) { return rowCardEnvelopeHtml(card, i, panel); } return `<div class="card-row-item card-row-placeholder-item" data-row-index="${i}" data-row-placeholder="${i}" style="${cardRowItemStyle(i)}">${panel}<div class="card-row-drop-card${envelopeArt ? ' has-custom-envelope-art' : ''}" tabindex="0">${envelopeArt ? `<img src="${escapeHtml(envelopeArt)}" alt="Custom placeholder art for position ${i + 1}">` : '<span class="card-row-drop-card-inner">Position placeholder</span>'}</div></div>`; }).join('')}</div></div>${boardStatsHtml}`;
+    const boardHtml = `<div class="card-row-workspace" style="${cardRowWorkspaceStyle(displaySlots)}" aria-label="Pan-and-zoom Drawing Board workspace"><div class="card-row-workspace-toolbar"><label class="card-row-zoom-label" title="Zoom the board">Zoom <input id="rowZoom" type="range" min="${CARD_ROW_ZOOM_MIN}" max="${CARD_ROW_ZOOM_MAX}" step="0.01" value="${rowZoom}"><span id="rowZoomValue">${Math.round(rowZoom * 100)}%</span></label><button type="button" id="resetCardRowPan" title="Center the Drawing Board">Center</button><span class="card-row-pan-note">Drag the table background to pan. Position stickers appear only when you add a placeholder or type a sticker.</span></div><div class="short-list-row card-row-board" style="${cardRowBoardStyle(displaySlots)}" aria-label="Movable Drawing Board">${Array.from({ length: displaySlots }).map((_, i) => { const card = items[i]; const envelopeArt = rowEnvelopeArtFor(i); const panel = rowPositionPanelHtml(i, { force: !card }); if (card) { return rowCardEnvelopeHtml(card, i, panel); } return `<div class="card-row-item card-row-placeholder-item" data-row-index="${i}" data-row-placeholder="${i}" style="${cardRowItemStyle(i)}">${panel}<div class="card-row-drop-card${envelopeArt ? ' has-custom-envelope-art' : ''}" tabindex="0">${envelopeArt ? `<img src="${escapeHtml(envelopeArt)}" alt="Custom placeholder art for position ${i + 1}">` : '<span class="card-row-drop-card-inner">Position placeholder</span>'}</div></div>`; }).join('')}</div></div>${boardStatsHtml}`;
     const moreOptionsHtml = `<details class="card-row-more-options card-row-settings-panel"><summary>More Board Options</summary><div class="card-row-tools card-row-composer"><label class="card-row-name-label">Name <input id="rowName" type="text" value="${escapeHtml(rowName)}" placeholder="Reading name"></label><label class="card-row-position-label">Position stickers <input id="rowPositionLabels" type="text" list="rowStickerPresetList" value="${escapeHtml(positionValue)}" placeholder="Type stickers, or choose a spread…"><datalist id="rowStickerPresetList">${STICKER_PRESETS.map(preset => `<option value="${escapeHtml(stickerPresetDisplay(preset))}">${escapeHtml(preset.labels.join(', '))}</option>`).join('')}</datalist></label><label class="card-row-draw-scope-label">Pack <select id="rowDrawScope">${option('full','Full Pack')}${option('shown','Shown cards')}${option('uhn','Universal Human Needs')}${option('majors','Majors')}${option('primordial-majors','Primordial Element Majors')}${option('planetary-majors','Planetary Majors')}${option('zodiac-majors','Zodiac Majors')}${option('aces','Aces')}${option('courts','Courts')}${option('pips','Pips')}${option('decans','Decan pips')}${option('wands','Wands')}${option('cups','Cups')}${option('swords','Swords')}${option('pentacles','Pentacles / Disks')}${option('tags','Keywords / Tags')}</select></label>${keywordSubpackHtml()}<label class="spread-toggle"><input id="rowAllowRepeats" type="checkbox" ${state.rowAllowRepeats ? 'checked' : ''}> Repeats</label><label class="spread-toggle"><input id="rowSnapEnabled" type="checkbox" ${state.rowSnapEnabled ? 'checked' : ''}> Align</label><label class="spread-toggle"><input id="rowRotationSnapEnabled" type="checkbox" ${state.rowRotationSnapEnabled ? 'checked' : ''}> Rotation snap</label><span class="card-row-snap-steppers"><button type="button" id="rowSnapGridMinus" aria-label="Smaller alignment snap">−</button><span id="rowSnapGridValue">${escapeHtml(rowSnapGrid().label)}</span><button type="button" id="rowSnapGridPlus" aria-label="Larger alignment snap">+</button><button type="button" id="rowRotationSnapMinus" aria-label="Smaller rotation snap">−</button><span id="rowRotationSnapValue">${rowRotationSnapDegrees()}°</span><button type="button" id="rowRotationSnapPlus" aria-label="Larger rotation snap">+</button></span><label class="card-row-color-label">Placeholder color <input id="rowEnvelopeColor" type="color" value="${escapeHtml(state.rowEnvelopeColor || '#f3f0ea')}"></label><label class="card-row-table-color-label">Table <input id="rowTableColor" type="color" value="${escapeHtml(state.rowTableColor || '#7d1f28')}"></label><button type="button" id="rowTableImageUpload">Upload table image</button><button type="button" id="rowTableImageReset" ${state.rowTableImage ? '' : 'disabled'}>Reset table</button><button type="button" id="resetCardRowLayout" ${displaySlots ? '' : 'disabled'}>Reset layout</button><button type="button" id="resetRowCardTransform" ${displaySlots ? '' : 'disabled'}>Reset selected card</button><button type="button" id="selectAllRow" ${items.length ? '' : 'disabled'}>Select all</button><button type="button" id="clearRowSelection" ${state.shortListSelection.length ? '' : 'disabled'}>Clear selection</button><button type="button" id="snapshotCardRowArrangement" ${displaySlots ? '' : 'disabled'}>Snapshot</button><button type="button" id="downloadRowHtml" ${items.length ? '' : 'disabled'}>Board with art</button><button type="button" id="downloadRowTextHtml" ${items.length ? '' : 'disabled'}>Text only</button><button type="button" id="downloadRowJson" ${items.length ? '' : 'disabled'}>Board data</button><button type="button" id="printCardRowImage" ${items.length ? '' : 'disabled'}>Image</button><label class="card-row-notes-label">Notes <textarea id="rowNotes" rows="1" placeholder="Board notes">${escapeHtml(rowNotes)}</textarea></label><input id="rowTableImageFile" type="file" accept="image/*" hidden></div></details>`;
-    wrap.innerHTML = `<details class="short-list-drawer card-row-drawing-board"><summary><strong>Drawing Board <span class="card-row-count">${items.length}</span></strong></summary><div class="drawing-board-mode-switch" role="radiogroup" aria-label="Drawing mode"><strong class="drawing-board-mode-label">Mode:</strong><button type="button" id="drawingBoardBoardTab" role="radio" aria-checked="true" class="is-active">Free</button><span class="drawing-board-mode-or" aria-hidden="true">or</span><button type="button" id="drawingBoardOptionsButton" role="radio" aria-controls="drawingBoardReadingOptions" aria-checked="false" aria-expanded="false">Crafted</button></div><div class="drawing-board-board-mode" aria-label="Free Draw"><div class="drawing-board-top-actions" aria-label="Board actions"><button type="button" id="drawRandomRowCard" title="Draw random card" aria-label="Draw random card">Draw</button><button type="button" id="undoShortList" class="board-history-icon" ${state.shortListUndo.length ? '' : 'disabled'} title="Undo" aria-label="Undo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7 4 12l5 5"></path><path d="M4 12h9a7 7 0 0 1 7 7"></path></svg></button><button type="button" id="redoShortList" class="board-history-icon" ${state.shortListRedo.length ? '' : 'disabled'} title="Redo" aria-label="Redo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="m15 7 5 5-5 5"></path><path d="M20 12h-9a7 7 0 0 0-7 7"></path></svg></button><button type="button" id="clearShortListCardsOnly" ${items.length ? '' : 'disabled'} title="Remove drawn cards and keep the spread positions" aria-label="Clear cards and keep spread positions">Clear Cards</button></div><span class="short-list-actions card-row-icon-toolbar card-row-action-staging" aria-label="Drawing Board staging controls" hidden><button type="button" id="addCardPlaceholder" title="Add placeholder" aria-label="Add placeholder">Add placeholder</button><label class="quick-reversal-toggle" title="Allow reversed cards in future draws"><input id="rowAllowReversalsQuick" type="checkbox" ${state.rowAllowReversals ? 'checked' : ''}> Reversals</label><button type="button" id="clearShortList" ${displaySlots ? '' : 'disabled'} title="Clear board" aria-label="Clear Drawing Board">Clear</button></span>${moreOptionsHtml}${boardHtml}</div></details>`;
+    wrap.innerHTML = `<details class="short-list-drawer card-row-drawing-board"><summary><strong>Drawing Board <span class="card-row-count">${items.length}</span></strong></summary><div class="drawing-board-board-mode" aria-label="Free Draw"><div class="drawing-board-top-actions" aria-label="Board actions"><button type="button" id="drawRandomRowCard" title="Draw random card" aria-label="Draw random card">Draw</button><button type="button" id="undoShortList" class="board-history-icon" ${state.shortListUndo.length ? '' : 'disabled'} title="Undo" aria-label="Undo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7 4 12l5 5"></path><path d="M4 12h9a7 7 0 0 1 7 7"></path></svg></button><button type="button" id="redoShortList" class="board-history-icon" ${state.shortListRedo.length ? '' : 'disabled'} title="Redo" aria-label="Redo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="m15 7 5 5-5 5"></path><path d="M20 12h-9a7 7 0 0 0-7 7"></path></svg></button><button type="button" id="clearShortListCardsOnly" ${items.length ? '' : 'disabled'} title="Remove drawn cards and keep the spread positions" aria-label="Clear cards and keep spread positions">Clear Cards</button></div><span class="short-list-actions card-row-icon-toolbar card-row-action-staging" aria-label="Drawing Board staging controls" hidden><button type="button" id="addCardPlaceholder" title="Add placeholder" aria-label="Add placeholder">Add placeholder</button><label class="quick-reversal-toggle" title="Allow reversed cards in future draws"><input id="rowAllowReversalsQuick" type="checkbox" ${state.rowAllowReversals ? 'checked' : ''}> Reversals</label><button type="button" id="clearShortList" ${displaySlots ? '' : 'disabled'} title="Clear board" aria-label="Clear Drawing Board">Clear</button></span>${moreOptionsHtml}${boardHtml}</div></details>`;
+    // The method owns its guide; native board re-renders replace only board chrome.
+    if (retainedOpeningGuide) wrap.querySelector('.card-row-workspace')?.before(retainedOpeningGuide);
     bindRenderedDrawingBoardActions(wrap);
     const renderedBoardDrawer = wrap.querySelector('.card-row-drawing-board');
     if (renderedBoardDrawer) {
@@ -3375,22 +3486,6 @@
     bindCardRowEnvelopeMovement(wrap);
     bindCardRowWorkspacePan(wrap);
     bindCardRowDirectTransform(wrap);
-    // Keep the per-card orientation toggle independent from board dragging/transform layers.
-    // This delegated capture handler catches the small flip control before card selection,
-    // panning, or transform affordances can swallow the click.
-    wrap.addEventListener('pointerdown', event => {
-      const button = event.target.closest?.('[data-row-reverse]');
-      if (!button || !wrap.contains(button)) return;
-      event.preventDefault();
-      event.stopPropagation();
-    }, { capture:true });
-    wrap.addEventListener('click', event => {
-      const button = event.target.closest?.('[data-row-reverse]');
-      if (!button || !wrap.contains(button)) return;
-      event.preventDefault();
-      event.stopPropagation();
-      toggleRowCardReversal(button.dataset.rowReverse);
-    }, { capture:true });
     const clear = $('clearShortList');
     if (clear) clear.addEventListener('click', (event) => {
       event.preventDefault();
@@ -3895,13 +3990,13 @@
     if (state.suppressHistory) return;
     const snapshot = historySnapshot();
     const hash = snapshot.mode === 'idle' ? 'tarot' : 'tarot-' + snapshot.mode + (snapshot.query ? '-' + slug(snapshot.query) : '');
-    if (isDedicatedSkyChartPage()) history.replaceState(snapshot, '', location.pathname + location.search + '#' + hash);
-    else history.pushState(snapshot, '', '#' + hash);
+    if (isDedicatedSkyChartPage()) history.replaceState(snapshot, '', new URL(location.pathname + location.search + '#' + hash,location.origin).href);
+    else history.pushState(snapshot, '', new URL(location.pathname + location.search + '#' + hash,location.origin).href);
   }
   function replaceHistory() {
     const snapshot = historySnapshot();
     const hash = snapshot.mode === 'idle' ? 'tarot' : `tarot-${snapshot.mode}`;
-    history.replaceState(snapshot, '', location.pathname + location.search + '#' + hash);
+    history.replaceState(snapshot, '', new URL(location.pathname + location.search + '#' + hash,location.origin).href);
   }
   function showPanel(id) {
     ['browsePanel','visibilityPanel','spreadPanel','datePanel','chartPanel','currentSkyPanel'].forEach(panel => setVisible(panel, false));
@@ -4786,6 +4881,15 @@
         image:rwsImagePath(card)
       }));
     },
+    openingKeySession() {
+      return crowleyOpeningActive() ? cloneBoardValue(state.rowActiveLayout.openingKeySession, null) : null;
+    },
+    saveOpeningKeySession(session) {
+      if(!crowleyOpeningActive())return false;
+      state.rowActiveLayout.openingKeySession=cloneBoardValue(session,null);
+      queueDrawingBoardSave();
+      return true;
+    },
     openingKeyDeck(significatorCardId) {
       const id=String(significatorCardId||'').trim();
       const pool=rowDrawPool('full',{ignoreUsed:true});
@@ -4796,29 +4900,26 @@
       return {deck,significatorCardId:id};
     },
     openingKeyCut(deck, firstCut, rightCut, leftCut) {
-      const cards=Array.isArray(deck)?deck.slice():[];
-      if(cards.length<4)return null;
-      const a=Math.max(1,Math.min(cards.length-1,Number(firstCut)||1));
-      const right=cards.slice(0,a), left=cards.slice(a);
-      const b=Math.max(1,Math.min(right.length-1,Number(rightCut)||1));
-      const d=Math.max(1,Math.min(left.length-1,Number(leftCut)||1));
-      // Four packets from right to left: Yod, Heh, Vav, final Heh.
-      return [right.slice(0,b),right.slice(b),left.slice(0,d),left.slice(d)];
+      return partitionOpeningDeck(deck,firstCut,rightCut,leftCut);
     },
     openingKeyReaderCuts(deck, firstCut, significatorCardId) {
       const cards=Array.isArray(deck)?deck.slice():[];
       if(cards.length<4)return null;
-      const a=Math.max(1,Math.min(cards.length-1,Number(firstCut)||1));
-      const rightSize=a, leftSize=cards.length-a;
-      if(rightSize<2||leftSize<2)return null;
-      // Reader cuts are fresh cut points only. They partition the already locked
-      // order and never call shuffleArray or otherwise reorder the cards.
+      const a=Math.max(2,Math.min(cards.length-2,Math.trunc(Number(firstCut)||2)));
+      const leftSize=a,rightSize=cards.length-a;
       const rightCut=1+randomInt(rightSize-1);
       const leftCut=1+randomInt(leftSize-1);
-      const packets=this.openingKeyCut(cards,a,rightCut,leftCut);
+      const packets=partitionOpeningDeck(cards,a,rightCut,leftCut);
       const id=String(significatorCardId||'');
       const packetIndex=packets.findIndex(packet=>packet.includes(id));
       return {packets,firstCut:a,rightCut,leftCut,packetIndex,packet:['Yod','Heh','Vav','Heh-final'][packetIndex]||''};
+    },
+    openingKeyFirstPackets(deck,querentCut,significatorCardId) {
+      const rotated=cutOpeningDeck(deck,querentCut);
+      if(!rotated||rotated.length!==78)return null;
+      // The Reader takes the cut deck, splits it in half, then cuts each half.
+      const result=this.openingKeyReaderCuts(rotated,Math.floor(rotated.length/2),significatorCardId);
+      return result?{...result,querentCut:Math.max(1,Math.min(deck.length-1,Math.trunc(Number(querentCut)||1)))}:null;
     },
     openingKeyFreshDeck(significatorCardId) {
       const id=String(significatorCardId||'').trim();
@@ -4827,11 +4928,7 @@
       return {deck:shuffleArray(pool.map(card=>card.card_id)),significatorCardId:id};
     },
     openingKeyQuerentCut(deck, cutPosition) {
-      const cards=Array.isArray(deck)?deck.slice():[];
-      if(cards.length<2)return null;
-      const cut=Math.max(1,Math.min(cards.length-1,Number(cutPosition)||1));
-      // A cut changes the starting point without changing cyclic card order.
-      return cards.slice(cut).concat(cards.slice(0,cut));
+      return cutOpeningDeck(deck,cutPosition);
     },
     openingKeyDealStacks(deck, stackCount, significatorCardId) {
       const cards=Array.isArray(deck)?deck.slice():[];
@@ -4852,6 +4949,11 @@
       for(let step=1;step<=36;step++)ring.push(cards[(at+step)%cards.length]);
       return {significatorCardId:sig,ring};
     },
+    openingKeyCardReference(cardId) {
+      const card=cardById(String(cardId||''));
+      if(!card)return null;
+      return {id:card.card_id,title:title(card),referent:card.systems?.thoth?.title||card.systems?.golden_dawn_rws?.title||'',themes:Array.isArray(card.direct_themes)?card.direct_themes.slice(0,4):[],decan:card.astrology?.decan||'',decanRuler:card.astrology?.decan_ruler||'',sign:card.astrology?.sign||'',range:card.astrology?.degree_span||''};
+    },
     openingKeyCountForCard(cardId) {
       const card=cardById(String(cardId||''));
       if(!card)return null;
@@ -4869,12 +4971,13 @@
       if(card.arcana==='Major'||card.card_type==='Major'){
         const type=String(card.astrology?.attribution_type||'').toLowerCase();
         if(type==='element')return 3;
-        if(type==='planet')return 9;
+        if(type==='planet'||type==='planet / element')return 9; // Universe: Saturn is the primary attribution.
         if(type==='sign')return 12;
       }
       return null;
     },
     drawCardForBoard(scope = 'full') {
+      if(crowleyOpeningActive() || window.RelphiDrawingBoardFlow?.canDraw?.() === false)return null;
       const pool=rowDrawPool(scope || 'full',{ignoreUsed:true});
       if(!pool.length)return null;
       const card=pool[randomInt(pool.length)];
@@ -4893,32 +4996,46 @@
       return card ? {card_id:card.card_id,title:title(card),image:rwsImagePath(card)} : null;
     },
     hideOpeningSignificator() {
-      // A chosen Significator remains conceptually inside the locked deck until
-      // the method calls for its packet to be exposed.
-      if (!(state.shortList || []).length) return true;
-      state.shortList=[];
-      state.shortListSelection=[];
-      state.shortListPositionLabels=[];
-      state.shortListPositionCardIds=[];
-      state.rowCardReversals={};
-      state.rowCardManual=[];
-      state.rowEnvelopeLayout={};
-      state.rowCardTransforms={};
-      state.rowPanX=0; state.rowPanY=0;
+      if(!crowleyOpeningActive())return false;
+      if(!state.shortList.length&&!state.rowActiveLayout.positions?.length)return true;
+      clearOpeningProjection();
       refreshShortListViews();
       return true;
     },
-    showOpeningPacket(packet) {
-      const ids=Array.isArray(packet)?packet.filter(id=>cardById(id)):[];
-      if(!ids.length)return false;
-      // Replace the lone Significator display with its actual IHVH packet,
-      // preserving packet order for the face-up Operation I spread.
-      commitShortList(ids,{newCardsManual:false});
+    showOpeningPacket(packet, {operation=1,significatorId='',field=''} = {}) {
+      if(!crowleyOpeningActive() || window.RelphiDrawingBoardFlow?.canDraw?.() === false)return false;
+      const session=state.rowActiveLayout.openingKeySession;
+      const verified=validatedOpeningPacket(session);
+      const ids=Array.isArray(packet)?packet.slice():[];
+      if(session?.phase!=='validated'||session.operation!==operation||session.significatorId!==significatorId||!verified||verified.join('|')!==ids.join('|'))return false;
+      if(operation===4 && (ids.length!==37 || ids[0]!==significatorId))return false;
+      // This is an atomic native board replacement, not an ordinary Draw.
+      // The full packet and its canonical geometry are installed together.
+      const radius=2200,center=radius+CARD_ROW_VISIBLE_CARD_H;
+      const positions=ids.map((id,index)=>{
+        const angle=-Math.PI/2+(index-1)*2*Math.PI/36;
+        const x=operation===4 ? center+(index?radius*Math.cos(angle):0)-CARD_ROW_ENVELOPE_W/2 : index*(CARD_ROW_ENVELOPE_W+12);
+        const y=operation===4 ? center+(index?radius*Math.sin(angle):0)-CARD_ROW_VISIBLE_CARD_H/2 : 0;
+        return {id:'opening-'+operation+'-'+index,drawOrder:index+1,label:'',role:id===significatorId?'significator':'packet-card',transform:{x:x/PREFAB_CANVAS_WIDTH,y:y/PREFAB_CANVAS_HEIGHT,scale:1,rotation:0,zIndex:1}};
+      });
+      state.shortList=ids;
+      state.shortListSelection=[];
+      state.shortListPositionLabels=[];
+      state.shortListPositionCardIds=[];
+      state.rowPositionMeta=positions.map(p=>({id:p.id,role:p.role}));
+      state.rowEnvelopeLayout=Object.fromEntries(positions.map((p,i)=>[i,{x:p.transform.x*PREFAB_CANVAS_WIDTH,y:p.transform.y*PREFAB_CANVAS_HEIGHT}]));
+      state.rowCardTransforms=Object.fromEntries(positions.map((p,i)=>[i,{scale:1,rotation:0,zIndex:1}]));
+      state.rowActiveLayout={...state.rowActiveLayout,cardCount:ids.length,positions,openingOperation:operation,openingField:field};
+      state.rowCardReversals={};state.rowCardManual=ids.map(()=>false);
+      state.rowLayoutLocked=true;state.rowLayoutDesignMode=false;state.rowAllowReversals=false;state.rowAllowRepeats=false;
+      state.rowPanX=0;state.rowPanY=0;state.rowZoom=1;
+      refreshShortListViews();
       expandCardRow();
-      setTimeout(()=>fitCardRowToViewport(),0);
+      requestAnimationFrame(()=>window.RelphiDrawingBoardFlow?.fit?.());
       return true;
     },
     addCardToBoard(cardId, scope = 'full') {
+      if(crowleyOpeningActive() || window.RelphiDrawingBoardFlow?.canDraw?.() === false)return false;
       const id=String(cardId || '').trim();
       if (!cardById(id)) return false;
       if (!rowDrawPool(scope || 'full',{ignoreUsed:true}).some(card=>card.card_id===id)) return false;
@@ -10514,7 +10631,7 @@ ${notes || ''}`;
     if (!isDedicatedSkyChartPage()) return false;
     applyHistory({ relphiTarot:true, mode:'chart', query:'' });
     const snapshot = historySnapshot();
-    history.replaceState(snapshot, '', location.pathname + location.search + '#tarot-chart');
+    history.replaceState(snapshot, '', new URL(location.pathname + location.search + '#tarot-chart',location.origin).href);
     return true;
   }
 
@@ -10779,7 +10896,7 @@ ${notes || ''}`;
     }
     const landingDraw = $('landingDrawCard'); if (landingDraw) landingDraw.addEventListener('click', event => { event.preventDefault(); showDrawingBoardFromLanding(true); });
     const landingBoard = $('landingOpenBoard'); if (landingBoard) landingBoard.addEventListener('click', event => { event.preventDefault(); showDrawingBoardFromLanding(false); });
-    const currentBoard = $('relphiOpenDrawingBoardCurrent'); if (currentBoard) currentBoard.addEventListener('click', event => { event.preventDefault(); showDrawingBoardFromLanding(false); });
+    const currentBoard = $('relphiOpenDrawingBoardCurrent'); if (currentBoard) currentBoard.addEventListener('click', event => { event.preventDefault(); if(window.RelphiDrawingBoardFlow)window.RelphiDrawingBoardFlow.toggleBoard();else showDrawingBoardFromLanding(false); });
     const landingLedger = $('landingShowLedger'); if (landingLedger) landingLedger.addEventListener('click', event => { event.preventDefault(); collapseCardRow(); setVisible('shortListPanel', false); state.mode = 'all'; state.query = ''; state.cardFilters = []; state.selected = null; renderBrowse(); showPanel('browsePanel'); $('browsePanel')?.scrollIntoView({ behavior:'smooth', block:'start' }); });
     renderShortList();
     if (state.mode !== 'board' && !drawingBoardHasContent(storedDrawingBoardSnapshot())) { collapseCardRow(); setVisible('shortListPanel', false); const boardTrigger=$('relphiOpenDrawingBoardCurrent'); if(boardTrigger){ boardTrigger.textContent='Open Drawing Board'; boardTrigger.setAttribute('aria-expanded','false'); } }

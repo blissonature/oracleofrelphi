@@ -163,14 +163,40 @@
     if (!document.getElementById('relphi-drawing-board-collapse-contract')) {
       const style = document.createElement('style');
       style.id = 'relphi-drawing-board-collapse-contract';
-      style.textContent = '#shortListPanel .card-row-drawing-board:not([open])>summary>:not(strong){display:none!important}#shortListPanel .card-row-board-empty{font-size:0!important}#shortListPanel .card-row-board-empty::after{content:"Choose referents or draw a card. The board is ready.";font-size:.78rem!important}body.relphi-focus-open .relphi-focus-reader .relphi-focus-card-host>.relphi-focused-card .or-card-add,body.relphi-focus-open .relphi-focus-reader .relphi-focus-card-host>.relphi-focused-card .card-row-reverse-toggle,body.relphi-focus-open .relphi-focus-reader .relphi-focus-card-host>.relphi-focused-card .card-row-transform-box{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}';
+      style.textContent = '#shortListPanel .card-row-drawing-board:not([open])>summary>:not(strong){display:none!important}body.relphi-focus-open .relphi-focus-reader .relphi-focus-card-host>.relphi-focused-card .or-card-add,body.relphi-focus-open .relphi-focus-reader .relphi-focus-card-host>.relphi-focused-card .card-row-reverse-toggle,body.relphi-focus-open .relphi-focus-reader .relphi-focus-card-host>.relphi-focused-card .card-row-transform-box{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}';
       document.head.appendChild(style);
     }
   }
 
+  // The canonical SVG file owns all icon geometry. Mount its symbols locally
+  // because cross-origin SVG <use> is forbidden by browsers in commit previews.
+  let iconSpritePromise;
+  function ensureCanonicalIconSprite() {
+    if(iconSpritePromise)return iconSpritePromise;
+    const ref=new URLSearchParams(location.search).get('ref');
+    const preview=location.pathname==='/drawing-board-preview/tarot.html'&&/^[0-9a-f]{40}$/i.test(ref||'');
+    const source=preview?'https://raw.githubusercontent.com/blissonature/oracleofrelphi/'+ref+'/relphi-icons.svg':'relphi-icons.svg';
+    iconSpritePromise=fetch(source).then(response=>{
+      if(!response.ok)throw new Error('Canonical icons '+response.status);
+      return response.text();
+    }).then(markup=>{
+      const svg=new DOMParser().parseFromString(markup,'image/svg+xml').documentElement;
+      if(svg.localName!=='svg')throw new Error('Invalid canonical icon sprite');
+      const root=document.importNode(svg,true);
+      root.id='relphi-canonical-icon-sprite';
+      root.setAttribute('aria-hidden','true');
+      Object.assign(root.style,{position:'absolute',width:'0',height:'0',overflow:'hidden',pointerEvents:'none'});
+      document.body.prepend(root);
+      return root;
+    }).catch(error=>{iconSpritePromise=null;console.error(error);});
+    return iconSpritePromise;
+  }
+
   function loadEnhancements() {
     if (isTarotContext()) {
+      ensureCanonicalIconSprite();
       loadCanonicalGlyphRuntime();
+      appendScript('sky-chart-house-medallion-v1.js?v=9');
       refreshDrawingBoardControlAssets();
       appendScript('tarot-date-sky-bridge-v1.js?v=4');
       appendScript('tarot-search-list-v1.js?v=1');
@@ -179,8 +205,8 @@
       appendScript('tarot-card-selection-scroll-v1.js?v=2', function () {
         requestAnimationFrame(function () { window.RelphiTarotCardSelectionScroll?.scrollFromLocation(); });
       });
-      appendScript('drawing-board-workflow-v2.js?v=137', function () {
-        appendScript('relphi-sky-connector-v1.js?v=3');
+      appendScript('drawing-board-workflow-v2.js?v=149', function () {
+        appendScript('relphi-sky-connector-v1.js?v=4');
         appendScript('drawing-board-crowley-harmonic-v1.js?v=6', function () {
           window.dispatchEvent(new Event('relphi:tarot-enhancements-ready'));
         });

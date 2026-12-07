@@ -2,7 +2,7 @@
 // There is no observer/decorator pass for Placements or Relationships; those renderers now emit the final medallion DOM themselves.
 (function(){
 'use strict';
-if(!/(^|\/)sky-chart\.html$/.test(location.pathname)||window.__relphiSkyHouseMedallionV8)return;
+if(window.__relphiSkyHouseMedallionV8)return;
 window.__relphiSkyHouseMedallionV8=true;
 window.__relphiSkyHouseMedallionV7=true;
 window.__relphiSkyHouseMedallionV6=true;

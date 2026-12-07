@@ -21,14 +21,6 @@
 #shortListPanel .relphi-global-board-actions>#drawRandomRowCard{border-color:#b81712!important;background:var(--relphi-board-red)!important;color:#fff!important}
 #shortListPanel .relphi-global-board-actions>#relphiResetBoard{border-color:rgba(184,23,18,.55)!important;color:#a61712!important}
 #shortListPanel .relphi-global-board-actions>button:focus-visible{outline:3px solid rgba(220,31,24,.22)!important;outline-offset:2px!important}
-#shortListPanel .drawing-board-top-actions{position:relative!important;z-index:1800!important;isolation:isolate!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:.4rem!important;flex-wrap:wrap!important;width:calc(100% - 1rem)!important;margin:.5rem!important;pointer-events:auto!important;touch-action:manipulation!important}
-#shortListPanel .drawing-board-top-actions>#drawRandomRowCard{order:10!important}
-#shortListPanel .drawing-board-top-actions>#undoShortList{order:11!important}
-#shortListPanel .drawing-board-top-actions>#redoShortList{order:12!important}
-#shortListPanel .drawing-board-top-actions>#clearShortListCardsOnly{order:13!important}
-#shortListPanel .drawing-board-top-actions>button{position:relative!important;z-index:1!important;min-height:2.25rem!important;margin:0!important;padding:.42rem .68rem!important;border:1.5px solid var(--relphi-board-ink)!important;border-radius:8px!important;background:#fff!important;color:var(--relphi-board-ink)!important;font:inherit!important;font-size:.78rem!important;font-weight:800!important;line-height:1!important;box-shadow:none!important;white-space:nowrap!important;pointer-events:auto!important;touch-action:manipulation!important}
-#shortListPanel .drawing-board-top-actions>#drawRandomRowCard{border-color:#b81712!important;background:var(--relphi-board-red)!important;color:#fff!important}
-#shortListPanel .drawing-board-top-actions>.board-history-icon{display:inline-grid!important;place-items:center!important;width:2.25rem!important;min-width:2.25rem!important;max-width:2.25rem!important;height:2.25rem!important;padding:0!important}
 #shortListPanel button:disabled{opacity:.42!important;cursor:default!important}
 
 #shortListPanel .card-row-more-options{display:none!important}
@@ -44,7 +36,7 @@
 #shortListPanel .card-row-card-wrap>.or-card,#shortListPanel .card-row-drop-card{width:100%!important;max-width:none!important;margin:0!important}
 /* Keep every drawn card's face measurable before a lazy WebP decodes. iOS Safari can otherwise collapse
    an absolutely positioned card to its sticker while deciding that its zero-height image is not load-worthy. */
-#shortListPanel .card-row-workspace .card-row-card .or-card-art.relphi-surface-face{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;aspect-ratio:auto!important;object-fit:contain!important;border:0!important;outline:0!important;border-radius:0!important;box-shadow:none!important;clip-path:none!important;mask:none!important;-webkit-mask:none!important}
+#shortListPanel .card-row-workspace .card-row-card .or-card-art.relphi-surface-face{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;aspect-ratio:500/866!important;object-fit:contain!important;border:0!important;outline:0!important;border-radius:0!important;box-shadow:none!important;clip-path:none!important;mask:none!important;-webkit-mask:none!important}
 #shortListPanel .card-row-placeholder-item>.card-row-drop-card{aspect-ratio:500/866!important;display:grid!important;place-items:center!important;cursor:pointer!important;border:1.5px dashed rgba(17,17,17,.42)!important;background:var(--relphi-card-envelope-bg,#f3f0ea)!important}
 #shortListPanel .card-row-placeholder-item>.card-row-drop-card>.card-row-drop-card-inner{padding:.6rem!important;font-size:.68rem!important;font-weight:800!important;text-align:center!important;opacity:.72!important}
 #shortListPanel .card-row-card-wrap::before,#shortListPanel .card-row-card-wrap::after,#shortListPanel .card-row-drop-card::before,#shortListPanel .card-row-drop-card::after{content:none!important;display:none!important}
@@ -165,9 +157,6 @@
   #shortListPanel .relphi-surface-readiness-message button{width:100%!important}
   #shortListPanel .card-row-workspace{height:clamp(23rem,58svh,36rem)!important;min-height:clamp(23rem,58svh,36rem)!important;max-height:clamp(23rem,58svh,36rem)!important}
   #shortListPanel .card-row-drawing-board>summary{padding-left:3.6rem!important}
-  #shortListPanel .drawing-board-top-actions{gap:.28rem!important;margin:.3rem .35rem!important;width:calc(100% - .7rem)!important}
-  #shortListPanel .drawing-board-top-actions>button{padding:.4rem .48rem!important;font-size:.68rem!important}
-  #shortListPanel .drawing-board-top-actions>.board-history-icon{width:2.1rem!important;min-width:2.1rem!important;height:2.1rem!important}
   #shortListPanel .card-row-workspace-toolbar.relphi-board-controller{left:.4rem!important;bottom:.4rem!important;max-width:calc(100% - .8rem)!important;padding:.3rem!important;gap:.25rem!important}
   #shortListPanel .relphi-zoom-row{gap:.22rem!important}
   #shortListPanel .relphi-zoom-row #rowZoom{width:min(25vw,6rem)!important;min-width:3.5rem!important}
@@ -191,8 +180,6 @@
   .relphi-focus-strip>button{flex-basis:2.7rem!important;width:2.7rem!important;height:3.45rem!important}
 }
 @media(max-width:430px){
-  #shortListPanel .drawing-board-top-actions>#clearShortListCardsOnly{font-size:0!important}
-  #shortListPanel .drawing-board-top-actions>#clearShortListCardsOnly::after{content:'Clear';font-size:.68rem!important}
   #shortListPanel .relphi-workspace-tools{gap:.18rem!important}
   #shortListPanel .relphi-zoom-step:first-child{display:none!important}
   #shortListPanel .relphi-tool-flyout{left:auto!important;right:0!important;width:min(20rem,calc(100vw - 1.4rem))!important}
@@ -232,14 +219,17 @@
   align-items:center!important;
   justify-content:flex-end!important;
   gap:.4rem!important;
-  flex-wrap:wrap!important;
+  flex-wrap:nowrap;
 }
 #shortListPanel .relphi-board-document-button{
   appearance:none!important;
   display:inline-flex!important;
   align-items:center!important;
   justify-content:center!important;
-  min-height:2.15rem!important;
+  flex:0 0 auto;
+  width:max-content;
+  min-height:2.25rem!important;
+  height:2.25rem;
   margin:0!important;
   padding:.4rem .68rem!important;
   border:1.25px solid #b9afa7!important;
@@ -294,12 +284,6 @@
 }
 @media(max-width:700px){
   #shortListPanel .relphi-board-document-actions{margin:.4rem .5rem .05rem!important}
-  #shortListPanel .relphi-board-document-buttons{
-    display:grid!important;
-    grid-template-columns:repeat(2,minmax(0,1fr))!important;
-    gap:.4rem!important;
-  }
-  #shortListPanel .relphi-board-document-button{width:100%!important}
   #shortListPanel .relphi-board-document-status{text-align:left!important}
 }
 @media(max-width:700px){#shortListPanel .relphi-board-reading-text>header{align-items:stretch!important}}
@@ -401,13 +385,43 @@
 #shortListPanel .relphi-options-subhead>div span,#shortListPanel .relphi-options-subhead>span{font-size:.65rem!important;font-weight:600!important;color:#6b625b!important}
 #shortListPanel .relphi-bulk-referents{display:grid!important;gap:.28rem!important;margin:0!important;font-size:.72rem!important;font-weight:800!important}
 #shortListPanel .relphi-bulk-referents textarea,#shortListPanel .relphi-suggestion-row input[type="text"]{width:100%!important;box-sizing:border-box!important;margin:0!important;padding:.45rem .52rem!important;border:1px solid #bfb5ac!important;border-radius:7px!important;background:#fff!important;color:#111!important;font:inherit!important;font-size:.76rem!important;line-height:1.35!important}
-#shortListPanel #relphiParseReferents,#shortListPanel #relphiBuildQuestions,#shortListPanel #relphiAcceptSuggestions,#shortListPanel .relphi-surface-actions button{min-height:2.15rem!important;margin:0!important;padding:.42rem .62rem!important;border:1px solid #bfb5ac!important;border-radius:7px!important;background:#fff!important;color:#111!important;font:inherit!important;font-size:.72rem!important;font-weight:850!important}
-#shortListPanel .relphi-building-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:.45rem!important}
-#shortListPanel .relphi-building-grid label{display:grid!important;gap:.25rem!important;font-size:.7rem!important;font-weight:800!important}
-#shortListPanel .relphi-building-grid select{width:100%!important;min-height:2.15rem!important;margin:0!important;padding:.36rem .48rem!important;border:1px solid #bfb5ac!important;border-radius:7px!important;background:#fff!important;font:inherit!important;font-size:.74rem!important}
-#shortListPanel .relphi-building-grid label:last-child{grid-column:1/-1!important}
-#shortListPanel .relphi-suggestions-review{display:grid!important;gap:.42rem!important}
-#shortListPanel .relphi-suggestion-row{display:grid!important;grid-template-columns:auto 1.3rem minmax(0,1fr)!important;align-items:center!important;gap:.35rem!important}
+#shortListPanel #relphiParseReferents,#shortListPanel #relphiAcceptSuggestions,#shortListPanel .relphi-surface-actions button{min-height:2.15rem!important;margin:0!important;padding:.42rem .62rem!important;border:1px solid #bfb5ac!important;border-radius:7px!important;background:#fff!important;color:#111!important;font:inherit!important;font-size:.72rem!important;font-weight:850!important}
+/* Building Blocks uses the same cream, burgundy and fine-line tile language as Templates. */
+#shortListPanel .relphi-building-picker,#shortListPanel .relphi-suggestions-review{display:grid;gap:.5rem;min-width:0}
+#shortListPanel .relphi-block-section-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem;min-width:0}
+#shortListPanel .relphi-block-section-heading>div{min-width:0}
+#shortListPanel .relphi-block-section-heading h3{margin:0;font-size:.88rem;line-height:1.25;color:#211c18}
+#shortListPanel .relphi-block-section-heading p{margin:.14rem 0 0;color:#655d56;font-size:.65rem;line-height:1.35}
+#shortListPanel .relphi-block-section-heading>span{flex:0 0 auto;color:#655d56;font-size:.7rem;font-weight:800;font-variant-numeric:tabular-nums}
+#shortListPanel .relphi-building-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;min-width:0}
+#shortListPanel .relphi-building-grid .relphi-building-tile{display:grid;gap:.35rem;min-width:0;margin:0;padding:.5rem;border:1px solid #d8cec5;border-radius:9px;background:#fffdf8;color:#211c18;box-sizing:border-box}
+#shortListPanel .relphi-building-tile:has([data-building-include]:checked){border-color:#a61712;box-shadow:inset 0 0 0 1px #a61712;background:#fff5f3}
+#shortListPanel .relphi-building-include{display:flex;align-items:center;justify-content:center;gap:.3rem;font-size:.72rem;color:#655d56;cursor:pointer}
+#shortListPanel .relphi-building-include input{accent-color:var(--relphi-board-red);margin:0}
+#shortListPanel .relphi-building-rocker{display:grid;grid-template-columns:28px minmax(0,1fr) 28px;gap:3px;align-items:stretch;min-width:0}
+#shortListPanel .relphi-building-rocker>button{display:grid;place-items:center;min-width:0;width:100%;margin:0;padding:.2rem;border:1px solid #d8cec5;border-radius:6px;background:#fff;color:#211c18;cursor:pointer;box-sizing:border-box}
+#shortListPanel .relphi-building-rocker>button[data-building-step]>svg{width:20px;height:20px}
+#shortListPanel .relphi-building-trigger{grid-template-rows:2.35rem auto 12px;gap:2px;text-align:center}
+#shortListPanel .relphi-building-trigger>svg{width:12px;height:12px;color:#655d56}
+#shortListPanel .relphi-building-symbol{display:grid;place-items:center;width:2.35rem;height:2.35rem;color:#7d1f28}
+#shortListPanel .relphi-building-symbol>svg{display:block;width:100%;height:100%;overflow:visible}
+#shortListPanel .relphi-building-symbol [data-building-house]{display:grid;place-items:center}
+#shortListPanel .relphi-building-symbol .relphi-house-medallion{width:30px;height:30px;font-size:1rem!important}
+#shortListPanel .relphi-building-value{font-size:.75rem;font-weight:750;line-height:1.2;overflow-wrap:anywhere;min-width:0}
+#shortListPanel .relphi-building-rocker button:focus-visible,#shortListPanel .relphi-building-menu button:focus-visible{outline:2px solid #a61712;outline-offset:1px}
+#shortListPanel .relphi-building-menu{position:fixed;inset:auto;margin:0;padding:4px;border:1px solid #d8cec5;border-radius:8px;background:#fffdf8;color:#211c18;box-shadow:0 5px 20px #211c1830;overflow-y:auto;box-sizing:border-box}
+#shortListPanel .relphi-building-menu:popover-open{display:grid;gap:3px}
+#shortListPanel .relphi-building-menu>[role="option"]{display:grid;grid-template-columns:2.35rem minmax(0,1fr);align-items:center;justify-items:start;gap:.4rem;width:100%;margin:0;padding:.2rem .4rem;border:1px solid transparent;border-radius:5px;background:transparent;color:#211c18;text-align:left;cursor:pointer}
+#shortListPanel .relphi-building-menu>[aria-selected="true"]{border-color:#c49b94;background:#fff5f3}
+#shortListPanel .relphi-building-menu>[role="option"]:hover{background:#f4eee7}
+#shortListPanel .relphi-building-picker>#relphiBuildQuestions,#shortListPanel .relphi-suggestions-review>#relphiAcceptSuggestions{justify-self:end}
+#shortListPanel .relphi-building-picker>#relphiBuildQuestions{min-height:2.15rem;margin:0;padding:.42rem .75rem;border:1px solid #7d1f28;border-radius:7px;background:#7d1f28;color:#fffdf8;font:inherit;font-size:.72rem;font-weight:850}
+#shortListPanel .relphi-building-picker>#relphiBuildQuestions:disabled{opacity:.5;cursor:not-allowed}
+#shortListPanel .relphi-suggestions-review{border-top:1px solid #e4dbd2;padding-top:.65rem}
+#shortListPanel .relphi-block-referent-list{display:grid;gap:.35rem;min-width:0}
+#shortListPanel .relphi-block-referent-list>.relphi-question-edit-row{align-items:center;padding:.4rem;border:1px solid #ddd4cb;border-radius:8px;background:#fffdf8;min-width:0}
+#shortListPanel .relphi-block-referent-list>.relphi-question-edit-row:has([data-suggestion-use]:checked){border-color:#c49b94;background:#fff8f6}
+#shortListPanel .relphi-suggestion-row{display:grid!important;grid-template-columns:auto 1.1rem minmax(0,1fr)!important;align-items:center!important;gap:.3rem!important;min-width:0}
 #shortListPanel .relphi-suggestion-row>span{font-size:.68rem!important;font-weight:900!important;text-align:center!important}
 #shortListPanel .relphi-surface-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:.4rem!important}
 #shortListPanel .relphi-surface-actions #relphiSurfaceAll{grid-column:1/-1!important;border-color:var(--relphi-board-red)!important;color:#a61712!important}
@@ -426,12 +440,11 @@
   #shortListPanel .drawing-board-mode-switch>button{flex:1 1 50%!important;text-align:center!important}
   #shortListPanel .relphi-global-board-actions{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:.35rem!important;margin:.4rem!important;width:calc(100% - .8rem)!important}
   #shortListPanel .relphi-global-board-actions>button{width:100%!important}
-  #shortListPanel .drawing-board-top-actions{display:grid!important;grid-template-columns:2.25rem 2.25rem minmax(0,1fr)!important;gap:.35rem!important;margin:.4rem!important;width:calc(100% - .8rem)!important}
-  #shortListPanel .drawing-board-top-actions>#clearShortListCardsOnly{width:100%!important}
   #shortListPanel .relphi-reading-options-drawer{margin:.4rem!important}
   #shortListPanel .relphi-options-body{padding:.65rem!important}
-  #shortListPanel .relphi-building-grid,#shortListPanel .relphi-surface-draws{grid-template-columns:1fr!important}
-  #shortListPanel .relphi-building-grid label:last-child,#shortListPanel .relphi-surface-actions #relphiSurfaceAll{grid-column:auto!important}
+  #shortListPanel .relphi-building-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #shortListPanel .relphi-surface-draws{grid-template-columns:1fr!important}
+  #shortListPanel .relphi-surface-actions #relphiSurfaceAll{grid-column:auto!important}
 }
 
 
@@ -649,7 +662,7 @@ body.relphi-attune-open{overflow:hidden!important}
 }
 
 
-/* Relphi Recursive Reading · seven depths, twenty-two cards, six virtual red-circle portals */
+/* Relphi Recursive Reading · depth and terminal Earth card follow the active layout. */
 #shortListPanel .relphi-recursion-template-note{display:grid!important;gap:.28rem!important;margin:.55rem 0 0!important;padding:.72rem .78rem!important;border:1px solid rgba(166,23,18,.24)!important;border-left:3px solid #a61712!important;border-radius:8px!important;background:#fffaf3!important;color:#302925!important}
 #shortListPanel .relphi-recursion-template-note strong{font-family:'Montserrat',Arial,sans-serif!important;font-size:.82rem!important;font-weight:850!important;line-height:1.25!important;letter-spacing:0!important}
 #shortListPanel .relphi-recursion-template-note span{font-family:'Montserrat',Arial,sans-serif!important;color:#625851!important;font-size:.68rem!important;font-weight:600!important;line-height:1.4!important}
@@ -672,7 +685,7 @@ body.relphi-attune-open{overflow:hidden!important}
 #shortListPanel .relphi-recursion-state-circle.is-drawn,
 #shortListPanel .relphi-recursion-state-circle.is-waiting{background:transparent!important}
 
-#shortListPanel .relphi-recursion-board-depth{position:absolute!important;right:.85rem!important;top:5.2rem!important;z-index:52!important;display:grid!important;grid-template-columns:30px!important;grid-template-rows:repeat(7,30px)!important;gap:0!important;width:30px!important;padding:0!important;border:2px solid #111!important;border-radius:0!important;background:#fff!important;box-shadow:0 6px 18px rgba(0,0,0,.16)!important;overflow:hidden!important}
+#shortListPanel .relphi-recursion-board-depth{position:absolute!important;right:.85rem!important;top:5.2rem!important;z-index:52!important;display:grid!important;grid-template-columns:30px!important;grid-template-rows:repeat(var(--relphi-recursion-depth-count,4),30px)!important;gap:0!important;width:30px!important;padding:0!important;border:2px solid #111!important;border-radius:0!important;background:#fff!important;box-shadow:0 6px 18px rgba(0,0,0,.16)!important;overflow:hidden!important}
 #shortListPanel .relphi-recursion-board-depth .relphi-recursion-depth-line{display:none!important}
 #shortListPanel .relphi-recursion-board-depth button{position:relative!important;z-index:1!important;display:grid!important;place-items:center!important;width:30px!important;height:30px!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-bottom:1px solid #111!important;border-radius:0!important;background:#fff!important;color:#111!important;font:inherit!important;font-size:.62rem!important;font-weight:950!important;line-height:1!important}
 #shortListPanel .relphi-recursion-board-depth button:last-of-type{border-bottom:0!important}
@@ -740,7 +753,7 @@ body.relphi-attune-open{overflow:hidden!important}
 .relphi-recursion-portal-focus button{min-height:2.7rem!important;padding:.62rem 1rem!important;border:1px solid #a61712!important;border-radius:8px!important;background:#a61712!important;color:#fff!important;font:inherit!important;font-size:.73rem!important;font-weight:950!important}
 
 @media (max-width:640px){
-  #shortListPanel .relphi-recursion-board-depth{right:.55rem!important;top:4.75rem!important;grid-template-columns:28px!important;grid-template-rows:repeat(7,28px)!important;width:28px!important}
+  #shortListPanel .relphi-recursion-board-depth{right:.55rem!important;top:4.75rem!important;grid-template-columns:28px!important;grid-template-rows:repeat(var(--relphi-recursion-depth-count,4),28px)!important;width:28px!important}
   #shortListPanel .relphi-recursion-board-depth button{width:28px!important;height:28px!important;font-size:.56rem!important}
   #shortListPanel .relphi-recursion-board-portal{width:132px!important;height:132px!important;padding:.42rem!important}
   #shortListPanel .relphi-recursion-earth-glyph{width:2rem!important;height:2rem!important;font-size:1.2rem!important}
@@ -969,10 +982,11 @@ body.relphi-attune-open{overflow:hidden!important}
 #shortListPanel .card-row-drawing-board>summary[hidden]{display:none!important}
 #shortListPanel .relphi-global-board-actions{display:none!important}
 #shortListPanel .relphi-board-commandbar{
-  display:flex!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,auto);
+  grid-template-areas:'title title' 'methods sky' 'settings actions';
   align-items:center!important;
-  justify-content:space-between!important;
-  gap:.85rem!important;
+  gap:.4rem .7rem!important;
   width:100%!important;
   box-sizing:border-box!important;
   margin:0!important;
@@ -980,13 +994,41 @@ body.relphi-attune-open{overflow:hidden!important}
   border-bottom:1px solid var(--relphi-board-line)!important;
   background:#fff!important;
 }
+#shortListPanel .relphi-reading-methods {
+  grid-area:methods;
+  display:flex;
+  align-items:center;
+  gap:.38rem;
+  flex-wrap:nowrap;
+}
+#shortListPanel .relphi-reading-methods>button {
+  display:inline-grid;
+  place-items:center;
+  flex:0 0 auto;
+  width:2.25rem;
+  height:2.25rem;
+  padding:0;
+  margin:0;
+  border:1.25px solid #b9afa7;
+  border-radius:8px;
+  background:#fff;
+  color:#312b27;
+  box-shadow:none;
+  cursor:pointer;
+}
+#shortListPanel .relphi-reading-methods>button svg {width:1.15rem;height:1.15rem}
+#shortListPanel .relphi-reading-methods>button[aria-pressed="true"] {background:#dc1f18;border-color:#b81712;color:#fff;opacity:1}
+#shortListPanel .relphi-reading-methods>button:focus-visible {outline:2px solid #dc1f18;outline-offset:2px}
 #shortListPanel .relphi-board-command-left{
+  grid-area:settings;
   display:flex!important;
   align-items:center!important;
-  gap:.7rem!important;
+  gap:.38rem!important;
+  flex-wrap:wrap;
   min-width:0!important;
 }
 #shortListPanel .relphi-board-command-title{
+  grid-area:title;
   display:inline-flex!important;
   align-items:center!important;
   gap:.42rem!important;
@@ -1011,7 +1053,12 @@ body.relphi-attune-open{overflow:hidden!important}
   font-weight:900!important;
   line-height:1!important;
 }
-#shortListPanel #relphiBoardSettingsButton{
+#shortListPanel .relphi-board-command-left>button:not([hidden]){
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  line-height:1;
+  width:auto;
   min-height:2.15rem!important;
   margin:0!important;
   padding:.4rem .68rem!important;
@@ -1029,27 +1076,38 @@ body.relphi-attune-open{overflow:hidden!important}
   background:#fff5f3!important;
   color:#a61712!important;
 }
+#shortListPanel .relphi-board-sky-row{grid-area:sky;justify-self:end;min-width:0}
 #shortListPanel .drawing-board-top-actions.relphi-board-command-actions{
+  grid-area:actions;
   display:flex!important;
   align-items:center!important;
   justify-content:flex-end!important;
   gap:.38rem!important;
-  flex:0 0 auto!important;
-  width:auto!important;
+  flex:0 1 auto;
+  flex-wrap:wrap;
+  min-width:0;
+  max-width:100%;
+  width:auto;
   margin:0!important;
   padding:0!important;
-  isolation:auto!important;
-  z-index:auto!important;
+  pointer-events:auto;
+  touch-action:manipulation;
 }
 #shortListPanel .drawing-board-top-actions.relphi-board-command-actions>button{
   position:static!important;
-  min-width:0!important;
-  width:auto!important;
-  max-width:none!important;
+  flex:0 0 auto;
+  width:max-content;
+  min-width:max-content;
+  max-width:100%;
   height:auto!important;
   min-height:2.15rem!important;
   margin:0!important;
   padding:.4rem .67rem!important;
+  white-space:nowrap;
+  overflow:visible;
+  text-overflow:clip;
+  pointer-events:auto;
+  touch-action:manipulation;
   border:1.25px solid #b9afa7!important;
   border-radius:8px!important;
   background:#fff!important;
@@ -1060,9 +1118,19 @@ body.relphi-attune-open{overflow:hidden!important}
   line-height:1!important;
   box-shadow:none!important;
 }
-#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>#clearShortListCardsOnly{order:1!important}
-#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>#undoShortList{order:2!important}
-#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>#redoShortList{order:3!important}
+#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>#clearShortListCardsOnly{order:3;margin-inline-start:auto!important}
+#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>.board-history-icon:not([hidden]){
+  display:inline-grid;
+  place-items:center;
+  flex:0 0 2.25rem;
+  width:2.25rem;
+  min-width:2.25rem;
+  max-width:2.25rem;
+  height:2.25rem!important;
+  padding:0!important;
+}
+#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>#undoShortList{order:1!important}
+#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>#redoShortList{order:2!important}
 #shortListPanel .drawing-board-top-actions.relphi-board-command-actions>#drawRandomRowCard{
   order:4!important;
   border-color:#b81712!important;
@@ -1268,22 +1336,13 @@ body.relphi-attune-open{overflow:hidden!important}
 
 @media(max-width:760px){
   #shortListPanel .relphi-board-commandbar{
+    grid-template-columns:minmax(0,1fr);
+    grid-template-areas:'title' 'methods' 'sky' 'settings' 'actions';
     align-items:stretch!important;
-    flex-direction:column!important;
     gap:.55rem!important;
   }
-  #shortListPanel .relphi-board-command-left{justify-content:space-between!important}
-  #shortListPanel .drawing-board-top-actions.relphi-board-command-actions{
-    display:grid!important;
-    grid-template-columns:repeat(4,minmax(0,1fr))!important;
-    width:100%!important;
-    gap:.3rem!important;
-  }
-  #shortListPanel .drawing-board-top-actions.relphi-board-command-actions>button{
-    width:100%!important;
-    padding:.4rem .32rem!important;
-    font-size:.66rem!important;
-  }
+  #shortListPanel .relphi-board-command-left{justify-content:flex-start}
+  #shortListPanel .relphi-board-sky-row{justify-self:start}
   #shortListPanel .relphi-board-settings-panel{
     left:.35rem!important;
     right:.35rem!important;
@@ -1337,8 +1396,7 @@ body.relphi-attune-open{overflow:hidden!important}
 
 
 /* Reset Board is a command-bar action, immediately before Clear. */
-#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>#relphiResetBoard{order:0!important}
-#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>#relphiResetBoard{
+#shortListPanel .relphi-board-command-left>#relphiResetBoard{
   border-color:rgba(184,23,18,.48)!important;
   background:#fff!important;
   color:#a61712!important;
@@ -1983,27 +2041,7 @@ body.relphi-attune-open{overflow:hidden!important}
 
 /* Defensive control sizing: preserve labels, reflow controls, never clip text to keep a row. */
 #shortListPanel .relphi-board-commandbar{
-  flex-wrap:wrap!important;
   min-width:0!important;
-}
-#shortListPanel .drawing-board-top-actions.relphi-board-command-actions{
-  display:flex!important;
-  flex:0 1 auto!important;
-  flex-wrap:wrap!important;
-  min-width:0!important;
-  max-width:100%!important;
-}
-#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>button:not(.board-history-icon){
-  flex:0 0 auto!important;
-  width:auto!important;
-  min-width:max-content!important;
-  max-width:100%!important;
-  white-space:nowrap!important;
-  overflow:visible!important;
-  text-overflow:clip!important;
-}
-#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>.board-history-icon{
-  flex:0 0 2.25rem!important;
 }
 #shortListPanel #relphiResetBoard{
   min-width:max-content!important;
@@ -2051,14 +2089,11 @@ body.relphi-attune-open{overflow:hidden!important}
 
 @media(max-width:760px){
   #shortListPanel .drawing-board-top-actions.relphi-board-command-actions{
-    display:flex!important;
-    justify-content:flex-start!important;
-    align-items:center!important;
-    width:100%!important;
-    gap:.3rem!important;
+    width:100%;
+    gap:.3rem;
   }
-  #shortListPanel .drawing-board-top-actions.relphi-board-command-actions>button{
-    width:auto!important;
+  #shortListPanel .relphi-board-free-mode .drawing-board-top-actions.relphi-board-command-actions{
+    flex-wrap:nowrap;
   }
 }
 @media(max-width:360px){
@@ -2080,22 +2115,9 @@ body.relphi-attune-open{overflow:hidden!important}
 }
 
 
-/* Building Blocks now has six controls: keep the desktop grid as three complete two-column rows. */
-#shortListPanel .relphi-building-grid label:last-child{
-  grid-column:auto!important;
-}
 
 
 /* Generated Building Block referents read as text, not centered controls. */
-#shortListPanel .relphi-suggestions-review .relphi-options-subhead{
-  justify-content:flex-start!important;
-  align-items:flex-start!important;
-  text-align:left!important;
-}
-#shortListPanel .relphi-suggestions-review .relphi-options-subhead>span{
-  width:100%!important;
-  text-align:left!important;
-}
 #shortListPanel .relphi-suggestions-review .relphi-suggestion-copy{
   justify-items:start!important;
   text-align:left!important;
@@ -2450,44 +2472,44 @@ body.relphi-attune-open{overflow:hidden!important}
 #shortListPanel .relphi-path-actions #relphiAddPosition::after{content:'+';font-size:1rem!important;line-height:1!important}
 
 /* Bespoke questions: selection/actions share one compact toolbar; rows devote width to the question. */
-#shortListPanel .relphi-question-toolbar{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:.32rem!important;margin:0 0 .45rem!important}
-#shortListPanel .relphi-question-toolbar>label{display:flex!important;align-items:center!important;gap:.28rem!important;margin-right:auto!important;font-size:.68rem!important;font-weight:800!important;color:#625950!important}
-#shortListPanel .relphi-question-toolbar input{width:1rem!important;height:1rem!important;margin:0!important}
-#shortListPanel .relphi-question-toolbar button{display:grid!important;place-items:center!important;width:2rem!important;min-width:2rem!important;height:2rem!important;min-height:2rem!important;margin:0!important;padding:0!important;border:1px solid #cfc5bc!important;border-radius:7px!important;background:#fff!important;font:inherit!important;font-size:.9rem!important;font-weight:900!important}
-#shortListPanel .relphi-question-toolbar #relphiAddPosition{background:#f1efed!important;font-size:1rem!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:.32rem!important;margin:0 0 .45rem!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar>label{display:flex!important;align-items:center!important;gap:.28rem!important;margin-right:auto!important;font-size:.68rem!important;font-weight:800!important;color:#625950!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar input{width:1rem!important;height:1rem!important;margin:0!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar button{display:grid!important;place-items:center!important;width:2rem!important;min-width:2rem!important;height:2rem!important;min-height:2rem!important;margin:0!important;padding:0!important;border:1px solid #cfc5bc!important;border-radius:7px!important;background:#fff!important;font:inherit!important;font-size:.9rem!important;font-weight:900!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar #relphiAddPosition{background:#f1efed!important;font-size:1rem!important}
 #shortListPanel .relphi-bespoke-question-row{grid-template-columns:2rem minmax(0,1fr)!important;align-items:start!important;gap:.4rem!important}
 #shortListPanel .relphi-question-select{display:flex!important;align-items:center!important;justify-content:center!important;gap:.18rem!important;min-height:2.15rem!important;font-size:.68rem!important;font-weight:900!important}
 #shortListPanel .relphi-question-select input{width:.9rem!important;height:.9rem!important;margin:0!important}
 #shortListPanel .relphi-question-order-controls{display:none!important}
 
 /* Match Bespoke toolbar glyph scale to the Drawing Board undo/redo controls. */
-#shortListPanel .relphi-question-toolbar button{font-size:1.35rem!important;line-height:1!important;font-weight:700!important}
-#shortListPanel .relphi-question-toolbar #relphiAddPosition{font-size:1.35rem!important;line-height:1!important}
-#shortListPanel .relphi-question-toolbar #relphiAddPosition::after{content:none!important;display:none!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar button{font-size:1.35rem!important;line-height:1!important;font-weight:700!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar #relphiAddPosition{font-size:1.35rem!important;line-height:1!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar #relphiAddPosition::after{content:none!important;display:none!important}
 
 /* Use the same visual hierarchy as Undo/Redo: large neutral glyphs, dimmed only when disabled. */
-#shortListPanel .relphi-question-toolbar button{width:2.25rem!important;min-width:2.25rem!important;max-width:2.25rem!important;height:2.25rem!important;min-height:2.25rem!important;padding:0!important;background:#fff!important;color:#111!important;font-size:1.8rem!important;font-weight:500!important;line-height:.8!important;border-color:#b9afa7!important}
-#shortListPanel .relphi-question-toolbar button:disabled{color:#8f8f8f!important;opacity:.42!important}
-#shortListPanel .relphi-question-toolbar #relphiAddPosition{background:#fff!important;color:#111!important;font-size:1.8rem!important;font-weight:500!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar button{width:2.25rem!important;min-width:2.25rem!important;max-width:2.25rem!important;height:2.25rem!important;min-height:2.25rem!important;padding:0!important;background:#fff!important;color:#111!important;font-size:1.8rem!important;font-weight:500!important;line-height:.8!important;border-color:#b9afa7!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar button:disabled{color:#8f8f8f!important;opacity:.42!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar #relphiAddPosition{background:#fff!important;color:#111!important;font-size:1.8rem!important;font-weight:500!important}
 
 /* Add/delete are one icon geometry: plus is the same crossed strokes rotated 45deg. */
-#shortListPanel .relphi-question-toolbar .relphi-stroke-icon{width:2.25rem!important;min-width:2.25rem!important;max-width:2.25rem!important;height:2.25rem!important;min-height:2.25rem!important;padding:0!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar .relphi-stroke-icon{width:2.25rem!important;min-width:2.25rem!important;max-width:2.25rem!important;height:2.25rem!important;min-height:2.25rem!important;padding:0!important}
 #shortListPanel .relphi-stroke-icon>span{position:relative!important;display:block!important;width:1.18rem!important;height:1.18rem!important;transform:rotate(45deg)!important}
 #shortListPanel .relphi-stroke-icon>span::before,#shortListPanel .relphi-stroke-icon>span::after{content:''!important;position:absolute!important;left:50%!important;top:50%!important;width:1.18rem!important;height:.17rem!important;border-radius:.1rem!important;background:currentColor!important;transform:translate(-50%,-50%)!important}
 #shortListPanel .relphi-stroke-icon>span::after{transform:translate(-50%,-50%) rotate(90deg)!important}
 #shortListPanel .relphi-stroke-plus>span{transform:none!important}
-#shortListPanel .relphi-question-toolbar #relphiAddPosition::after{content:none!important;display:none!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar #relphiAddPosition::after{content:none!important;display:none!important}
 
 /* Cross/plus share the arrows' perceived glyph scale, while every toolbar box stays 2.25rem. */
 #shortListPanel .relphi-stroke-icon>span{width:.82rem!important;height:.82rem!important}
 #shortListPanel .relphi-stroke-icon>span::before,#shortListPanel .relphi-stroke-icon>span::after{width:.82rem!important;height:.14rem!important;border-radius:.08rem!important}
-#shortListPanel .relphi-question-toolbar button:disabled,#shortListPanel .relphi-question-toolbar .relphi-stroke-icon:disabled{color:#9a9a9a!important;opacity:.42!important;background:#fff!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar button:disabled,:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar .relphi-stroke-icon:disabled{color:#9a9a9a!important;opacity:.42!important;background:#fff!important}
 
 /* Add uses exactly the same control box as the other Bespoke toolbar actions. */
-#shortListPanel .relphi-question-toolbar #relphiAddPosition{display:grid!important;place-items:center!important;width:2.25rem!important;min-width:2.25rem!important;max-width:2.25rem!important;height:2.25rem!important;min-height:2.25rem!important;max-height:2.25rem!important;margin:0!important;padding:0!important;border:1px solid #b9afa7!important;border-radius:7px!important;box-sizing:border-box!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar #relphiAddPosition{display:grid!important;place-items:center!important;width:2.25rem!important;min-width:2.25rem!important;max-width:2.25rem!important;height:2.25rem!important;min-height:2.25rem!important;max-height:2.25rem!important;margin:0!important;padding:0!important;border:1px solid #b9afa7!important;border-radius:7px!important;box-sizing:border-box!important}
 
 /* The Bespoke Copy action is now the same icon-only control as the reading Copy action. */
-#shortListPanel .relphi-question-toolbar #relphiCopyBespokeQuestions{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar #relphiCopyBespokeQuestions{
   display:inline-flex!important;
   align-items:center!important;
   justify-content:center!important;
@@ -2534,40 +2556,15 @@ body.relphi-attune-open{overflow:hidden!important}
   box-sizing:border-box!important;
 }
 
-#shortListPanel .drawing-board-top-actions>.relphi-sky-connector{order:5!important;display:flex!important;align-items:center!important;gap:.35rem!important;margin:0 0 0 auto!important;padding:0!important;border:0!important;background:transparent!important;width:auto!important}
-#shortListPanel .drawing-board-top-actions>.relphi-sky-connector select{width:auto!important;max-width:12.5rem!important;min-height:2.25rem!important;margin:0!important;padding:.42rem 1.8rem .42rem .58rem!important;border:1.25px solid #b9afa7!important;border-radius:8px!important;background:#fff!important;color:#2f2925!important;font-size:.72rem!important;font-weight:850!important}
-
-/* Drawing Board command hierarchy: Sky Connector / Reset+Settings / history+Clear+Draw. */
-#shortListPanel .relphi-board-commandbar{display:flex!important;flex-direction:column!important;align-items:stretch!important}
-#shortListPanel .relphi-board-sky-row{display:flex!important;justify-content:flex-end!important;width:100%!important;margin:0 0 .45rem!important}
-#shortListPanel .relphi-board-sky-row>.relphi-sky-connector{display:flex!important;justify-content:flex-end!important;gap:.35rem!important;width:auto!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important}
-#shortListPanel .relphi-board-sky-row>.relphi-sky-connector select{width:auto!important;max-width:12.5rem!important;min-height:2.25rem!important;margin:0!important}
-#shortListPanel .relphi-board-secondary-actions{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:.55rem!important;width:100%!important;margin:.4rem 0!important}
-#shortListPanel .relphi-board-secondary-actions #relphiResetBoard,#shortListPanel .relphi-board-secondary-actions #relphiBoardSettingsButton{margin:0!important}
-#shortListPanel .drawing-board-top-actions.relphi-board-command-actions{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:.4rem!important;width:100%!important}
-#shortListPanel .drawing-board-top-actions.relphi-board-command-actions #clearShortListCardsOnly{width:auto!important;min-width:4.2rem!important;margin:0!important}
-
-/* Safe command hierarchy: visual placement only; preserve the board's working DOM ownership. */
-#shortListPanel .relphi-board-commandbar{display:grid!important;grid-template-columns:auto auto 1fr!important;grid-template-areas:"title title title" "sky sky sky" "reset settings ." "undo redo clear draw"!important;gap:.45rem!important;align-items:center!important}
-#shortListPanel .relphi-board-command-left,#shortListPanel .drawing-board-top-actions.relphi-board-command-actions{display:contents!important}
-#shortListPanel .relphi-board-command-title{grid-area:title!important}
-#shortListPanel .drawing-board-top-actions>.relphi-sky-connector{grid-area:sky!important;justify-self:stretch!important;width:100%!important;margin:0!important}
-#shortListPanel .drawing-board-top-actions>.relphi-sky-connector select{width:100%!important;max-width:none!important}
-#shortListPanel #relphiResetBoard{grid-area:reset!important;margin:0!important}
-#shortListPanel #relphiBoardSettingsButton{grid-area:settings!important;margin:0!important}
-#shortListPanel #undoShortList{grid-area:undo!important;margin:0!important}
-#shortListPanel #redoShortList{grid-area:redo!important;margin:0!important}
-#shortListPanel #clearShortListCardsOnly{grid-area:clear!important;margin:0!important;min-width:0!important;width:auto!important}
-#shortListPanel #drawRandomRowCard{grid-area:draw!important;margin:0!important}
-@media(max-width:760px){#shortListPanel .relphi-board-commandbar{display:grid!important;grid-template-columns:auto auto auto 1fr!important;grid-template-areas:"title title title title" "sky sky sky sky" "reset settings . ." "undo redo clear draw"!important;gap:.4rem!important}#shortListPanel .relphi-board-command-left,#shortListPanel .drawing-board-top-actions.relphi-board-command-actions{display:contents!important}#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>button{width:auto!important}}
-
+#shortListPanel .relphi-board-sky-row>.relphi-sky-connector{order:5!important;display:flex!important;align-items:center!important;gap:.35rem!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;width:auto!important}
+#shortListPanel .relphi-board-sky-row>.relphi-sky-connector select{width:auto!important;max-width:12.5rem!important;min-height:2.25rem!important;margin:0!important;padding:.42rem 1.8rem .42rem .58rem!important;border:1.25px solid #b9afa7!important;border-radius:8px!important;background:#fff!important;color:#2f2925!important;font-size:.72rem!important;font-weight:850!important}
 
 /* Compact Sky Connector selectors: use the Sky Chart single-chevron language. */
-#shortListPanel .drawing-board-top-actions>.relphi-sky-connector{
+#shortListPanel .relphi-board-sky-row>.relphi-sky-connector{
   justify-content:flex-start!important;
   gap:.4rem!important;
 }
-#shortListPanel .drawing-board-top-actions>.relphi-sky-connector select{
+#shortListPanel .relphi-board-sky-row>.relphi-sky-connector select{
   appearance:none!important;
   -webkit-appearance:none!important;
   width:auto!important;
@@ -2581,8 +2578,8 @@ body.relphi-attune-open{overflow:hidden!important}
   background-position:right .58rem center!important;
   background-size:.7rem auto!important;
 }
-#shortListPanel .drawing-board-top-actions>.relphi-sky-connector select[data-sky-choice]{max-width:min(48vw,11.5rem)!important}
-#shortListPanel .drawing-board-top-actions>.relphi-sky-connector select[data-sky-ascendant]{max-width:min(38vw,9rem)!important}
+#shortListPanel .relphi-board-sky-row>.relphi-sky-connector select[data-sky-choice]{max-width:min(48vw,11.5rem)!important}
+#shortListPanel .relphi-board-sky-row>.relphi-sky-connector select[data-sky-ascendant]{max-width:min(38vw,9rem)!important}
 
 
 /* Connected-sky activation marker. Shared card surface means this appears in
@@ -2594,28 +2591,6 @@ body.relphi-attune-open{overflow:hidden!important}
   pointer-events:none
 }
 .relphi-connected-sky-mark>svg{display:block;width:100%;height:100%}
-
-
-/* PR205 command chrome repair: valid four-column grid keeps Settings and Sky Connector visible. */
-#shortListPanel .relphi-board-commandbar{
-  display:grid!important;
-  grid-template-columns:auto auto auto minmax(0,1fr)!important;
-  grid-template-areas:"title title title title" "sky sky sky sky" "reset settings . ." "undo redo clear draw"!important;
-  gap:.4rem!important;
-  align-items:center!important;
-}
-#shortListPanel .relphi-board-command-left,
-#shortListPanel .drawing-board-top-actions.relphi-board-command-actions{display:contents!important}
-#shortListPanel #relphiBoardSettingsButton{display:inline-flex!important;grid-area:settings!important;visibility:visible!important}
-#shortListPanel .drawing-board-top-actions>.relphi-sky-connector{display:flex!important;grid-area:sky!important;visibility:visible!important;width:100%!important}
-
-/* Vertically center the persistent Settings command label. */
-#shortListPanel #relphiBoardSettingsButton{
-  display:inline-flex!important;
-  align-items:center!important;
-  justify-content:center!important;
-  line-height:1!important;
-}
 
 
 /* Bespoke question settings live in one selection-aware controller. */
@@ -2940,23 +2915,28 @@ body.relphi-attune-open{overflow:hidden!important}
 }
 
 
-/* Bespoke card options occupy the intentional middle slot in one top row. */
-#shortListPanel .relphi-question-toolbar{
+/* Shared question commands: a compact icon row followed by an optional settings panel. */
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar{
   display:grid!important;
-  grid-template-columns:max-content minmax(0,1fr) max-content!important;
+  grid-template-columns:minmax(0,1fr) max-content!important;
   align-items:center!important;
   gap:.45rem!important;
   width:100%!important;
   min-width:0!important;
 }
-#shortListPanel .relphi-question-toolbar>.relphi-question-select-all{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar>.relphi-question-select-all{
   margin:0!important;
   white-space:nowrap!important;
 }
-#shortListPanel .relphi-question-toolbar-settings{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-settings{
   min-width:0!important;
-  display:grid!important;
+  display:grid;
   grid-template-columns:minmax(7.5rem,1.25fr) max-content minmax(6.75rem,.9fr) max-content max-content!important;
+  margin:0 0 .5rem;
+  padding:.5rem;
+  border:1px solid #d8cec5;
+  border-radius:8px;
+  background:#f8f4ef;
   align-items:center!important;
   gap:.34rem!important;
   white-space:nowrap!important;
@@ -2964,16 +2944,19 @@ body.relphi-attune-open{overflow:hidden!important}
   overflow-y:hidden!important;
   scrollbar-width:none!important;
 }
-#shortListPanel .relphi-question-toolbar-settings::-webkit-scrollbar{display:none!important}
-#shortListPanel .relphi-question-toolbar-pack{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-settings[hidden]{display:none}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-settings-cog[aria-expanded="true"]{outline:2px solid #a61712;outline-offset:-2px}
+
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-settings::-webkit-scrollbar{display:none!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-pack{
   min-width:0!important;
   display:grid!important;
   grid-template-columns:minmax(0,1fr) 2rem!important;
   align-items:center!important;
   gap:.28rem!important;
 }
-#shortListPanel .relphi-question-toolbar-settings select,
-#shortListPanel .relphi-question-toolbar-settings input[type="number"]{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-settings select,
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-settings input[type="number"]{
   box-sizing:border-box!important;
   min-height:2.15rem!important;
   height:2.15rem!important;
@@ -2986,12 +2969,12 @@ body.relphi-attune-open{overflow:hidden!important}
   font-size:.7rem!important;
   font-weight:800!important;
 }
-#shortListPanel .relphi-question-toolbar-settings select{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-settings select{
   width:100%!important;
   min-width:0!important;
   padding:.32rem 1.45rem .32rem .48rem!important;
 }
-#shortListPanel .relphi-question-toolbar-pack>.relphi-subpack-create{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-pack>.relphi-subpack-create{
   display:grid!important;
   place-items:center!important;
   width:2rem!important;
@@ -3004,14 +2987,14 @@ body.relphi-attune-open{overflow:hidden!important}
   border-radius:50%!important;
   line-height:1!important;
 }
-#shortListPanel .relphi-question-toolbar-pack>.relphi-subpack-create>span{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-pack>.relphi-subpack-create>span{
   position:relative!important;
   display:block!important;
   width:.74rem!important;
   height:.74rem!important;
 }
-#shortListPanel .relphi-question-toolbar-pack>.relphi-subpack-create>span::before,
-#shortListPanel .relphi-question-toolbar-pack>.relphi-subpack-create>span::after{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-pack>.relphi-subpack-create>span::before,
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-pack>.relphi-subpack-create>span::after{
   content:''!important;
   position:absolute!important;
   left:50%!important;
@@ -3022,10 +3005,10 @@ body.relphi-attune-open{overflow:hidden!important}
   background:currentColor!important;
   transform:translate(-50%,-50%)!important;
 }
-#shortListPanel .relphi-question-toolbar-pack>.relphi-subpack-create>span::after{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-pack>.relphi-subpack-create>span::after{
   transform:translate(-50%,-50%) rotate(90deg)!important;
 }
-#shortListPanel .relphi-question-toolbar-cards{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-cards{
   display:flex!important;
   align-items:center!important;
   gap:.24rem!important;
@@ -3035,17 +3018,17 @@ body.relphi-attune-open{overflow:hidden!important}
   font-size:.64rem!important;
   font-weight:850!important;
 }
-#shortListPanel .relphi-question-toolbar-cards>input{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-cards>input{
   width:3rem!important;
   min-width:3rem!important;
   max-width:3rem!important;
   padding:.3rem .38rem!important;
 }
-#shortListPanel .relphi-question-toolbar-link{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-link{
   min-width:0!important;
   margin:0!important;
 }
-#shortListPanel .relphi-question-toolbar-check{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-check{
   display:inline-flex!important;
   align-items:center!important;
   gap:.24rem!important;
@@ -3055,25 +3038,25 @@ body.relphi-attune-open{overflow:hidden!important}
   font-size:.64rem!important;
   font-weight:850!important;
 }
-#shortListPanel .relphi-question-toolbar-check input{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-check input{
   width:.92rem!important;
   height:.92rem!important;
   margin:0!important;
 }
-#shortListPanel .relphi-question-toolbar-actions{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-actions{
   display:flex!important;
   align-items:center!important;
   flex-wrap:nowrap!important;
   gap:.32rem!important;
 }
-#shortListPanel .relphi-question-toolbar-settings :disabled{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-settings :disabled{
   opacity:.48!important;
   cursor:not-allowed!important;
 }
 
 /* The Bespoke Add button uses explicit SVG geometry so both strokes are identical and truly centered. */
-#shortListPanel .relphi-question-toolbar #relphiAddPosition>span{display:none!important}
-#shortListPanel .relphi-question-toolbar #relphiAddPosition>svg{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar #relphiAddPosition>span{display:none!important}
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar #relphiAddPosition>svg{
   display:block!important;
   width:1.14rem!important;
   height:1.14rem!important;
@@ -3087,7 +3070,7 @@ body.relphi-attune-open{overflow:hidden!important}
 }
 
 /* Bespoke move/delete/add controls are one icon family: same box, stroke, optical scale, and disabled treatment. */
-#shortListPanel .relphi-question-toolbar-actions>.relphi-question-icon-button{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-actions>.relphi-question-icon-button{
   display:grid!important;
   place-items:center!important;
   width:2.25rem!important;
@@ -3104,19 +3087,22 @@ body.relphi-attune-open{overflow:hidden!important}
   color:#111!important;
   box-sizing:border-box!important;
 }
-#shortListPanel .relphi-question-toolbar-actions>.relphi-question-icon-button>svg{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-actions>.relphi-question-icon-button>svg{
   display:block!important;
   width:1.14rem!important;
   height:1.14rem!important;
   overflow:visible!important;
   fill:none!important;
   stroke:currentColor!important;
-  stroke-width:2.35!important;
   stroke-linecap:round!important;
-  stroke-linejoin:round!important;
   shape-rendering:geometricPrecision!important;
 }
-#shortListPanel .relphi-question-toolbar-actions>.relphi-question-icon-button:disabled{
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-actions>.relphi-question-icon-button:not(.relphi-question-settings-cog)>svg{
+  stroke-width:2.35!important;
+  stroke-linejoin:round!important;
+}
+
+:is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-actions>.relphi-question-icon-button:disabled{
   color:#9a9a9a!important;
   opacity:.42!important;
   background:#fff!important;
@@ -3269,20 +3255,20 @@ body.relphi-attune-open{overflow:hidden!important}
 }
 
 
-/* Mobile Bespoke keeps card settings visible instead of letting the desktop
-   middle toolbar column collapse between Select all and the action buttons. */
+/* Mobile disclosure uses its own full-width panel below the compact commands. */
 @media(max-width:700px){
-  #shortListPanel .relphi-question-toolbar{
-    grid-template-columns:minmax(0,1fr)!important;
-    align-items:stretch!important;
-    gap:.5rem!important;
+  :is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar{
+    grid-template-columns:minmax(0,1fr) max-content!important;
+    align-items:center!important;
+    gap:.3rem!important;
   }
-  #shortListPanel .relphi-question-toolbar>.relphi-question-select-all{
+  :is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar>.relphi-question-select-all{
     justify-self:start!important;
     width:auto!important;
     max-width:100%!important;
+    white-space:normal!important;
   }
-  #shortListPanel .relphi-question-toolbar-settings{
+  :is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-settings{
     width:100%!important;
     max-width:100%!important;
     grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
@@ -3290,29 +3276,30 @@ body.relphi-attune-open{overflow:hidden!important}
     overflow:visible!important;
     white-space:normal!important;
   }
-  #shortListPanel .relphi-question-toolbar-pack{
+  :is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-pack{
     grid-column:1/-1!important;
   }
-  #shortListPanel .relphi-question-toolbar-cards{
+  :is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-cards{
     grid-column:1!important;
     min-width:0!important;
   }
-  #shortListPanel .relphi-question-toolbar-link{
+  :is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-link{
     grid-column:2!important;
     min-width:0!important;
   }
-  #shortListPanel .relphi-question-toolbar-link>select{
+  :is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-link>select{
     width:100%!important;
   }
-  #shortListPanel .relphi-question-toolbar-check{
+  :is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-check{
     min-width:0!important;
     min-height:2rem!important;
   }
-  #shortListPanel .relphi-question-toolbar-actions{
-    width:100%!important;
+  :is(#shortListPanel,.relphi-surface-question-composer) .relphi-question-toolbar-actions{
+    width:auto!important;
     max-width:100%!important;
     justify-content:flex-end!important;
     flex-wrap:wrap!important;
+    gap:.2rem!important;
     overflow:visible!important;
   }
 }
@@ -3606,4 +3593,78 @@ body:has(.relphi-attune-reader),body:has(.relphi-focus-reader){
     position:sticky!important;top:0!important;z-index:8!important;
     background:#fffdf8!important;
   }
+}
+
+/* Separate settings selection from accepting a generated referent. */
+.relphi-question-edit-row{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:start;gap:.5rem}.relphi-question-settings-select{display:inline-flex;align-items:center;gap:.25rem;font-size:.72rem;white-space:nowrap}.relphi-surface-composer-select{display:grid;gap:.4rem}
+
+/* Native import modal shared by the question-settings controller. */
+.relphi-question-import-dialog{
+  box-sizing:border-box;width:min(34rem,calc(100% - 1.5rem));max-height:calc(100dvh - 1.5rem);
+  overflow:auto;padding:0;border:1px solid #d8cec5;border-radius:14px;background:#fffdf8;color:#171412;
+  font:inherit;text-align:left;box-shadow:0 22px 60px rgba(27,21,17,.28);
+}
+.relphi-question-import-dialog::backdrop{background:rgba(20,16,14,.42)}
+.relphi-question-import-header{display:flex;align-items:flex-start;gap:.75rem;padding:1rem 1.1rem .85rem;border-bottom:1px solid #e4dcd4}
+.relphi-question-import-emblem{display:grid;place-items:center;flex:none;width:2.55rem;height:2.55rem;border:1px solid #e4c1bc;border-radius:9px;background:#fff3f1;color:#a61712}
+.relphi-question-import-emblem svg{width:1.3rem;height:1.3rem}
+.relphi-question-import-eyebrow{display:block;color:#a61712;font-size:.65rem;font-weight:850;letter-spacing:.09em;text-transform:uppercase}
+.relphi-question-import-header h3{margin:.15rem 0 .25rem;color:#171412;font-size:1.2rem;line-height:1.2;text-align:left}
+.relphi-question-import-header p{margin:0;color:#655d56;font-size:.78rem;line-height:1.4}
+.relphi-question-import-body{display:grid;gap:.8rem;padding:.9rem 1.1rem}
+.relphi-question-import-file{position:relative;display:flex;align-items:center;gap:.65rem;min-width:0;padding:.8rem;border:1px dashed #b9afa7;border-radius:9px;background:#fff;cursor:pointer;text-align:left}
+.relphi-question-import-file:hover,.relphi-question-import-file.is-dragging,.relphi-question-import-file:focus-within{border-color:#a61712;background:#fff4f2}
+.relphi-question-import-file:focus-within{outline:2px solid #a61712;outline-offset:2px}
+.relphi-question-import-file input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.relphi-question-import-file>svg{flex:none;width:1.7rem;height:1.7rem;color:#a61712}
+.relphi-question-import-file-copy{display:grid;gap:.2rem;flex:1;min-width:0}
+.relphi-question-import-file-copy strong{font-size:.85rem;overflow-wrap:anywhere}
+.relphi-question-import-file-copy small{font-size:.7rem;color:#655d56;font-weight:400}
+.relphi-question-import-browse{flex:none;border:1px solid #d0c7bf;border-radius:7px;background:#fff;padding:.4rem .65rem;font-size:.75rem;font-weight:700;color:#171412}
+.relphi-question-import-separator{display:flex;align-items:center;gap:.65rem;color:#8a7462;font-size:.69rem;font-weight:700}
+.relphi-question-import-separator::before,.relphi-question-import-separator::after{content:"";flex:1;height:1px;background:#e4dcd4}
+.relphi-question-import-paste{display:grid;gap:.4rem;min-width:0;text-align:left}
+.relphi-question-import-paste>span{display:flex;align-items:baseline;justify-content:space-between;font-size:.82rem;font-weight:750;color:#171412}
+.relphi-question-import-paste small{font-size:.72rem;font-weight:400;color:#655d56}
+.relphi-question-import-paste textarea{box-sizing:border-box;width:100%;min-width:0;min-height:7rem;padding:.7rem;border:1px solid #b9afa7;border-radius:9px;background:#fff;color:#171412;font:inherit;font-size:1rem;line-height:1.5;resize:vertical;outline:none}
+.relphi-question-import-paste textarea::placeholder{color:#958a80;font-weight:400}
+.relphi-question-import-paste textarea:focus{border-color:#a61712;box-shadow:0 0 0 2px rgba(166,23,18,.12)}
+.relphi-question-import-review{font-size:.76rem;color:#655d56;line-height:1.4;text-align:left}
+.relphi-question-import-review [data-import-status].is-error{color:#a61712}
+.relphi-question-import-preview{max-height:10rem;overflow:auto;margin:.5rem 0 0;padding:.5rem .6rem .5rem 1.9rem;border:1px solid #e4dcd4;border-radius:8px;background:#fff;overflow-wrap:anywhere;color:#171412}
+.relphi-question-import-preview:empty{display:none}
+.relphi-question-import-preview li+li{margin-top:.4rem}
+.relphi-question-import-preview small{display:block;color:#655d56}
+.relphi-question-import-actions{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.8rem 1.1rem;border-top:1px solid #e4dcd4;background:#faf7f3}
+.relphi-question-import-actions button{min-height:2.3rem;font:inherit;font-size:.82rem;font-weight:750;border:1px solid #b9afa7;border-radius:8px;background:#fff;padding:.5rem .85rem;color:#171412;cursor:pointer}
+.relphi-question-import-actions .primary{background:#a61712;color:#fff;border-color:#a61712}
+.relphi-question-import-actions button:disabled{opacity:.45;cursor:not-allowed}
+.relphi-question-import-actions button:focus-visible{outline:2px solid #a61712;outline-offset:2px}
+@media(max-width:480px){
+  .relphi-question-import-header,.relphi-question-import-body,.relphi-question-import-actions{padding-left:.8rem;padding-right:.8rem}
+  .relphi-question-import-file{gap:.45rem;padding:.65rem}
+  .relphi-question-import-file>svg{width:1.4rem;height:1.4rem}
+  .relphi-question-import-browse{padding:.35rem .45rem}
+}
+
+/* Template selection: canonical spread artwork, compact tiles, expanded referents. */
+#shortListPanel .relphi-template-picker{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start;gap:.75rem}
+#shortListPanel .relphi-template-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;min-width:0}
+#shortListPanel .relphi-template-tile{display:grid;align-content:start;gap:.23rem;min-width:0;padding:.35rem;border:1px solid #d8cec5;border-radius:9px;background:#fffdf8;color:#211c18;text-align:center;cursor:pointer;box-sizing:border-box}
+#shortListPanel .relphi-template-tile[aria-pressed="true"]{border-color:#a61712;box-shadow:inset 0 0 0 1px #a61712;background:#fff5f3}
+#shortListPanel .relphi-template-tile:focus-visible{outline:2px solid #a61712;outline-offset:2px}
+#shortListPanel .relphi-template-art{display:block;width:100%;height:auto;border-radius:6px;aspect-ratio:2/1;overflow:hidden}
+#shortListPanel .relphi-template-art-scroll{min-width:0;max-width:100%;max-height:22rem;overflow:auto;border-radius:6px;overscroll-behavior:contain;background:#7d1f28}
+#shortListPanel .relphi-template-art-scroll:focus-visible{outline:2px solid #a61712;outline-offset:2px}
+#shortListPanel .relphi-template-art-scroll>.relphi-template-art{min-width:var(--relphi-template-art-min-width,0px);max-width:none;aspect-ratio:var(--relphi-template-art-ratio,2/1)}
+#shortListPanel .relphi-template-tile strong{font-size:.72rem;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+#shortListPanel .relphi-template-tile small,#shortListPanel .relphi-template-detail header small{font-size:.66rem;color:#655d56}
+#shortListPanel .relphi-template-detail{display:grid;gap:.5rem;min-width:0;padding:.65rem;border:1px solid #d8cec5;border-radius:9px;background:#fffdf8}
+#shortListPanel .relphi-template-detail header{text-align:center}
+#shortListPanel .relphi-template-detail h3{margin:0;font-size:1rem;line-height:1.25}
+#shortListPanel .relphi-template-detail-note{margin:0;font-size:.72rem;line-height:1.4;color:#655d56}
+#shortListPanel .relphi-template-detail .relphi-template-preview{margin:0;padding-left:1.5rem;overflow-wrap:anywhere;max-height:none}
+@media(max-width:760px){
+ #shortListPanel .relphi-template-picker{grid-template-columns:minmax(0,1fr)}
+ #shortListPanel .relphi-template-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }

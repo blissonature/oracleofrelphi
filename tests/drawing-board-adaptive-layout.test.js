@@ -48,7 +48,8 @@ const authoredEnd=source.indexOf('  function launchConfiguredReading(root,draft)
 assert.ok(authoredStart>=0 && authoredEnd>authoredStart,'reading paths use shared adaptive geometry');
 const authoredCode=source.slice(authoredStart,authoredEnd);
 const authoredContext={
-  RECURSION_ID:'relphi-recursion-22',
+  RECURSION_ID:'relphi-recursion-13',
+  LEGACY_RECURSION_ID:'relphi-recursion-22',
   genericPositions:mobile.genericPositions,
   ...{Set}
 };
@@ -59,7 +60,7 @@ for(const name of ['building-blocks','astrological-tarot','see-what-surfaces','c
   assert.equal(new Set(adapted.positions.map(p=>p.transform.y.toFixed(6))).size,2,
     name+' should use the shared adaptive 2-row mobile layout');
 }
-for(const id of ['saturn-square-9','celtic-cross-10','relphi-recursion-22']){
+for(const id of ['saturn-square-9','celtic-cross-10','relphi-recursion-13','relphi-recursion-22']){
   const prefab={id,positions:[{id:'q1',label:'Question',drawOrder:1,transform:{x:.123,y:.456,scale:.5}}]};
   assert.equal(adaptiveReadingPrefab(prefab),prefab,id+' should retain authored geometry');
 }

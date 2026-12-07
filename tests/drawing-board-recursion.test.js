@@ -21,7 +21,7 @@ const base='http://127.0.0.1:8000/tarot.html';
     await page.waitForSelector('.relphi-referents-drawer',{state:'visible'});
 
     await page.click('[data-referent-path="templates"]');
-    await page.selectOption('#relphiSpreadTemplateSelect','relphi-recursion-22');
+    await page.locator('[data-template-id="relphi-recursion-22"]').click();
     await page.waitForSelector('.relphi-recursion-template-note',{state:'visible'});
 
     const templateCopy=await page.locator('.relphi-recursion-template-note').innerText();

@@ -4,8 +4,13 @@ on:
   pull_request:
     paths:
       - 'drawing-board-preview/drawing-board.html'
+      - 'drawing-board-preview/tarot.html'
+      - 'tarot-app.js'
       - 'drawing-board.html'
       - 'drawing-board-workflow-v2.js'
+      - 'drawing-board-crowley-harmonic-v1.js'
+      - 'tests/drawing-board-opening-key-browser.test.js'
+      - 'tests/drawing-board-recursion-four-browser.test.js'
       - 'drawing-board-workflow-v2.css'
       - 'tests/drawing-board-document-download-icon.test.js'
       - 'tests/drawing-board-snapshot-camera.test.js'
@@ -18,28 +23,219 @@ permissions:
 
 jobs:
   preview-smoke:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Validate revision-specific preview route
-        run: |
-          set -euo pipefail
-          grep -Fq 'raw.githack.com/blissonature/oracleofrelphi/' drawing-board-preview/drawing-board.html
-          if grep -Eq 'cdn.jsdelivr.net|raw.githubusercontent.com|document.write|assetBase' drawing-board-preview/drawing-board.html; then
-            echo 'Preview loader must not fetch/cross-rewrite page HTML or resolve jsDelivr versions.'
-            exit 1
-          fi
-          REF="${{ github.event.pull_request.head.sha }}"
-          URL="https://raw.githack.com/blissonature/oracleofrelphi/${REF}/drawing-board.html"
-          echo "Checking pinned live Drawing Board: ${URL}"
-          curl --retry 4 --retry-delay 3 --retry-all-errors --connect-timeout 12 --max-time 55 -fsSL "${URL}" -o /tmp/drawing-board-preview.html
-          grep -Fq 'id="drawingBoardFrame"' /tmp/drawing-board-preview.html
-          grep -Fq 'standaloneDrawingBoard=1' /tmp/drawing-board-preview.html
-          echo 'Direct revision preview returned Drawing Board HTML successfully.'
       - name: Install browser runner
         run: |
           npm install --no-save playwright@1.55.0
           npx playwright install --with-deps chromium
+      - name: Verify first-party commit preview in Chromium
+        env:
+          PREVIEW_REF: ${{ github.event.pull_request.head.sha }}
+        run: |
+          node <<'JS'
+          const assert=require('node:assert/strict');
+          const {chromium}=require('playwright');
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            try {
+              const url='https://www.oracleofrelphi.com/drawing-board-preview/tarot.html?ref='+process.env.PREVIEW_REF+'&board=workflow-v2&standaloneDrawingBoard=1#tarot';
+              for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
+                const page=await browser.newPage({viewport});
+                page.on('pageerror',error=>console.error(error));
+                await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000});
+                await page.locator('[data-reading-method="bespoke"]').waitFor({state:'visible',timeout:60000});
+                assert.equal(await page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.readingMethod()),'');
+                await page.locator('[data-reading-method="bespoke"]').click();
+                await page.locator('#relphiPositionLabels [data-position-label="0"]').waitFor({state:'visible'});
+                assert.equal(await page.locator('#drawRandomRowCard').isVisible(),false);
+                await page.locator('#relphiCancelOptions').click();
+                await page.locator('[data-reading-method="templates"]').click();
+                const polarity=page.locator('[data-template-id="six-polarities-houses-12"]');
+                await polarity.waitFor({state:'visible'});
+                async function verifySeparatedCards(art) {
+                  const cards=await art.locator('g > rect').evaluateAll(rects=>rects.map(rect=>{
+                    const box=rect.getBoundingClientRect();
+                    return {left:box.left,right:box.right,width:box.width};
+                  }).sort((a,b)=>a.left-b.left));
+                  assert.equal(cards.length,12);
+                  assert.ok(cards.every(card=>card.width>0));
+                  for(let i=1;i<cards.length;i++){
+                    assert.ok(cards[i].left-cards[i-1].right>0.5,'Adjacent preview cards must have visible space');
+                  }
+                }
+                async function verifyReferentPlaceholders(art,expectedCount) {
+                  const groups=art.locator('[data-template-referent]');
+                  assert.equal(await art.locator('image').count(),0,'No card-back artwork in template previews');
+                  if(expectedCount!=null)assert.equal(await groups.count(),expectedCount);
+                  const cards=await groups.evaluateAll(nodes=>nodes.map(group=>{
+                    const rect=group.querySelector('rect').getBBox();
+                    const text=group.querySelector('text');
+                    const label=text.getBBox();
+                    return {referent:group.dataset.templateReferent,title:group.querySelector('title').textContent,text:text.textContent,inside:label.x>=rect.x-.1&&label.y>=rect.y-.1&&label.x+label.width<=rect.x+rect.width+.1&&label.y+label.height<=rect.y+rect.height+.1};
+                  }));
+                  for(const card of cards){
+                    assert.equal(card.title,card.referent);
+                    assert.equal(card.text.replace(/\s/g,''),card.referent.replace(/\s/g,''));
+                    assert.ok(card.inside,'Referent must fit inside its placeholder: '+card.referent);
+                  }
+                }
+                const tiles=page.locator('.relphi-template-tile .relphi-template-art');
+                for(let index=0;index<await tiles.count();index++)await verifyReferentPlaceholders(tiles.nth(index));
+                await verifyReferentPlaceholders(polarity.locator('svg'),12);
+                await verifySeparatedCards(polarity.locator('svg'));
+                await polarity.click();
+                await verifySeparatedCards(page.locator('.relphi-template-detail .relphi-template-art'));
+                await verifyReferentPlaceholders(page.locator('.relphi-template-detail .relphi-template-art'),12);
+                assert.ok(await page.locator('.relphi-template-art-scroll').evaluate(node=>node.scrollWidth>node.clientWidth),'Dense detail must be scrollable rather than shrink labels');
+                await page.locator('#relphiCancelOptions').click();
+                async function verifyCommandRow() {
+                  const row=page.locator('.relphi-board-command-actions');
+                  const bounds=await row.evaluate(node=>{
+                    const box=el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width};};
+                    const buttons=['undoShortList','redoShortList','clearShortListCardsOnly','drawRandomRowCard'].map(id=>box(node.querySelector('#'+id)));
+                    return {row:box(node),buttons};
+                  });
+                  const [undo,redo,clear,draw]=bounds.buttons;
+                  assert.ok(bounds.buttons.every(b=>b.width>0&&Math.abs((b.top+b.bottom)-(undo.top+undo.bottom))<2),'All four controls must share one row');
+                  assert.ok(undo.right<=redo.left&&redo.right<=clear.left&&clear.right<=draw.left,'Controls must be ordered left to right');
+                  assert.ok(Math.abs(draw.right-bounds.row.right)<2,'Draw must align right');
+                  assert.ok(clear.width<100,'Clear must use content width');
+                  assert.ok(undo.left>=bounds.row.left-1,'No left overflow');
+                  if(viewport.width<760)assert.ok(Math.abs(undo.left-bounds.row.left)<2,'Undo must align left on mobile');
+                }
+                async function verifyDocumentRow() {
+                  const bounds=await page.locator('.relphi-board-document-buttons').evaluate(row=>{
+                    const box=n=>{const r=n.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
+                    return {row:box(row),buttons:[...row.children].map(box),overflow:row.scrollWidth>row.clientWidth+1};
+                  });
+                  assert.equal(bounds.buttons.length,4);
+                  const [copy,snapshot,download,save]=bounds.buttons;
+                  assert.ok(bounds.buttons.every(b=>b.width>0&&Math.abs(b.top-copy.top)<2&&Math.abs(b.bottom-copy.bottom)<2),'Document actions must have equal height and share one row');
+                  assert.ok(copy.right<=snapshot.left&&snapshot.right<=download.left&&download.right<=save.left,'Document action order must be preserved');
+                  assert.ok(copy.left>=bounds.row.left-1&&!bounds.overflow,'Document actions must fit inside the board');
+                  assert.ok(Math.abs(save.right-bounds.row.right)<2,'Save must align right');
+                  assert.ok(save.width<100,'Save must use content width');
+                }
+                await verifyCommandRow();
+                await verifyDocumentRow();
+                const count=()=>page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture().shortList.length);
+                await page.locator('#drawRandomRowCard').click();
+                await page.locator('.relphi-focus-close').click();
+                assert.equal(await count(),1);
+                await verifyCommandRow();
+                await verifyDocumentRow();
+                await page.locator('#undoShortList').click();
+                assert.equal(await count(),0);
+                await page.locator('#redoShortList').click();
+                assert.equal(await count(),1);
+                await page.locator('#clearShortListCardsOnly').click();
+                assert.equal(await count(),0);
+                await verifyCommandRow();
+                await verifyDocumentRow();
+                await page.locator('#relphiConcludeReading').click();
+                await page.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.readingMethod()==='');
+                await page.locator('[data-reading-method="blocks"]').click();
+                const fields=page.locator('.relphi-building-grid [data-building-key]');
+                await fields.first().waitFor({state:'visible'});
+                assert.equal(await fields.count(),6);
+                assert.equal(await page.locator('.relphi-building-number,.relphi-building-category-glyph').count(),0);
+                assert.equal(await page.locator('[data-building-include]:checked').count(),0);
+                const tileFor=key=>page.locator('[data-building-tile="'+key+'"]');
+                const pick=async(key,value)=>{
+                  await tileFor(key).locator('[data-building-key]').click();
+                  const menu=tileFor(key).locator('.relphi-building-menu');
+                  await menu.waitFor({state:'visible'});
+                  await menu.locator('[data-building-option="'+value+'"]').click();
+                  await menu.waitFor({state:'hidden'});
+                  assert.equal(await tileFor(key).locator('[data-building-key]').getAttribute('data-building-value'),value);
+                  assert.equal(await tileFor(key).locator('[data-building-include]').isChecked(),true);
+                };
+                for(const [key,value,id,length] of [['planet','Sun','sun',10],['aspect','Square','square',6],['sign','Leo','leo',12],['element','Water','water',4],['need','Creation','uranus',9]]){
+                  const trigger=tileFor(key).locator('[data-building-key]');
+                  await trigger.click();
+                  const menu=tileFor(key).locator('.relphi-building-menu');
+                  await menu.waitFor({state:'visible'});
+                  assert.equal(await menu.locator('[role="option"]').count(),length);
+                  await page.waitForFunction(key=>[...document.querySelectorAll('[data-building-tile="'+key+'"] .relphi-building-menu [role="option"]')].every(option=>option.querySelector('[data-canonical-fit="registry-component"]')),key);
+                  await menu.locator('[data-building-option="'+value+'"]').click();
+                  await trigger.locator('.relphi-glyph-'+id).waitFor({state:'visible'});
+                  await tileFor(key).locator('[data-building-include]').uncheck();
+                  assert.equal(await trigger.getAttribute('data-building-value'),value);
+                }
+                await pick('element','Fire');
+                await tileFor('element').locator('[data-building-step="-1"]').click();
+                assert.equal(await tileFor('element').locator('[data-building-key]').getAttribute('data-building-value'),'Earth');
+                await tileFor('element').locator('[data-building-step="1"]').click();
+                assert.equal(await tileFor('element').locator('[data-building-key]').getAttribute('data-building-value'),'Fire');
+                await page.waitForFunction(()=>[...document.querySelectorAll('.relphi-building-rocker use')].every(node=>node.getBBox().width>0));
+                await tileFor('house').locator('[data-building-key]').click();
+                const houseMenu=tileFor('house').locator('.relphi-building-menu');
+                await houseMenu.waitFor({state:'visible'});
+                await page.waitForFunction(()=>document.querySelectorAll('#relphiBuildingMenu-house .relphi-house-medallion').length===12);
+                await houseMenu.locator('[data-building-option="4"]').click();
+                assert.equal(await tileFor('house').locator('[data-building-key] .relphi-house-medallion').innerText(),'4');
+                await tileFor('house').locator('[data-building-include]').uncheck();
+                await tileFor('element').locator('[data-building-include]').uncheck();
+                await page.locator('#relphiCancelOptions').click();
+                await page.locator('[data-reading-method="blocks"]').click();
+                assert.equal(await tileFor('element').locator('[data-building-key]').getAttribute('data-building-value'),'Fire');
+                assert.equal(await tileFor('house').locator('[data-building-key]').getAttribute('data-building-value'),'4');
+                assert.equal(await page.locator('[data-building-include]:checked').count(),0);
+
+                const grid=await page.locator('.relphi-building-grid').evaluate(node=>({cols:getComputedStyle(node).gridTemplateColumns.split(' ').length,overflow:node.scrollWidth>node.clientWidth+1,tiles:[...node.children].map(el=>{const b=el.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width};})}));
+                assert.equal(grid.cols,viewport.width<700?2:3);
+                assert.equal(grid.overflow,false);
+                assert.ok(grid.tiles.every(t=>t.w>90));
+                await tileFor('element').locator('[data-building-include]').check();
+                await tileFor('house').locator('[data-building-include]').check();
+                assert.equal(await page.locator('[data-building-count]').innerText(),'2 / 6');
+                await tileFor('element').locator('[data-building-key] .relphi-glyph-fire').waitFor({state:'visible'});
+                assert.equal(await tileFor('house').locator('[data-building-key] .relphi-house-medallion').innerText(),'4');
+
+                await page.locator('#relphiBuildQuestions').click();
+                const choices=page.locator('[data-suggestion-use]');
+                await choices.first().waitFor({state:'visible'});
+                const total=await choices.count();
+                await tileFor('element').locator('[data-building-key] .relphi-glyph-fire').waitFor({state:'visible'});
+                assert.equal(await tileFor('house').locator('[data-building-key] .relphi-house-medallion').innerText(),'4');
+
+                assert.ok(total>=2);
+                await choices.nth(1).uncheck();
+                assert.equal(await page.locator('[data-block-review-count]').innerText(),(total-1)+' / '+total);
+                await page.locator('[data-question-select="0"]').check();
+                await page.locator('[data-question-settings-cog]').click();
+                await page.locator('#relphiQuestionControllerPack').selectOption('majors');
+                assert.ok((await page.locator('.relphi-suggestion-copy small').first().innerText()).includes('Majors'));
+                await page.locator('[data-question-import]').click();
+                await page.locator('[data-import-text]').fill('What should I cultivate, and why?');
+                await page.locator('[data-import-confirm]').click();
+                assert.equal(await choices.count(),total+1);
+                assert.ok((await page.locator('.relphi-suggestion-copy strong').last().innerText()).includes('cultivate, and why?'));
+                assert.equal(await page.locator('[data-building-key="element"]').getAttribute('data-building-value'),'Fire');
+                assert.equal(await page.locator('[data-building-key="house"]').getAttribute('data-building-value'),'4');
+                await page.locator('#relphiApplyOptions').click();
+                await page.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.readingMethod()==='blocks');
+                const blockLayout=await page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture().rowActiveLayout);
+                assert.equal(blockLayout.positions.length,total);
+                assert.equal(blockLayout.positions[0].drawScope,'majors');
+                assert.ok(blockLayout.positions.some(p=>p.label.includes('cultivate, and why?')));
+                console.log('Building Blocks: tile geometry, generation, selection, shared settings, import and launch verified at '+viewport.width+'px');
+                console.log('First-party preview verified at '+viewport.width+'px: '+url);
+                await page.close();
+              }
+            }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          JS
+      - name: Verify four-level Relphi Recursive Reading in Chromium
+        env:
+          PREVIEW_REF: ${{ github.event.pull_request.head.sha }}
+        run: node tests/drawing-board-recursion-four-browser.test.js
+      - name: Verify five-operation Opening of the Key in Chromium
+        env:
+          PREVIEW_REF: ${{ github.event.pull_request.head.sha }}
+        run: node tests/drawing-board-opening-key-browser.test.js
       - name: Verify icon-only Download in Chromium
         run: |
           python3 -m http.server 8000 --bind 127.0.0.1 >/tmp/relphi-download-browser.log 2>&1 &
