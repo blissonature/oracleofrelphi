@@ -881,7 +881,7 @@
     const connectedSkyHits = (connectedSkyEntry?.hits || []).filter(hit => hit.kind === 'decan-card');
     const connectedSkyMark = connectedSkyHits.length ? `<span class="relphi-connected-sky-mark" data-connected-sky-card="${escapeHtml(card.card_id)}" title="${escapeHtml(connectedSkyHits.map(hit=>hit.reason).join(' · '))}" aria-label="${escapeHtml(connectedSkyHits.length)} connected sky activation${connectedSkyHits.length===1?'':'s'}"><svg aria-hidden="true" viewBox="0 0 32 32" width="24" height="24">${(window.RelphiSkyWheelSpec?.COLORS || []).map((color,i)=>{const a=(180+i*30)*Math.PI/180,b=a+Math.PI/6;return `<path fill="${color}" d="M16 16 L${16+15*Math.cos(a)} ${16+15*Math.sin(a)} A15 15 0 0 1 ${16+15*Math.cos(b)} ${16+15*Math.sin(b)} Z"/>`;}).join('')}</svg></span>` : '';
     const addLabel = inShortList ? 'Remove card from Drawing Board' : 'Add card to Drawing Board';
-    const add = options.selectable === false ? '' : `<button class="or-card-add or-card-layer-add" type="button" data-shortlist="${escapeHtml(card.card_id)}" aria-pressed="${inShortList?'true':'false'}" aria-label="${addLabel}" title="${addLabel}">${inShortList?'−':'+'}</button>`;
+    const add = options.selectable === false || options.context==='short-list' ? '' : `<button class="or-card-add or-card-layer-add" type="button" data-shortlist="${escapeHtml(card.card_id)}" aria-pressed="${inShortList?'true':'false'}" aria-label="${addLabel}" title="${addLabel}">${inShortList?'−':'+'}</button>`;
     const layerSources = '';
     const layerTitle = String(options.layerTitle || normalizedTitle(card)).trim();
     const rawLayerText = String(options.layerText || layerInterpretation(card)).trim();
@@ -1242,6 +1242,7 @@
     if(crowleyOpeningActive())return;
     next = next.filter(Boolean);
     if (shortListSame(state.shortList, next)) return;
+    if(state.rowSacredMethod){const remaining=next.slice();for(const id of state.shortList){const i=remaining.indexOf(id);if(i<0)return;remaining.splice(i,1);}}
     if (next.length && (state.rowLayoutDesignMode || window.RelphiDrawingBoardFlow?.canDraw?.() === false)) return;
     if (next.length && !state.rowSacredMethod) state.rowSacredMethod = 'free';
     const nextManual=rowCardManualForNextList(next, options.newCardsManual !== false);
@@ -1319,6 +1320,7 @@
   function undoShortList() {
     if(crowleyOpeningActive() || window.RelphiDrawingBoardFlow?.canDraw?.()===false)return;
     if (!state.shortListUndo.length) return;
+    if(state.rowSacredMethod&&(state.shortListUndo.at(-1)?.shortList?.length??0)<state.shortList.length)return;
     state.shortListRedo.push(boardSnapshot());
     const method=state.rowSacredMethod;
     restoreBoardSnapshot(state.shortListUndo.pop());
@@ -3360,10 +3362,8 @@
     });
     cardHtml = cardHtml.replace('<article class="or-card', `<article class="or-card card-row-card${reversed ? ' is-row-reversed' : ''}`);
     cardHtml = cardHtml.replace(' tabindex="0">', ` draggable="true" data-row-card="${escapeHtml(card.card_id)}" data-row-reversed="${reversed ? 'true' : 'false'}" tabindex="0" aria-label="${escapeHtml(title(card))}${reversed ? ', reversed' : ''}">`);
-    const reverseLabel = reversed ? 'Set card upright' : 'Reverse card';
-    const reverseButton = !crowleyOpeningActive() && rowCardWasAddedManually(index) ? `<button class="card-row-reverse-toggle${reversed ? ' is-active' : ''}" type="button" data-row-reverse="${index}" aria-pressed="${reversed ? 'true' : 'false'}" title="${escapeHtml(reverseLabel)}" aria-label="${escapeHtml(reverseLabel + ': ' + title(card))}">↕</button>` : '';
     const transformHandles = `<span class="card-row-transform-box" aria-hidden="true"><span class="card-row-scale-handle card-row-scale-handle--nw" data-row-transform-handle="scale" data-corner="nw"></span><span class="card-row-rotate-handle card-row-rotate-handle--ne" data-row-transform-handle="rotate" data-corner="ne"></span><span class="card-row-scale-handle card-row-scale-handle--sw" data-row-transform-handle="scale" data-corner="sw"></span><span class="card-row-scale-handle card-row-scale-handle--se" data-row-transform-handle="scale" data-corner="se"></span></span>`;
-    return `<div class="card-row-item${selected ? ' is-row-selected' : ''}${transformTarget ? ' is-transform-target' : ''}${miniDescription ? ' is-description-mini' : ''}${reversed ? ' is-row-reversed' : ''}" data-row-index="${index}" style="${cardRowItemStyle(index)}">${panel}<div class="card-row-card-wrap">${cardHtml}${reverseButton}${transformHandles}</div></div>`;
+    return `<div class="card-row-item${selected ? ' is-row-selected' : ''}${transformTarget ? ' is-transform-target' : ''}${miniDescription ? ' is-description-mini' : ''}${reversed ? ' is-row-reversed' : ''}" data-row-index="${index}" style="${cardRowItemStyle(index)}">${panel}<div class="card-row-card-wrap">${cardHtml}${transformHandles}</div></div>`;
   }
 
   function bindCardRowDirectTransform(wrap) {
@@ -3671,7 +3671,6 @@
     const repeats = $('rowAllowRepeats'); if (repeats) repeats.addEventListener('change', () => { state.rowAllowRepeats = repeats.checked; resetRowDrawDeck(); renderShortList(); });
     const reversals = $('rowAllowReversals'); if (reversals) reversals.addEventListener('change', () => { state.rowAllowReversals = reversals.checked; resetRowDrawDeck(); renderShortList(); });
     const quickReversals = $('rowAllowReversalsQuick'); if (quickReversals) quickReversals.addEventListener('change', () => { state.rowAllowReversals = quickReversals.checked; resetRowDrawDeck(); renderShortList(); });
-    qsa('[data-row-reverse]', wrap).forEach(button => button.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); toggleRowCardReversal(button.dataset.rowReverse); }));
     qsa('[data-row-card]', wrap).forEach(cardEl => {
       cardEl.addEventListener('click', event => {
         if (event.target.closest('[data-shortlist], [data-filter], [data-row-transform-handle], [data-row-reverse]')) return;
