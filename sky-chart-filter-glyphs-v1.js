@@ -4,7 +4,7 @@
 'use strict';
 if(!/(^|\/)sky-chart\.html$/.test(location.pathname)||window.__relphiSkyFilterGlyphsV3)return;
 window.__relphiSkyFilterGlyphsV3=true;window.__relphiSkyFilterGlyphsV2=true;window.__relphiSkyFilterGlyphsV1=true;
-const ASPECT_COLORS={conjunction:'#e53935','semi-sextile':'#7c9b49',octile:'#b86d43',sextile:'#d3b727',quintile:'#8b6cc2',square:'#d6534d',trine:'#4e9e69','tri-octile':'#9f5944','bi-quintile':'#7655aa',quincunx:'#4b8e88',opposition:'#5961c8'};
+const ASPECT_COLORS=window.RelphiSkyWheelSpec.ASPECT_COLORS;
 const SIGN_COLORS={aries:'#ef5350',taurus:'#ff7043',gemini:'#ffa726',cancer:'#ffca28',leo:'#d4e157',virgo:'#9ccc65',libra:'#66bb6a',scorpio:'#26a69a',sagittarius:'#42a5f5',capricorn:'#5c6bc0',aquarius:'#7e57c2',pisces:'#ab47bc'};
 const SIGN_IDS=['aries','taurus','gemini','cancer','leo','virgo','libra','scorpio','sagittarius','capricorn','aquarius','pisces'];
 const ANGLE_NAMES={asc:'Ascendant',dsc:'Descendant',mc:'Medium Coeli',ic:'Imum Coeli'};
