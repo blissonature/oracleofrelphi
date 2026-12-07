@@ -2652,31 +2652,73 @@
     return true;
   }
 
+  // Fit the actual referent inside the card, including long custom questions.
+  // The same vector artwork serves the thumbnail and expanded preview.
+  function templateReferentArt(label,cw,ch,covering=false){
+    const text=String(label||'').trim();
+    const available=cw*.84,slot=ch*(covering?.20:.78),center=covering?-ch*.375:0;
+    const measure=value=>Array.from(value).reduce((sum,letter)=>sum+(/[WMwm@%]/.test(letter)?1:/[ilI1.,'·:!|]/.test(letter)?.40:.76),0);
+    function wrap(size){
+      const lines=[];let line='';
+      for(const word of text.split(/\s+/)){
+        const candidate=line?line+' '+word:word;
+        if(measure(candidate)*size<=available){line=candidate;continue;}
+        if(line){lines.push(line);line='';}
+        if(measure(word)*size<=available){line=word;continue;}
+        for(const letter of Array.from(word)){
+          if(line&&measure(line+letter)*size>available){lines.push(line);line='';}
+          line+=letter;
+        }
+      }
+      if(line)lines.push(line);
+      return lines;
+    }
+    let size=cw*(covering?.14:.19),lines=wrap(size);
+    for(let attempt=0;attempt<100&&lines.length*size*1.18>slot;attempt++){
+      size*=.90;lines=wrap(size);
+    }
+    const first=center-(lines.length-1)*size*1.18/2;
+    return '<text class="relphi-template-referent" text-anchor="middle" dominant-baseline="central" font-family="system-ui, sans-serif" font-weight="700" font-size="'+size+'" fill="#601820">'+lines.map((line,i)=>'<tspan x="0" y="'+(first+i*size*1.18)+'">'+escapeHtml(line)+'</tspan>').join('')+'</text>';
+  }
   function templateCardArt(positions, width=300, height=150) {
     const cards=positions.map(p=>{
       const t=p.canonicalTransform||p.transform||{},s=Number(t.scale)||.66;
       const x=Number(t.x||0)*CANVAS_W,y=Number(t.y||0)*CANVAS_H,cw=CARD_W*s,ch=CARD_H*s,angle=Number(t.rotation)||0;
       const rad=angle*Math.PI/180,hw=(Math.abs(Math.cos(rad))*cw+Math.abs(Math.sin(rad))*ch)/2,hh=(Math.abs(Math.sin(rad))*cw+Math.abs(Math.cos(rad))*ch)/2;
-      return {x:x+cw/2,y:y+ch/2,cw,ch,angle,hw,hh,z:Number(t.zIndex)||0};
+      return {x:x+cw/2,y:y+ch/2,cw,ch,angle,hw,hh,z:Number(t.zIndex)||0,label:String(p.label||('Position '+p.drawOrder)),covering:positions.some(other=>other.crosses===p.id)};
     }).sort((a,b)=>a.z-b.z);
-    if(!cards.length)return '';
+    if(!cards.length)return {markup:'',minCardWidth:Infinity};
     const left=Math.min(...cards.map(c=>c.x-c.hw)),right=Math.max(...cards.map(c=>c.x+c.hw)),top=Math.min(...cards.map(c=>c.y-c.hh)),bottom=Math.max(...cards.map(c=>c.y+c.hh));
     const fit=Math.min((width-24)/Math.max(1,right-left),(height-22)/Math.max(1,bottom-top));
     // Inset the preview artwork only: canonical centers, rotations, z-order and fit stay intact.
     const artScale=.78;
-    return cards.map(c=>{const x=width/2+(c.x-(left+right)/2)*fit,y=height/2+(c.y-(top+bottom)/2)*fit,cw=c.cw*fit*artScale,ch=c.ch*fit*artScale;
-      return '<g transform="translate('+x+' '+y+') rotate('+c.angle+')"><rect x="'+(-cw/2)+'" y="'+(-ch/2)+'" width="'+cw+'" height="'+ch+'" rx="1.5" fill="#e4d4b2" stroke="#e8ce94" stroke-width=".65"/><image href="assets/tarot/rws/card-back.png" x="'+(-cw/2+.7)+'" y="'+(-ch/2+.7)+'" width="'+Math.max(0,cw-1.4)+'" height="'+Math.max(0,ch-1.4)+'" preserveAspectRatio="none"/></g>';
+    const markup=cards.map(c=>{const x=width/2+(c.x-(left+right)/2)*fit,y=height/2+(c.y-(top+bottom)/2)*fit,cw=c.cw*fit*artScale,ch=c.ch*fit*artScale;
+      return '<g data-template-referent="'+escapeHtml(c.label)+'" transform="translate('+x+' '+y+') rotate('+c.angle+')"><title>'+escapeHtml(c.label)+'</title><rect x="'+(-cw/2)+'" y="'+(-ch/2)+'" width="'+cw+'" height="'+ch+'" rx="'+Math.min(2,cw*.06)+'" fill="#fff8e9" stroke="#d6ba88" stroke-width="'+Math.min(.65,cw*.035)+'"/>'+templateReferentArt(c.label,cw,ch,c.covering)+'</g>';
     }).join('');
+    return {markup,minCardWidth:Math.min(...cards.map(c=>c.cw*fit*artScale))};
   }
-  function templateArt(template){
-    let art='';
+  function templateArt(template,detail=false){
+    const positions=template.positions||[];
+    // Keep dense single rows compact vertically in the expanded, readable artwork.
+    const singleRow=detail&&positions.length>5&&!template.methodOperations&&positions.every(p=>{
+      const t=p.canonicalTransform||p.transform||{},first=positions[0].canonicalTransform||positions[0].transform||{};
+      return Number(t.y)===Number(first.y)&&!Number(t.rotation);
+    });
+    const height=singleRow?70:150;
+    let art='',minCardWidth=Infinity;
+    const renderCards=(items,w,h)=>{
+      const result=templateCardArt(items,w,h);
+      minCardWidth=Math.min(minCardWidth,result.minCardWidth);
+      return result.markup;
+    };
     if(template.id===RECURSION_ID){
       const levels=Array.from({length:RECURSION_LEVELS},(_,i)=>i+1);
-      art=levels.map((level,i)=>{const x=8+(i%4)*73,y=7+Math.floor(i/4)*68;return '<g transform="translate('+x+' '+y+')"><rect width="68" height="63" rx="5" fill="#601820" stroke="#bd8f69" stroke-width=".6"/>'+templateCardArt(template.positions.filter(p=>p.recursionLevel===level),68,51)+'<text x="34" y="59" fill="#f5e6ce" text-anchor="middle" font-size="8">'+level+'</text></g>';}).join('');
+      art=levels.map((level,i)=>{const x=8+(i%4)*73,y=7+Math.floor(i/4)*68;return '<g transform="translate('+x+' '+y+')"><rect width="68" height="63" rx="5" fill="#601820" stroke="#bd8f69" stroke-width=".6"/>'+renderCards(positions.filter(p=>p.recursionLevel===level),68,51)+'<text x="34" y="59" fill="#f5e6ce" text-anchor="middle" font-size="8">'+level+'</text></g>';}).join('');
     }else if(template.methodOperations){
       art=template.methodOperations.map((op,i)=>'<g transform="translate('+(12+i*57)+' 41)"><rect width="48" height="64" rx="4" fill="#601820" stroke="#d6ba88"/><text x="24" y="28" text-anchor="middle" fill="#f2dfb8" font-size="13">'+op.number+'</text><text x="24" y="45" text-anchor="middle" fill="#f2dfb8" font-size="7">'+[4,12,12,36,10][i]+' piles</text></g>').join('');
-    }else art=templateCardArt(template.positions||[]);
-    return '<svg class="relphi-template-art" viewBox="0 0 300 150" role="img" aria-label="'+escapeHtml(template.name)+' layout"><rect width="300" height="150" fill="#7d1f28"/><rect x="4" y="4" width="292" height="142" rx="6" fill="none" stroke="#b88867" stroke-opacity=".4"/>'+art+'</svg>';
+    }else art=renderCards(positions,300,height);
+    const svg='<svg class="relphi-template-art" viewBox="0 0 300 '+height+'" role="img" aria-label="'+escapeHtml(template.name)+' layout"'+(detail?' style="--relphi-template-art-ratio:300 / '+height+';--relphi-template-art-min-width:'+Math.min(2400,Math.ceil(300*64/minCardWidth))+'px"':'')+'><rect width="300" height="'+height+'" fill="#7d1f28"/><rect x="4" y="4" width="292" height="'+(height-8)+'" rx="6" fill="none" stroke="#b88867" stroke-opacity=".4"/>'+art+'</svg>';
+    return detail?'<div class="relphi-template-art-scroll" tabindex="0" role="region" aria-label="Expanded template layout">'+svg+'</div>':svg;
   }
   function templatesMarkup(draft,hasCards) {
     const entries=allTemplates();
@@ -2689,7 +2731,7 @@
     const list=selected?.methodOperations?'<ol class="relphi-template-preview">'+selected.methodOperations.map(op=>'<li><strong>'+escapeHtml(op.name)+'</strong> · '+escapeHtml(op.structure)+'</li>').join('')+'</ol>':'<ol class="relphi-template-preview">'+positions.map(item=>'<li>'+escapeHtml(item.label)+'</li>').join('')+'</ol>';
     const note=selected?.id===RECURSION_ID?'<p class="relphi-template-detail-note">Seven recursive levels. Mem, Aleph and Shin occupy the three black circles. Earth is the portal to the next level and receives card 22 on Level 7. The depth control is the 1×7 Veilva.</p>':'';
     return '<section class="relphi-referent-panel"><div class="relphi-template-picker"><div class="relphi-template-grid" role="group" aria-label="Choose template">'+tiles+'</div>'+
-      (selected?'<section class="relphi-template-detail"><header><h3>'+escapeHtml(selected.name)+'</h3><small>'+escapeHtml(countLabel(selected))+'</small></header>'+templateArt(selected)+note+list+'<div class="relphi-template-modify"><button type="button" id="relphiModifyTemplate" '+(hasCards?'disabled':'')+'>Modify a copy</button><span>The original remains unchanged.</span></div></section>':'')+'</div></section>';
+      (selected?'<section class="relphi-template-detail"><header><h3>'+escapeHtml(selected.name)+'</h3><small>'+escapeHtml(countLabel(selected))+'</small></header>'+templateArt(selected,true)+note+list+'<div class="relphi-template-modify"><button type="button" id="relphiModifyTemplate" '+(hasCards?'disabled':'')+'>Modify a copy</button><span>The original remains unchanged.</span></div></section>':'')+'</div></section>';
   }
   function sacredCardSourceMarkup(session,disabled=false) {
     const source=session?.sacredCardSource==='physical'?'physical':'digital';
