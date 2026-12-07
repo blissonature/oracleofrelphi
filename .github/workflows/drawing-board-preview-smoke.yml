@@ -10,6 +10,7 @@ on:
       - 'drawing-board-workflow-v2.js'
       - 'drawing-board-crowley-harmonic-v1.js'
       - 'tests/drawing-board-opening-key-browser.test.js'
+      - 'tests/drawing-board-recursion-four-browser.test.js'
       - 'drawing-board-workflow-v2.css'
       - 'tests/drawing-board-document-download-icon.test.js'
       - 'tests/drawing-board-snapshot-camera.test.js'
@@ -123,6 +124,10 @@ jobs:
             }finally{await browser.close();}
           })().catch(e=>{console.error(e);process.exitCode=1;});
           JS
+      - name: Verify four-level Relphi Recursive Reading in Chromium
+        env:
+          PREVIEW_REF: ${{ github.event.pull_request.head.sha }}
+        run: node tests/drawing-board-recursion-four-browser.test.js
       - name: Verify five-operation Opening of the Key in Chromium
         env:
           PREVIEW_REF: ${{ github.event.pull_request.head.sha }}
