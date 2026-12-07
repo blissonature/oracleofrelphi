@@ -203,6 +203,8 @@
 #shortListPanel .relphi-reading-text-card h3{margin:0!important;color:#171412!important;font-size:.9rem!important;line-height:1.2!important}
 #shortListPanel .relphi-reading-text-association{margin:0!important;color:#655d56!important;font-size:.72rem!important;font-weight:750!important;line-height:1.35!important}
 #shortListPanel .relphi-reading-text-interpretation{margin:.08rem 0 0!important;color:#171412!important;font-size:.82rem!important;line-height:1.48!important}
+#shortListPanel .relphi-reading-text-sky{display:grid;gap:.28rem;min-width:0;margin:0;padding:0}
+#shortListPanel .relphi-reading-text-sky-hit{display:grid;gap:0;min-width:0;overflow-wrap:anywhere}
 
 /* Quiet document utilities live between the felt and Reading Text. Draw remains
    the only red primary action in the Drawing Board command hierarchy. */
