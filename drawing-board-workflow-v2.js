@@ -1997,23 +1997,30 @@
   }
   function suggestionMarkup(session, disabled=false) {
     const suggestions=Array.isArray(session.suggestions)?session.suggestions:[];
-    if (!suggestions.length) return '<div class="relphi-suggestions-review">'+questionSettingsBar(session.draft,{link:false,import:true,disabled})+'<p class="relphi-referent-empty">Choose or draw building blocks to surface candidate referents, or import your own.</p></div>';
-    return '<div class="relphi-suggestions-review"><div class="relphi-options-subhead"><strong>Review the referents</strong><span>Choose referents to include; check Edit beside questions to change their draw settings.</span></div>'+
-      questionSettingsBar(session.draft,{link:false,import:true,disabled})+suggestions.map((value,index)=>'<div class="relphi-question-edit-row">'+questionEditBox(index)+'<label class="relphi-suggestion-row"><input type="checkbox" data-suggestion-use="'+index+'" '+(session.blockSelection?.[index]===false?'':'checked ')+(disabled?'disabled':'')+'><span>'+(index+1)+'</span><span class="relphi-suggestion-copy"><strong>'+escapeHtml(value)+'</strong><small>'+escapeHtml(packLabel(candidateSettings(session,'block:'+index+':'+value,session.suggestionPacks?.[index]||'full').pack))+'</small></span></label></div>').join('')+
-      '<button type="button" id="relphiAcceptSuggestions" '+(disabled?'disabled':'')+'>Use selected referents</button></div>';
+    const selectedCount=suggestions.filter((_,i)=>session.blockSelection?.[i]!==false).length;
+    const heading='<header class="relphi-block-section-heading"><div><h3>Referents</h3><p>Include the questions you want to ask. Select Edit to change their draw settings.</p></div><span data-block-review-count aria-live="polite">'+selectedCount+' / '+suggestions.length+'</span></header>';
+    const toolbar=questionSettingsBar(session.draft,{link:false,import:true,disabled});
+    if (!suggestions.length) return '<section class="relphi-suggestions-review">'+heading+toolbar+
+      '<p class="relphi-referent-empty">Choose building blocks above to surface questions, or import your own.</p></section>';
+    return '<section class="relphi-suggestions-review">'+heading+toolbar+
+      '<div class="relphi-block-referent-list">'+suggestions.map((value,index)=>'<div class="relphi-question-edit-row">'+questionEditBox(index)+'<label class="relphi-suggestion-row"><input type="checkbox" data-suggestion-use="'+index+'" '+(session.blockSelection?.[index]===false?'':'checked ')+(disabled?'disabled':'')+'><span>'+(index+1)+'</span><span class="relphi-suggestion-copy"><strong>'+escapeHtml(value)+'</strong><small>'+escapeHtml(packLabel(candidateSettings(session,'block:'+index+':'+value,session.suggestionPacks?.[index]||'full').pack))+'</small></span></label></div>').join('')+'</div>'+
+      '<button type="button" id="relphiAcceptSuggestions" '+(disabled?'disabled':'')+'>Use selected referents</button></section>';
   }
   function buildingControlsMarkup(session, disabled=false) {
     const b=session.building || (session.building={element:'',planet:'',aspect:'',sign:'',house:'',need:''});
-    const option=(value,current)=>'<option value="'+escapeHtml(value)+'" '+(current===value?'selected':'')+'>'+escapeHtml(value||'Choose…')+'</option>';
-    const options=(values,current)=>option('',current)+values.map(value=>option(value,current)).join('');
-    return '<div class="relphi-building-grid">'+
-      '<label>Element<select data-building-key="element" '+(disabled?'disabled':'')+'>'+options(Object.keys(REFERENT_ELEMENTS),b.element)+'</select></label>'+
-      '<label>Planet<select data-building-key="planet" '+(disabled?'disabled':'')+'>'+options(Object.keys(REFERENT_PLANETS),b.planet)+'</select></label>'+
-      '<label>Aspect<select data-building-key="aspect" '+(disabled?'disabled':'')+'>'+options(Object.keys(REFERENT_ASPECTS),b.aspect)+'</select></label>'+
-      '<label>Sign<select data-building-key="sign" '+(disabled?'disabled':'')+'>'+options(Object.keys(REFERENT_SIGNS),b.sign)+'</select></label>'+
-      '<label>House<select data-building-key="house" '+(disabled?'disabled':'')+'>'+option('',String(b.house||''))+HOUSE_ORDINALS.map((name,index)=>'<option value="'+(index+1)+'" '+(String(b.house)===String(index+1)?'selected':'')+'>'+name+' House</option>').join('')+'</select></label>'+
-      '<label>Universal Human Need<select data-building-key="need" '+(disabled?'disabled':'')+'>'+options(REFERENT_UNIVERSAL_HUMAN_NEEDS,b.need)+'</select></label>'+
-      '</div><button type="button" id="relphiBuildQuestions" '+(disabled?'disabled':'')+'>Surface referents</button>';
+    const option=(value,current,label=value)=>'<option value="'+escapeHtml(value)+'" '+(String(current||'')===String(value)?'selected':'')+'>'+escapeHtml(label||'Choose…')+'</option>';
+    const fields=[
+      ['element','Element','Fundamental quality',Object.keys(REFERENT_ELEMENTS)],
+      ['planet','Planet','Operative principle',Object.keys(REFERENT_PLANETS)],
+      ['aspect','Aspect','Relationship',Object.keys(REFERENT_ASPECTS)],
+      ['sign','Sign','Mode of expression',Object.keys(REFERENT_SIGNS)],
+      ['house','House','Area of life',HOUSE_ORDINALS.map((name,index)=>[String(index+1),name+' House'])],
+      ['need','Human need','Universal human need',REFERENT_UNIVERSAL_HUMAN_NEEDS]
+    ];
+    const count=fields.filter(([key])=>!!b[key]).length;
+    return '<section class="relphi-building-picker"><header class="relphi-block-section-heading"><div><h3>Building Blocks</h3><p>Combine the principles relevant to your question.</p></div><span data-building-count aria-live="polite">'+count+' / '+fields.length+'</span></header>'+
+      '<div class="relphi-building-grid">'+fields.map(([key,label,description,values],index)=>'<label class="relphi-building-tile"><span class="relphi-building-tile-heading"><span class="relphi-building-number" aria-hidden="true">'+String(index+1).padStart(2,'0')+'</span><strong>'+escapeHtml(label)+'</strong></span><small>'+escapeHtml(description)+'</small><select aria-label="'+escapeHtml(key==='need'?'Universal Human Need':label)+'" data-building-key="'+key+'" '+(disabled?'disabled':'')+'>'+option('',b[key])+values.map(value=>Array.isArray(value)?option(value[0],b[key],value[1]):option(value,b[key])).join('')+'</select></label>').join('')+'</div>'+
+      '<button type="button" id="relphiBuildQuestions" '+(disabled?'disabled':'')+'>Surface referents</button></section>';
   }
   const PIP_NUMBER_BY_RANK = {Two:2,Three:3,Four:4,Five:5,Six:6,Seven:7,Eight:8,Nine:9,Ten:10};
   const SURFACE_DRAW_KEYS = ['primordial','ace','planet','sign','need','court','pip'];
@@ -3050,6 +3057,8 @@
     drawer.querySelectorAll('[data-building-key]').forEach(select=>select.addEventListener('change',()=>{
       session.building ||= {};
       session.building[select.dataset.buildingKey]=select.value;
+      const count=drawer.querySelector('[data-building-count]');
+      if(count)count.textContent=[...drawer.querySelectorAll('[data-building-key]')].filter(node=>!!node.value).length+' / 6';
     }));
     drawer.querySelector('#relphiBuildQuestions')?.addEventListener('click',()=>{
       session.blockSelection={};
@@ -3125,7 +3134,7 @@
     }));
     if(session.path==='blocks'){
       const blockKey=i=>'block:'+i+':'+session.suggestions[i];
-      drawer.querySelectorAll('[data-suggestion-use]').forEach(box=>box.addEventListener('change',()=>{session.blockSelection ||= {};session.blockSelection[Number(box.dataset.suggestionUse)]=box.checked;}));
+      drawer.querySelectorAll('[data-suggestion-use]').forEach(box=>box.addEventListener('change',()=>{session.blockSelection ||= {};session.blockSelection[Number(box.dataset.suggestionUse)]=box.checked;const inputs=[...drawer.querySelectorAll('[data-suggestion-use]')],count=drawer.querySelector('[data-block-review-count]');if(count)count.textContent=inputs.filter(node=>node.checked).length+' / '+inputs.length;}));
       bindQuestionSettingsToolbar(drawer,{labels:()=>session.suggestions,defaults:()=>bespokeDefaultQuestionSettings(draft),read:i=>candidateSettings(session,blockKey(i),session.suggestionPacks?.[i]||'full'),write:(i,patch)=>writeCandidateSettings(session,blockKey(i),session.suggestionPacks?.[i]||'full',patch),importOptions:{allowLinks:false,capacity:()=>MAX_POSITIONS-session.suggestions.length,onImport:items=>{
         items.forEach(item=>{const i=session.suggestions.length,settings=importedQuestionSettings(item,bespokeDefaultQuestionSettings(draft),i);session.suggestions.push(item.text);session.suggestionPacks.push(settings.pack);writeCandidateSettings(session,blockKey(i),settings.pack,settings);});
         renderOptions(root);
