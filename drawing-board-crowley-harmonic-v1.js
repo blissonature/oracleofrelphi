@@ -499,6 +499,7 @@
       make('image',{href:'assets/tarot/rws/card-back.png',width:49,height:78,preserveAspectRatio:'none'},group);
       const text=make('text',{x:24.5,y:95,fill:'#fff0d5','text-anchor':'middle','font-size':11},group);
       text.textContent=(label?label+' · ':'')+n;
+      return group;
     }
     surface.querySelector('button').hidden=true;
     surface.querySelector('button').addEventListener('click',()=>finishCutPresentation(box));
@@ -507,7 +508,7 @@
     host.innerHTML='<fieldset class="relphi-fieldset"><legend>Querent and Reader</legend><p>Watch the cut on the felt. The cards remain face down.</p></fieldset>';
     box.querySelector('#crowleyDomainGate').hidden=true;
     surface.scrollIntoView({block:'nearest'});
-    let started=null,lastStage=-1;
+    let started=null,lastStage=-1,moving=null,combined=false;
     function tick(now){
       if(!cutPresentation||cutPresentation.surface!==surface)return;
       if(!surface.isConnected||!active()){finishCutPresentation(box);return;}
@@ -515,13 +516,17 @@
       if(started===null)started=now;
       const elapsed=now-started,i=Math.min(frames.length-1,Math.floor(elapsed/1250)),frame=frames[i];
       const t=Math.max(0,Math.min(1,(elapsed-i*1250-100)/1000)),u=t*t*(3-2*t);
-      g.replaceChildren();
-      if(frame.combine&&t===1)pile(230,100,78);
-      else{
+      if(i!==lastStage){
+        g.replaceChildren();
         frame.base.forEach(([x,n])=>pile(x,100,n));
-        pile(frame.from+(frame.to-frame.from)*u,100-55*Math.sin(Math.PI*u),frame.n);
+        moving=pile(frame.from,100,frame.n);
+        combined=false;caption.textContent=frame.label;lastStage=i;
       }
-      if(i!==lastStage){caption.textContent=frame.label;lastStage=i;}
+      if(frame.combine&&t===1){
+        if(!combined){g.replaceChildren();pile(230,100,78);combined=true;}
+      }else if(moving){
+        moving.setAttribute('transform','translate('+(frame.from+(frame.to-frame.from)*u)+' '+(100-55*Math.sin(Math.PI*u))+')');
+      }
       if(elapsed>=frames.length*1250){
         g.replaceChildren();
         if(op===1){
@@ -765,7 +770,7 @@
       #shortListPanel .crowley-felt-marker{position:absolute;inset:0;z-index:90;box-sizing:border-box;border:9px solid var(--crowley-marker-color);border-radius:9px;box-shadow:inset 0 0 0 5px white,0 0 0 5px white;display:flex;align-items:flex-end;justify-content:center;padding:5px;background:transparent;color:white;text-shadow:0 1px 3px black;font-weight:900;font-size:52px;line-height:1;pointer-events:none}
       #shortListPanel .crowley-felt-marker[data-crowley-felt-role=count-intermediate]{border-width:5px;box-shadow:inset 0 0 0 3px white;font-size:36px}
       .crowley-narrative-stages button{background:transparent;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
-      .crowley-cut-presentation{position:absolute;inset:0;z-index:80;display:grid;place-content:center;justify-items:center;gap:.35rem;background:var(--row-table-bg,#7d1f28);color:#fff0d5;padding:.5rem;box-sizing:border-box;overflow:hidden}\n      .crowley-cut-presentation svg{display:block;width:min(100%,38rem);max-height:70%;height:auto;min-width:0}\n      .crowley-cut-caption{font-size:.78rem;text-align:center;font-weight:700}\n      .crowley-cut-presentation button[hidden]{display:none}\n      #crowleyOperationFocus{margin-top:.75rem}
+      .crowley-cut-presentation{position:absolute;inset:0;z-index:80;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;justify-items:center;gap:.35rem;background:var(--row-table-bg,#7d1f28);color:#fff0d5;padding:.5rem;box-sizing:border-box;overflow:hidden}\n      .crowley-cut-presentation svg{display:block;width:min(100%,38rem);max-height:70%;height:auto;min-width:0}\n      .crowley-cut-caption{font-size:.78rem;text-align:center;font-weight:700}\n      .crowley-cut-presentation button[hidden]{display:none}\n      #crowleyOperationFocus{margin-top:.75rem}
       .crowley-crafted-focus{display:grid;gap:.75rem}
       .crowley-crafted-focus header h3{margin:.15rem 0 .35rem}.crowley-crafted-focus header p{margin:.25rem 0 .55rem;max-width:72ch}
       .crowley-focus-modes{display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem}
