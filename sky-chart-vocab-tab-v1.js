@@ -1172,7 +1172,8 @@ function togglePinnedVocabToken(tokenNode){
   vocabWheelContextToken?.classList.remove('is-wheel-token-active');
   vocabWheelContextToken=wasPinned?null:tokenNode;
   tokenNode.classList.toggle('is-wheel-token-active',!wasPinned);
-  api.toggleWheel(foundationSpec(context));
+  const selected=api.toggleWheel(foundationSpec(context));
+  if(selected)api.animateProjectedFocus?.();
 }
 function applyVocabWheelContext(line){
   if(line===vocabWheelContextLine)return;
@@ -1893,7 +1894,18 @@ function renderTemplate(target,asc){
     content.appendChild(line);
   }
   target.replaceChildren(content);
-  target.onclick=progressive;target.onkeydown=event=>{if(['Enter',' '].includes(event.key))progressive(event)};
+  const activate=event=>{
+    const tokenNode=event.target.closest?.('.sky-vocab-token');
+    if(tokenNode&&target.contains(tokenNode)){
+      const kind=tokenNode.dataset.vocabKind,id=tokenNode.dataset.vocabId;
+      const value=kind==='sign'?SIGNS.findIndex(name=>slug(name)===id):Number(String(id||'').replace(/^house-/,''));
+      const spec=kind==='sign'?{kind,sky:null,value}:kind==='house'?{kind,sky:'A',value}:null;
+      const api=window.RelphiSkyFoundationInteractions;
+      if(spec&&api?.toggleWheel(spec))api.animateProjectedFocus?.();
+    }
+    progressive(event);
+  };
+  target.onclick=activate;target.onkeydown=event=>{if(['Enter',' '].includes(event.key))activate(event)};
 }
 window.RelphiSkyVocab=Object.freeze({renderTemplate,render:schedule,activate,getDisplay:displayState,getFilters:filterState,getScopeFilters:scopeFilterState,getWheelFilters:()=>wheelFilterState,getWheelFilterSpec:()=>wheelFilterSpec,
   // Shared source of truth for wheel sector descriptions.

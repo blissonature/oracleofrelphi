@@ -496,6 +496,16 @@
   function rowKeeps(node,state){
     if(!state)return false;
     const type=node.dataset.focusPiece;
+    // Walkthrough is a projection of the selected relationship, not a new filter.
+    // Only the existing focus owner determines which wheel nodes are illuminated.
+    const endpoint=state.walkthrough===0?state.left:state.walkthrough===1?state.right:null;
+    if(endpoint){
+      if(type==='aspect')return false;
+      if(type==='placement'||type==='leader')return node.dataset.sky===endpoint.sky&&node.dataset.placement===endpoint.id;
+      if(type==='sign')return Number(node.dataset.sign)===endpoint.sign;
+      if(type==='house')return Number.isInteger(endpoint.house)&&endpoint.house>0&&Number(node.dataset.house)===endpoint.house&&(window.RelphiSkyStartupMode?.readMode?.()==='learn'||node.dataset.sky===endpoint.sky);
+      return false;
+    }
     if(type==='aspect')return rowLineMatches(node,state);
     if(type==='placement'||type==='leader'){
       const key=`${node.dataset.sky}:${node.dataset.placement}`;
@@ -512,7 +522,7 @@
     }
     return false;
   }
-  function rowMarksNode(node,state){return node.dataset.focusPiece==='aspect'&&rowLineMatches(node,state)}
+  function rowMarksNode(node,state){return state.walkthrough!==0&&state.walkthrough!==1&&node.dataset.focusPiece==='aspect'&&rowLineMatches(node,state)}
   function applyState(){
     const rulerPreview=hoverState?.kind==='ruler'?hoverState:null;
     const focusState=lockedState||(!rowLockedState&&!rulerPreview&&hoverState),aspectFocus=focusState?.kind==='aspect',filterState=aspectFocus?null:focusState,filterKeep=keepSets(focusState),rowState=rowLockedState||rowHoverState,wheelFocus=hoverState||(!rowState?focusState:null),wheelKeep=hoverState?keepSets(hoverState):filterKeep,wheelState=wheelFocus||rowState,wheel=document.querySelector('#skyFoundationWheelMount > .sky-foundation-wheel');
@@ -528,6 +538,7 @@
         node.classList.toggle('is-hovered',!!hoverState&&matchesNode(node,hoverState)||(!filterState&&!rowLockedState&&!!rowHoverState&&rowMarksNode(node,rowHoverState)));
       });
     }
+    window.RelphiInlineRelationship?.syncWalkthrough?.();
     // Flashlight consumes the actual projected wheel focus, not list filtering.
     window.dispatchEvent(new CustomEvent('relphi:sky-wheel-focus-projected',{detail:{state:wheelFocus?{...wheelFocus,mode:hoverState?'hover':'selected'}:null}}));
     // A ruler hover previews the wheel only; the click lock owns the expanded
@@ -678,6 +689,40 @@
     return!!(lockedState||rowLockedState);
   }
   function getSelectionOrigin(){return selectionOrigin?{...selectionOrigin}:null}
+  function animateProjectedFocus(){
+    const wheel=document.querySelector('#skyFoundationWheelMount > .sky-foundation-wheel');
+    if(!wheel)return;
+    // Animate renderer-authored geometry, without creating or recalculating a wheel.
+    wheel.getAnimations?.({subtree:true}).filter(animation=>animation.id==='relphi-wheel-discovery').forEach(animation=>animation.cancel());
+    if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+    wheel.querySelectorAll('[data-focus-piece].is-kept').forEach(node=>{
+      if(node.classList.contains('sky-foundation-aspect-hit')||!node.animate||node.hidden||getComputedStyle(node).display==='none')return;
+      const type=node.dataset.focusPiece;
+      if((type==='aspect'||type==='leader')&&node.tagName.toLowerCase()==='line'){
+        const length=node.getTotalLength?.();
+        if(!Number.isFinite(length)||length<=0)return;
+        const animation=node.animate([{strokeDasharray:length+' '+length,strokeDashoffset:length},{strokeDasharray:length+' '+length,strokeDashoffset:0}],{duration:520,easing:'ease-out'});
+        animation.id='relphi-wheel-discovery';
+      }else if(['sign','house','placement'].includes(type)){
+        const animation=node.animate([{opacity:.35},{opacity:1}],{duration:360,easing:'ease-out'});
+        animation.id='relphi-wheel-discovery';
+      }
+    });
+  }
+  function relationshipWalkthroughStep(row){
+    return row&&sameRowState(rowLockedState,rowWheelState(row))&&Number.isInteger(rowLockedState.walkthrough)?rowLockedState.walkthrough:null;
+  }
+  function setRelationshipWalkthrough(row,step){
+    if(!row?.isConnected||!rowEligibleForWheel(row)||!row.classList.contains('is-inline-expanded'))return false;
+    if(step!==null&&(!Number.isInteger(step)||step<0||step>3))return false;
+    const next=rowWheelState(row);if(!next)return false;
+    if(step!==null)next.walkthrough=step;
+    lockedState=null;hoverState=null;rowHoverState=null;rowLockedState=next;wheelOnlyExternal=false;
+    selectionOrigin={source:'Relationships',kind:'aspect',sky:null,value:next.key};
+    applyState();
+    if(step!==null)animateProjectedFocus();
+    return true;
+  }
   function selectRelationshipRow(row){
     const next=rowWheelState(row);if(!next)return false;
     lockedState=null;hoverState=null;rowHoverState=null;rowLockedState=next;wheelOnlyExternal=false;
@@ -759,6 +804,9 @@
     getSelectionOrigin,
     selectRelationshipRow,
     clearRelationshipRow,
+    relationshipWalkthroughStep,
+    setRelationshipWalkthrough,
+    animateProjectedFocus,
     learnSignContext,
     learnPairContext,
     // Read-only access to the same resolved geometry that produced the relationship rows.
@@ -772,7 +820,12 @@
       const sun=list.find(item=>item.id==='sun');
       const asc=list.find(item=>item.id==='asc');
       const day=cusps.length===12&&sun&&asc?norm(sun.value-asc.value)>=180:null;
-      return {longitude:record.value,sign:record.sign,house,cusp:Number.isFinite(cusp)?cusp:null,day};
+      const ingredients=window.RELPHI_RISING_SIGN_HOUSE_OFFSET_EFFECTS?.signIngredients;
+      const ruledHouses=cusps.length===12&&ingredients?cusps.flatMap((value,index)=>{
+        const sign=SIGN_NAMES[Math.floor(norm(value)/30)],ruler=ingredients[sign]?.ruler;
+        return String(ruler||'').toLowerCase()===record.id?[index+1]:[];
+      }):null;
+      return {longitude:record.value,sign:record.sign,house,cusp:Number.isFinite(cusp)?cusp:null,day,ruledHouses};
     },
     syncLearnHouseRing(){
       current.cuspsA=Array.from({length:12},(_,i)=>(learnAsc()*30+i*30)%360);
