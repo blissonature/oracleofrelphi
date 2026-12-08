@@ -5384,34 +5384,48 @@
           dialog.append(button);
           const endX=centered.left+(centered.width-width)/2,endY=centered.top+(centered.height-height)/2;
           const lifted='translate('+(endX-start.left)+'px,'+(endY-start.top)+'px) scale('+(width/start.width)+','+(height/start.height)+')';
-          if(!reduce&&button.animate){
-            await animate(button,[{transform:'none'},{transform:lifted}],{duration:300,fill:'forwards',easing:'ease-out'});
+          const motion=!reduce&&typeof button.animate==='function';
+          if(motion){
+            await animate(button,[{transform:'none'},{transform:lifted}],{duration:280,fill:'forwards',easing:'ease-out'});
             if(finished)return;
-            button.getAnimations().forEach(a=>a.cancel());button.style.left=endX+'px';button.style.top=endY+'px';button.style.width=width+'px';button.style.height=height+'px';button.style.transform='none';
+            button.getAnimations().forEach(a=>a.cancel());
+            Object.assign(button.style,{left:endX+'px',top:endY+'px',width:width+'px',height:height+'px',transform:'none'});
             img.style.transition='none';img.style.transform='';
-            if(face){const preload=new Image();preload.src=face.src;try{await preload.decode();}catch(_){}}
-            // Perspective foreshortening acts on the actual artwork, edge-on at midpoint.
-            await animate(img,[{transform:'perspective(500px) rotateY(0deg)'},{transform:'perspective(500px) rotateY(90deg)'}],{duration:260,fill:'forwards',easing:'ease-in'});
-            if(finished)return;
-            if(face){img.src=face.src;img.style.rotate=face.reversed?'180deg':'';}
-            await animate(img,[{transform:'perspective(500px) rotateY(-90deg)'},{transform:'perspective(500px) rotateY(0deg)'}],{duration:320,fill:'forwards',easing:'ease-out'});
           }
-          const committed=commit(i);
-          if(!committed){finish(false);return;}
-          if(!reduce&&button.animate){
-            // Keep the very same visible card alive while the native board renders.
+          // Commit once, then mount the established Focus View under the modal.
+          // Its native art is the destination and the source of the revealed face.
+          if(!commit(i)){finish(false);return;}
+          if(!openFocus(targetIndex)){finish(true);return;}
+          const reader=document.querySelector('.relphi-focus-reader');
+          const art=reader?.querySelector('.relphi-focus-art');
+          if(!motion||!art){finish(true);return;}
+          const entry=reader.querySelector('.relphi-focus-entry');
+          const oldArtOpacity=art.style.opacity,oldEntryOpacity=entry?.style.opacity||'';
+          art.style.opacity='0';
+          if(entry)entry.style.opacity='0';
+          try{
+            const src=art.currentSrc||art.src||face?.src;
+            if(src){const preload=new Image();preload.src=src;try{await preload.decode();}catch(_){}}
             dialog.style.background='transparent';dialog.style.borderColor='transparent';dialog.style.overflow='visible';
             Array.from(dialog.children).forEach(child=>{if(child!==button)child.style.visibility='hidden';});
             dialog.classList.add('relphi-fan-landing');
             await new Promise(requestAnimationFrame);
-            const target=cardAt(targetIndex,panel());
-            const targetImage=target?.querySelector('.or-card-art img,img.or-card-art,img.tarot-card-art,img.or-card-image,img');
-            const rect=(targetImage||target)?.getBoundingClientRect();
-            if(rect&&rect.width>0&&rect.height>0){
-              const from=button.getBoundingClientRect();
+            const rect=art.getBoundingClientRect(),from=button.getBoundingClientRect();
+            if(rect.width>0&&rect.height>0&&from.width>0&&from.height>0){
               button.style.transformOrigin='top left';
-              await animate(button,[{transform:'none'},{transform:'translate('+(rect.left-from.left)+'px,'+(rect.top-from.top)+'px) scale('+(rect.width/from.width)+','+(rect.height/from.height)+')',transformOrigin:'top left'}],{duration:440,fill:'forwards',easing:'ease-in-out'});
+              const destination='translate('+(rect.left-from.left)+'px,'+(rect.top-from.top)+'px) scale('+(rect.width/from.width)+','+(rect.height/from.height)+')';
+              const travel=animate(button,[{transform:'none'},{transform:destination}],{duration:660,fill:'forwards',easing:'cubic-bezier(.25,.65,.25,1)'});
+              // The card travels face-down, turns edge-on, then opens into Focus.
+              await animate(img,[{transform:'perspective(600px) rotateY(0deg)'},{transform:'perspective(600px) rotateY(90deg)'}],{duration:300,fill:'forwards',easing:'ease-in'});
+              if(src)img.src=src;
+              img.style.rotate=art.classList.contains('is-reversed')?'180deg':'';
+              const reveal=animate(img,[{transform:'perspective(600px) rotateY(-90deg)'},{transform:'perspective(600px) rotateY(0deg)'}],{duration:360,fill:'forwards',easing:'ease-out'});
+              if(entry)entry.animate([{opacity:0},{opacity:1}],{duration:360,fill:'forwards',easing:'ease-out'});
+              await Promise.all([travel,reveal]);
             }
+          }finally{
+            art.style.opacity=oldArtOpacity;
+            if(entry){entry.getAnimations().forEach(a=>a.cancel());entry.style.opacity=oldEntryOpacity;}
           }
           finish(true);
         };
@@ -5482,7 +5496,6 @@
       },targetIndex);
       if(!committed)return;
     }finally{activeDraw=false;}
-    if(cardAt(targetIndex,panel()))openFocus(targetIndex);
   }
   function nextUndrawnNativeIndex(root=panel()) {
     return orderedNativePositionIndices().find(index=>!cardAt(index,root) && isEmptyItem(focusItem(index,root))) ?? null;
@@ -5511,7 +5524,6 @@
     const target=currentCardCount(root);
     activeDraw=true;
     try{const committed=await pickFromDeck(picked=>{if(!canDraw()||!optionsBridge()?.draw?.(picked))return false;zoomExtents();return true;},target);if(!committed)return;}finally{activeDraw=false;}
-    if(cardAt(target,panel())){zoomExtents();openFocus(target);}
   }
 
   function installLockedLayoutPointerGuards(root) {
