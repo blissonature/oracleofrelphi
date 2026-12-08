@@ -24,6 +24,7 @@ const ALIAS={rising:'asc',ascendant:'asc',ac:'asc',descendant:'dsc',dc:'dsc',mid
 let openRow=null;
 let touchGesture=null;
 let suppressClickRow=null;
+let suppressWalkAction=null;
 let suppressClickAt=0;
 const cardArtWarmups=new Map();
 
@@ -131,9 +132,10 @@ function syncWalkthrough(){
   if(!active)return;
   const rel=relation(row);if(!rel)return;
   const info=walkthroughStep(rel,row,step);
-  panel.querySelector('[data-inline-walk-title]').textContent=info.title;
-  panel.querySelector('[data-inline-walk-description]').textContent=info.description;
-  panel.querySelector('[data-inline-walk-count]').textContent=(step+1)+' / 4';
+  const setText=(selector,value)=>{const node=panel.querySelector(selector);if(node.textContent!==value)node.textContent=value};
+  setText('[data-inline-walk-title]',info.title);
+  setText('[data-inline-walk-description]',info.description);
+  setText('[data-inline-walk-count]',(step+1)+' / 4');
   panel.querySelector('[data-inline-walk="back"]').disabled=step===0;
   panel.querySelector('[data-inline-walk="next"]').disabled=step===3;
 }
@@ -141,8 +143,8 @@ function activateWalkthrough(row,action){
   const api=window.RelphiSkyFoundationInteractions,step=api?.relationshipWalkthroughStep(row);
   const next=action==='start'?0:action==='exit'?null:action==='back'?Math.max(0,(step??0)-1):Math.min(3,(step??0)+1);
   api?.setRelationshipWalkthrough(row,next);syncWalkthrough();
-  if(action==='start')row.querySelector('[data-inline-walk="next"]')?.focus();
-  if(action==='exit')row.querySelector('[data-inline-walk="start"]')?.focus();
+  if(action==='start')row.querySelector('[data-inline-walk="next"]')?.focus({preventScroll:true});
+  if(action==='exit')row.querySelector('[data-inline-walk="start"]')?.focus({preventScroll:true});
 }
 function clearReveal(row){if(!row)return;delete row.dataset.inlineRevealField;delete row.dataset.inlineRevealLevel;const reveal=row.querySelector(':scope>.inline-rel-detail>.inline-rel-top-reveal');if(reveal){reveal.hidden=true;reveal.textContent='';reveal.removeAttribute('style');delete reveal.dataset.level;delete reveal.dataset.field}}
 function cycleReveal(row,field){const rel=relation(row),reveal=row.querySelector(':scope>.inline-rel-detail>.inline-rel-top-reveal');if(!rel||!reveal)return;const sameField=row.dataset.inlineRevealField===field,current=sameField?row.dataset.inlineRevealLevel:'',next=current===''?'name':current==='name'?'referent':'';if(!next){clearReveal(row);return}const info=revealInfo(rel,field);row.dataset.inlineRevealField=field;row.dataset.inlineRevealLevel=next;reveal.dataset.field=field;reveal.dataset.level=next;reveal.style.setProperty('--reveal-color',info.color);reveal.textContent=next==='name'?info.name:info.referent;reveal.hidden=false}
@@ -208,21 +210,46 @@ function playRelationshipSound(rel){if(rel?.left.learn)void window.RelphiSkyCore
 function open(row,audible=false,fromWheel=false){if(row?.classList.contains('is-inline-expanded')){close(row);openRow=null;return}if(openRow&&openRow!==row)close(openRow);const rel=relation(row);if(!rel)return;openRow=row;row.classList.add('is-inline-expanded');row.setAttribute('aria-expanded','true');if(audible){if(!fromWheel)window.RelphiSkyFoundationInteractions?.selectRelationshipRow?.(row);playRelationshipSound(rel)}decorateTopReveal(row);const signature=`${rel.left.sky}:${rel.left.id}@${rel.left.value.toFixed(7)}|${rel.aspect}|${rel.right.sky}:${rel.right.id}@${rel.right.value.toFixed(7)}`;let detail=row.querySelector(':scope>.inline-rel-detail');if(detail&&detail.dataset.inlineRelationshipSignature===signature){detail.hidden=false;syncWalkthrough();const previousScore=detail.querySelector('.sky-relationship-compatibility');if(previousScore)previousScore.outerHTML=compatibilityMarkup(row);else detail.insertAdjacentHTML('beforeend',compatibilityMarkup(row));bindInlineTileCopy(row,detail,rel);document.getElementById('skySelectedRelationship')?.setAttribute('hidden','');return}detail?.remove();detail=document.createElement('div');detail.className='inline-rel-detail';detail.dataset.inlineRelationshipSignature=signature;const ca=card(rel.left),cb=card(rel.right);warmCardArt(ca.image);warmCardArt(cb.image);detail.innerHTML=`<div class="inline-rel-top-reveal" role="status" aria-live="polite" hidden></div>${walkthroughMarkup()}<div class="inline-rel-visual">${cardMarkup(rel.left.sky,ca,rel.left.learn?rel.left.entry.name:undefined)}${wheelMarkup(rel)}${cardMarkup(rel.right.sky,cb,rel.right.learn?rel.right.entry.name:undefined)}</div>${contextMarkup(rel)}${compatibilityMarkup(row)}`;row.appendChild(detail);syncWalkthrough();bindInlineTileCopy(row,detail,rel);document.getElementById('skySelectedRelationship')?.setAttribute('hidden','')}
 function rowFromTarget(target){return target?.closest?.('.sky-foundation-relationship-row[data-relation-index]')||null}
 function touchPointer(event){return event.pointerType==='touch'||event.pointerType==='pen'}
-function onPointerDown(event){if(!touchPointer(event)||event.target.closest?.('.inline-rel-tile-copy,.sky-relationship-compatibility,[data-inline-walk]'))return;const row=rowFromTarget(event.target);if(!row)return;touchGesture={id:event.pointerId,row,x:event.clientX,y:event.clientY,moved:false}}
+function onPointerDown(event){
+  if(!touchPointer(event))return;
+  touchGesture=null;
+  const row=rowFromTarget(event.target);if(!row)return;
+  const walk=event.target.closest?.('[data-inline-walk]');
+  if(walk&&!walk.disabled){touchGesture={id:event.pointerId,row,walk,action:walk.dataset.inlineWalk,x:event.clientX,y:event.clientY,moved:false};return}
+  if(event.target.closest?.('.inline-rel-tile-copy,.sky-relationship-compatibility,.inline-rel-walkthrough'))return;
+  touchGesture={id:event.pointerId,row,x:event.clientX,y:event.clientY,moved:false};
+}
 function onPointerMove(event){if(!touchGesture||touchGesture.id!==event.pointerId)return;const dx=event.clientX-touchGesture.x,dy=event.clientY-touchGesture.y;if(Math.hypot(dx,dy)>10)touchGesture.moved=true}
 function onPointerCancel(event){if(touchGesture?.id===event.pointerId)touchGesture=null}
 function onPointerUp(event){
   if(!touchPointer(event)||!touchGesture||touchGesture.id!==event.pointerId)return;
   const gesture=touchGesture;touchGesture=null;
   if(gesture.moved||event.target.closest?.('[data-inline-ledger]'))return;
-  if(event.target.closest?.('.inline-rel-tile-copy,.sky-relationship-compatibility,[data-inline-walk]'))return;
+  if(gesture.walk){
+    // Same completed-touch owner as the tile, but never use the tile toggle
+    // for a control gesture. The subsequent compatibility click can target
+    // the old button or the enclosing row after the guide changes layout.
+    if(gesture.row.isConnected&&gesture.walk.isConnected&&rowFromTarget(event.target)===gesture.row){
+      event.preventDefault();event.stopImmediatePropagation();
+      suppressWalkAction={row:gesture.row,at:performance.now()};
+      activateWalkthrough(gesture.row,gesture.action);
+    }
+    return;
+  }
+  if(event.target.closest?.('.inline-rel-tile-copy,.sky-relationship-compatibility,.inline-rel-walkthrough'))return;
   const row=rowFromTarget(event.target);if(!row||row!==gesture.row)return;
   open(row,true);suppressClickRow=row;suppressClickAt=performance.now();
 }
 function onClick(event){
-  const walk=event.target.closest?.('[data-inline-walk]');
-  if(walk){const row=rowFromTarget(walk);if(row){event.preventDefault();event.stopImmediatePropagation();activateWalkthrough(row,walk.dataset.inlineWalk)}return}
-  if(event.target.closest?.('.inline-rel-tile-copy,.sky-relationship-compatibility,[data-inline-walk]'))return;
+  const walk=event.target.closest?.('[data-inline-walk]'),targetRow=rowFromTarget(event.target);
+  if(suppressWalkAction&&performance.now()-suppressWalkAction.at<900&&targetRow===suppressWalkAction.row&&event.detail>0){
+    suppressWalkAction=null;event.preventDefault();event.stopImmediatePropagation();return;
+  }
+  suppressWalkAction=null;
+  if(walk){if(targetRow&&!walk.disabled){event.preventDefault();event.stopImmediatePropagation();activateWalkthrough(targetRow,walk.dataset.inlineWalk)}return}
+  // The entire guide region is an independent interaction surface, including
+  // its text and padding. Never interpret that region as a row-collapse tap.
+  if(event.target.closest?.('.inline-rel-tile-copy,.sky-relationship-compatibility,.inline-rel-walkthrough'))return;
   const row=rowFromTarget(event.target);
   if(row&&row===suppressClickRow&&performance.now()-suppressClickAt<900){event.preventDefault();event.stopImmediatePropagation();suppressClickRow=null;return}
   suppressClickRow=null;

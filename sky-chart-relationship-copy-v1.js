@@ -219,6 +219,7 @@
   function beginLongPress(event){
     if(event.button!==0&&!['touch','pen'].includes(event.pointerType))return;
     if(document.hidden||!document.hasFocus())return;
+    if(event.target.closest?.('.inline-rel-walkthrough'))return;
     const row=relationshipRow(event.target);
     if(!row||row.hidden||row.getAttribute('aria-hidden')==='true'||getComputedStyle(row).display==='none')return;
     clearLongPress();

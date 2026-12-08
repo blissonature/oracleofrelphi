@@ -9,7 +9,7 @@ const fixture=(name,offset=0)=>{
 const browser=await chromium.launch({headless:true});
 try{
  for(const mobile of [false,true]){
-  const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:1000},hasTouch:mobile,isMobile:mobile,reducedMotion:mobile?'reduce':'no-preference'});
+  const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:1000},hasTouch:mobile,isMobile:mobile,reducedMotion:'no-preference'});
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route('https://unpkg.com/suncalc@1.9.0/suncalc.js',route=>route.fulfill({path:path.resolve('node_modules/suncalc/suncalc.js'),contentType:'application/javascript'}));
   await page.route('https://cdn.jsdelivr.net/npm/luxon@3/build/global/luxon.min.js',route=>route.fulfill({path:path.resolve('node_modules/luxon/build/global/luxon.min.js'),contentType:'application/javascript'}));
@@ -24,11 +24,17 @@ try{
   await tap(row);
   const start=row.locator('[data-inline-walk="start"]');
   await start.waitFor();
+  await page.evaluate(()=>{window.__walkRow=document.querySelector('.sky-foundation-relationship-row.is-inline-expanded');window.dispatchEvent(new Event('relphi:sky-foundation-interactions-ready'))});
+  await page.waitForTimeout(250);
+  assert.equal(await page.evaluate(()=>window.__walkRow===document.querySelector('.sky-foundation-relationship-row.is-inline-expanded')),true,'unchanged intrasky refresh must preserve the selected row');
   await page.evaluate(()=>{window.__walkWheel=document.querySelector('#skyFoundationWheelMount > svg')});
   await tap(start);
   const panel=row.locator('[data-inline-walk-content]');
   await panel.waitFor();
   const count=row.locator('[data-inline-walk-count]'),description=row.locator('[data-inline-walk-description]');
+  assert.equal(await count.textContent(),'1 / 4');
+  await tap(row.locator('[data-inline-walk-description]'));
+  assert.equal(await row.getAttribute('aria-expanded'),'true','guide text must never collapse the tile');
   assert.equal(await count.textContent(),'1 / 4');
   const kept=()=>page.evaluate(()=>[...document.querySelectorAll('#skyFoundationWheelMount [data-layer="placements"] > [data-focus-piece="placement"].is-kept')].map(n=>n.dataset.sky+':'+n.dataset.placement));
   assert.equal((await kept()).length,1,'one endpoint on first step');
@@ -48,7 +54,7 @@ try{
   assert.equal(await row.getAttribute('aria-expanded'),'true','exit returns to normal tile');
   assert.equal(await page.locator('#skyFoundationWheelMount > svg').count(),1);
   assert.deepEqual(errors,[]);
-  console.log((mobile?'Mobile touch / reduced motion':'Desktop mouse')+': walkthrough, real geometry, dynamic XI ruler, back/exit passed');
+  console.log((mobile?'Mobile touch / animation enabled':'Desktop mouse')+': walkthrough, real geometry, dynamic XI ruler, back/exit passed');
   await context.close();
  }
 }finally{await browser.close()}
