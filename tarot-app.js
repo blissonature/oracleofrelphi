@@ -2480,10 +2480,14 @@
     return state.rowDrawDeck;
   }
 
-  function drawFromRowDeck(scope = state.rowDrawScope || 'full') {
+  function drawFromRowDeck(scope = state.rowDrawScope || 'full', chosenIndex = 0) {
     const signature = rowDrawSignature(scope);
     if (!Array.isArray(state.rowDrawDeck) || state.rowDrawDeckSignature !== signature) buildRowDrawDeck(scope);
     const used = new Set([...(state.shortList || []), ...(state.shortListPositionCardIds || [])]);
+    if (chosenIndex > 0 && chosenIndex < state.rowDrawDeck.length) {
+      const entry = state.rowDrawDeck.splice(chosenIndex, 1)[0];
+      state.rowDrawDeck.unshift(entry);
+    }
     while (state.rowDrawDeck.length) {
       const entry = state.rowDrawDeck.shift();
       const card = cardById(entry?.cardId);
@@ -2501,7 +2505,15 @@
     return { card: pool[Math.floor(stateIndex / 2)], reversed: stateIndex % 2 === 1 };
   }
 
-  function drawRandomRowCard() {
+  function rowFanCount() {
+    const scope=positionDrawScope((state.shortList||[]).length);
+    if(state.rowAllowRepeats)return rowDrawPool(scope).length;
+    if(state.rowDrawDeckSignature!==rowDrawSignature(scope))buildRowDrawDeck(scope);
+    const eligible=new Set(rowDrawPool(scope).map(card=>card.card_id));
+    state.rowDrawDeck=state.rowDrawDeck.filter(entry=>eligible.has(entry.cardId));
+    return state.rowDrawDeck.length;
+  }
+  function drawRandomRowCard(chosenIndex = 0) {
     if(crowleyOpeningActive() || window.RelphiDrawingBoardFlow?.canDraw?.() === false)return;
     if (state.rowLayoutDesignMode) {
       const status = $('downloadStatus');
@@ -2520,7 +2532,7 @@
       }
       draw = randomRowDraw(pool, !!state.rowAllowReversals);
     } else {
-      draw = drawFromRowDeck(drawScope);
+      draw = drawFromRowDeck(drawScope, chosenIndex);
       if (!draw?.card) {
         const status = $('downloadStatus');
         if (status) status.textContent = 'The current draw pile is exhausted. Clear the board or allow repeats to keep drawing.';
@@ -3111,6 +3123,7 @@
     capture() { return cloneBoardValue(boardSnapshot(), {}); },
     readingMethod() { return String(state.rowSacredMethod || ''); },
     draw:drawRandomRowCard,
+    fanCount:rowFanCount,
     clearCards:clearShortListCardsOnlyNative,
     applyGeometry:applyBoardGeometry,
     restore:restoreDrawingBoardOptionsSnapshot,
