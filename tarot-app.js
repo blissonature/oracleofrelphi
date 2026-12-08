@@ -2505,13 +2505,27 @@
     return { card: pool[Math.floor(stateIndex / 2)], reversed: stateIndex % 2 === 1 };
   }
 
-  function rowFanCount() {
+  function rowFanPresentation() {
     const scope=positionDrawScope((state.shortList||[]).length);
-    if(state.rowAllowRepeats)return buildRowDrawDeck(scope).length;
-    if(state.rowDrawDeckSignature!==rowDrawSignature(scope))buildRowDrawDeck(scope);
+    if(state.rowAllowRepeats||state.rowDrawDeckSignature!==rowDrawSignature(scope))buildRowDrawDeck(scope);
     const eligible=new Set(rowDrawPool(scope).map(card=>card.card_id));
-    state.rowDrawDeck=state.rowDrawDeck.filter(entry=>eligible.has(entry.cardId));
-    return state.rowDrawDeck.length;
+    const source=state.rowDrawDeck.filter(entry=>eligible.has(entry.cardId));
+    const count=source.length;
+    // Riffle the actual eligible deck; the renderer receives only anonymous positions.
+    const cut=count<2?count:Math.max(1,Math.min(count-1,Math.round(count/2)+(randomInt(7)-3)));
+    let left=0,right=cut;
+    const order=[];
+    while(left<cut||right<count){
+      const remainingLeft=cut-left,remainingRight=count-right;
+      if(remainingLeft&&(!remainingRight||randomInt(remainingLeft+remainingRight)<remainingLeft))order.push(left++);
+      else order.push(right++);
+    }
+    state.rowDrawDeck=order.map(i=>source[i]);
+    return {count,cut,order};
+  }
+  function rowFanFace(index) {
+    const entry=state.rowDrawDeck?.[index],card=cardById(entry?.cardId);
+    return card?{src:rwsImagePath(card),reversed:!!entry.reversed}:null;
   }
   function drawRandomRowCard(chosenIndex) {
     if(crowleyOpeningActive() || window.RelphiDrawingBoardFlow?.canDraw?.() === false)return;
@@ -3123,7 +3137,8 @@
     capture() { return cloneBoardValue(boardSnapshot(), {}); },
     readingMethod() { return String(state.rowSacredMethod || ''); },
     draw:drawRandomRowCard,
-    fanCount:rowFanCount,
+    fanPresentation:rowFanPresentation,
+    fanFace:rowFanFace,
     clearCards:clearShortListCardsOnlyNative,
     applyGeometry:applyBoardGeometry,
     restore:restoreDrawingBoardOptionsSnapshot,
