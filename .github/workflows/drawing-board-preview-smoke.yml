@@ -30,6 +30,8 @@ jobs:
         run: |
           npm install --no-save playwright@1.55.0
           npx playwright install --with-deps chromium
+      - name: Verify deterministic Building Blocks grammar
+        run: node tests/drawing-board-building-grammar.test.js
       - name: Verify first-party commit preview in Chromium
         env:
           PREVIEW_REF: ${{ github.event.pull_request.head.sha }}
@@ -46,23 +48,82 @@ jobs:
                 page.on('pageerror',error=>console.error(error));
                 await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000});
                 await page.locator('[data-reading-method="bespoke"]').waitFor({state:'visible',timeout:60000});
+                // /chart is a Ledger search, not cross-instrument navigation.
+                await page.evaluate(()=>{
+                  localStorage.setItem('relphiSkyLibraryV1',JSON.stringify([{id:'decan-command-test',name:'Decan command test',placements:{Mars:{longitude:167,house:1},_houseContext:{longitude:-74}}}]));
+                  localStorage.setItem('relphiDrawingBoardSkyConnectorV1',JSON.stringify({enabled:true,source:'saved',savedSkyId:'decan-command-test'}));
+                });
+                await page.waitForFunction(()=>window.RelphiSkyConnector?.context()?.savedSky?.id==='decan-command-test');
+                const ledgerUrl=page.url();
+                const input=page.locator('#oracleCommand');
+                if(await input.isVisible()){
+                  await input.fill('/chart');
+                  await input.press('Enter');
+                  await page.locator('#browsePanel:not([hidden])').waitFor({state:'visible'});
+                  assert.equal(new URL(page.url()).pathname,new URL(ledgerUrl).pathname);
+                  const expected=await page.evaluate(()=>window.RelphiSkyConnector.tarotActivations().filter(e=>e.hits.some(h=>h.kind==='decan-card')).map(e=>e.cardId));
+                  assert.equal(expected.length,1,'Calculation metadata must not create a decan');
+                  assert.equal(await page.locator('#cardList .or-card-grid .or-card').count(),1);
+                  assert.equal(await page.locator('#cardList .or-card-grid [data-id]').first().getAttribute('data-id'),expected[0]);
+                  await input.fill('/all');
+                  await input.press('Enter');
+                  assert.ok(await page.locator('#cardList .or-card-grid .or-card').count()>1);
+                }
+                await page.evaluate(()=>{
+                  localStorage.removeItem('relphiDrawingBoardSkyConnectorV1');
+                  localStorage.removeItem('relphiSkyLibraryV1');
+                  window.dispatchEvent(new CustomEvent('relphi:sky-context-change'));
+                });
                 assert.equal(await page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.readingMethod()),'');
                 await page.locator('[data-reading-method="bespoke"]').click();
                 await page.locator('#relphiPositionLabels [data-position-label="0"]').waitFor({state:'visible'});
                 assert.equal(await page.locator('#drawRandomRowCard').isVisible(),false);
                 await page.locator('#relphiCancelOptions').click();
+                for(const [id,expected] of [
+                  ['choice-path-3',[[255,175],[645,175],[450,570]]],
+                  ['relationship-check-in-5',[[315,155],[585,155],[195,365],[705,365],[450,610]]],
+                  ['hope-and-comfort-5',Array.from({length:5},(_,i)=>[450+275*Math.cos(-Math.PI/2+i*2*Math.PI/5),385+260*Math.sin(-Math.PI/2+i*2*Math.PI/5)])]
+                ]){
+                  await page.locator('[data-reading-method="templates"]').click();
+                  const tile=page.locator('[data-template-id="'+id+'"]');
+                  await tile.waitFor({state:'visible'});
+                  const preview=await tile.locator('[data-template-referent]').evaluateAll(groups=>groups.map(g=>{const m=g.transform.baseVal.getItem(0).matrix;return [m.e,m.f]}));
+                  assert.equal(preview.length,expected.length);
+                  // Preview and board share the same centers up to uniform scale and translation.
+                  const dx=(preview[1][0]-preview[0][0])/(expected[1][0]-expected[0][0]);
+                  assert.ok(dx>0);
+                  for(let i=0;i<expected.length;i++){
+                    assert.ok(Math.abs(preview[i][0]-preview[0][0]-dx*(expected[i][0]-expected[0][0]))<.01);
+                    assert.ok(Math.abs(preview[i][1]-preview[0][1]-dx*(expected[i][1]-expected[0][1]))<.01);
+                  }
+                  await tile.click();
+                  await page.locator('#relphiApplyOptions').click();
+                  await page.waitForFunction(id=>window.RelphiDrawingBoardOptionsBridge.capture().rowActiveLayout?.id===id,id);
+                  const centers=await page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture().rowActiveLayout.positions.map(p=>[900*p.transform.x+174*p.transform.scale/2,760*p.transform.y+174*866/500*p.transform.scale/2]));
+                  for(let i=0;i<expected.length;i++)assert.ok(Math.hypot(centers[i][0]-expected[i][0],centers[i][1]-expected[i][1])<.01,'Authored geometry survives launch');
+                  const reader=page.locator('.relphi-attune-reader');
+                  if(await reader.isVisible())await reader.locator('.relphi-attune-close').click();
+                  await page.locator('#relphiConcludeReading').click();
+                  await page.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.readingMethod()==='');
+                }
                 await page.locator('[data-reading-method="templates"]').click();
                 const polarity=page.locator('[data-template-id="six-polarities-houses-12"]');
                 await polarity.waitFor({state:'visible'});
                 async function verifySeparatedCards(art) {
                   const cards=await art.locator('g > rect').evaluateAll(rects=>rects.map(rect=>{
                     const box=rect.getBoundingClientRect();
-                    return {left:box.left,right:box.right,width:box.width};
-                  }).sort((a,b)=>a.left-b.left));
+                    return {left:box.left,right:box.right,top:box.top,bottom:box.bottom,x:(box.left+box.right)/2,y:(box.top+box.bottom)/2};
+                  }));
                   assert.equal(cards.length,12);
-                  assert.ok(cards.every(card=>card.width>0));
-                  for(let i=1;i<cards.length;i++){
-                    assert.ok(cards[i].left-cards[i-1].right>0.5,'Adjacent preview cards must have visible space');
+                  const [self,other]=cards;
+                  assert.ok(self.x<other.x&&Math.abs(self.y-other.y)<1,'Self and Other occupy the horizontal axis');
+                  const cx=(self.x+other.x)/2,cy=(self.y+other.y)/2;
+                  for(let i=0;i<12;i+=2){
+                    assert.ok(Math.abs(cards[i].x+cards[i+1].x-2*cx)<1&&Math.abs(cards[i].y+cards[i+1].y-2*cy)<1,'Opposite positions share the zodiac center');
+                  }
+                  for(let i=0;i<12;i++)for(let j=i+1;j<12;j++){
+                    const a=cards[i],b=cards[j];
+                    assert.ok(a.right<b.left||b.right<a.left||a.bottom<b.top||b.bottom<a.top,'Cards must not overlap');
                   }
                 }
                 async function verifyReferentPlaceholders(art,expectedCount) {
@@ -88,8 +149,30 @@ jobs:
                 await polarity.click();
                 await verifySeparatedCards(page.locator('.relphi-template-detail .relphi-template-art'));
                 await verifyReferentPlaceholders(page.locator('.relphi-template-detail .relphi-template-art'),12);
-                assert.ok(await page.locator('.relphi-template-art-scroll').evaluate(node=>node.scrollWidth>node.clientWidth),'Dense detail must be scrollable rather than shrink labels');
-                await page.locator('#relphiCancelOptions').click();
+                await page.locator('#relphiApplyOptions').click();
+                await page.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.capture().rowActiveLayout?.id==='six-polarities-houses-12');
+                const geometry=await page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture().rowActiveLayout.positions.map(p=>p.transform));
+                for(let i=0;i<12;i+=2){
+                  assert.ok(Math.abs(geometry[i].x+geometry[i+1].x-geometry[0].x-geometry[1].x)<.00001);
+                  assert.ok(Math.abs(geometry[i].y+geometry[i+1].y-geometry[0].y-geometry[1].y)<.00001);
+                }
+                const attune=page.locator('.relphi-attune-reader');
+                if(!await attune.isVisible())await page.locator('#drawRandomRowCard').click();
+                for(let i=0;i<12;i++){
+                  await attune.waitFor({state:'visible'});
+                  assert.equal(await attune.locator('[data-polarity-round]').getAttribute('data-polarity-round'),String(Math.floor(i/2)+1));
+                  await attune.locator('[data-attune-random]').click();
+                  const focus=page.locator('.relphi-focus-reader');
+                  await focus.waitFor({state:'visible'});
+                  assert.equal(await focus.getAttribute('data-polarity-round'),String(Math.floor(i/2)+1));
+                  assert.equal(await focus.locator('.relphi-focus-strip [data-focus-position]').count(),2);
+                  if(i%2===1)assert.equal(await focus.locator('.relphi-focus-strip img').count(),2);
+                  await focus.locator('.relphi-focus-next').click();
+                }
+                await page.locator('.relphi-focus-reader').waitFor({state:'detached'});
+                assert.equal(await page.locator('.card-row-board [data-row-card]').count(),12);
+                await page.locator('#relphiConcludeReading').click();
+                await page.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.readingMethod()==='');
                 async function verifyCommandRow() {
                   const row=page.locator('.relphi-board-command-actions');
                   const bounds=await row.evaluate(node=>{
@@ -120,7 +203,63 @@ jobs:
                 }
                 await verifyCommandRow();
                 await verifyDocumentRow();
+                // Exercise the actual summary and serializer with a saved Porphyry placement.
+                await page.evaluate(()=>{
+                  localStorage.setItem('relphiSkyLibraryV1',JSON.stringify([{id:'summary-test',name:'Summary test',placements:{Saturn:{longitude:235+34/60,house:3}}}]));
+                  localStorage.setItem('relphiDrawingBoardSkyConnectorV1',JSON.stringify({enabled:true,source:'saved',savedSkyId:'summary-test'}));
+                  const card=window.RELPHI_TAROT_CARDS.find(c=>c.card_type==='Pip'&&c.astrology?.sign==='Scorpio'&&String(c.astrology?.degree_span||c.astrology?.zodiac_range).startsWith('20'));
+                  if(!card)throw Error('Missing Scorpio third-decan card');
+                  const snap=window.RelphiDrawingBoardOptionsBridge.capture();
+                  snap.shortList=[card.card_id];
+                  window.RelphiDrawingBoardOptionsBridge.restore(snap);
+                });
+                const skySummary=page.locator('#drawing-board-reading-text .relphi-reading-text-sky');
+                await skySummary.waitFor({state:'visible'});
+                assert.equal(await skySummary.locator('ul,li').count(),0);
+                const skyTypography=await skySummary.evaluate(section=>{
+                  const card=section.closest('.relphi-reading-text-card');
+                  const style=n=>{const s=getComputedStyle(n);return [s.fontSize,s.fontWeight,s.lineHeight,s.color];};
+                  return {header:style(section.querySelector('h3')),cardHeader:style(card.querySelector('h3')),placement:style(section.querySelector('.relphi-reading-text-association')),association:style(card.querySelector('.relphi-reading-text-association')),body:style(section.querySelector('.relphi-reading-text-interpretation')),interpretation:style(card.querySelector(':scope > .relphi-reading-text-interpretation'))};
+                });
+                assert.deepEqual(skyTypography.header,skyTypography.cardHeader);
+                assert.deepEqual(skyTypography.placement,skyTypography.association);
+                assert.deepEqual(skyTypography.body,skyTypography.interpretation);
+                assert.equal(await skySummary.evaluate(section=>section.previousElementSibling.matches('.relphi-reading-text-interpretation')),true,'Card interpretation must precede Sky Connector');
+                assert.equal(await skySummary.locator('.relphi-reading-text-interpretation em').first().evaluate(n=>getComputedStyle(n).fontStyle),'italic');
+                assert.match(await skySummary.innerText(),/Saturn · Scorpio 25°34′ · H3/);
+                assert.match(await skySummary.innerText(),/Structure, limits, responsibility, and time is in intensity, secrecy, survival, bonding, and emotional truth in communication, siblings, local life\./);
+                assert.match(await page.locator('#drawing-board-reading-text .relphi-reading-text-association').innerText(),/Zodiac correspondence: Venus in Scorpio/);
+                assert.match(await page.evaluate(()=>window.RelphiTarotLedgerBridge.serializeDrawingBoardReading()),/Saturn · Scorpio 25°34′ · H3/);
+                await page.evaluate(()=>{
+                  localStorage.removeItem('relphiDrawingBoardSkyConnectorV1');
+                  localStorage.removeItem('relphiSkyLibraryV1');
+                  window.dispatchEvent(new CustomEvent('relphi:sky-context-change'));
+                });
+                await skySummary.waitFor({state:'detached'});
+                await page.locator('#clearShortListCardsOnly').click();
                 const count=()=>page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture().shortList.length);
+                const drawMethod=page.locator('[data-free-draw-method]');
+                await drawMethod.selectOption('physical');
+                const settingsBefore=await page.evaluate(()=>{const s=window.RelphiDrawingBoardOptionsBridge.capture();return [s.rowDrawScope,s.rowAllowRepeats,s.rowAllowReversals];});
+                await page.locator('#drawRandomRowCard').click();
+                const manual=page.locator('.relphi-attune-reader');
+                await manual.waitFor({state:'visible'});
+                assert.equal(await manual.locator('.relphi-attune-advanced,[data-attune-pack],[data-attune-reversals],[data-attune-repeats]').count(),0);
+                assert.equal(await manual.locator('[data-attune-confirm]').isDisabled(),true);
+                await manual.locator('input[type="search"]').fill('Magician');
+                const match=manual.locator('[data-attune-card]').first();
+                await match.waitFor({state:'visible'});
+                await match.click();
+                assert.equal(await manual.locator('[data-attune-confirm]').isDisabled(),true);
+                await manual.locator('input[name="relphiPhysicalOrientation"][value="reversed"]').check();
+                assert.equal(await manual.locator('[data-attune-confirm]').isEnabled(),true);
+                await manual.locator('[data-attune-confirm]').click();
+                await manual.waitFor({state:'detached'});
+                assert.equal(await count(),1);
+                assert.equal(await page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture().rowCardReversals[0]),true);
+                assert.deepEqual(await page.evaluate(()=>{const s=window.RelphiDrawingBoardOptionsBridge.capture();return [s.rowDrawScope,s.rowAllowRepeats,s.rowAllowReversals];}),settingsBefore);
+                await page.locator('#clearShortListCardsOnly').click();
+                await drawMethod.selectOption('digital');
                 await page.locator('#drawRandomRowCard').click();
                 await page.locator('.relphi-focus-close').click();
                 assert.equal(await count(),1);
@@ -137,74 +276,93 @@ jobs:
                 await page.locator('#relphiConcludeReading').click();
                 await page.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.readingMethod()==='');
                 await page.locator('[data-reading-method="blocks"]').click();
-                const fields=page.locator('.relphi-building-grid [data-building-key]');
-                await fields.first().waitFor({state:'visible'});
-                assert.equal(await fields.count(),6);
-                assert.equal(await page.locator('.relphi-building-number,.relphi-building-category-glyph').count(),0);
-                assert.equal(await page.locator('[data-building-include]:checked').count(),0);
                 const tileFor=key=>page.locator('[data-building-tile="'+key+'"]');
-                const pick=async(key,value)=>{
-                  await tileFor(key).locator('[data-building-key]').click();
-                  const menu=tileFor(key).locator('.relphi-building-menu');
-                  await menu.waitFor({state:'visible'});
-                  await menu.locator('[data-building-option="'+value+'"]').click();
-                  await menu.waitFor({state:'hidden'});
-                  assert.equal(await tileFor(key).locator('[data-building-key]').getAttribute('data-building-value'),value);
-                  assert.equal(await tileFor(key).locator('[data-building-include]').isChecked(),true);
-                };
-                for(const [key,value,id,length] of [['planet','Sun','sun',10],['aspect','Square','square',6],['sign','Leo','leo',12],['element','Water','water',4],['need','Creation','uranus',9]]){
-                  const trigger=tileFor(key).locator('[data-building-key]');
-                  await trigger.click();
-                  const menu=tileFor(key).locator('.relphi-building-menu');
-                  await menu.waitFor({state:'visible'});
-                  assert.equal(await menu.locator('[role="option"]').count(),length);
-                  await page.waitForFunction(key=>[...document.querySelectorAll('[data-building-tile="'+key+'"] .relphi-building-menu [role="option"]')].every(option=>option.querySelector('[data-canonical-fit="registry-component"]')),key);
-                  await menu.locator('[data-building-option="'+value+'"]').click();
-                  await trigger.locator('.relphi-glyph-'+id).waitFor({state:'visible'});
-                  await tileFor(key).locator('[data-building-include]').uncheck();
-                  assert.equal(await trigger.getAttribute('data-building-value'),value);
+                const paletteFor=key=>page.locator('[data-building-palette="'+key+'"]');
+                const review=page.locator('[data-building-review]');
+                await tileFor('planet').waitFor({state:'visible'});
+                assert.equal(await page.locator('[data-building-tile]').count(),6);
+                const categoryGeometry=await page.locator('[data-building-tile]').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {x:Math.round(r.left),y:Math.round(r.top),h:r.height};}));
+                const columns=new Set(categoryGeometry.map(r=>r.x)).size;
+                assert.equal(columns,viewport.width<=700?1:2,'Desktop must have a two-column tile matrix; mobile must have one stack');
+                if(viewport.width>700){
+                  assert.equal(new Set(categoryGeometry.map(r=>r.y)).size,3);
+                  assert.ok(categoryGeometry.every(r=>r.h>=80),'Desktop categories must be tiles, not short list rows');
                 }
-                await pick('element','Fire');
-                await tileFor('element').locator('[data-building-step="-1"]').click();
-                assert.equal(await tileFor('element').locator('[data-building-key]').getAttribute('data-building-value'),'Earth');
-                await tileFor('element').locator('[data-building-step="1"]').click();
-                assert.equal(await tileFor('element').locator('[data-building-key]').getAttribute('data-building-value'),'Fire');
-                await page.waitForFunction(()=>[...document.querySelectorAll('.relphi-building-rocker use')].every(node=>node.getBBox().width>0));
-                await tileFor('house').locator('[data-building-key]').click();
-                const houseMenu=tileFor('house').locator('.relphi-building-menu');
-                await houseMenu.waitFor({state:'visible'});
-                await page.waitForFunction(()=>document.querySelectorAll('#relphiBuildingMenu-house .relphi-house-medallion').length===12);
-                await houseMenu.locator('[data-building-option="4"]').click();
-                assert.equal(await tileFor('house').locator('[data-building-key] .relphi-house-medallion').innerText(),'4');
-                await tileFor('house').locator('[data-building-include]').uncheck();
-                await tileFor('element').locator('[data-building-include]').uncheck();
-                await page.locator('#relphiCancelOptions').click();
-                await page.locator('[data-reading-method="blocks"]').click();
-                assert.equal(await tileFor('element').locator('[data-building-key]').getAttribute('data-building-value'),'Fire');
-                assert.equal(await tileFor('house').locator('[data-building-key]').getAttribute('data-building-value'),'4');
-                assert.equal(await page.locator('[data-building-include]:checked').count(),0);
-
-                const grid=await page.locator('.relphi-building-grid').evaluate(node=>({cols:getComputedStyle(node).gridTemplateColumns.split(' ').length,overflow:node.scrollWidth>node.clientWidth+1,tiles:[...node.children].map(el=>{const b=el.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width};})}));
-                assert.equal(grid.cols,viewport.width<700?2:3);
-                assert.equal(grid.overflow,false);
-                assert.ok(grid.tiles.every(t=>t.w>90));
-                await tileFor('element').locator('[data-building-include]').check();
-                await tileFor('house').locator('[data-building-include]').check();
-                assert.equal(await page.locator('[data-building-count]').innerText(),'2 / 6');
-                await tileFor('element').locator('[data-building-key] .relphi-glyph-fire').waitFor({state:'visible'});
-                assert.equal(await tileFor('house').locator('[data-building-key] .relphi-house-medallion').innerText(),'4');
-
+                assert.equal(await review.isVisible(),false);
+                assert.equal(await page.locator('[data-building-include],[data-building-step]').count(),0);
+                const open=async key=>{
+                  if(await tileFor(key).getAttribute('aria-expanded')!=='true')await tileFor(key).click();
+                  await paletteFor(key).waitFor({state:'visible'});
+                  assert.equal(await page.locator('[data-building-palette]:visible').count(),1);
+                  const geometry=await paletteFor(key).evaluate(p=>{
+                    const tile=p.previousElementSibling.getBoundingClientRect(),panel=p.getBoundingClientRect();
+                    return {tileRight:tile.right,tileBottom:tile.bottom,panelLeft:panel.left,panelTop:panel.top};
+                  });
+                  if(viewport.width<=700)assert.ok(geometry.panelTop>=geometry.tileBottom-1);
+                  else assert.ok(geometry.panelLeft>=geometry.tileRight-1);
+                };
+                const pick=async(key,value)=>{
+                  await open(key);
+                  const option=paletteFor(key).locator('[data-building-option="'+value+'"]');
+                  await option.click();
+                  assert.equal(await option.getAttribute('aria-pressed'),'true');
+                };
+                const tileBounds=()=>page.locator('[data-building-tile]').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(x=>Math.round(x*10)/10);}));
+                const baselineTiles=await tileBounds();
+                let optionSize;
+                for(const key of ['element','planet','aspect','sign','house','need']){
+                  await open(key);
+                  const geometry=await paletteFor(key).locator('[data-building-option]').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return [Math.round(r.width*10)/10,Math.round(r.height*10)/10];}));
+                  optionSize ||= geometry[0];
+                  for(const size of geometry)assert.deepEqual(size,optionSize,'All symbols have fixed dimensions');
+                  if(viewport.width>700)assert.deepEqual(await tileBounds(),baselineTiles,'Category geometry must not depend on palette content');
+                  else assert.deepEqual((await tileBounds()).map(r=>r.slice(2)),baselineTiles.map(r=>r.slice(2)),'Mobile category sizes must remain fixed');
+                  if(key==='house')assert.match(await paletteFor(key).locator('[data-building-option="1"]').innerText(),/Self, body, approach/);
+                  if(key==='aspect')assert.match(await paletteFor(key).locator('[data-building-option="Conjunction"]').innerText(),/Union/);
+                  if(key==='element')assert.match(await paletteFor(key).locator('[data-building-option="Fire"]').innerText(),/Action and desire/);
+                }
+                const canonical=await page.evaluate(()=>({planet:window.RelphiSkyWheelSpec.PLANET_COLORS,aspect:window.RelphiSkyWheelSpec.ASPECT_COLORS,element:window.RelphiSkyWheelSpec.ELEMENT_COLORS,sign:Object.fromEntries(window.RelphiSkyWheelSpec.SIGNS.map((id,i)=>[id,window.RelphiSkyWheelSpec.COLORS[i]])),house:Object.fromEntries(window.RelphiSkyWheelSpec.COLORS.map((color,i)=>[String(i+1),color])),need:{},labels:window.RelphiPlacementVocab.planetShort}));
+                for(const key of ['planet','aspect','element','sign','house','need']){
+                  await open(key);
+                  const actual=await paletteFor(key).locator('[data-building-option]').evaluateAll(nodes=>nodes.map(n=>({value:n.dataset.buildingOption,color:n.querySelector('.relphi-building-symbol').style.getPropertyValue('--building-symbol-color'),label:n.querySelector('.relphi-building-copy small')?.textContent||''})));
+                  for(const item of actual){
+                    const id=key==='element'?item.value:item.value.toLowerCase();
+                    assert.equal(item.color,canonical[key][id]||'',key+' '+item.value+' canonical color');
+                    if(key==='planet')assert.equal(item.label.toLowerCase(),canonical.labels[id]);
+                  }
+                }
+                await pick('planet','Sun');
+                await pick('planet','Venus');
+                assert.equal(await tileFor('planet').locator('[data-building-chip]').innerText(),'2');
+                await pick('sign','Libra');
+                await pick('house','1');
+                assert.equal(await page.locator('[data-building-count]').innerText(),'4 selected');
+                assert.equal(await review.isVisible(),true);
+                assert.equal(await page.locator('.relphi-building-focus-token').count(),4);
+                await open('planet');
+                assert.equal(await paletteFor('planet').locator('[aria-pressed="true"]').count(),2);
+                await tileFor('planet').click();
+                assert.equal(await paletteFor('planet').isVisible(),false);
+                assert.equal(await tileFor('planet').locator('[data-building-chip]').innerText(),'2');
+                await open('planet');
+                await paletteFor('planet').locator('[data-building-option="Venus"]').click();
+                assert.equal(await tileFor('planet').locator('[data-building-chip]').innerText(),'1');
+                assert.equal(await page.locator('.relphi-building-focus-token').count(),3);
+                await pick('planet','Venus');
+                await page.waitForFunction(()=>[...document.querySelectorAll('[data-building-palette="planet"] [data-building-glyph]')].every(n=>n.querySelector('[data-canonical-fit="registry-component"]')||n.matches('[data-canonical-fit="registry-component"]')));
+                assert.equal(await page.locator('.relphi-building-grid').evaluate(n=>n.scrollWidth>n.clientWidth+1),false);
+                await page.locator('#relphiBuildingQuestion').fill('What should I cultivate?');
+                await page.locator('#relphiAddBuildingQuestion').click();
                 await page.locator('#relphiBuildQuestions').click();
                 const choices=page.locator('[data-suggestion-use]');
                 await choices.first().waitFor({state:'visible'});
+                const questions=await page.locator('.relphi-suggestion-copy strong').allTextContents();
+                assert.equal(questions[0],'What should I cultivate?');
+                assert.ok(questions.some(q=>/express who I am/.test(q)));
                 const total=await choices.count();
-                await tileFor('element').locator('[data-building-key] .relphi-glyph-fire').waitFor({state:'visible'});
-                assert.equal(await tileFor('house').locator('[data-building-key] .relphi-house-medallion').innerText(),'4');
-
-                assert.ok(total>=2);
+                assert.ok(total>=4);
                 await choices.nth(1).uncheck();
                 assert.equal(await page.locator('[data-block-review-count]').innerText(),(total-1)+' / '+total);
-                await page.locator('[data-question-select="0"]').check();
                 await page.locator('[data-question-settings-cog]').click();
                 await page.locator('#relphiQuestionControllerPack').selectOption('majors');
                 assert.ok((await page.locator('.relphi-suggestion-copy small').first().innerText()).includes('Majors'));
@@ -212,16 +370,14 @@ jobs:
                 await page.locator('[data-import-text]').fill('What should I cultivate, and why?');
                 await page.locator('[data-import-confirm]').click();
                 assert.equal(await choices.count(),total+1);
-                assert.ok((await page.locator('.relphi-suggestion-copy strong').last().innerText()).includes('cultivate, and why?'));
-                assert.equal(await page.locator('[data-building-key="element"]').getAttribute('data-building-value'),'Fire');
-                assert.equal(await page.locator('[data-building-key="house"]').getAttribute('data-building-value'),'4');
+                assert.equal(await tileFor('planet').locator('[data-building-chip]').innerText(),'2');
                 await page.locator('#relphiApplyOptions').click();
                 await page.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.readingMethod()==='blocks');
                 const blockLayout=await page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture().rowActiveLayout);
                 assert.equal(blockLayout.positions.length,total);
                 assert.equal(blockLayout.positions[0].drawScope,'majors');
                 assert.ok(blockLayout.positions.some(p=>p.label.includes('cultivate, and why?')));
-                console.log('Building Blocks: tile geometry, generation, selection, shared settings, import and launch verified at '+viewport.width+'px');
+                console.log('Building Blocks multi-selection, responsive geometry, intuition-first questions, settings, import and launch verified at '+viewport.width+'px');
                 console.log('First-party preview verified at '+viewport.width+'px: '+url);
                 await page.close();
               }

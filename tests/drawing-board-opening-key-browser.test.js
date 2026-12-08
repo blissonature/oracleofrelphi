@@ -49,16 +49,26 @@ const domains=['Yod','Heh','Vav','Heh-final'];
         await page.locator('#crowleyInvoke').click();await noExposure();
         await waitPhase('cut',1);
         assert.equal((await session()).operationDeck.length,78);
+        await verifyCutControls(page.locator('#crowleyCutStep'));
         await page.locator('#crowleyMakeCut').click();
+        await verifyCutAnimation(1);
         await waitPhase('domain-test',1);await noExposure();
         assert.equal(await page.locator('.crowley-facedown-pile').count(),4);
         const pretest=await session();
         const cutDeck=pretest.operationDeck.slice(39).concat(pretest.operationDeck.slice(0,39));
-        const left=cutDeck.slice(0,39),right=cutDeck.slice(39);
-        const {rightCut,leftCut,packets,querentCut}=pretest.operationStackResult;
+        const {firstCut,rightCut,leftCut,packets,querentCut}=pretest.operationStackResult;
+        const left=cutDeck.slice(0,firstCut),right=cutDeck.slice(firstCut);
+        assert.ok(Math.abs(firstCut-39)<=7,'Reader first cut must be half ±7');
+        assert.ok(Math.abs(rightCut-Math.floor(right.length/2))<=3,'Reader right cut must be half ±3');
+        assert.ok(Math.abs(leftCut-Math.floor(left.length/2))<=3,'Reader left cut must be half ±3');
+        assert.equal(firstCut,32,'Deterministic zero entropy selects the lower bounded endpoint');
+        assert.equal(rightCut,20);
+        assert.equal(leftCut,13);
         assert.equal(querentCut,39);
-        assert.deepEqual(packets,[right.slice(rightCut),right.slice(0,rightCut),left.slice(leftCut),left.slice(0,leftCut)],'Reader cuts must move each top portion left');
+        assert.deepEqual(packets,[right.slice(rightCut),left.slice(leftCut),right.slice(0,rightCut),left.slice(0,leftCut)],'Reader cuts must move each lifted portion to the far left of all piles');
         assert.equal(new Set(packets.flat()).size,78);
+        const fixture=await page.evaluate(()=>window.RelphiTarotLedgerBridge.openingKeyCut(['A1','A2','A3','A4','B1','B2','B3','B4'],4,2,2));
+        assert.deepEqual(fixture,[['B3','B4'],['A3','A4'],['B1','B2'],['A1','A2']],'Exact far-left transfer fixture, right to left');
         const x=await page.locator('.crowley-facedown-pile').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().x));
         assert.ok(x.every((v,i)=>i===0||v<x[i-1]),'IHVH packets must display right to left');
         assert.equal(await page.locator('#crowleyRevealPacket').count(),0);
@@ -89,19 +99,88 @@ const domains=['Yod','Heh','Vav','Heh-final'];
         assert.equal(s.countValue,expectedCount);
         assert.equal(await page.locator('#crowleyMainLinesCorrect').isEnabled(),false);
         assert.ok(await page.locator('.crowley-crafted-focus [data-opening-card-id]').count()>=2);
-        for(let i=0;i<=s.activePacket.length&&await page.locator('#crowleyAdvance').isEnabled();i++){
+        const story=page.locator('.crowley-focus-modes .crowley-story-layout');
+        const pair=page.locator('.crowley-focus-modes .crowley-pair-layout');
+        assert.equal(await story.locator('img').count(),2);
+        assert.equal(await pair.locator('img').count(),3);
+        assert.equal(await pair.locator('figure').nth(1).getAttribute('data-opening-card-id'),s.significatorId);
+        await page.waitForFunction(()=>Array.from(document.querySelectorAll('.crowley-focus-modes article:not([hidden]) figure img')).every(img=>img.complete&&img.naturalWidth>0));
+        assert.equal(await page.locator('#crowleyAdvance').count(),1);
+        assert.equal(await page.locator('#crowleyRecordPair').count(),1);
+        assert.equal(await page.locator('#crowleyReadingReference,#crowleyHarmonicStatus').count(),0);
+        assert.equal(await page.locator('.crowley-focus-modes').evaluate(n=>n.scrollWidth>n.clientWidth+1),false);
+        assert.equal(await page.locator('.crowley-crafted-focus').getAttribute('data-narrative-stage'),'story');
+        assert.equal(await page.locator('#crowleyMainLinesCorrect').isVisible(),false);
+        await story.locator('.crowley-aspect-disclosure summary').click();
+        assert.equal(await story.locator('.crowley-aspect-disclosure').evaluate(n=>n.open),true);
+        await page.locator('.crowley-focus-modes [data-crowley-note="story"]').fill('First observation');
+        assert.match(await page.locator('#crowleyAdvance').innerText(),/Next/);
+        assert.equal(await page.locator('.crowley-felt-marker[data-crowley-felt-role^="count-"]').count()>0,true);
+        assert.equal(await page.locator('.crowley-felt-marker[data-crowley-felt-role^="pair-"]').count(),0);
+        await page.locator('#crowleyAdvance').click();
+        const progress=(await session()).storySteps.length;
+        if(await page.locator('#crowleyStoryPrevious').isEnabled()){
+          await page.locator('#crowleyStoryPrevious').click();
+          assert.equal((await session()).storySteps.length,progress);
+          assert.equal((await session()).storyCursor,0);
+          assert.equal(await page.locator('.crowley-focus-modes [data-crowley-note="story"]').inputValue(),'First observation');
           await page.locator('#crowleyAdvance').click();
         }
-        assert.equal(await page.locator('#crowleyAdvance').isEnabled(),false,'Counting must finish at a repeated card');
-        for(let i=0;i<=s.activePacket.length&&await page.locator('#crowleyRecordPair').isEnabled();i++){
-          await page.locator('#crowleyRecordPair').click();
+        for(let i=0;i<=s.activePacket.length+2&&await page.locator('#crowleyAdvance').isVisible();i++)await page.locator('#crowleyAdvance').click();
+        assert.equal((await session()).storyNotes[0],'First observation');
+        if(s.activePacket.length>=3){
+          assert.equal(await page.locator('.crowley-crafted-focus').getAttribute('data-narrative-stage'),'pairs');
+          assert.equal(await page.locator('.crowley-felt-marker[data-crowley-felt-role^="count-"]').count(),0);
+          assert.equal(await page.locator('.crowley-felt-marker[data-crowley-felt-role^="pair-"]').count(),2);
+          await page.locator('.crowley-focus-modes [data-crowley-note="pair"]').fill('Pair observation');
         }
+        for(let i=0;i<=s.activePacket.length+2&&await page.locator('#crowleyRecordPair').isVisible();i++)await page.locator('#crowleyRecordPair').click();
+        assert.equal(await page.locator('.crowley-crafted-focus').getAttribute('data-narrative-stage'),'review');
+        assert.equal(await page.locator('.crowley-story-sequence [data-crowley-cycle-return]').count(),1);
+        const storyIds=await page.locator('.crowley-story-sequence [data-opening-card-id]').evaluateAll(nodes=>nodes.map(n=>n.dataset.openingCardId));
+        assert.equal(new Set(storyIds).size,storyIds.length);
+        if(s.activePacket.length>=3){
+          assert.equal(await page.locator('.crowley-pair-rail [data-opening-card-id="'+s.significatorId+'"]').count(),1);
+          assert.equal((await session()).pairNotes[1],'Pair observation');
+        }
+        await page.locator('[data-crowley-note="main"]').fill('My central account');
+        assert.equal((await session()).mainLines,'My central account');
         const done=await session();
         assert.equal(done.pairSteps.length,Math.floor((s.activePacket.length-1)/2));
         assert.ok(done.storySteps.length>0);
         assert.equal(await page.locator('#crowleyMainLinesCorrect').isEnabled(),true);
         await page.locator('#crowleyMainLinesCorrect').click();
         await waitPhase(op===5?'complete':'stage',op===5?5:op+1);
+        assert.equal((await session()).completedOperations.at(-1).mainLines,'My central account');
+      }
+      async function verifyCutAnimation(op){
+        const surface=page.locator('.crowley-cut-presentation');
+        await surface.waitFor({state:'visible'});
+        const before=await session();
+        await page.locator('[data-crowley-finish-cut]').waitFor({state:'visible',timeout:12000});
+        assert.deepEqual(await session(),before,'Animation must not change the committed result');
+        if(op===1){
+          const labels=await surface.locator('svg text').allTextContents();
+          assert.deepEqual(labels,before.operationStackResult.packets.slice().reverse().map((p,i)=>['h','V','H','Y'][i]+' · '+p.length));
+        }
+        await page.locator('[data-crowley-finish-cut]').click();
+        await surface.waitFor({state:'detached'});
+      }
+      async function verifyCutControls(scope){
+        const range=scope.locator('[data-crowley-cut-range]'),number=scope.locator('[data-crowley-cut-number]');
+        assert.equal(await range.getAttribute('type'),'range');
+        assert.equal(await range.getAttribute('min'),'1');
+        assert.equal(await range.getAttribute('max'),'77');
+        await range.fill('23');
+        assert.equal(await number.inputValue(),'23');
+        assert.equal((await session()).cutPosition,23);
+        await number.fill('61');
+        await number.blur();
+        assert.equal(await range.inputValue(),'61');
+        assert.equal((await session()).cutPosition,61);
+        await range.fill('39');
+        assert.equal(await number.inputValue(),'39');
+        assert.equal((await session()).cutPosition,39);
       }
       async function dealStack(op,miss,secondMiss=false){
         const expected=await page.evaluate(op=>{const l=window.RelphiTarotLedgerBridge,s=l.openingKeySession(),d=l.openingKeyFreshDeck(s.significatorId).deck;return l.openingKeyDealStacks(l.openingKeyQuerentCut(d,39),op===5?10:12,s.significatorId);},op);
@@ -109,7 +188,8 @@ const domains=['Yod','Heh','Vav','Heh-final'];
         await page.locator('[data-crowley-expected-stack]').selectOption(String(miss?(expected.stackIndex+1)%count:expected.stackIndex));
         await page.locator('[data-crowley-fresh-deck]').click();
         assert.equal(await page.locator('[data-crowley-expected-stack]').isEnabled(),false);
-        await page.locator('[data-crowley-deal-stacks]').click();await noExposure();
+        await verifyCutControls(page.locator('.crowley-stage-cut'));
+        await page.locator('[data-crowley-deal-stacks]').click();await verifyCutAnimation(op);await noExposure();
         assert.equal(await page.locator('.crowley-facedown-pile').count(),count);
         await page.locator('[data-crowley-test-first]').click();await noExposure();
         if(miss&&op!==5){
@@ -157,7 +237,9 @@ const domains=['Yod','Heh','Vav','Heh-final'];
       await readPacket(3);
       console.log('Operation III verified at '+viewport.width+'px');
       await page.locator('[data-crowley-fresh-deck]').click();
+      await verifyCutControls(page.locator('.crowley-stage-cut'));
       await page.locator('[data-crowley-build-ring]').click();
+      await verifyCutAnimation(4);
       await waitPhase('validated',4);await noExposure();
       await page.locator('#crowleyRevealPacket').click();
       await waitPhase('reading',4);
@@ -186,7 +268,30 @@ const domains=['Yod','Heh','Vav','Heh-final'];
       await page.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.readingMethod()==='');
       await launch();
       await openFirst(false);
+      const abandoned=await session();
+      await page.locator('#crowleyTryAgain').click();
+      await waitPhase('invocation',1);
+      const retry=await session();
+      assert.equal(retry.significatorId,abandoned.significatorId);
+      assert.equal(retry.expectedDomain,abandoned.expectedDomain);
+      assert.equal(retry.domainLocked,true);
+      assert.equal(retry.operationDeck,null);
+      assert.equal(retry.operationStackResult,null);
+      assert.equal(retry.revealedDomain,'');
+      assert.equal(retry.attemptFailed,false);
+      assert.deepEqual(retry.completedOperations,[]);
+      await noExposure();
+      assert.equal(await page.locator('#crowleyInvocationStep').isVisible(),true);
+      assert.equal(await page.locator('#crowleyCutStep').isVisible(),false);
+      await resume('invocation',1);
+      await page.locator('#crowleyInvoke').click();
+      await waitPhase('cut',1);
+      await page.locator('#crowleyMakeCut').click();
+      await waitPhase('domain-test',1);
+      await page.locator('#crowleyTestDomain').click();
+      await waitPhase('failed',1);
       await page.locator('#relphiConcludeReading').click();
+      assert.equal(await page.evaluate(()=>localStorage.getItem('relphiOpeningKeySignificatorV1')),null);
       await page.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.readingMethod()==='');
       await launch();
       await openFirst();

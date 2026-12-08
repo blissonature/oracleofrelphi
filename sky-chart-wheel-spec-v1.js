@@ -3,6 +3,10 @@
 'use strict';
 if(window.RelphiSkyWheelSpec)return;
 const COLORS=Object.freeze(['#e53935','#f06b32','#f39a2e','#f5be3d','#f1dc43','#a9cf46','#43a85b','#2ca69b','#3285c7','#5961c8','#8c4fb4','#bd438e']);
+// Canonical symbolic colors, shared by the instruments that assign them.
+const PLANET_COLORS=Object.freeze({saturn:'#8c7a42',jupiter:'#41752f',mars:'#c9211e',sun:'#d08a00',venus:'#b23b79',mercury:'#277390',moon:'#58628a'});
+const ASPECT_COLORS=Object.freeze({conjunction:'#e53935','semi-sextile':'#7c9b49',octile:'#b86d43',sextile:'#d3b727',quintile:'#8b6cc2',square:'#d6534d',trine:'#4e9e69','tri-octile':'#9f5944','bi-quintile':'#7655aa',quincunx:'#4b8e88',opposition:'#5961c8'});
+const ELEMENT_COLORS=Object.freeze({Fire:'#dc1f18',Earth:'#57c83b',Air:'#f4d94d',Water:'#3d82ee'});
 const SKY=Object.freeze({A:'#c9211e',B:'#2462d0'});
 const SIGNS=Object.freeze(['aries','taurus','gemini','cancer','leo','virgo','libra','scorpio','sagittarius','capricorn','aquarius','pisces']);
 const ANGLES=Object.freeze(['asc','dsc','mc','ic']);
@@ -29,5 +33,5 @@ const mini=Object.freeze({
 });
 function role(slot){return slot==='A'?comparison.inner:comparison.outer}
 function miniRole(){return mini.standalone}
-window.RelphiSkyWheelSpec=Object.freeze({COLORS,SKY,SIGNS,ANGLES,comparison,mini,role,miniRole});
+window.RelphiSkyWheelSpec=Object.freeze({COLORS,PLANET_COLORS,ASPECT_COLORS,ELEMENT_COLORS,SKY,SIGNS,ANGLES,comparison,mini,role,miniRole});
 })();

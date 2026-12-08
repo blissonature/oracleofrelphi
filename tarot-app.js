@@ -881,7 +881,7 @@
     const connectedSkyHits = (connectedSkyEntry?.hits || []).filter(hit => hit.kind === 'decan-card');
     const connectedSkyMark = connectedSkyHits.length ? `<span class="relphi-connected-sky-mark" data-connected-sky-card="${escapeHtml(card.card_id)}" title="${escapeHtml(connectedSkyHits.map(hit=>hit.reason).join(' · '))}" aria-label="${escapeHtml(connectedSkyHits.length)} connected sky activation${connectedSkyHits.length===1?'':'s'}"><svg aria-hidden="true" viewBox="0 0 32 32" width="24" height="24">${(window.RelphiSkyWheelSpec?.COLORS || []).map((color,i)=>{const a=(180+i*30)*Math.PI/180,b=a+Math.PI/6;return `<path fill="${color}" d="M16 16 L${16+15*Math.cos(a)} ${16+15*Math.sin(a)} A15 15 0 0 1 ${16+15*Math.cos(b)} ${16+15*Math.sin(b)} Z"/>`;}).join('')}</svg></span>` : '';
     const addLabel = inShortList ? 'Remove card from Drawing Board' : 'Add card to Drawing Board';
-    const add = options.selectable === false ? '' : `<button class="or-card-add or-card-layer-add" type="button" data-shortlist="${escapeHtml(card.card_id)}" aria-pressed="${inShortList?'true':'false'}" aria-label="${addLabel}" title="${addLabel}">${inShortList?'−':'+'}</button>`;
+    const add = options.selectable === false || options.context==='short-list' ? '' : `<button class="or-card-add or-card-layer-add" type="button" data-shortlist="${escapeHtml(card.card_id)}" aria-pressed="${inShortList?'true':'false'}" aria-label="${addLabel}" title="${addLabel}">${inShortList?'−':'+'}</button>`;
     const layerSources = '';
     const layerTitle = String(options.layerTitle || normalizedTitle(card)).trim();
     const rawLayerText = String(options.layerText || layerInterpretation(card)).trim();
@@ -984,17 +984,25 @@
     const cut=Math.max(1,Math.min(cards.length-1,Math.trunc(Number(position)||1)));
     return cards.slice(cut).concat(cards.slice(0,cut));
   }
+  // A bounded binomial offset models a natural hand cut: central splits
+  // are most likely and the specified maximum deviation is never exceeded.
+  function openingReaderCut(size,tolerance,minPile=1) {
+    let offset=-tolerance;
+    for(let i=0;i<2*tolerance;i++)offset+=randomInt(2);
+    return Math.max(minPile,Math.min(size-minPile,Math.floor(size/2)+offset));
+  }
   function partitionOpeningDeck(deck,firstCut,rightCut,leftCut) {
     const cards=Array.isArray(deck)?deck.slice():[];
     if(cards.length<4)return null;
     const a=Math.max(2,Math.min(cards.length-2,Math.trunc(Number(firstCut)||2)));
-    // Array index 0 is the top. Move the top portion to the left,
-    // then move the top portion of each resulting pile to its left.
+    // Array index 0 is the top. Every lifted portion goes to the FAR LEFT.
+    // Table, left to right: [A, B] -> [B top, A, B bottom]
+    // -> [A top, B top, A bottom, B bottom].
     const left=cards.slice(0,a),right=cards.slice(a);
     const b=Math.max(1,Math.min(right.length-1,Math.trunc(Number(rightCut)||1)));
     const d=Math.max(1,Math.min(left.length-1,Math.trunc(Number(leftCut)||1)));
     // Physical order from right to left: Yod, Heh, Vav, final Heh.
-    return [right.slice(b),right.slice(0,b),left.slice(d),left.slice(0,d)];
+    return [right.slice(b),left.slice(d),right.slice(0,b),left.slice(0,d)];
   }
   function validatedOpeningPacket(session) {
     if(!session || session.version!==2 || !['validated','packet','reading','complete'].includes(session.phase))return null;
@@ -1242,6 +1250,7 @@
     if(crowleyOpeningActive())return;
     next = next.filter(Boolean);
     if (shortListSame(state.shortList, next)) return;
+    if(state.rowSacredMethod){const remaining=next.slice();for(const id of state.shortList){const i=remaining.indexOf(id);if(i<0)return;remaining.splice(i,1);}}
     if (next.length && (state.rowLayoutDesignMode || window.RelphiDrawingBoardFlow?.canDraw?.() === false)) return;
     if (next.length && !state.rowSacredMethod) state.rowSacredMethod = 'free';
     const nextManual=rowCardManualForNextList(next, options.newCardsManual !== false);
@@ -1319,6 +1328,7 @@
   function undoShortList() {
     if(crowleyOpeningActive() || window.RelphiDrawingBoardFlow?.canDraw?.()===false)return;
     if (!state.shortListUndo.length) return;
+    if(state.rowSacredMethod&&(state.shortListUndo.at(-1)?.shortList?.length??0)<state.shortList.length)return;
     state.shortListRedo.push(boardSnapshot());
     const method=state.rowSacredMethod;
     restoreBoardSnapshot(state.shortListUndo.pop());
@@ -1388,11 +1398,8 @@
       const ruler = String(a.decan_ruler || a.planet || '').trim();
       const sign = String(a.sign || '').trim();
       const range = compactAssociationRange(a.degree_span || a.zodiac_range);
-      return [
-        ruler ? `Decan ruler: ${ruler}` : '',
-        sign ? `Sign: ${sign}` : '',
-        range ? `Range: ${range}` : ''
-      ].filter(Boolean).join(' · ');
+      const correspondence = ruler && sign ? ruler+' in '+sign : ruler || sign;
+      return correspondence ? 'Zodiac correspondence: '+[correspondence,range].filter(Boolean).join(' · ') : '';
     }
     if (card.card_type === 'Court') {
       const formula = String(card.elemental_formula || card.systems?.thoth?.title || [card.rank_element,card.element].filter(Boolean).join(' of ')).trim();
@@ -1417,7 +1424,19 @@
     if (sign) return `Sign association: ${sign}`;
     return '';
   }
+  // Reuse the connector's existing decan-hit ledger; never infer a hit from prose.
+  function readingSkyHits(card, activations = window.RelphiSkyConnector?.tarotActivations?.() || []) {
+    if (card?.card_type !== 'Pip') return [];
+    return (activations.find(entry=>entry.cardId===card.card_id)?.hits || [])
+      .filter(hit=>hit.kind==='decan-card').map(hit=>{
+        const minutes=Math.floor((hit.degree%1)*60+1e-8);
+        const placement=hit.planet+' · '+hit.sign+' '+Math.floor(hit.degree)+'°'+String(minutes).padStart(2,'0')+'′'+(hit.house?' · H'+hit.house:'');
+        const referents=[window.RelphiPlacementVocab.phrase(hit.planet,hit.sign,hit.house)];
+        return {placement,referents};
+      });
+  }
   function drawingBoardReadingEntries() {
+    const activations=window.RelphiSkyConnector?.tarotActivations?.() || [];
     return (state.shortList || []).map((cardId,index) => {
       const card = cardById(cardId);
       if (!card) return null;
@@ -1429,6 +1448,7 @@
         title:title(card),
         reversed,
         association:drawingBoardAssociationText(card),
+        skyHits:readingSkyHits(card,activations),
         interpretation:rowCardInterpretation(card,index)
       };
     }).filter(Boolean);
@@ -1498,6 +1518,7 @@
       entry.position || `Position ${index + 1}`,
       `${entry.title}${entry.reversed ? ' · reversed' : ''}`,
       entry.association,
+      entry.skyHits?.length ? 'Sky Connector:\n'+entry.skyHits.map(hit=>'– '+hit.placement+(hit.referents.length?'\n  '+hit.referents.join(' · '):'')).join('\n') : '',
       entry.interpretation ? `Relphi interpretation: ${entry.interpretation}` : ''
     ].filter(Boolean).join('\n'));
     const parts = [];
@@ -3349,10 +3370,8 @@
     });
     cardHtml = cardHtml.replace('<article class="or-card', `<article class="or-card card-row-card${reversed ? ' is-row-reversed' : ''}`);
     cardHtml = cardHtml.replace(' tabindex="0">', ` draggable="true" data-row-card="${escapeHtml(card.card_id)}" data-row-reversed="${reversed ? 'true' : 'false'}" tabindex="0" aria-label="${escapeHtml(title(card))}${reversed ? ', reversed' : ''}">`);
-    const reverseLabel = reversed ? 'Set card upright' : 'Reverse card';
-    const reverseButton = !crowleyOpeningActive() && rowCardWasAddedManually(index) ? `<button class="card-row-reverse-toggle${reversed ? ' is-active' : ''}" type="button" data-row-reverse="${index}" aria-pressed="${reversed ? 'true' : 'false'}" title="${escapeHtml(reverseLabel)}" aria-label="${escapeHtml(reverseLabel + ': ' + title(card))}">↕</button>` : '';
     const transformHandles = `<span class="card-row-transform-box" aria-hidden="true"><span class="card-row-scale-handle card-row-scale-handle--nw" data-row-transform-handle="scale" data-corner="nw"></span><span class="card-row-rotate-handle card-row-rotate-handle--ne" data-row-transform-handle="rotate" data-corner="ne"></span><span class="card-row-scale-handle card-row-scale-handle--sw" data-row-transform-handle="scale" data-corner="sw"></span><span class="card-row-scale-handle card-row-scale-handle--se" data-row-transform-handle="scale" data-corner="se"></span></span>`;
-    return `<div class="card-row-item${selected ? ' is-row-selected' : ''}${transformTarget ? ' is-transform-target' : ''}${miniDescription ? ' is-description-mini' : ''}${reversed ? ' is-row-reversed' : ''}" data-row-index="${index}" style="${cardRowItemStyle(index)}">${panel}<div class="card-row-card-wrap">${cardHtml}${reverseButton}${transformHandles}</div></div>`;
+    return `<div class="card-row-item${selected ? ' is-row-selected' : ''}${transformTarget ? ' is-transform-target' : ''}${miniDescription ? ' is-description-mini' : ''}${reversed ? ' is-row-reversed' : ''}" data-row-index="${index}" style="${cardRowItemStyle(index)}">${panel}<div class="card-row-card-wrap">${cardHtml}${transformHandles}</div></div>`;
   }
 
   function bindCardRowDirectTransform(wrap) {
@@ -3660,7 +3679,6 @@
     const repeats = $('rowAllowRepeats'); if (repeats) repeats.addEventListener('change', () => { state.rowAllowRepeats = repeats.checked; resetRowDrawDeck(); renderShortList(); });
     const reversals = $('rowAllowReversals'); if (reversals) reversals.addEventListener('change', () => { state.rowAllowReversals = reversals.checked; resetRowDrawDeck(); renderShortList(); });
     const quickReversals = $('rowAllowReversalsQuick'); if (quickReversals) quickReversals.addEventListener('change', () => { state.rowAllowReversals = quickReversals.checked; resetRowDrawDeck(); renderShortList(); });
-    qsa('[data-row-reverse]', wrap).forEach(button => button.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); toggleRowCardReversal(button.dataset.rowReverse); }));
     qsa('[data-row-card]', wrap).forEach(cardEl => {
       cardEl.addEventListener('click', event => {
         if (event.target.closest('[data-shortlist], [data-filter], [data-row-transform-handle], [data-row-reverse]')) return;
@@ -3973,6 +3991,10 @@
     });
   }
   function currentCards() {
+    if (state.mode === 'connectedDecans') {
+      const ids = new Set((window.RelphiSkyConnector?.tarotActivations?.() || []).filter(entry => entry.hits.some(hit => hit.kind === 'decan-card')).map(entry => entry.cardId));
+      return sortCardsForDisplay(cards.filter(card => card.card_type === 'Pip' && ids.has(card.card_id)).filter(passesCardFilters));
+    }
     if (state.mode === 'all') return sortCardsForDisplay(cards.filter(includedByVisibility).filter(passesCardFilters));
     if (state.mode === 'search' && state.lastDateField?.query && state.query === state.lastDateField.query) {
       return state.lastDateField.cards.map(hit => cardById(hit.cardId)).filter(Boolean).filter(passesCardFilters);
@@ -4005,13 +4027,14 @@
   }
   function updateSummary(list) {
     const count = list.length;
-    const summaryModes = ['idle', 'all', 'search'];
+    const summaryModes = ['idle', 'all', 'search', 'connectedDecans'];
     setSummaryVisible(summaryModes.includes(state.mode));
     if (!summaryModes.includes(state.mode)) return;
     $('resultCount').textContent = count ? String(count) : 'No';
     $('resultNoun').textContent = count === 1 ? ' card shown' : ' cards shown';
     const inlineCount = $('resultInlineCount');
     if (inlineCount) inlineCount.textContent = `${count ? String(count) : 'No'} ${count === 1 ? 'card' : 'cards'} shown`;
+    if (state.mode === 'connectedDecans') { const sky=window.RelphiSkyConnector?.context?.()?.savedSky; $('activeSummary').textContent=sky ? 'Connected sky decans · '+(sky.name||sky.metadata?.savedSkyName||'Saved sky') : 'Connect a saved sky to reveal its decan cards.'; }
     if (state.mode === 'idle') $('activeSummary').textContent = 'Begin with a search, a spread, a date, a chart placement, or show the full deck.';
     if (state.mode === 'all') $('activeSummary').textContent = state.cardFilters.length ? `Filters: ${state.cardFilters.join(', ')}.` : '';
     if (state.mode === 'search') {
@@ -4786,9 +4809,9 @@
     const connector = window.RelphiSkyConnector;
     const sky = connector?.context()?.savedSky;
     if (!sky) return '';
-    const hits = (connector.tarotActivations().find(entry => entry.cardId === card.card_id)?.hits || []).filter(hit => hit.kind === 'decan-card');
+    const hits = readingSkyHits(card);
     if (!hits.length) return '';
-    return `<section class="system-card"><h3>Sky Connector</h3><p>${escapeHtml(sky.name || sky.metadata?.savedSkyName || 'Connected sky')}</p><ul>${hits.map(hit => `<li>${escapeHtml(hit.planet)} · ${escapeHtml(hit.sign)} ${Math.floor(hit.degree)}°${String(Math.floor((hit.degree%1)*60)).padStart(2,'0')}′${hit.house ? ' · H'+hit.house : ''}</li>`).join('')}</ul></section>`;
+    return `<section class="system-card"><h3>Sky Connector</h3><p>${escapeHtml(sky.name || sky.metadata?.savedSkyName || 'Connected sky')}</p><ul>${hits.map(hit => `<li>${escapeHtml(hit.placement)}${hit.referents.length?'<br><small>'+escapeHtml(hit.referents.join(' · '))+'</small>':''}</li>`).join('')}</ul></section>`;
   }
   function cardDetailHtml(card, eyebrow = 'Selected card') {
     if (!card) return '<h2>No card selected</h2><p>Search, show all, or draw a spread to inspect cards.</p>';
@@ -4850,7 +4873,7 @@
   window.addEventListener('relphi:sky-context-change', () => {
     if ($('shortListPanel') && !$('shortListPanel').hidden) renderShortList();
     if (state.selected && $('cardDetail')) renderDetail(state.selected);
-    if (state.mode === 'all' && $('browsePanel') && !$('browsePanel').hidden) renderBrowse();
+    if (['all','search','connectedDecans'].includes(state.mode) && $('browsePanel') && !$('browsePanel').hidden) renderBrowse();
   });
   function renderDetail(card) {
     const panel = $('cardDetail');
@@ -4902,13 +4925,13 @@
     openingKeyCut(deck, firstCut, rightCut, leftCut) {
       return partitionOpeningDeck(deck,firstCut,rightCut,leftCut);
     },
-    openingKeyReaderCuts(deck, firstCut, significatorCardId) {
+    openingKeyReaderCuts(deck, significatorCardId) {
       const cards=Array.isArray(deck)?deck.slice():[];
       if(cards.length<4)return null;
-      const a=Math.max(2,Math.min(cards.length-2,Math.trunc(Number(firstCut)||2)));
+      const a=openingReaderCut(cards.length,7,2);
       const leftSize=a,rightSize=cards.length-a;
-      const rightCut=1+randomInt(rightSize-1);
-      const leftCut=1+randomInt(leftSize-1);
+      const rightCut=openingReaderCut(rightSize,3);
+      const leftCut=openingReaderCut(leftSize,3);
       const packets=partitionOpeningDeck(cards,a,rightCut,leftCut);
       const id=String(significatorCardId||'');
       const packetIndex=packets.findIndex(packet=>packet.includes(id));
@@ -4917,8 +4940,9 @@
     openingKeyFirstPackets(deck,querentCut,significatorCardId) {
       const rotated=cutOpeningDeck(deck,querentCut);
       if(!rotated||rotated.length!==78)return null;
-      // The Reader takes the cut deck, splits it in half, then cuts each half.
-      const result=this.openingKeyReaderCuts(rotated,Math.floor(rotated.length/2),significatorCardId);
+      // Querent recombines the cut; Reader then performs three independent
+      // bounded cuts, transferring each top portion left without reordering.
+      const result=this.openingKeyReaderCuts(rotated,significatorCardId);
       return result?{...result,querentCut:Math.max(1,Math.min(deck.length-1,Math.trunc(Number(querentCut)||1)))}:null;
     },
     openingKeyFreshDeck(significatorCardId) {
@@ -4952,7 +4976,7 @@
     openingKeyCardReference(cardId) {
       const card=cardById(String(cardId||''));
       if(!card)return null;
-      return {id:card.card_id,title:title(card),referent:card.systems?.thoth?.title||card.systems?.golden_dawn_rws?.title||'',themes:Array.isArray(card.direct_themes)?card.direct_themes.slice(0,4):[],decan:card.astrology?.decan||'',decanRuler:card.astrology?.decan_ruler||'',sign:card.astrology?.sign||'',range:card.astrology?.degree_span||''};
+      return {id:card.card_id,title:title(card),image:rwsImagePath(card),referent:card.systems?.thoth?.title||card.systems?.golden_dawn_rws?.title||'',themes:Array.isArray(card.direct_themes)?card.direct_themes.slice(0,4):[],decan:card.astrology?.decan||'',decanRuler:card.astrology?.decan_ruler||'',sign:card.astrology?.sign||'',range:card.astrology?.degree_span||''};
     },
     openingKeyCountForCard(cardId) {
       const card=cardById(String(cardId||''));
@@ -5194,6 +5218,30 @@
     return true;
   }
 
+  function navigateToSkyChart() {
+    if (isDedicatedSkyChartPage()) { restoreDedicatedSkyChartView(); return; }
+    const current = new URL(location.href);
+    const ref = current.searchParams.get('ref');
+    const parts = current.pathname.split('/').filter(Boolean);
+    const exact = value => /^[a-f0-9]{40}$/i.test(value || '');
+    const firstPartyPreview = ['drawing-board-preview','sky-chart-preview'].includes(parts[0]) && exact(ref);
+    const rawPreview = ['raw.githack.com','rawcdn.githack.com'].includes(current.hostname) && parts[0]==='blissonature' && parts[1]==='oracleofrelphi' && exact(parts[2]);
+    const previewRef = firstPartyPreview ? ref : rawPreview ? parts[2] : '';
+    // A review may pair independently developed instrument revisions.
+    const pairedSkyRef = current.searchParams.get('skyRef');
+    const skyRef = previewRef && exact(pairedSkyRef) ? pairedSkyRef : previewRef;
+    const target = skyRef
+      ? new URL('/sky-chart-preview/sky-chart.html?ref=' + skyRef, firstPartyPreview ? current.origin : 'https://oracleofrelphi.com')
+      : new URL('/sky-chart.html', current.origin);
+    window.location.assign(target.href);
+  }
+
+  function showConnectedDecans(saveHistory=true) {
+    state.mode='connectedDecans'; state.query=''; state.cardFilters=[]; state.selected=null;
+    $('oracleCommand').value='/chart';
+    showPanel('browsePanel'); setVisible('visibilityPanel',false); hideCommandMenu(); renderBrowse();
+    if(saveHistory)pushHistory();
+  }
   function handleSlash(value) {
     const text = value.slice(1).trim();
     const lower = text.toLowerCase();
@@ -5201,6 +5249,8 @@
     if (lower.startsWith('draw')) { openSpread(); return; }
     if (lower.startsWith('spell')) { const spellText = text.replace(/^spell\s*/i, ''); if (spellText && openSpellSequence(spellText)) return; updateSummary([]); hideCommandMenu(); return; }
     if (lower.startsWith('date')) { const dateText = text.replace(/^date\s*/i, ''); if (dateText && openDateFromSearch(dateText)) return; openDate(); return; }
+    if (lower === 'chart') { showConnectedDecans(); return; }
+    if (['sky','sky chart','current','current sky','chart placement'].includes(lower)) { navigateToSkyChart(); return; }
     if (lower.startsWith('current') || lower.startsWith('sky') || lower.startsWith('chart placement')) { openChart(); return; }
     if (lower.startsWith('rising') || lower.startsWith('ascendant') || lower.startsWith('asc ')) {
       openChart();
@@ -5225,7 +5275,7 @@
     if (!raw.startsWith('/')) return [];
     const term = raw.slice(1).trim().toLowerCase();
     const base = [
-      ['show all','Show All Cards'], ['draw','Draw Cards'], ['date ','Look Up a Date'], ['spell ','Spell Hebrew letters as cards'], ['chart','Chart Placement'], ['card ','Look Up a Card'], ['planet ','Filter by Planet'], ['sign ','Filter by Sign'], ['theme ','Search a Theme'], ['rising ','Add Rising Sign']
+      ['show all','Show All Cards'], ['draw','Draw Cards'], ['date ','Look Up a Date'], ['spell ','Spell Hebrew letters as cards'], ['chart','Connected sky decans'], ['sky chart','Open Sky Chart'], ['card ','Look Up a Card'], ['planet ','Filter by Planet'], ['sign ','Filter by Sign'], ['theme ','Search a Theme'], ['rising ','Add Rising Sign']
     ];
     return base.filter(([cmd, label]) => !term || cmd.includes(term) || label.toLowerCase().includes(term)).slice(0, 8);
   }
@@ -5324,7 +5374,7 @@
       return `<article class="${baseClass} is-facedown" data-spread-index="${index}" data-card-number="${cardNo}" data-index="${index}" tabindex="0" aria-label="Reveal ${escapeHtml(item.position)}. ${escapeHtml(meaning)}">
         ${sticker}
         <button class="question-card turn-card card-back-tile" type="button" data-index="${index}" aria-label="Reveal ${escapeHtml(item.position)}">
-          <img class="card-back-art" src="assets/tarot/rws/card-back.png" alt="" aria-hidden="true" loading="lazy">
+          <img class="card-back-art" src="assets/tarot/rws/relphi-card-back.svg" alt="" aria-hidden="true" loading="lazy">
           <span class="card-back-pattern" aria-hidden="true"></span>
         </button>
       </article>`;
@@ -10617,6 +10667,7 @@ ${notes || ''}`;
     state.suppressHistory = true;
     const mode = snapshot?.mode || 'idle';
     if (mode === 'all') { state.mode = 'all'; state.query = ''; $('oracleCommand').value = ''; showPanel('browsePanel'); setVisible('visibilityPanel', false); renderBrowse(); }
+    else if (mode === 'connectedDecans') { showConnectedDecans(false); }
     else if (mode === 'search') { state.mode = 'search'; state.query = snapshot.query || ''; $('oracleCommand').value = state.query; showPanel('browsePanel'); renderBrowse(); }
     else if (mode === 'spread') { state.mode = 'spread'; showPanel('spreadPanel'); updateSummary(state.currentSpread); renderSpread(); }
     else if (mode === 'date') { state.mode = 'date'; showPanel('datePanel'); updateSummary([]); }
