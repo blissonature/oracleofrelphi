@@ -55,3 +55,18 @@
 .sky-relationship-compatibility thead{background:#e9e3da}.sky-relationship-compatibility td:last-child,.sky-relationship-compatibility thead th:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .sky-relationship-compatibility td[data-compatibility-points="1"]{color:#386344}.sky-relationship-compatibility td[data-compatibility-points="-1"]{color:#a13b32}
 .sky-relationship-compatibility-note{margin:7px 0 0;font:500 .65rem/1.35 system-ui,sans-serif;color:#625950}
+
+/* Guided interpretation lives on the main wheel; normal tile content remains intact. */
+.inline-rel-walkthrough{grid-column:1/-1;min-width:0;text-align:left;border:1px solid rgba(45,39,34,.14);border-radius:8px;padding:9px;color:inherit;font:inherit}
+.inline-rel-walkthrough [hidden],.inline-rel-visual[hidden]{display:none}
+.inline-rel-walkthrough button{font:inherit;color:inherit;background:transparent;border:1px solid rgba(45,39,34,.24);border-radius:6px;padding:6px 10px;cursor:pointer;min-height:32px}
+.inline-rel-walkthrough button:disabled{opacity:.35;cursor:default}
+.inline-rel-walkthrough button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.inline-rel-walk-heading,.inline-rel-walk-nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.inline-rel-walk-heading strong{font-size:.9rem;line-height:1.3}
+.inline-rel-walkthrough p{font-size:.78rem;line-height:1.5;margin:8px 0;overflow-wrap:anywhere}
+.inline-rel-walk-nav span{font-size:.72rem;font-variant-numeric:tabular-nums}
+.inline-rel-walk-nav button{font-size:1.15rem;min-width:38px}
+
+/* On narrow screens, keep the existing wheel in view as the reader advances. */
+@media(max-width:620px){#skyFoundationComparison.has-relationship-walkthrough #skyFoundationWheelMount{position:sticky;top:0;z-index:3;background:#fffdf8;align-self:start;max-height:44dvh;min-height:0}#skyFoundationComparison.has-relationship-walkthrough #skyFoundationWheelMount>svg.sky-foundation-wheel{max-height:40dvh;width:100%;height:auto}}
