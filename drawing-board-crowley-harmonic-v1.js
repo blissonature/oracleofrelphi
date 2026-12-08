@@ -488,16 +488,16 @@
     const surface=document.createElement('section');
     surface.className='crowley-cut-presentation';
     surface.setAttribute('aria-label','Cut animation');
-    surface.innerHTML='<svg viewBox="0 0 420 230" role="img" aria-label="Face-down deck and packet movement"><g></g></svg><div class="crowley-cut-caption" aria-live="polite"></div><button type="button" class="relphi-button" data-crowley-finish-cut>Continue</button>';
+    surface.innerHTML='<svg viewBox="0 0 420 215" role="img" aria-label="Face-down deck and packet movement"><g></g></svg><div class="crowley-cut-caption" aria-live="polite"></div><button type="button" class="relphi-button" data-crowley-finish-cut>Continue</button>';
     workspace.appendChild(surface);
     const svg=surface.querySelector('svg'),g=svg.querySelector('g'),caption=surface.querySelector('.crowley-cut-caption');
     const ns='http://www.w3.org/2000/svg';
     const make=(tag,attrs,parent)=>{const el=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,String(v)));parent.appendChild(el);return el;};
     function pile(x,y,n,label=''){
       const group=make('g',{transform:'translate('+x+' '+y+')'},g);
-      for(let i=n-1;i>=0;i--)make('rect',{x:i*.10,y:-i*.38,width:49,height:78,rx:3,fill:'#ddc5a1',stroke:'#735139','stroke-width':.6},group);
-      make('image',{href:'assets/tarot/rws/relphi-card-back.svg',width:49,height:78,preserveAspectRatio:'none'},group);
-      const text=make('text',{x:24.5,y:95,fill:'#fff0d5','text-anchor':'middle','font-size':11},group);
+      for(let i=n-1;i>=0;i--)make('rect',{x:i*.10,y:-i*.38,width:79,height:137,rx:3,fill:'#ddc5a1',stroke:'#735139','stroke-width':.6},group);
+      make('image',{href:'assets/tarot/rws/relphi-card-back.svg',width:79,height:137,preserveAspectRatio:'none'},group);
+      const text=make('text',{x:39.5,y:153,fill:'#fff0d5','text-anchor':'middle','font-size':11},group);
       text.textContent=(label?label+' · ':'')+n;
       return group;
     }
@@ -518,21 +518,21 @@
       const t=Math.max(0,Math.min(1,(elapsed-i*1250-100)/1000)),u=t*t*(3-2*t);
       if(i!==lastStage){
         g.replaceChildren();
-        frame.base.forEach(([x,n])=>pile(x,100,n));
-        moving=pile(frame.from,100,frame.n);
+        frame.base.forEach(([x,n])=>pile(x,65,n));
+        moving=pile(frame.from,65,frame.n);
         combined=false;caption.textContent=frame.label;lastStage=i;
       }
       if(frame.combine&&t===1){
-        if(!combined){g.replaceChildren();pile(230,100,78);combined=true;}
+        if(!combined){g.replaceChildren();pile(230,65,78);combined=true;}
       }else if(moving){
-        moving.setAttribute('transform','translate('+(frame.from+(frame.to-frame.from)*u)+' '+(100-55*Math.sin(Math.PI*u))+')');
+        moving.setAttribute('transform','translate('+(frame.from+(frame.to-frame.from)*u)+' '+(65-30*Math.sin(Math.PI*u))+')');
       }
       if(elapsed>=frames.length*1250){
         g.replaceChildren();
         if(op===1){
-          result.packets.slice().reverse().forEach((p,j)=>pile(40+j*95,100,p.length,['h','V','H','Y'][j]));
+          result.packets.slice().reverse().forEach((p,j)=>pile(25+j*95,65,p.length,['h','V','H','Y'][j]));
           caption.textContent='Four packets established · right to left';
-        }else{pile(325,100,78);caption.textContent='Querent’s cut complete';}
+        }else{pile(325,65,78);caption.textContent='Querent’s cut complete';}
         surface.querySelector('button').hidden=false;
         return;
       }
@@ -770,7 +770,7 @@
       #shortListPanel .crowley-felt-marker{position:absolute;inset:0;z-index:90;box-sizing:border-box;border:9px solid var(--crowley-marker-color);border-radius:9px;box-shadow:inset 0 0 0 5px white,0 0 0 5px white;display:flex;align-items:flex-end;justify-content:center;padding:5px;background:transparent;color:white;text-shadow:0 1px 3px black;font-weight:900;font-size:52px;line-height:1;pointer-events:none}
       #shortListPanel .crowley-felt-marker[data-crowley-felt-role=count-intermediate]{border-width:5px;box-shadow:inset 0 0 0 3px white;font-size:36px}
       .crowley-narrative-stages button{background:transparent;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
-      .crowley-cut-presentation{position:absolute;inset:0;z-index:80;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;justify-items:center;gap:.35rem;background:var(--row-table-bg,#7d1f28);color:#fff0d5;padding:.5rem;box-sizing:border-box;overflow:hidden}\n      .crowley-cut-presentation svg{display:block;width:min(100%,38rem);max-height:70%;height:auto;min-width:0}\n      .crowley-cut-caption{font-size:.78rem;text-align:center;font-weight:700}\n      .crowley-cut-presentation button[hidden]{display:none}\n      #crowleyOperationFocus{margin-top:.75rem}
+      .crowley-cut-presentation{position:absolute;inset:0;z-index:80;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;align-items:center;justify-items:center;gap:.35rem;background:var(--row-table-bg,#7d1f28);color:#fff0d5;padding:.5rem;box-sizing:border-box;overflow:hidden}\n      .crowley-cut-presentation svg{display:block;width:100%;height:100%;min-height:0;min-width:0}\n      .crowley-cut-caption{font-size:.78rem;text-align:center;font-weight:700}\n      .crowley-cut-presentation button[hidden]{display:none}\n      #crowleyOperationFocus{margin-top:.75rem}
       .crowley-crafted-focus{display:grid;gap:.75rem}
       .crowley-crafted-focus header h3{margin:.15rem 0 .35rem}.crowley-crafted-focus header p{margin:.25rem 0 .55rem;max-width:72ch}
       .crowley-focus-modes{display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem}
