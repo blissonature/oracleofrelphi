@@ -67,3 +67,6 @@
 .inline-rel-walkthrough p{font-size:.78rem;line-height:1.5;margin:8px 0;overflow-wrap:anywhere}
 .inline-rel-walk-nav span{font-size:.72rem;font-variant-numeric:tabular-nums}
 .inline-rel-walk-nav button{font-size:1.15rem;min-width:38px}
+
+/* On narrow screens, keep the existing wheel in view as the reader advances. */
+@media(max-width:620px){#skyFoundationComparison.has-relationship-walkthrough #skyFoundationWheelMount{position:sticky;top:0;z-index:3;background:#fffdf8;align-self:start;max-height:44dvh;min-height:0}#skyFoundationComparison.has-relationship-walkthrough #skyFoundationWheelMount>svg.sky-foundation-wheel{max-height:40dvh;width:100%;height:auto}}

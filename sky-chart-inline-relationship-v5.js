@@ -110,7 +110,12 @@ function walkthroughStep(rel,row,step){
   }
   const left=revealInfo(rel,'left'),right=revealInfo(rel,'right');
   const context=rec=>{const house=rec.house?window.RelphiSkyVocab?.describeFocus('house',rec.house):null;return house?.name||position(rec).sign};
-  return{title:'Bring it together',description:left.name+' ('+left.referent+') in '+context(rel.left)+' relates to '+right.name+' ('+right.referent+') in '+context(rel.right)+': '+aspect.referent+'. Consider how these two functions interact in the moment rather than treating the relationship as a fixed outcome.'};
+  const api=window.RelphiSkyFoundationInteractions;
+  const saturn=rel.left.id==='saturn'?rel.left:rel.right.id==='saturn'?rel.right:null;
+  const other=saturn===rel.left?rel.right:rel.left;
+  const qualifies=saturn&&saturn.sky===other.sky&&rel.aspect==='square'&&row.dataset.bySignOnly!=='true'&&api?.relationshipEndpoint(other.sky,other.id)?.ruledHouses?.includes(11);
+  const rule=qualifies?' Discovery rule: '+left.name+' '+aspect.name.toLowerCase()+' '+right.name+' matches Saturn square ruler of XI. This can symbolize tension or maturation around friendship and community.':'';
+  return{title:'Bring it together',description:left.name+' ('+left.referent+') in '+context(rel.left)+' relates to '+right.name+' ('+right.referent+') in '+context(rel.right)+': '+aspect.referent+'.'+rule+' Consider how these two functions interact in the moment rather than treating the relationship as a fixed outcome.'};
 }
 function syncWalkthrough(){
   const row=openRow;
@@ -122,6 +127,7 @@ function syncWalkthrough(){
   start.hidden=active;content.hidden=!active;
   // Retain the original isolated view for normal inspection, not for the guide.
   const visual=detail.querySelector('.inline-rel-visual');if(visual)visual.hidden=active;
+  document.getElementById('skyFoundationComparison')?.classList.toggle('has-relationship-walkthrough',active);
   if(!active)return;
   const rel=relation(row);if(!rel)return;
   const info=walkthroughStep(rel,row,step);
@@ -197,7 +203,7 @@ function bindInlineTileCopy(row,detail,rel){
     button.__copyTimer=setTimeout(()=>{if(button.isConnected)button.textContent='Copy'},1100);
   });
 }
-function close(row){clearReveal(row);window.RelphiSkyFoundationInteractions?.clearRelationshipRow?.(row);const detail=row?.querySelector(':scope>.inline-rel-detail');if(detail)detail.hidden=true;row?.classList.remove('is-inline-expanded');row?.setAttribute('aria-expanded','false')}
+function close(row){document.getElementById('skyFoundationComparison')?.classList.remove('has-relationship-walkthrough');clearReveal(row);window.RelphiSkyFoundationInteractions?.clearRelationshipRow?.(row);const detail=row?.querySelector(':scope>.inline-rel-detail');if(detail)detail.hidden=true;row?.classList.remove('is-inline-expanded');row?.setAttribute('aria-expanded','false')}
 function playRelationshipSound(rel){if(rel?.left.learn)void window.RelphiSkyCoreTones?.playRelationship(Math.floor(norm(rel.left.value)/30),Math.floor(norm(rel.right.value)/30))}
 function open(row,audible=false,fromWheel=false){if(row?.classList.contains('is-inline-expanded')){close(row);openRow=null;return}if(openRow&&openRow!==row)close(openRow);const rel=relation(row);if(!rel)return;openRow=row;row.classList.add('is-inline-expanded');row.setAttribute('aria-expanded','true');if(audible){if(!fromWheel)window.RelphiSkyFoundationInteractions?.selectRelationshipRow?.(row);playRelationshipSound(rel)}decorateTopReveal(row);const signature=`${rel.left.sky}:${rel.left.id}@${rel.left.value.toFixed(7)}|${rel.aspect}|${rel.right.sky}:${rel.right.id}@${rel.right.value.toFixed(7)}`;let detail=row.querySelector(':scope>.inline-rel-detail');if(detail&&detail.dataset.inlineRelationshipSignature===signature){detail.hidden=false;syncWalkthrough();const previousScore=detail.querySelector('.sky-relationship-compatibility');if(previousScore)previousScore.outerHTML=compatibilityMarkup(row);else detail.insertAdjacentHTML('beforeend',compatibilityMarkup(row));bindInlineTileCopy(row,detail,rel);document.getElementById('skySelectedRelationship')?.setAttribute('hidden','');return}detail?.remove();detail=document.createElement('div');detail.className='inline-rel-detail';detail.dataset.inlineRelationshipSignature=signature;const ca=card(rel.left),cb=card(rel.right);warmCardArt(ca.image);warmCardArt(cb.image);detail.innerHTML=`<div class="inline-rel-top-reveal" role="status" aria-live="polite" hidden></div>${walkthroughMarkup()}<div class="inline-rel-visual">${cardMarkup(rel.left.sky,ca,rel.left.learn?rel.left.entry.name:undefined)}${wheelMarkup(rel)}${cardMarkup(rel.right.sky,cb,rel.right.learn?rel.right.entry.name:undefined)}</div>${contextMarkup(rel)}${compatibilityMarkup(row)}`;row.appendChild(detail);syncWalkthrough();bindInlineTileCopy(row,detail,rel);document.getElementById('skySelectedRelationship')?.setAttribute('hidden','')}
 function rowFromTarget(target){return target?.closest?.('.sky-foundation-relationship-row[data-relation-index]')||null}
@@ -263,7 +269,7 @@ function observeRows(){
   rowObserver.observe(list,{childList:true,subtree:false});
 }
 window.addEventListener('relphi:selected-relationship-rendered',suppress);
-window.addEventListener('relphi:sky-foundation-ready',()=>{if(openRow&&!openRow.isConnected)openRow=null;warmCurrentCardArt();suppress();observeRows();initializeRows()});
+window.addEventListener('relphi:sky-foundation-ready',()=>{if(openRow&&!openRow.isConnected){openRow=null;document.getElementById('skyFoundationComparison')?.classList.remove('has-relationship-walkthrough')}warmCurrentCardArt();suppress();observeRows();initializeRows()});
 window.addEventListener('relphi:sky-intrasky-relationships-ready',()=>initializeRows());
 window.addEventListener('relphi:sky-intrasky-b-relationships-ready',()=>initializeRows());
 function start(){warmCurrentCardArt();suppress();observeRows();initializeRows()}

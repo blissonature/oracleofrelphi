@@ -6,6 +6,7 @@ on:
       - 'sky-chart-foundation-interactions-v2.js'
       - 'sky-chart-relationship-scope-sections-v1.js'
       - 'tests/sky-chart-mobile-interaction-browser.mjs'
+      - 'tests/sky-chart-walkthrough-browser.mjs'
       - 'tests/sky-chart-contextual-titles-browser.mjs'
       - '.github/workflows/sky-chart-part2-selected-relationship-check.yml'
   workflow_dispatch:
@@ -27,5 +28,6 @@ jobs:
       - name: Verify current selected relationship interaction and exports
         run: |
           python3 -m http.server 4173 > /tmp/sky-current-selected-http.log 2>&1 &
+          node tests/sky-chart-walkthrough-browser.mjs
           node tests/sky-chart-mobile-interaction-browser.mjs
           node tests/sky-chart-contextual-titles-browser.mjs

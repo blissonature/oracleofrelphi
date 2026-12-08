@@ -527,6 +527,11 @@
     const rulerPreview=hoverState?.kind==='ruler'?hoverState:null;
     const focusState=lockedState||(!rowLockedState&&!rulerPreview&&hoverState),aspectFocus=focusState?.kind==='aspect',filterState=aspectFocus?null:focusState,filterKeep=keepSets(focusState),rowState=rowLockedState||rowHoverState,wheelFocus=hoverState||(!rowState?focusState:null),wheelKeep=hoverState?keepSets(hoverState):filterKeep,wheelState=wheelFocus||rowState,wheel=document.querySelector('#skyFoundationWheelMount > .sky-foundation-wheel');
     if(wheel){
+      // A replaced or no-longer-eligible row cannot own an instructional focus.
+      if(rowLockedState?.walkthrough!=null){
+        const activeRow=window.RelphiInlineRelationship?.selected?.();
+        if(!activeRow?.isConnected||!rowEligibleForWheel(activeRow))delete rowLockedState.walkthrough;
+      }
       wheel.classList.toggle('has-isolation',!!wheelState);
       wheel.classList.toggle('has-locked-isolation',!!(lockedState||rowLockedState));
       wheel.querySelectorAll('[data-focus-piece]').forEach(node=>{
@@ -538,6 +543,9 @@
         node.classList.toggle('is-hovered',!!hoverState&&matchesNode(node,hoverState)||(!filterState&&!rowLockedState&&!!rowHoverState&&rowMarksNode(node,rowHoverState)));
       });
     }
+    // The existing renderer owns the radial and arc construction; this owner
+    // supplies only the selected relationship identity.
+    window.RelphiSkyWheelInstruction?.projectWalkthrough(wheel,wheelFocus?null:rowState?.walkthrough>=2?rowState.key:null);
     window.RelphiInlineRelationship?.syncWalkthrough?.();
     // Flashlight consumes the actual projected wheel focus, not list filtering.
     window.dispatchEvent(new CustomEvent('relphi:sky-wheel-focus-projected',{detail:{state:wheelFocus?{...wheelFocus,mode:hoverState?'hover':'selected'}:null}}));
@@ -695,16 +703,24 @@
     // Animate renderer-authored geometry, without creating or recalculating a wheel.
     wheel.getAnimations?.({subtree:true}).filter(animation=>animation.id==='relphi-wheel-discovery').forEach(animation=>animation.cancel());
     if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
-    wheel.querySelectorAll('[data-focus-piece].is-kept').forEach(node=>{
+    wheel.querySelectorAll('[data-focus-piece].is-kept, [data-layer="walkthrough"] > path').forEach(node=>{
       if(node.classList.contains('sky-foundation-aspect-hit')||!node.animate||node.hidden||getComputedStyle(node).display==='none')return;
       const type=node.dataset.focusPiece;
-      if((type==='aspect'||type==='leader')&&node.tagName.toLowerCase()==='line'){
+      if((type==='aspect'||type==='leader')&&node.tagName.toLowerCase()==='line'||node.parentElement?.dataset.layer==='walkthrough'&&node.tagName.toLowerCase()==='path'){
         const length=node.getTotalLength?.();
         if(!Number.isFinite(length)||length<=0)return;
         const animation=node.animate([{strokeDasharray:length+' '+length,strokeDashoffset:length},{strokeDasharray:length+' '+length,strokeDashoffset:0}],{duration:520,easing:'ease-out'});
         animation.id='relphi-wheel-discovery';
-      }else if(['sign','house','placement'].includes(type)){
-        const animation=node.animate([{opacity:.35},{opacity:1}],{duration:360,easing:'ease-out'});
+      }else if(type==='sign'||type==='house'){
+        // The existing isolation stylesheet owns opacity. Animate fill opacity,
+        // preserving its selected brightness and original sector fill value.
+        const end=getComputedStyle(node).fillOpacity;
+        const animation=node.animate([{fillOpacity:.06},{fillOpacity:end}],{duration:360,easing:'ease-out'});
+        animation.id='relphi-wheel-discovery';
+      }else if(type==='placement'){
+        const child=node.firstElementChild;
+        if(!child?.animate)return;
+        const animation=child.animate([{opacity:.28},{opacity:getComputedStyle(child).opacity}],{duration:360,easing:'ease-out'});
         animation.id='relphi-wheel-discovery';
       }
     });

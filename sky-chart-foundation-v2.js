@@ -118,6 +118,32 @@ function relationships(a,b){const harmonic=window.RelphiHarmonicOrb,aspects=harm
 function redundantIntraskyPair(left,right){return REDUNDANT_INTRASKY_PAIRS.has([String(left||''),String(right||'')].sort().join('|'))}
 function intraskyRelationships(list,slot){const harmonic=window.RelphiHarmonicOrb,aspects=harmonic?.aspects||[],windowValue=Number(harmonic?.maxWindow)||12,result=[];for(let i=0;i<list.length;i+=1)for(let j=i+1;j<list.length;j+=1){const left=list[i],right=list[j];if(redundantIntraskyPair(left.id,right.id))continue;const distance=separation(left.value,right.value);aspects.forEach(aspect=>{const relation=harmonic?.relation?.(left,right,aspect,distance,windowValue);if(relation)result.push({...relation,scope:slot==='A'?'intra-a':'intra-b'})})}return result.sort((a,b)=>a.phaseError-b.phaseError||a.harmonicOrder-b.harmonicOrder||a.orb-b.orb)}
 function aspectLine(layer,relation,leftSky,rightSky,relationIndex,cuspsA,cuspsB){const radius=Math.max(1,geometry('A').inner-1),from=polar(radius,relation.left.value),to=polar(radius,relation.right.value),leftCusps=leftSky==='A'?cuspsA:cuspsB,rightCusps=rightSky==='A'?cuspsA:cuspsB;const attrs={x1:from.x,y1:from.y,x2:to.x,y2:to.y,stroke:relation.aspect.color,class:'sky-foundation-aspect','data-aspect':relation.aspect.id,'data-left-placement':relation.left.id,'data-right-placement':relation.right.id,'data-left-sky':leftSky,'data-right-sky':rightSky,'data-relationship-mode':leftSky===rightSky?`${leftSky}-${rightSky}`:'A-B','data-orb':relation.orb.toFixed(6),...(leftCusps.length===12?{'data-left-house':houseFor(relation.left.value,leftCusps)}:{}),...(rightCusps.length===12?{'data-right-house':houseFor(relation.right.value,rightCusps)}:{}),'data-left-sign':Math.floor(norm(relation.left.value)/30),'data-right-sign':Math.floor(norm(relation.right.value)/30),'data-interactive':'aspect','data-focus-piece':'aspect',tabindex:'0',role:'button'};if(relationIndex!=null)attrs['data-relation-index']=String(relationIndex);if(Number.isFinite(relation.harmonicOrder))attrs['data-harmonic-order']=String(relation.harmonicOrder);if(Number.isFinite(relation.harmonicNumerator))attrs['data-harmonic-numerator']=String(relation.harmonicNumerator);if(Number.isFinite(relation.phaseError))attrs['data-phase-error']=relation.phaseError.toFixed(6);if(Number.isFinite(relation.harmonicCoherence??relation.coherence))attrs['data-harmonic-coherence']=Number(relation.harmonicCoherence??relation.coherence).toFixed(8);attrs['aria-label']=`Sky ${leftSky} ${relation.left.entry?.name||relation.left.id} ${relation.aspect.id} Sky ${rightSky} ${relation.right.entry?.name||relation.right.id}`;const line=svg('line',attrs);layer.appendChild(line);return line}
+// Instructional geometry is authored by the same wheel renderer from the
+// exact endpoints of its own eligible aspect line. No second wheel or angle
+// placement calculation is used.
+function projectWalkthrough(wheel,identity){
+  let layer=wheel?.querySelector(':scope > [data-layer="walkthrough"]');
+  if(!wheel)return;
+  const line=identity?[...wheel.querySelectorAll('[data-layer="aspects"] > line.sky-foundation-aspect:not(.sky-foundation-aspect-hit)')].find(node=>window.RelphiHarmonicOrb?.relationshipIdentity(node)===identity&&!node.hidden&&getComputedStyle(node).display!=='none'):null;
+  const key=line?[identity,...['x1','y1','x2','y2'].map(attr=>line.getAttribute(attr))].join('|'):'';
+  if(!line){layer?.remove();return}
+  if(layer?.dataset.geometryKey===key)return;
+  if(!layer){layer=svg('g',{'data-layer':'walkthrough','pointer-events':'none','aria-hidden':'true'});wheel.querySelector('[data-layer="aspects"]').after(layer)}
+  layer.replaceChildren();layer.dataset.geometryKey=key;
+  const c=center(),a={x:Number(line.getAttribute('x1')),y:Number(line.getAttribute('y1'))},b={x:Number(line.getAttribute('x2')),y:Number(line.getAttribute('y2'))};
+  const ra=Math.hypot(a.x-c.x,a.y-c.y),rb=Math.hypot(b.x-c.x,b.y-c.y);
+  if(!ra||!rb)return;
+  const angleA=Math.atan2(a.y-c.y,a.x-c.x),angleB=Math.atan2(b.y-c.y,b.x-c.x),delta=Math.atan2(Math.sin(angleB-angleA),Math.cos(angleB-angleA));
+  const radius=Math.min(ra,rb)*.34,color=line.getAttribute('stroke')||'#6a5740',attrs={stroke:color,'stroke-width':'3','vector-effect':'non-scaling-stroke',fill:'none','stroke-linecap':'round'};
+  layer.appendChild(svg('path',{...attrs,d:'M'+a.x+' '+a.y+' L'+c.x+' '+c.y+' L'+b.x+' '+b.y}));
+  if(Math.abs(delta)>1e-5){
+    const start={x:c.x+radius*Math.cos(angleA),y:c.y+radius*Math.sin(angleA)},end={x:c.x+radius*Math.cos(angleB),y:c.y+radius*Math.sin(angleB)};
+    layer.appendChild(svg('path',{...attrs,d:'M'+start.x+' '+start.y+' A'+radius+' '+radius+' 0 0 '+(delta>0?1:0)+' '+end.x+' '+end.y}));
+    const mid=angleA+delta/2,labelRadius=radius+25,label=svg('text',{x:c.x+labelRadius*Math.cos(mid),y:c.y+labelRadius*Math.sin(mid),'text-anchor':'middle','dominant-baseline':'central','font-size':'18','font-weight':'700',fill:'#332e2a'});
+    label.textContent=(Math.abs(delta)*180/Math.PI).toFixed(2).replace(/\.00$/,'')+'°';layer.appendChild(label);
+  }
+}
+window.RelphiSkyWheelInstruction=Object.freeze({projectWalkthrough});
 function segmentDistance(point,a,b){const dx=b.x-a.x,dy=b.y-a.y,l2=dx*dx+dy*dy;if(l2<=1e-9)return Math.hypot(point.x-a.x,point.y-a.y);const t=Math.max(0,Math.min(1,((point.x-a.x)*dx+(point.y-a.y)*dy)/l2));return Math.hypot(point.x-(a.x+t*dx),point.y-(a.y+t*dy))}
 function circleCollision(a,b,clearance){return Math.hypot(a.x-b.x,a.y-b.y)<a.r+b.r+clearance}
 function squareCircle(square,circle,clearance){const dx=Math.max(Math.abs(square.x-circle.x)-square.half,0),dy=Math.max(Math.abs(square.y-circle.y)-square.half,0);return Math.hypot(dx,dy)<circle.r+clearance}
