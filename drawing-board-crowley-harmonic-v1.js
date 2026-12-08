@@ -488,7 +488,7 @@
     const surface=document.createElement('section');
     surface.className='crowley-cut-presentation';
     surface.setAttribute('aria-label','Cut animation');
-    surface.innerHTML='<svg viewBox="0 0 420 230" role="img" aria-label="Face-down deck and packet movement"><g></g></svg><div class="crowley-cut-caption" aria-live="polite"></div><button type="button" class="relphi-button" data-crowley-finish-cut>Continue</button>';
+    surface.innerHTML='<svg viewBox="0 0 420 230" role="img" aria-label="Face-down deck and packet movement"><g></g></svg><div class="crowley-cut-caption" aria-live="polite"></div>';
     workspace.appendChild(surface);
     const svg=surface.querySelector('svg'),g=svg.querySelector('g'),caption=surface.querySelector('.crowley-cut-caption');
     const ns='http://www.w3.org/2000/svg';
@@ -501,11 +501,11 @@
       text.textContent=(label?label+' · ':'')+n;
       return group;
     }
-    surface.querySelector('button').hidden=true;
-    surface.querySelector('button').addEventListener('click',()=>finishCutPresentation(box));
     cutPresentation={surface,raf:0};
     const host=box.querySelector('#crowleyMethodStage');
-    host.innerHTML='<fieldset class="relphi-fieldset"><legend>Querent and Reader</legend><p>Watch the cut on the felt. The cards remain face down.</p></fieldset>';
+    host.innerHTML='<fieldset class="relphi-fieldset"><legend>Querent and Reader</legend><p>Watch the cut on the felt. The cards remain face down.</p><button type="button" class="relphi-button relphi-button--primary" data-crowley-finish-cut disabled>Continue</button></fieldset>';
+    const continueButton=host.querySelector('[data-crowley-finish-cut]');
+    continueButton.addEventListener('click',()=>finishCutPresentation(box));
     box.querySelector('#crowleyDomainGate').hidden=true;
     surface.scrollIntoView({block:'nearest'});
     let started=null,lastStage=-1,moving=null,combined=false;
@@ -533,7 +533,7 @@
           result.packets.slice().reverse().forEach((p,j)=>pile(25+j*95,65,p.length,['h','V','H','Y'][j]));
           caption.textContent='Four packets established · right to left';
         }else{pile(325,65,78);caption.textContent='Querent’s cut complete';}
-        surface.querySelector('button').hidden=false;
+        continueButton.disabled=false;
         return;
       }
       cutPresentation.raf=requestAnimationFrame(tick);
@@ -770,7 +770,7 @@
       #shortListPanel .crowley-felt-marker{position:absolute;inset:0;z-index:90;box-sizing:border-box;border:9px solid var(--crowley-marker-color);border-radius:9px;box-shadow:inset 0 0 0 5px white,0 0 0 5px white;display:flex;align-items:flex-end;justify-content:center;padding:5px;background:transparent;color:white;text-shadow:0 1px 3px black;font-weight:900;font-size:52px;line-height:1;pointer-events:none}
       #shortListPanel .crowley-felt-marker[data-crowley-felt-role=count-intermediate]{border-width:5px;box-shadow:inset 0 0 0 3px white;font-size:36px}
       .crowley-narrative-stages button{background:transparent;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
-      .crowley-cut-presentation{position:absolute;inset:0;z-index:80;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;align-items:center;justify-items:center;gap:.35rem;background:var(--row-table-bg,#7d1f28);color:#fff0d5;padding:.5rem;box-sizing:border-box;overflow:hidden}\n      .crowley-cut-presentation svg{display:block;width:100%;height:100%;min-height:0;min-width:0}\n      .crowley-cut-caption{font-size:.78rem;text-align:center;font-weight:700}\n      .crowley-cut-presentation button[hidden]{display:none}\n      #crowleyOperationFocus{margin-top:.75rem}
+      .crowley-cut-presentation{position:absolute;inset:0;z-index:80;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;align-items:center;justify-items:center;gap:.35rem;background:var(--row-table-bg,#7d1f28);color:#fff0d5;padding:.5rem;box-sizing:border-box;overflow:hidden}\n      .crowley-cut-presentation svg{display:block;width:100%;height:100%;min-height:0;min-width:0}\n      .crowley-cut-caption{font-size:.78rem;text-align:center;font-weight:700}\n      #crowleyOperationFocus{margin-top:.75rem}
       .crowley-crafted-focus{display:grid;gap:.75rem}
       .crowley-crafted-focus header h3{margin:.15rem 0 .35rem}.crowley-crafted-focus header p{margin:.25rem 0 .55rem;max-width:72ch}
       .crowley-focus-modes{display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem}
