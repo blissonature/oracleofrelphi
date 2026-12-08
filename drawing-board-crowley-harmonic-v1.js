@@ -721,7 +721,9 @@
     const s=document.createElement('style');s.id='crowleyHarmonicStyle';
     s.textContent=`
       /* Method CSS is geometry/state only. Reusable visual styling lives in relphi-design-system.css. */
-      #crowleyHarmonicGuide{margin:.65rem 0;padding:.82rem!important}
+      #crowleyHarmonicGuide{margin:.65rem 0;padding:.82rem!important;box-sizing:border-box;width:100%;max-width:100%;min-width:0;grid-template-columns:minmax(0,1fr)}
+      #crowleyHarmonicGuide :where(fieldset,details,section,article,header,#crowleyMechanics,#crowleyOperationFocus,#crowleyMethodStage){min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+      #crowleyMechanics{grid-template-columns:minmax(0,1fr)}
       #crowleyHarmonicGuide[hidden],#crowleyMechanics[hidden],#crowleyDomainGate[hidden]{display:none!important}
       #crowleyHarmonicGuide>.eyebrow{margin:0 0 .18rem!important;font-size:.6rem!important;letter-spacing:.11em!important}
       #crowleyHarmonicGuide>.relphi-heading{margin:0!important;font-size:1.08rem!important;line-height:1.18!important}
@@ -771,22 +773,22 @@
       #shortListPanel .crowley-felt-marker[data-crowley-felt-role=count-intermediate]{border-width:5px;box-shadow:inset 0 0 0 3px white;font-size:36px}
       .crowley-narrative-stages button{background:transparent;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
       .crowley-cut-presentation{position:absolute;inset:0;z-index:80;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;align-items:center;justify-items:center;gap:.35rem;background:var(--row-table-bg,#7d1f28);color:#fff0d5;padding:.5rem;box-sizing:border-box;overflow:hidden}\n      .crowley-cut-presentation svg{display:block;width:100%;height:100%;min-height:0;min-width:0}\n      .crowley-cut-caption{font-size:.78rem;text-align:center;font-weight:700}\n      #crowleyOperationFocus{margin-top:.75rem}
-      .crowley-crafted-focus{display:grid;gap:.75rem}
+      .crowley-crafted-focus{display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem;min-width:0}
       .crowley-crafted-focus header h3{margin:.15rem 0 .35rem}.crowley-crafted-focus header p{margin:.25rem 0 .55rem;max-width:72ch}
       .crowley-focus-modes{display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem}
       .crowley-focus-modes>article[hidden],#crowleyMechanics fieldset[hidden]{display:none}
       .crowley-narrative-stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));list-style:none;padding:0;margin:0;gap:.35rem;font-size:.7rem}
       .crowley-narrative-stages li{padding:.45rem;border-bottom:2px solid #ddd4cb;color:#655d56}
       .crowley-narrative-stages li[aria-current=step]{border-color:var(--relphi-board-red);color:#171412;font-weight:800}
-      .crowley-narrative-note{display:grid;gap:.3rem;margin:.65rem 0;font-size:.73rem;font-weight:700}
+      .crowley-narrative-note{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:.3rem;margin:.65rem 0;font-size:.73rem;font-weight:700}
       .crowley-narrative-note textarea{width:100%;box-sizing:border-box;resize:vertical;border:1px solid #d8cec5;border-radius:7px;padding:.5rem;font:inherit;font-weight:400;background:#fff}
-      .crowley-story-sequence,.crowley-pair-sequence{overflow-x:auto;padding:.5rem 0;max-width:100%}
+      .crowley-story-sequence,.crowley-pair-sequence{overflow-x:auto;padding:.5rem 0;width:100%;min-width:0;max-width:100%;box-sizing:border-box;overscroll-behavior-inline:contain}
       .crowley-story-sequence,.crowley-pair-rail{display:flex;align-items:flex-start;gap:.5rem;min-width:0}
-      .crowley-pair-rail{width:max-content;margin:auto}
+      .crowley-pair-rail{width:max-content;max-width:none;margin-inline:auto}
       .crowley-story-sequence>.crowley-focus-card,.crowley-pair-rail>.crowley-focus-card{flex:0 0 6.5rem;width:6.5rem}
       .crowley-sequence-edge{flex:0 0 5rem;align-self:center}
       .crowley-cycle-return{display:grid;gap:.25rem;flex:0 0 6rem;align-self:center;text-align:center;font-size:.72rem;color:#655d56}
-      .crowley-pair-key{display:grid;gap:.35rem;margin:.5rem 0}
+      .crowley-pair-key{display:grid;grid-template-columns:minmax(0,1fr);gap:.35rem;margin:.5rem 0;min-width:0}
       .crowley-pair-key>details{border:1px solid #ddd4cb;border-radius:7px;padding:.5rem}
       .crowley-pair-key>details>summary{font-size:.72rem;cursor:pointer}
       .crowley-story-controls,.crowley-pair-controls{display:flex;flex-wrap:wrap;align-items:end;gap:.35rem;margin-bottom:.6rem}
@@ -817,7 +819,7 @@
       .crowley-facedown-pile img{display:block;width:1.5rem;height:auto;aspect-ratio:500/866;border-radius:3px}
       .crowley-facedown-pile b,.crowley-facedown-pile small{font-size:.7rem}
       .crowley-focus-summary summary{cursor:pointer;font-weight:800}
-      @media(max-width:720px){#crowleyHarmonicGuide{padding:.7rem!important}.crowley-focus-modes,.crowley-domain-results{grid-template-columns:1fr}.crowley-failure-result{grid-template-columns:1fr 1fr}.crowley-significator-memory{align-items:center}.crowley-step-heading>span{font-size:.7rem}}
+      @media(max-width:720px){#crowleyHarmonicGuide{padding:.7rem!important}.crowley-focus-modes,.crowley-domain-results{grid-template-columns:minmax(0,1fr)}.crowley-failure-result{grid-template-columns:1fr 1fr}.crowley-significator-memory{align-items:center}.crowley-step-heading>span{font-size:.7rem}}
     `;
     document.head.appendChild(s);
   }
