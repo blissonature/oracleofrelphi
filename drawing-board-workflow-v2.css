@@ -1375,7 +1375,8 @@ body.relphi-attune-open{overflow:hidden!important}
 
 
 /* Guided Crafted paths own their board framing; Free and Bespoke keep manual zoom/tools. */
-#shortListPanel.relphi-hide-zoom-toolbar .card-row-workspace-toolbar.relphi-board-controller{
+#shortListPanel.relphi-hide-zoom-toolbar .card-row-workspace-toolbar.relphi-board-controller,
+#shortListPanel .card-row-workspace:has(> .crowley-cut-presentation) > .card-row-workspace-toolbar.relphi-board-controller{
   display:none!important;
 }
 
