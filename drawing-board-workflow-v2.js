@@ -5405,10 +5405,11 @@
             dialog.classList.add('relphi-fan-landing');
             await new Promise(requestAnimationFrame);
             const target=cardAt(targetIndex,panel());
-            const targetImage=target?.querySelector('img.tarot-card-art,img.or-card-image,img');
+            const targetImage=target?.querySelector('.or-card-art img,img.or-card-art,img.tarot-card-art,img.or-card-image,img');
             const rect=(targetImage||target)?.getBoundingClientRect();
             if(rect&&rect.width>0&&rect.height>0){
               const from=button.getBoundingClientRect();
+              button.style.transformOrigin='top left';
               await animate(button,[{transform:'none'},{transform:'translate('+(rect.left-from.left)+'px,'+(rect.top-from.top)+'px) scale('+(rect.width/from.width)+','+(rect.height/from.height)+')',transformOrigin:'top left'}],{duration:440,fill:'forwards',easing:'ease-in-out'});
             }
           }
