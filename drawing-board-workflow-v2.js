@@ -5324,7 +5324,7 @@
   }
 
   function isEmptyItem(item) { return !!item && !item.querySelector('[data-row-card]') && item.classList.contains('card-row-placeholder-item'); }
-  function pickFromDeck() {
+  function pickFromDeck(commit, targetIndex) {
     const presentation=optionsBridge()?.fanPresentation?.();
     const count=presentation?.count||0;
     if(!count)return Promise.resolve(null);
@@ -5337,49 +5337,90 @@
       const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       let finished=false;
       const buttons=[];
+      let ready=false, highlighted=-1, gesture=null;
+      const highlight=index=>{
+        if(!ready||finished||dialog.dataset.picking||highlighted===index)return;
+        if(highlighted>=0){const old=buttons[highlighted].button;old.firstElementChild.style.transform='';old.firstElementChild.style.filter='';old.firstElementChild.style.outline='';}
+        highlighted=index;
+        if(index>=0){const img=buttons[index].button.firstElementChild;img.style.transform='translateY(-12px)';img.style.filter='brightness(1.22)';img.style.outline='2px solid #f5d99b';}
+      };
+      const indexAt=(x,y)=>{const hit=document.elementFromPoint(x,y)?.closest('[data-fan-index]');return hit&&fan.contains(hit)?Number(hit.dataset.fanIndex):-1;};
       const title=dialog.querySelector('[data-fan-title]'),instruction=dialog.querySelector('[data-fan-instruction]');
       const animate=async(el,frames,options)=>{try{await el.animate(frames,options).finished;}catch(_){}};
-      const finish=index=>{if(finished)return;finished=true;dialog.close();dialog.remove();resolve(index);};
+      const finish=result=>{if(finished)return;finished=true;dialog.close();dialog.remove();resolve(result);};
       dialog.addEventListener('cancel',event=>{event.preventDefault();if(!dialog.dataset.picking)finish(null);});
       dialog.querySelector('[data-fan-cancel]').onclick=()=>finish(null);
       for(let i=0;i<count;i++){
         const button=document.createElement('button');
         const t=count===1?0:i/(count-1)*2-1;
         const angle=t*50;
-        button.type='button';
+        button.type='button';button.dataset.fanIndex=String(i);
         button.setAttribute('aria-label','Choose card '+(i+1)+' of '+count);
-        button.style.cssText='position:absolute;left:50%;top:12%;width:clamp(55px,14%,100px);aspect-ratio:0.58;padding:0;border:0;background:transparent;transform-origin:50% 170%;cursor:pointer;transition:filter .15s;touch-action:manipulation';
-        const img=document.createElement('img');img.src='assets/tarot/rws/relphi-card-back.svg';img.alt='';img.draggable=false;img.style.cssText='display:block;width:100%;height:100%;border-radius:4px;box-shadow:0 2px 5px #0006;pointer-events:none';
+        button.style.cssText='position:absolute;left:50%;top:12%;width:clamp(55px,14%,100px);aspect-ratio:0.58;padding:0;border:0;background:transparent;transform-origin:50% 170%;cursor:pointer;transition:filter .15s;touch-action:none';
+        const img=document.createElement('img');img.src='assets/tarot/rws/relphi-card-back.svg';img.alt='';img.draggable=false;img.style.cssText='display:block;width:100%;height:100%;border-radius:4px;box-shadow:0 2px 5px #0006;pointer-events:none;transition:transform 100ms ease,filter 100ms ease';
         button.append(img);fan.append(button);
         const final='translateX(-50%) rotate('+angle+'deg)';
         button.style.transform=final;
         buttons.push({button,final});
         button.disabled=!reduce&&count>1;
-        button.onfocus=()=>{img.style.filter='brightness(1.35)';button.style.zIndex='2';};
-        button.onblur=()=>{img.style.filter='';button.style.zIndex='';};
+        button.onfocus=()=>highlight(i);
+        button.onblur=()=>highlight(-1);
         button.onclick=async()=>{
-          if(finished||dialog.dataset.picking)return;
+          if(!ready||finished||dialog.dataset.picking)return;
+          highlight(-1);
           dialog.dataset.picking='true';
           fan.querySelectorAll('button').forEach(b=>{b.disabled=true;});
-          button.style.zIndex='3';
+          // Move the selected card into the topmost layer before disabling the fan.
+          const start=button.getBoundingClientRect();
+          button.style.zIndex='1000';fan.append(button);
+          buttons.forEach(entry=>{if(entry.button!==button)entry.button.style.opacity='.18';});
           const face=optionsBridge()?.fanFace?.(i);
           const cancel=dialog.querySelector('[data-fan-cancel]');cancel.disabled=true;
           title.textContent='Turn the card';instruction.textContent='Your selected card';
           button.style.transformOrigin='50% 50%';
-          const lifted='translateX(-50%) translateY(8px) rotate(0deg) scale(1.12)';
+          const centered=fan.getBoundingClientRect();
+          const width=Math.min(110,centered.width*.34),height=width/.58;
+          button.style.cssText='position:fixed;left:'+start.left+'px;top:'+start.top+'px;width:'+start.width+'px;height:'+start.height+'px;padding:0;border:0;background:transparent;z-index:1000;transform-origin:center;pointer-events:none';
+          dialog.append(button);
+          const endX=centered.left+(centered.width-width)/2,endY=centered.top+(centered.height-height)/2;
+          const lifted='translate('+(endX-start.left)+'px,'+(endY-start.top)+'px) scale('+(width/start.width)+','+(height/start.height)+')';
           if(!reduce&&button.animate){
-            await animate(button,[{transform:final},{transform:lifted}],{duration:300,fill:'forwards',easing:'ease-out'});
+            await animate(button,[{transform:'none'},{transform:lifted}],{duration:300,fill:'forwards',easing:'ease-out'});
             if(finished)return;
-            buttons.forEach(entry=>{if(entry.button!==button)entry.button.style.opacity='.15';});
+            button.getAnimations().forEach(a=>a.cancel());button.style.left=endX+'px';button.style.top=endY+'px';button.style.width=width+'px';button.style.height=height+'px';button.style.transform='none';
+            img.style.transition='none';img.style.transform='';
+            if(face){const preload=new Image();preload.src=face.src;try{await preload.decode();}catch(_){}}
             // Perspective foreshortening acts on the actual artwork, edge-on at midpoint.
             await animate(img,[{transform:'perspective(500px) rotateY(0deg)'},{transform:'perspective(500px) rotateY(90deg)'}],{duration:260,fill:'forwards',easing:'ease-in'});
             if(finished)return;
             if(face){img.src=face.src;img.style.rotate=face.reversed?'180deg':'';}
             await animate(img,[{transform:'perspective(500px) rotateY(-90deg)'},{transform:'perspective(500px) rotateY(0deg)'}],{duration:320,fill:'forwards',easing:'ease-out'});
           }
-          finish(i);
+          const committed=commit(i);
+          if(!committed){finish(false);return;}
+          if(!reduce&&button.animate){
+            // Keep the very same visible card alive while the native board renders.
+            dialog.style.background='transparent';dialog.style.borderColor='transparent';dialog.style.overflow='visible';
+            Array.from(dialog.children).forEach(child=>{if(child!==button)child.style.visibility='hidden';});
+            dialog.classList.add('relphi-fan-landing');
+            await new Promise(requestAnimationFrame);
+            const target=cardAt(targetIndex,panel());
+            const targetImage=target?.querySelector('img.tarot-card-art,img.or-card-image,img');
+            const rect=(targetImage||target)?.getBoundingClientRect();
+            if(rect&&rect.width>0&&rect.height>0){
+              const from=button.getBoundingClientRect();
+              await animate(button,[{transform:'none'},{transform:'translate('+(rect.left-from.left)+'px,'+(rect.top-from.top)+'px) scale('+(rect.width/from.width)+','+(rect.height/from.height)+')',transformOrigin:'top left'}],{duration:440,fill:'forwards',easing:'ease-in-out'});
+            }
+          }
+          finish(true);
         };
       }
+      fan.style.touchAction='none';
+      fan.onpointermove=event=>{if(!ready||dialog.dataset.picking)return;highlight(indexAt(event.clientX,event.clientY));};
+      fan.onpointerleave=()=>{if(!gesture)highlight(-1);};
+      fan.onpointerdown=event=>{if(!ready||event.pointerType==='mouse'||dialog.dataset.picking)return;gesture=event.pointerId;fan.setPointerCapture(event.pointerId);highlight(indexAt(event.clientX,event.clientY));event.preventDefault();};
+      fan.onpointerup=event=>{if(gesture!==event.pointerId)return;const index=indexAt(event.clientX,event.clientY);gesture=null;if(fan.hasPointerCapture(event.pointerId))fan.releasePointerCapture(event.pointerId);if(index>=0)buttons[index].button.click();else highlight(-1);};
+      fan.onpointercancel=()=>{gesture=null;highlight(-1);};
       document.body.append(dialog);
       dialog.showModal();
       dialog.querySelector('[data-fan-cancel]').focus();
@@ -5404,9 +5445,9 @@
             button.style.transformOrigin='50% 170%';button.style.transform=final;
             return animate(button,[{transform:stack},{transform:final}],{duration:520,delay:i*3,fill:'forwards',easing:'cubic-bezier(.2,.7,.2,1)'});
           }));
-          if(!finished)buttons.forEach(({button})=>{button.getAnimations().forEach(a=>a.cancel());button.disabled=false;});
+          if(!finished){ready=true;buttons.forEach(({button})=>{button.getAnimations().forEach(a=>a.cancel());button.disabled=false;});}
         })();
-      }else buttons.forEach(({button})=>{button.disabled=false;});
+      }else{ready=true;buttons.forEach(({button})=>{button.disabled=false;});}
     });
   }
   async function drawInto(item, suppliedIndex) {
@@ -5433,9 +5474,12 @@
     }
     activeDraw=true;
     try {
-      const picked=await pickFromDeck();
-      if(picked===null||!canDraw()||!optionsBridge()?.draw?.(picked))return;
-      if(targetIndex!==drawnIndex)prefabBridge()?.swapPositionSlots?.(drawnIndex,targetIndex);
+      const committed=await pickFromDeck(picked=>{
+        if(!canDraw()||!optionsBridge()?.draw?.(picked))return false;
+        if(targetIndex!==drawnIndex)prefabBridge()?.swapPositionSlots?.(drawnIndex,targetIndex);
+        zoomExtents();return true;
+      },targetIndex);
+      if(!committed)return;
     }finally{activeDraw=false;}
     if(cardAt(targetIndex,panel()))openFocus(targetIndex);
   }
@@ -5465,7 +5509,7 @@
     if (!draw || draw.disabled) return;
     const target=currentCardCount(root);
     activeDraw=true;
-    try{const picked=await pickFromDeck();if(picked===null||!canDraw()||!optionsBridge()?.draw?.(picked))return;}finally{activeDraw=false;}
+    try{const committed=await pickFromDeck(picked=>{if(!canDraw()||!optionsBridge()?.draw?.(picked))return false;zoomExtents();return true;},target);if(!committed)return;}finally{activeDraw=false;}
     if(cardAt(target,panel())){zoomExtents();openFocus(target);}
   }
 
