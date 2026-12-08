@@ -488,7 +488,7 @@
     const surface=document.createElement('section');
     surface.className='crowley-cut-presentation';
     surface.setAttribute('aria-label','Cut animation');
-    surface.innerHTML='<svg viewBox="0 0 420 215" role="img" aria-label="Face-down deck and packet movement"><g></g></svg><div class="crowley-cut-caption" aria-live="polite"></div><button type="button" class="relphi-button" data-crowley-finish-cut>Continue</button>';
+    surface.innerHTML='<svg viewBox="0 0 420 230" role="img" aria-label="Face-down deck and packet movement"><g></g></svg><div class="crowley-cut-caption" aria-live="polite"></div><button type="button" class="relphi-button" data-crowley-finish-cut>Continue</button>';
     workspace.appendChild(surface);
     const svg=surface.querySelector('svg'),g=svg.querySelector('g'),caption=surface.querySelector('.crowley-cut-caption');
     const ns='http://www.w3.org/2000/svg';
