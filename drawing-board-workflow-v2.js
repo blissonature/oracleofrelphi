@@ -1369,7 +1369,6 @@
     const opening=openingKeyActive();
     if(!resetBoardGlobal(root,{openSettings:false,conclude:true}))return false;
     if(opening)window.RelphiCrowleyHarmonicBridge?.forgetSelections?.();
-    showBoardToast('The Sacred Reading has been concluded.',{title:'Reading concluded',duration:4200});
     return true;
   }
 
@@ -5326,18 +5325,22 @@
 
   function isEmptyItem(item) { return !!item && !item.querySelector('[data-row-card]') && item.classList.contains('card-row-placeholder-item'); }
   function pickFromDeck() {
-    const count=optionsBridge()?.fanCount?.()||0;
+    const presentation=optionsBridge()?.fanPresentation?.();
+    const count=presentation?.count||0;
     if(!count)return Promise.resolve(null);
     return new Promise(resolve=>{
       const dialog=document.createElement('dialog');
       dialog.className='relphi-deck-fan-dialog';
       dialog.style.cssText='width:min(720px,92vw);max-height:85dvh;overflow:auto;padding:16px;border:1px solid #b99b70;border-radius:12px;background:#7d1f28;color:#fff3de;box-sizing:border-box';
-      dialog.innerHTML='<h2 style="margin:0 0 8px;color:inherit">Choose a card</h2><p style="margin:0 0 12px">Select any face-down card from the fan.</p><div data-deck-fan style="position:relative;height:clamp(170px,42vw,310px);overflow:hidden;isolation:isolate"></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span aria-live="polite">'+count+' cards available</span><button type="button" data-fan-cancel>Cancel</button></div>';
+      dialog.innerHTML='<h2 data-fan-title style="margin:0 0 8px;color:inherit">Choose a card</h2><p data-fan-instruction style="margin:0 0 12px">Select any face-down card from the fan.</p><div data-deck-fan style="position:relative;height:clamp(170px,42vw,310px);overflow:hidden;isolation:isolate"></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span aria-live="polite">'+count+' cards available</span><button type="button" data-fan-cancel>Cancel</button></div>';
       const fan=dialog.querySelector('[data-deck-fan]');
       const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       let finished=false;
+      const buttons=[];
+      const title=dialog.querySelector('[data-fan-title]'),instruction=dialog.querySelector('[data-fan-instruction]');
+      const animate=async(el,frames,options)=>{try{await el.animate(frames,options).finished;}catch(_){}};
       const finish=index=>{if(finished)return;finished=true;dialog.close();dialog.remove();resolve(index);};
-      dialog.addEventListener('cancel',event=>{event.preventDefault();finish(null);});
+      dialog.addEventListener('cancel',event=>{event.preventDefault();if(!dialog.dataset.picking)finish(null);});
       dialog.querySelector('[data-fan-cancel]').onclick=()=>finish(null);
       for(let i=0;i<count;i++){
         const button=document.createElement('button');
@@ -5350,7 +5353,8 @@
         button.append(img);fan.append(button);
         const final='translateX(-50%) rotate('+angle+'deg)';
         button.style.transform=final;
-        if(!reduce&&button.animate)button.animate([{transform:'translateX(-50%) rotate(0deg)'},{transform:final}],{duration:520,delay:i*3,easing:'cubic-bezier(.2,.7,.2,1)'});
+        buttons.push({button,final});
+        button.disabled=!reduce&&count>1;
         button.onfocus=()=>{img.style.filter='brightness(1.35)';button.style.zIndex='2';};
         button.onblur=()=>{img.style.filter='';button.style.zIndex='';};
         button.onclick=async()=>{
@@ -5358,13 +5362,51 @@
           dialog.dataset.picking='true';
           fan.querySelectorAll('button').forEach(b=>{b.disabled=true;});
           button.style.zIndex='3';
-          if(!reduce&&button.animate){try{await button.animate([{transform:final},{transform:'translateX(-50%) translateY(-28px) rotate(0deg) scale(1.1)'}],{duration:280,fill:'forwards'}).finished;}catch(_){}}
+          const face=optionsBridge()?.fanFace?.(i);
+          const cancel=dialog.querySelector('[data-fan-cancel]');cancel.disabled=true;
+          title.textContent='Turn the card';instruction.textContent='Your selected card';
+          button.style.transformOrigin='50% 50%';
+          const lifted='translateX(-50%) translateY(8px) rotate(0deg) scale(1.12)';
+          if(!reduce&&button.animate){
+            await animate(button,[{transform:final},{transform:lifted}],{duration:300,fill:'forwards',easing:'ease-out'});
+            if(finished)return;
+            buttons.forEach(entry=>{if(entry.button!==button)entry.button.style.opacity='.15';});
+            // Perspective foreshortening acts on the actual artwork, edge-on at midpoint.
+            await animate(img,[{transform:'perspective(500px) rotateY(0deg)'},{transform:'perspective(500px) rotateY(90deg)'}],{duration:260,fill:'forwards',easing:'ease-in'});
+            if(finished)return;
+            if(face){img.src=face.src;img.style.rotate=face.reversed?'180deg':'';}
+            await animate(img,[{transform:'perspective(500px) rotateY(-90deg)'},{transform:'perspective(500px) rotateY(0deg)'}],{duration:320,fill:'forwards',easing:'ease-out'});
+          }
           finish(i);
         };
       }
       document.body.append(dialog);
       dialog.showModal();
       dialog.querySelector('[data-fan-cancel]').focus();
+      if(!reduce&&count>1&&buttons[0].button.animate){
+        (async()=>{
+          title.textContent='Riffle shuffle';instruction.textContent='Dividing and interleaving the deck';
+          const stack='translateX(-50%) rotate(0deg)';
+          const split=buttons.map((entry,rank)=>{
+            const source=presentation.order[rank],side=source<presentation.cut?-1:1;
+            const offset=side*70;
+            const packet='translateX(calc(-50% + '+offset+'px)) rotate('+(side*13)+'deg)';
+            entry.button.style.transformOrigin='50% 50%';
+            entry.button.style.transform=stack;
+            return {entry,packet,side,source};
+          });
+          await Promise.all(split.map(({entry,packet})=>animate(entry.button,[{transform:stack},{transform:packet}],{duration:420,fill:'forwards',easing:'ease-in-out'})));
+          if(finished)return;
+          await Promise.all(split.map(({entry,packet,side},rank)=>animate(entry.button,[{transform:packet},{transform:'translateX(calc(-50% + '+(side*28)+'px)) translateY(-18px) rotate('+(side*5)+'deg)',offset:.45},{transform:stack}],{duration:340,delay:rank*12,fill:'forwards',easing:'ease-in-out'})));
+          if(finished)return;
+          title.textContent='Choose a card';instruction.textContent='Select any face-down card from the fan.';
+          await Promise.all(buttons.map(({button,final},i)=>{
+            button.style.transformOrigin='50% 170%';button.style.transform=final;
+            return animate(button,[{transform:stack},{transform:final}],{duration:520,delay:i*3,fill:'forwards',easing:'cubic-bezier(.2,.7,.2,1)'});
+          }));
+          if(!finished)buttons.forEach(({button})=>{button.getAnimations().forEach(a=>a.cancel());button.disabled=false;});
+        })();
+      }else buttons.forEach(({button})=>{button.disabled=false;});
     });
   }
   async function drawInto(item, suppliedIndex) {
