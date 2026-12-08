@@ -451,7 +451,92 @@
     box.querySelector('#crowleyMainLinesCorrect').closest('fieldset').hidden=narrativeStage()!=='review'||!storyDone||!pairsDone;
     box.querySelector('#crowleyReadingProgress').textContent=(storyDone?'Story complete':storySteps.length+' counting steps recorded')+' · '+pairSteps.length+' of '+pairCount()+' pairs recorded'+(storyDone&&pairsDone?' · ready for the accuracy test.':'');
   }
+  // Presentation only: all packet sizes come from the already committed
+  // native Ledger cut result. No shuffle, entropy or card identities here.
+  let cutPresentation=null;
+  function cutFrames(op,q,result){
+    const frames=[
+      {base:[[325,78-q]],n:q,from:325,to:230,label:'Querent lifts the top portion'},
+      {base:[[230,q]],n:78-q,from:325,to:230,combine:true,label:'Original bottom goes on top'},
+      {base:[],n:78,from:230,to:325,label:'Return the deck to the Reader'}
+    ];
+    if(op===1){
+      const a=result.firstCut,b=78-a,c=result.rightCut,d=result.leftCut;
+      frames.push(
+        {base:[[325,b]],n:a,from:325,to:230,label:'Reader cuts the deck'},
+        {base:[[230,a],[325,b-c]],n:c,from:325,to:135,label:'Right pile · lift to the far left'},
+        {base:[[135,c],[230,a-d],[325,b-c]],n:d,from:230,to:40,label:'Middle pile · lift to the far left'}
+      );
+    }
+    return frames;
+  }
+  function cutAnimationAllowed(){
+    return !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  }
+  function finishCutPresentation(box){
+    if(!cutPresentation)return;
+    cancelAnimationFrame(cutPresentation.raf);
+    cutPresentation.surface?.remove();
+    cutPresentation=null;
+    if(box.isConnected&&active())renderPhase(box);
+  }
+  function playCutPresentation(box,op,q,result){
+    if(!cutAnimationAllowed()){renderPhase(box);return;}
+    const workspace=root()?.querySelector('.card-row-workspace');
+    if(!workspace){renderPhase(box);return;}
+    const frames=cutFrames(op,q,result);
+    const surface=document.createElement('section');
+    surface.className='crowley-cut-presentation';
+    surface.setAttribute('aria-label','Cut animation');
+    surface.innerHTML='<svg viewBox="0 0 420 230" role="img" aria-label="Face-down deck and packet movement"><g></g></svg><div class="crowley-cut-caption" aria-live="polite"></div><button type="button" class="relphi-button" data-crowley-finish-cut>Continue</button>';
+    workspace.appendChild(surface);
+    const svg=surface.querySelector('svg'),g=svg.querySelector('g'),caption=surface.querySelector('.crowley-cut-caption');
+    const ns='http://www.w3.org/2000/svg';
+    const make=(tag,attrs,parent)=>{const el=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,String(v)));parent.appendChild(el);return el;};
+    function pile(x,y,n,label=''){
+      const group=make('g',{transform:'translate('+x+' '+y+')'},g);
+      for(let i=n-1;i>=0;i--)make('rect',{x:i*.10,y:-i*.38,width:49,height:78,rx:3,fill:'#ddc5a1',stroke:'#735139','stroke-width':.6},group);
+      make('image',{href:'assets/tarot/rws/card-back.png',width:49,height:78,preserveAspectRatio:'none'},group);
+      const text=make('text',{x:24.5,y:95,fill:'#fff0d5','text-anchor':'middle','font-size':11},group);
+      text.textContent=(label?label+' · ':'')+n;
+    }
+    surface.querySelector('button').hidden=true;
+    surface.querySelector('button').addEventListener('click',()=>finishCutPresentation(box));
+    cutPresentation={surface,raf:0};
+    const host=box.querySelector('#crowleyMethodStage');
+    host.innerHTML='<fieldset class="relphi-fieldset"><legend>Querent and Reader</legend><p>Watch the cut on the felt. The cards remain face down.</p></fieldset>';
+    box.querySelector('#crowleyDomainGate').hidden=true;
+    surface.scrollIntoView({block:'nearest'});
+    let started=null,lastStage=-1;
+    function tick(now){
+      if(!cutPresentation||cutPresentation.surface!==surface)return;
+      if(!surface.isConnected||!active()){finishCutPresentation(box);return;}
+      if(!cutAnimationAllowed()){finishCutPresentation(box);return;}
+      if(started===null)started=now;
+      const elapsed=now-started,i=Math.min(frames.length-1,Math.floor(elapsed/1250)),frame=frames[i];
+      const t=Math.max(0,Math.min(1,(elapsed-i*1250-100)/1000)),u=t*t*(3-2*t);
+      g.replaceChildren();
+      if(frame.combine&&t===1)pile(230,100,78);
+      else{
+        frame.base.forEach(([x,n])=>pile(x,100,n));
+        pile(frame.from+(frame.to-frame.from)*u,100-55*Math.sin(Math.PI*u),frame.n);
+      }
+      if(i!==lastStage){caption.textContent=frame.label;lastStage=i;}
+      if(elapsed>=frames.length*1250){
+        g.replaceChildren();
+        if(op===1){
+          result.packets.slice().reverse().forEach((p,j)=>pile(40+j*95,100,p.length,['h','V','H','Y'][j]));
+          caption.textContent='Four packets established · right to left';
+        }else{pile(325,100,78);caption.textContent='Querent’s cut complete';}
+        surface.querySelector('button').hidden=false;
+        return;
+      }
+      cutPresentation.raf=requestAnimationFrame(tick);
+    }
+    cutPresentation.raf=requestAnimationFrame(tick);
+  }
   function renderPhase(box){
+    if(cutPresentation)return;
     if(!box)return;
     const gate=box.querySelector('#crowleyDomainGate');
     gate.hidden=!(phase==='domain'||phase==='invocation'||phase==='cut'||phase==='domain-test'||(phase==='failed'&&operation===1&&attemptFailed));
@@ -595,7 +680,7 @@
         const count=operation===5?10:12;
         operationStackResult=ledger?.openingKeyDealStacks?.(cutDeck,count,significatorId);
         if(!operationStackResult||operationStackResult.stackIndex<0){status.textContent='The Significator could not be located in the dealt stacks.';return;}
-        stageStep='test';persist();renderPhase(box);return;
+        stageStep='test';persist();playCutPresentation(box,operation,cutPosition,operationStackResult);return;
       }
       if(button.matches('[data-crowley-test-first]')&&stageStep==='test'){
         if(!operationStackResult)return;
@@ -622,7 +707,7 @@
         const cutDeck=ledger?.openingKeyQuerentCut?.(operationDeckState,cutPosition);
         const ring=ledger?.openingKeyRing36?.(cutDeck,significatorId);
         if(ring?.ring?.length!==36){status.textContent='The complete 36-card ring could not be formed.';return;}
-        operationStackResult=ring;stageStep='ring-prepared';validatePacket(box,'Significator + 36-card ring');
+        operationStackResult=ring;stageStep='ring-prepared';fieldLabel='Significator + 36-card ring';fieldIndex=-1;phase='validated';persist();playCutPresentation(box,operation,cutPosition,ring);
       }
     });
   }
@@ -680,7 +765,7 @@
       #shortListPanel .crowley-felt-marker{position:absolute;inset:0;z-index:90;box-sizing:border-box;border:9px solid var(--crowley-marker-color);border-radius:9px;box-shadow:inset 0 0 0 5px white,0 0 0 5px white;display:flex;align-items:flex-end;justify-content:center;padding:5px;background:transparent;color:white;text-shadow:0 1px 3px black;font-weight:900;font-size:52px;line-height:1;pointer-events:none}
       #shortListPanel .crowley-felt-marker[data-crowley-felt-role=count-intermediate]{border-width:5px;box-shadow:inset 0 0 0 3px white;font-size:36px}
       .crowley-narrative-stages button{background:transparent;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
-      #crowleyOperationFocus{margin-top:.75rem}
+      .crowley-cut-presentation{position:absolute;inset:0;z-index:80;display:grid;place-content:center;justify-items:center;gap:.35rem;background:var(--row-table-bg,#7d1f28);color:#fff0d5;padding:.5rem;box-sizing:border-box;overflow:hidden}\n      .crowley-cut-presentation svg{display:block;width:min(100%,38rem);max-height:70%;height:auto;min-width:0}\n      .crowley-cut-caption{font-size:.78rem;text-align:center;font-weight:700}\n      .crowley-cut-presentation button[hidden]{display:none}\n      #crowleyOperationFocus{margin-top:.75rem}
       .crowley-crafted-focus{display:grid;gap:.75rem}
       .crowley-crafted-focus header h3{margin:.15rem 0 .35rem}.crowley-crafted-focus header p{margin:.25rem 0 .55rem;max-width:72ch}
       .crowley-focus-modes{display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem}
@@ -799,7 +884,7 @@
 
   function ensureGuide(){
     const r=root(); if(!r) return;
-    if(!active()){r.querySelector('#crowleyHarmonicGuide')?.remove();return;}
+    if(!active()){if(cutPresentation){cancelAnimationFrame(cutPresentation.raf);cutPresentation.surface?.remove();cutPresentation=null;}r.querySelector('#crowleyHarmonicGuide')?.remove();return;}
     const nativeDrawer=r.querySelector('.card-row-drawing-board');
     if(!nativeDrawer) return;
     installStyle();
@@ -896,7 +981,7 @@
         if(phase!=='cut'||!operationDeck)return;
         const result=operationStackResult||ledger()?.openingKeyFirstPackets?.(operationDeck,cutPosition,significatorId);
         if(!result?.packet){box.querySelector('#crowleyDomainStatus').textContent='The cut did not form four nonempty packets.';return;}
-        operationStackResult=result;phase='domain-test';persist();renderPhase(box);
+        operationStackResult=result;phase='domain-test';persist();playCutPresentation(box,1,cutPosition,result);
       });
       box.querySelector('#crowleyMainLinesCorrect').addEventListener('click',()=>completeOperation(box));
       box.querySelector('#crowleyMainLinesWrong').addEventListener('click',()=>{if(phase==='reading')abandonOperation(box,'The main lines of the reading do not correspond. The divination is abandoned.');});
