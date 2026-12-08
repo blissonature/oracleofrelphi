@@ -2507,13 +2507,13 @@
 
   function rowFanCount() {
     const scope=positionDrawScope((state.shortList||[]).length);
-    if(state.rowAllowRepeats)return rowDrawPool(scope).length;
+    if(state.rowAllowRepeats)return buildRowDrawDeck(scope).length;
     if(state.rowDrawDeckSignature!==rowDrawSignature(scope))buildRowDrawDeck(scope);
     const eligible=new Set(rowDrawPool(scope).map(card=>card.card_id));
     state.rowDrawDeck=state.rowDrawDeck.filter(entry=>eligible.has(entry.cardId));
     return state.rowDrawDeck.length;
   }
-  function drawRandomRowCard(chosenIndex = 0) {
+  function drawRandomRowCard(chosenIndex) {
     if(crowleyOpeningActive() || window.RelphiDrawingBoardFlow?.canDraw?.() === false)return;
     if (state.rowLayoutDesignMode) {
       const status = $('downloadStatus');
@@ -2523,7 +2523,7 @@
     const index = (state.shortList || []).length;
     const drawScope = positionDrawScope(index);
     let draw;
-    if (state.rowAllowRepeats) {
+    if (state.rowAllowRepeats && !Number.isInteger(chosenIndex)) {
       const pool = rowDrawPool(drawScope);
       if (!pool.length) {
         const status = $('downloadStatus');
@@ -2532,7 +2532,7 @@
       }
       draw = randomRowDraw(pool, !!state.rowAllowReversals);
     } else {
-      draw = drawFromRowDeck(drawScope, chosenIndex);
+      draw = drawFromRowDeck(drawScope, Number.isInteger(chosenIndex) ? chosenIndex : 0);
       if (!draw?.card) {
         const status = $('downloadStatus');
         if (status) status.textContent = 'The current draw pile is exhausted. Clear the board or allow repeats to keep drawing.';
