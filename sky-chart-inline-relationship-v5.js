@@ -211,6 +211,8 @@ function open(row,audible=false,fromWheel=false){if(row?.classList.contains('is-
 function rowFromTarget(target){return target?.closest?.('.sky-foundation-relationship-row[data-relation-index]')||null}
 function touchPointer(event){return event.pointerType==='touch'||event.pointerType==='pen'}
 function onPointerDown(event){
+  // A new physical gesture can never be the compatibility click for the old one.
+  suppressWalkAction=null;
   if(!touchPointer(event))return;
   touchGesture=null;
   const row=rowFromTarget(event.target);if(!row)return;
@@ -231,7 +233,7 @@ function onPointerUp(event){
     // the old button or the enclosing row after the guide changes layout.
     if(gesture.row.isConnected&&gesture.walk.isConnected&&rowFromTarget(event.target)===gesture.row){
       event.preventDefault();event.stopImmediatePropagation();
-      suppressWalkAction={row:gesture.row,at:performance.now()};
+      suppressWalkAction={row:gesture.row,at:performance.now(),x:event.clientX,y:event.clientY};
       activateWalkthrough(gesture.row,gesture.action);
     }
     return;
@@ -242,7 +244,7 @@ function onPointerUp(event){
 }
 function onClick(event){
   const walk=event.target.closest?.('[data-inline-walk]'),targetRow=rowFromTarget(event.target);
-  if(suppressWalkAction&&performance.now()-suppressWalkAction.at<900&&targetRow===suppressWalkAction.row&&event.detail>0){
+  if(suppressWalkAction&&performance.now()-suppressWalkAction.at<900&&(targetRow===suppressWalkAction.row||Math.hypot(event.clientX-suppressWalkAction.x,event.clientY-suppressWalkAction.y)<28)){
     suppressWalkAction=null;event.preventDefault();event.stopImmediatePropagation();return;
   }
   suppressWalkAction=null;

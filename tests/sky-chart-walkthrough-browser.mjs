@@ -30,6 +30,7 @@ try{
   await page.evaluate(()=>{window.__walkWheel=document.querySelector('#skyFoundationWheelMount > svg')});
   await tap(start);
   const panel=row.locator('[data-inline-walk-content]');
+  await page.evaluate(()=>{window.__walkTrace=[];for(const type of ['pointerdown','pointerup','click','relphi:sky-foundation-clear-selection','relphi:sky-foundation-interactions-ready'])window.addEventListener(type,e=>{const row=document.querySelector('.sky-foundation-relationship-row.is-inline-expanded');window.__walkTrace.push({type,action:e.target?.closest?.('[data-inline-walk]')?.dataset.inlineWalk,tag:e.target?.tagName,detail:e.detail,step:row&&window.RelphiSkyFoundationInteractions.relationshipWalkthroughStep(row),expanded:!!row,classes:row?.className})},true)});
   await panel.waitFor();
   const count=row.locator('[data-inline-walk-count]'),description=row.locator('[data-inline-walk-description]');
   assert.equal(await count.textContent(),'1 / 4');
@@ -49,7 +50,8 @@ try{
   assert.match(await description.textContent(),/ruler of XI/);
   assert.equal(await page.evaluate(()=>window.__walkWheel===document.querySelector('#skyFoundationWheelMount > svg')),true,'reuse exact wheel');
   await tap(row.locator('[data-inline-walk="back"]'));assert.equal(await count.textContent(),'3 / 4');
-  await tap(row.locator('[data-inline-walk="exit"]'));await start.waitFor();
+  await page.waitForTimeout(250);
+  try{await tap(row.locator('[data-inline-walk="exit"]'));await start.waitFor()}catch(error){console.log('GUIDE TRACE',JSON.stringify(await page.evaluate(()=>({trace:window.__walkTrace.slice(-30),focus:window.RelphiSkyFoundationInteractions.captureFocus(),selected:window.RelphiInlineRelationship.selected()?.outerHTML.slice(0,700)}))));throw error}
   assert.equal(await page.locator('#skyFoundationWheelMount [data-layer="walkthrough"]').count(),0);
   assert.equal(await row.getAttribute('aria-expanded'),'true','exit returns to normal tile');
   assert.equal(await page.locator('#skyFoundationWheelMount > svg').count(),1);
