@@ -136,7 +136,10 @@
     if(domain)domain.hidden=!has;
     if(status)status.textContent=has?'Significator selected: '+significatorTitle()+' · kept hidden in the deck.':'No Significator selected.';
     if(memory)memory.textContent=has?'Significator: '+significatorTitle():'No Significator selected.';
-    const change=box.querySelector('#crowleyChangeSignificator');if(change)change.disabled=phase!=='domain';
+    const change=box.querySelector('#crowleyChangeSignificator');if(change){change.disabled=domainLocked||phase!=='domain';change.hidden=domainLocked;}
+    const picker=box.querySelector('#crowleyDomainPicker');if(picker)picker.hidden=domainLocked;
+    const commit=box.querySelector('#crowleyDomainCommitRow');if(commit)commit.hidden=domainLocked;
+    domain?.classList.toggle('is-committed',domainLocked);
   }
 
   function root(){return document.getElementById('shortListPanel');}
@@ -336,7 +339,7 @@
     if(host)host.innerHTML=domainCardsMarkup(input?.value||'');
     if(selected){
       const domain=DOMAINS.find(item=>item.id===expectedDomain);
-      selected.textContent=domain?'Selected: '+domain.letter+' · '+domain.element+' — '+domain.core:'No domain selected yet.';
+      selected.textContent=domain?(domainLocked?'Committed domain: ':'Selected: ')+domain.letter+' · '+domain.element+' — '+domain.core:'No domain selected yet.';
     }
   }
   function cutControlsMarkup(button,first=false){
@@ -363,9 +366,9 @@
     return '<fieldset id="crowleyDomainGate" class="relphi-fieldset"><legend>Operation I · Question domain</legend>'+
       '<div id="crowleySignificatorStep"><div class="crowley-step-heading"><strong>Significator</strong><span>Choose the card that represents the Querent, using your knowledge or judgment of their character rather than physical characteristics.</span></div><div class="crowley-controls relphi-toolbar"><button id="crowleyDrawSignificator" class="relphi-button" type="button">Draw digitally</button><label class="relphi-field">Find a card<input id="crowleySignificatorSearch" class="relphi-input" type="search" autocomplete="off" placeholder="Card name"></label></div><div id="crowleySignificatorResults"></div><p id="crowleySignificatorStatus" aria-live="polite">No Significator selected.</p></div>'+
       '<div id="crowleyDomainStep" hidden><div class="crowley-significator-memory"><span><small>Significator</small><strong id="crowleyPersistentSignificator"></strong></span><button type="button" id="crowleyChangeSignificator" class="relphi-button">Change</button></div>'+
-        '<div class="crowley-step-heading"><strong>Question domain</strong><span>Choose the domain that best contains the question before the Significator is located in the four packets.</span></div>'+
+        '<div id="crowleyDomainPicker"><div class="crowley-step-heading"><strong>Question domain</strong><span>Choose the domain that best contains the question before the Significator is located in the four packets.</span></div>'+
         '<details class="crowley-domain-help"><summary>Why four domains?</summary><p>The First Operation divides the deck into four IHVH packets, corresponding in sequence to Fire, Water, Air, and Earth. The choices below are the four question domains used to predict which packet will contain the Significator.</p></details>'+
-        '<label class="relphi-field crowley-domain-search">Search by subject<input id="crowleyDomainSearch" class="relphi-input" type="search" autocomplete="off" placeholder="Career, romance, conflict, rent, home…"></label><div id="crowleyDomainResults" class="crowley-domain-results">'+domainCardsMarkup('')+'</div><input id="crowleyExpectedDomain" type="hidden" value=""><p id="crowleyDomainSelection" class="crowley-domain-selection">No domain selected yet.</p><div class="crowley-controls relphi-toolbar"><button id="crowleyLockDomain" class="relphi-button relphi-button--primary" type="button">Commit domain</button></div></div>'+
+        '<label class="relphi-field crowley-domain-search">Search by subject<input id="crowleyDomainSearch" class="relphi-input" type="search" autocomplete="off" placeholder="Career, romance, conflict, rent, home…"></label><div id="crowleyDomainResults" class="crowley-domain-results">'+domainCardsMarkup('')+'</div></div><input id="crowleyExpectedDomain" type="hidden" value=""><p id="crowleyDomainSelection" class="crowley-domain-selection">No domain selected yet.</p><div id="crowleyDomainCommitRow" class="crowley-controls relphi-toolbar"><button id="crowleyLockDomain" class="relphi-button relphi-button--primary" type="button">Commit domain</button></div></div>'+
       '<div id="crowleyDomainReveal" hidden><div id="crowleyInvocationStep"><div class="crowley-step-heading"><strong>Invocation</strong><span>Say the invocation before Relphi shuffles the deck.</span></div><blockquote class="crowley-invocation relphi-card relphi-card--soft">I invoke thee, I A O, that thou wilt send H R U, the great Angel that is set over the operations of this Secret Wisdom, to lay his hand invisibly upon these consecrated cards of art, that thereby we may obtain true knowledge of hidden things, to the glory of thine ineffable Name. Amen.</blockquote><button type="button" id="crowleyInvoke" class="relphi-button relphi-button--primary">Invocation complete · shuffle</button></div>'+
       '<div id="crowleyCutStep" hidden><div class="crowley-step-heading"><strong>Querent cut</strong><span>Choose where to cut the shuffled deck. Relphi then makes the Reader’s cuts to form the four IHVH packets.</span></div>'+cutControlsMarkup('<button type="button" id="crowleyMakeCut" class="relphi-button relphi-button--primary">Make cut</button>',true)+'<p><b>Significator packet:</b> <span id="crowleyActualDomain">Awaiting cuts</span></p></div>'+
       '<div id="crowleyFailureStep" class="crowley-failure-step" hidden><div class="crowley-failure-result"><span><small>Found in</small><strong id="crowleyFoundPacket">—</strong></span><span><small>Expected</small><strong id="crowleyExpectedPacket">—</strong></span></div><p>The divination is abandoned. Operation I has no cognate-domain second chance.</p></div></div><p id="crowleyDomainStatus" aria-live="polite"></p></fieldset>';
@@ -743,6 +746,10 @@
       .crowley-significator-memory small{color:#746b64;font-size:.6rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
       .crowley-significator-memory strong{font-size:.78rem;line-height:1.2}
       .crowley-significator-memory button{min-height:1.9rem!important;padding:.3rem .52rem!important;font-size:.66rem!important}
+      #crowleyDomainPicker[hidden],#crowleyDomainCommitRow[hidden],#crowleyChangeSignificator[hidden]{display:none}
+      #crowleyDomainStep.is-committed{display:grid;grid-template-columns:minmax(0,1fr);gap:.2rem;margin-bottom:.7rem}
+      #crowleyDomainStep.is-committed .crowley-significator-memory{margin:0;padding:.4rem .5rem}
+      #crowleyDomainStep.is-committed .crowley-domain-selection{margin:.1rem 0;overflow-wrap:anywhere}
       .crowley-domain-help{margin:0 0 .62rem;border:1px solid #e1d8d0;border-radius:8px;background:#fcfaf7}
       .crowley-domain-help>summary{padding:.46rem .55rem;color:#514942;font-size:.68rem;font-weight:850;cursor:pointer}
       .crowley-domain-help>p{margin:0!important;padding:0 .55rem .55rem!important;color:#655d56!important;font-size:.67rem!important;line-height:1.45!important}
@@ -965,7 +972,7 @@
         const sel=box.querySelector('#crowleyExpectedDomain'); expectedDomain=expectedDomain||sel?.value||'';
         if(!expectedDomain){box.querySelector('#crowleyDomainStatus').textContent='Choose the question domain before committing.';return;}
         if(!significatorId){box.querySelector('#crowleyDomainStatus').textContent='Choose the Significator first.';return;}
-        domainLocked=true;phase='invocation';persist();renderSignificatorState(box);
+        domainLocked=true;phase='invocation';persist();renderSignificatorState(box);renderDomainFilter(box);
         const search=box.querySelector('#crowleyDomainSearch');if(search)search.disabled=true;
         box.querySelectorAll('[data-crowley-domain]').forEach(node=>node.disabled=true);
         box.querySelector('#crowleyDomainResults')?.classList.add('is-locked');
