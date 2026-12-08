@@ -429,7 +429,7 @@
       '<p class="crowley-stage-status" aria-live="polite"></p></fieldset>';
   }
   function faceDownPiles(labels,packets,rightToLeft=false){
-    return '<div class="crowley-facedown-piles'+(rightToLeft?' is-ihvh':'')+'" aria-label="Face-down packets">'+labels.map((label,i)=>'<div class="crowley-facedown-pile"><span aria-hidden="true">◇</span><b>'+escapeText(label)+'</b><small>'+packets[i].length+' cards</small></div>').join('')+'</div>';
+    return '<div class="crowley-facedown-piles'+(rightToLeft?' is-ihvh':'')+'" aria-label="Face-down packets">'+labels.map((label,i)=>'<div class="crowley-facedown-pile"><img src="assets/tarot/rws/relphi-card-back.svg" alt="" aria-hidden="true"><b>'+escapeText(label)+'</b><small>'+packets[i].length+' cards</small></div>').join('')+'</div>';
   }
   function storyComplete(){
     if(!storySteps.length)return false;
@@ -496,7 +496,7 @@
     function pile(x,y,n,label=''){
       const group=make('g',{transform:'translate('+x+' '+y+')'},g);
       for(let i=n-1;i>=0;i--)make('rect',{x:i*.10,y:-i*.38,width:49,height:78,rx:3,fill:'#ddc5a1',stroke:'#735139','stroke-width':.6},group);
-      make('image',{href:'assets/tarot/rws/card-back.png',width:49,height:78,preserveAspectRatio:'none'},group);
+      make('image',{href:'assets/tarot/rws/relphi-card-back.svg',width:49,height:78,preserveAspectRatio:'none'},group);
       const text=make('text',{x:24.5,y:95,fill:'#fff0d5','text-anchor':'middle','font-size':11},group);
       text.textContent=(label?label+' · ':'')+n;
       return group;
@@ -814,7 +814,7 @@
       .crowley-facedown-piles.is-ihvh{direction:rtl;grid-template-columns:repeat(4,minmax(0,1fr))}
       .crowley-facedown-piles.is-ihvh .crowley-facedown-pile{direction:ltr;overflow-wrap:anywhere}
       .crowley-facedown-pile{display:grid;justify-items:center;align-content:center;gap:.2rem;min-height:5rem;padding:.4rem;border:1px solid #d6ba88;border-radius:6px;background:#fff8e9;color:#601820;text-align:center}
-      .crowley-facedown-pile span{display:grid;place-items:center;width:1.5rem;height:2.2rem;background:#7d1f28;color:#fff8e9;border-radius:3px}
+      .crowley-facedown-pile img{display:block;width:1.5rem;height:auto;aspect-ratio:500/866;border-radius:3px}
       .crowley-facedown-pile b,.crowley-facedown-pile small{font-size:.7rem}
       .crowley-focus-summary summary{cursor:pointer;font-weight:800}
       @media(max-width:720px){#crowleyHarmonicGuide{padding:.7rem!important}.crowley-focus-modes,.crowley-domain-results{grid-template-columns:1fr}.crowley-failure-result{grid-template-columns:1fr 1fr}.crowley-significator-memory{align-items:center}.crowley-step-heading>span{font-size:.7rem}}
