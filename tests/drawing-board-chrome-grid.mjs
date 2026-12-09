@@ -9,6 +9,10 @@ try {
     await page.goto(url);
     const chrome=page.locator('.relphi-board-commandbar');
     await chrome.waitFor({state:'visible'});
+    // The hosted loader can reveal chrome before the felt completes native initialization.
+    // Measure actual visible geometry, not a display:none workspace during startup.
+    await page.locator('.card-row-workspace').waitFor({state:'visible'});
+    await page.evaluate(async()=>{await document.fonts.ready;});
     const check=async label=>{
       const report=await chrome.evaluate(bar=>{
         const visible=n=>n&&!n.hidden&&getComputedStyle(n).display!=='none'&&n.getBoundingClientRect().width>0&&n.getBoundingClientRect().height>0;
@@ -26,7 +30,7 @@ try {
       assert.ok(near(title.left,methods.left), 'Title and method left alignment '+JSON.stringify(report));
       assert.ok(near(sky.right,actions.right),'Sky Connector and actions share right edge '+JSON.stringify(report));
       assert.ok(report.brand.left>=report.nav.right-1,'Floating logo remains clear of wordmark');
-      assert.ok(report.felt.left>=bar.left-1&&report.felt.right<=bar.right+1,'Felt stays inside chrome frame');
+      assert.ok(report.felt.left>=bar.left-1&&report.felt.right<=bar.right+1,'Felt stays inside chrome frame '+label+' '+width+' '+JSON.stringify(report));
       for(const c of controls){
         assert.ok(c.left>=bar.left-1&&c.right<=bar.right+1&&c.top>=bar.top-1&&c.bottom<=bar.bottom+1,'Control outside chrome '+JSON.stringify(c));
         assert.ok(near(c.height,36),'Unequal control height '+JSON.stringify(c));
