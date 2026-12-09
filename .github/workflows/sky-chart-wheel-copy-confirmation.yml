@@ -1,9 +1,12 @@
 name: Sky Chart wheel copy confirmation timeout
 
 on:
+  push:
+    branches: [fix/sky-focus-export-feedback-20261209]
   pull_request:
     paths:
       - 'sky-chart-export-v2.js'
+      - 'sky-chart-relationship-export-columns-v1.js'
       - 'sky-chart.html'
       - 'tests/sky-chart-wheel-copy-confirmation-browser.mjs'
       - '.github/workflows/sky-chart-wheel-copy-confirmation.yml'
@@ -30,3 +33,9 @@ jobs:
         run: |
           python3 -m http.server 4173 >/tmp/sky-chart-wheel-copy-server.log 2>&1 &
           node tests/sky-chart-wheel-copy-confirmation-browser.mjs
+          RELPHI_SKY_TEST_URL="https://oracleofrelphi.com/sky-chart-preview/sky-chart.html?ref=$GITHUB_SHA" node tests/sky-chart-wheel-copy-confirmation-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: focus-export-feedback
+          path: sky-focus-copy-*.png
