@@ -5389,12 +5389,26 @@
       let finished=false;
       const buttons=[];
       let ready=false, highlighted=-1, gesture=null;
-      const updateSelection=()=>{buttons.forEach((entry,i)=>{const rank=chosen.indexOf(i);entry.button.setAttribute('aria-pressed',String(rank>=0));entry.button.style.transform=rank>=0||highlighted===i?entry.outward:entry.final;entry.button.firstElementChild.style.outline=rank>=0?'2px solid #f5d99b':'';entry.marker.hidden=rank<0;entry.marker.textContent=rank<0?'':String(rank+1);});selectedLabel.textContent=chosen.length+' selected · '+count+' available';confirm.disabled=!chosen.length;};
+      // Lift the art, not the interactive hit surface. Moving the button
+      // itself on hover makes the next pointer event target a different card.
+      const paintSelection=(entry,i)=>{
+        const rank=chosen.indexOf(i),hover=highlighted===i,raised=rank>=0||hover,img=entry.button.firstElementChild;
+        if(multi)entry.button.setAttribute('aria-pressed',String(rank>=0));
+        img.style.translate=raised?'0 '+(-lift)+'px':'';
+        img.style.filter=hover?'brightness(1.12)':'';
+        img.style.outline=raised?'2px solid #f5d99b':'';
+        entry.marker.hidden=rank<0;entry.marker.textContent=rank<0?'':String(rank+1);
+        entry.marker.style.translate=raised?'0 '+(-lift)+'px':'';
+      };
+      const updateSelection=()=>{
+        buttons.forEach(paintSelection);
+        selectedLabel.textContent=chosen.length+' selected · '+count+' available';confirm.disabled=!chosen.length;
+      };
       const highlight=index=>{
         if(!ready||finished||dialog.dataset.picking||highlighted===index)return;
-        if(highlighted>=0){const old=buttons[highlighted];old.button.style.transform=chosen.includes(highlighted)?old.outward:old.final;old.button.firstElementChild.style.filter='';old.button.firstElementChild.style.outline=chosen.includes(highlighted)?'2px solid #f5d99b':'';}
-        highlighted=index;
-        if(index>=0){const entry=buttons[index],img=entry.button.firstElementChild;entry.button.style.transform=entry.outward;img.style.filter='brightness(1.12)';img.style.outline='2px solid #f5d99b';}
+        const prior=highlighted;highlighted=index;
+        if(prior>=0)paintSelection(buttons[prior],prior);
+        if(index>=0)paintSelection(buttons[index],index);
       };
       const indexAt=(x,y)=>{const hit=document.elementFromPoint(x,y)?.closest('[data-fan-index]');return hit&&fan.contains(hit)?Number(hit.dataset.fanIndex):-1;};
       const title=dialog.querySelector('[data-fan-title]'),instruction=dialog.querySelector('[data-fan-instruction]');
@@ -5411,6 +5425,7 @@
         const final=pose(x,y,depth,angle,yaw),outward=pose(x+lift*Math.sin(rad),y-lift*Math.cos(rad),depth+6,angle,yaw);
         button.type='button';button.dataset.fanIndex=String(i);
         button.setAttribute('aria-label','Choose card '+(i+1)+' of '+count);
+        if(multi)button.setAttribute('aria-pressed','false');
         button.style.cssText='position:absolute;left:calc(50% - '+cardW/2+'px);top:calc(50% - '+cardH/2+'px);width:'+cardW+'px;height:'+cardH+'px;padding:0;border:0;background:transparent;transform-origin:center;cursor:pointer;touch-action:none';
         const img=document.createElement('img');img.src='assets/tarot/rws/relphi-card-back.svg?v=20261209-living-axis';img.alt='';img.draggable=false;img.style.cssText='display:block;width:100%;height:100%;border-radius:4px;box-shadow:0 2px 5px #0006;pointer-events:none;transition:transform 100ms ease,filter 100ms ease';
         const marker=document.createElement('span');marker.hidden=true;marker.style.cssText='position:absolute;top:4px;left:4px;border-radius:50%;min-width:20px;padding:2px 4px;background:#f5d99b;color:#321d19;font-weight:bold;pointer-events:none';
@@ -5430,7 +5445,7 @@
           dialog.dataset.picking='true';
           button.style.transition='none';button.style.transform=startPose;
           button.style.zIndex='1000';
-          img.style.filter='';img.style.outline='';
+          img.style.filter='';img.style.outline='';img.style.translate='';entry.marker.hidden=true;
           fan.querySelectorAll('button').forEach(b=>{b.disabled=true;});
           buttons.forEach(other=>{if(other!==entry){other.button.style.transition='opacity 300ms ease';other.button.style.opacity='.24';}});
           const face=optionsBridge()?.fanFace?.(i);
