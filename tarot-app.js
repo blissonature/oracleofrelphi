@@ -935,6 +935,7 @@
       rowTagMatchMode: state.rowTagMatchMode === 'all' ? 'all' : 'any',
       rowAllowRepeats: !!state.rowAllowRepeats,
       rowAllowReversals: !!state.rowAllowReversals,
+      rowLayoutSpacingAccepted:!!state.rowLayoutSpacingAccepted,
       rowDrawDeck: (state.rowDrawDeck || []).slice(),
       rowDrawDeckSignature: String(state.rowDrawDeckSignature || ''),
       rowCardReversals: { ...(state.rowCardReversals || {}) },
@@ -1063,6 +1064,7 @@
     if (has('rowTagMatchMode')) state.rowTagMatchMode = snapshot.rowTagMatchMode === 'all' ? 'all' : 'any';
     if (has('rowAllowRepeats')) state.rowAllowRepeats = !!snapshot.rowAllowRepeats;
     if (has('rowAllowReversals')) state.rowAllowReversals = !!snapshot.rowAllowReversals;
+    if (has('rowLayoutSpacingAccepted')) state.rowLayoutSpacingAccepted=!!snapshot.rowLayoutSpacingAccepted;
     if (has('rowDrawDeck')) state.rowDrawDeck = Array.isArray(snapshot.rowDrawDeck) ? snapshot.rowDrawDeck.slice() : [];
     if (has('rowDrawDeckSignature')) state.rowDrawDeckSignature = String(snapshot.rowDrawDeckSignature || '');
     state.rowCardReversals = { ...(snapshot.rowCardReversals || {}) };
@@ -3348,6 +3350,7 @@
     if (!geometry || typeof geometry!=='object') return false;
     if (geometry.rowEnvelopeLayout) state.rowEnvelopeLayout=cloneBoardValue(geometry.rowEnvelopeLayout,{});
     if (geometry.rowCardTransforms) state.rowCardTransforms=cloneBoardValue(geometry.rowCardTransforms,{});
+    if(geometry.rowLayoutSpacingAccepted===true)state.rowLayoutSpacingAccepted=true;
     if (Number.isFinite(geometry.rowZoom)) state.rowZoom=rowZoomValue(geometry.rowZoom);
     if (Number.isFinite(geometry.rowPanX)) state.rowPanX=geometry.rowPanX;
     if (Number.isFinite(geometry.rowPanY)) state.rowPanY=geometry.rowPanY;
@@ -3499,6 +3502,7 @@
     const wrap = $('shortListPanel');
     if (!wrap) return;
     const retainedReadingDock=wrap.querySelector('.relphi-reading-dock');
+    const retainedDeckStage=wrap.querySelector('.relphi-deck-fan-dialog');
     const retainedOpeningGuide = crowleyOpeningActive() ? wrap.querySelector('#crowleyHarmonicGuide') : null;
     const boardDrawerWasOpen = wrap.querySelector('.card-row-drawing-board')?.open;
     const optionsWasOpen = wrap.querySelector('.card-row-more-options')?.open;
@@ -3530,7 +3534,8 @@
     wrap.innerHTML = `<details class="short-list-drawer card-row-drawing-board"><summary><strong>Drawing Board <span class="card-row-count">${items.length}</span></strong></summary><div class="drawing-board-board-mode" aria-label="Free Draw"><div class="drawing-board-top-actions" aria-label="Board actions"><button type="button" id="drawRandomRowCard" title="Draw random card" aria-label="Draw random card">Draw</button><button type="button" id="undoShortList" class="board-history-icon" ${state.shortListUndo.length ? '' : 'disabled'} title="Undo" aria-label="Undo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7 4 12l5 5"></path><path d="M4 12h9a7 7 0 0 1 7 7"></path></svg></button><button type="button" id="redoShortList" class="board-history-icon" ${state.shortListRedo.length ? '' : 'disabled'} title="Redo" aria-label="Redo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="m15 7 5 5-5 5"></path><path d="M20 12h-9a7 7 0 0 0-7 7"></path></svg></button><button type="button" id="clearShortListCardsOnly" ${items.length ? '' : 'disabled'} title="Remove drawn cards and keep the spread positions" aria-label="Clear cards and keep spread positions">Clear Cards</button></div><span class="short-list-actions card-row-icon-toolbar card-row-action-staging" aria-label="Drawing Board staging controls" hidden><button type="button" id="addCardPlaceholder" title="Add placeholder" aria-label="Add placeholder">Add placeholder</button><label class="quick-reversal-toggle" title="Allow reversed cards in future draws"><input id="rowAllowReversalsQuick" type="checkbox" ${state.rowAllowReversals ? 'checked' : ''}> Reversals</label><button type="button" id="clearShortList" ${displaySlots ? '' : 'disabled'} title="Clear board" aria-label="Clear Drawing Board">Clear</button></span>${moreOptionsHtml}${boardHtml}</div></details>`;
     // The method owns its guide; native board re-renders replace only board chrome.
     if (retainedOpeningGuide) wrap.querySelector('.card-row-workspace')?.before(retainedOpeningGuide);
-    if(retainedReadingDock)wrap.querySelector('.card-row-workspace')?.after(retainedReadingDock);
+    if(retainedReadingDock)wrap.querySelector('.card-row-workspace')?.append(retainedReadingDock);
+    if(retainedDeckStage)wrap.querySelector('.card-row-workspace')?.append(retainedDeckStage);
     bindRenderedDrawingBoardActions(wrap);
     const renderedBoardDrawer = wrap.querySelector('.card-row-drawing-board');
     if (renderedBoardDrawer) {
