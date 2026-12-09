@@ -472,6 +472,16 @@ main { margin-top: 2.6em; }
   margin: 2.6em auto 3em auto;
   text-align: left;
 }
+/* The Drawing Board is a full-viewport-width section, not a Ledger-width article. */
+.tarot-app-shell:has(> #shortListPanel:not([hidden])) {
+  max-width: none;
+  width: 100%;
+  box-sizing: border-box;
+}
+.tarot-app-shell:has(> #shortListPanel:not([hidden])) > :not(#shortListPanel) {
+  max-width: 1180px;
+  margin-inline: auto;
+}
 .tarot-hero {
   text-align: center;
   max-width: 760px;
