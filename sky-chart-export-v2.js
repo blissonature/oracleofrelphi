@@ -69,7 +69,7 @@
     // A newer status (including a fresh copy in progress) cancels the previous
     // confirmation timer so it cannot erase an unrelated message.
     if(statusClearTimer!==null){clearTimeout(statusClearTimer);statusClearTimer=null}
-    const node=document.getElementById(STATUS_ID);if(!node)return;
+    const node=ensureStatus();
     node.replaceChildren();
     node.dataset.error=error?'true':'false';node.dataset.busy=busy?'true':'false';
     if(!text&&!factoid)return;
@@ -96,6 +96,18 @@
       },dismissAfterMs);
     }
   }
+  // One feedback surface for all exports, outside the chart's layout tree.
+  function ensureStatus(){
+    let node=document.getElementById(STATUS_ID);
+    if(!node){
+      node=document.createElement('div');node.id=STATUS_ID;
+      node.setAttribute('role','status');node.setAttribute('aria-live','polite');
+      node.setAttribute('aria-atomic','true');
+      document.body.appendChild(node);
+    }
+    return node;
+  }
+  window.RelphiSkyExportFeedback=Object.freeze({status});
   function wheelCopyFactoid(){
     try{return String(window.RelphiFactoids?.skyExportFactoid?.()||'').trim()}catch(_){return''}
   }
@@ -323,7 +335,7 @@
     if(preparing)return;
     if(isIOS()&&pendingIOS?.kind===kind){
       setButtonBusy(button,true);status('Opening Share Sheet…',false,true);
-      try{await shareIOS(pendingIOS.file);status('Snapshot sent to the Share Sheet.')}catch(error){if(error?.name!=='AbortError')status('Unable to open the Share Sheet.',true)}finally{setButtonBusy(button,false)}
+      try{await shareIOS(pendingIOS.file);status('Snapshot sent to the Share Sheet.',false,false,'',COPY_CONFIRMATION_MS)}catch(error){if(error?.name!=='AbortError')status('Unable to open the Share Sheet.',true)}finally{setButtonBusy(button,false)}
       return;
     }
     preparing=true;setButtonBusy(button,true);status('Preparing snapshot… Please wait.',false,true);
@@ -332,7 +344,7 @@
       if(kind==='wheel')built=buildWheelStage();else built=buildRelationshipStage();
       await new Promise(resolve=>requestAnimationFrame(resolve));built.height=Math.max(1,Math.ceil(built.stage.scrollHeight||built.height));built.host.style.height=`${built.height}px`;
       const file=await nodeToFile(built.stage,built.width,built.height,filename(kind==='wheel'?'wheel':'relationships',built.slots));
-      if(isIOS()){pendingIOS={kind,file};button.dataset.exportReady='true';status('PNG ready — tap the download icon again to share.')}else{download(file);status('PNG download started.')}
+      if(isIOS()){pendingIOS={kind,file};button.dataset.exportReady='true';status('PNG ready — tap the download icon again to share.')}else{download(file);status('PNG download started.',false,false,'',COPY_CONFIRMATION_MS)}
     }catch(error){console.error('Sky Chart export failed:',error);status(`Export failed: ${String(error?.message||error).replace(/\s+/g,' ').slice(0,140)}`,true)}
     finally{built?.host?.remove();preparing=false;if(button?.isConnected)setButtonBusy(button,false)}
   }
@@ -349,7 +361,8 @@
     :is(.sky-export-icon-button,.sky-wheel-copy-button):disabled{opacity:.7;cursor:wait}
     .sky-export-icon-button[data-export-ready="true"]{border-color:#2462d0;color:#2462d0}
     #skyFoundationFocus .sky-export-wheel-slot{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex:none}
-    #${STATUS_ID}{flex:1 0 100%;display:grid;gap:4px;color:#665e57;text-align:right;font:650 .58rem/1.2 system-ui,sans-serif}#${STATUS_ID}:empty{display:none}#${STATUS_ID}[data-error="true"]{color:#b81712}#${STATUS_ID}[data-busy="true"]{margin-top:4px;padding:8px 10px;border-radius:10px;background:#f6f0e8;color:#3e3833;font-size:.68rem;font-weight:800}.sky-export-status-line{display:block}.sky-export-factoid{display:block;color:#625a53;font-weight:650;line-height:1.35}.sky-export-factoid strong{color:#3e3833;font-weight:900}
+    #${STATUS_ID}{position:fixed;right:max(.75rem,env(safe-area-inset-right));bottom:max(.75rem,env(safe-area-inset-bottom));z-index:2147482990;display:grid;gap:6px;box-sizing:border-box;width:max-content;max-width:min(24rem,calc(100vw - 1.5rem));padding:.65rem .8rem;border:1px solid rgba(31,27,24,.18);border-radius:12px;background:#fffdf8;box-shadow:0 6px 24px rgba(31,27,24,.14);color:#554e48;text-align:left;overflow-wrap:anywhere;pointer-events:none;font:650 .78rem/1.4 system-ui,sans-serif}
+    #${STATUS_ID}:empty{display:none}#${STATUS_ID}[data-error="true"]{color:#b81712}#${STATUS_ID}[data-busy="true"]{background:#f6f0e8;color:#3e3833;font-weight:800}.sky-export-status-line{display:block}.sky-export-factoid{display:block;color:#625a53;font-weight:650;line-height:1.4}.sky-export-factoid strong{color:#3e3833;font-weight:900}
     .sky-wheel-export-stage{position:relative;background:#fffdf8;color:#2d2824;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.sky-wheel-export-stage>#skyFoundationWheelMount{position:absolute}
     .sky-export-brand{position:absolute;z-index:4;top:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:11px;min-width:248px;padding:7px 12px;border-radius:12px;background:rgba(255,253,248,.96);box-shadow:0 1px 8px rgba(31,27,24,.08)}
     .sky-export-brand-logo{display:block;width:46px;height:46px;object-fit:contain}
@@ -383,18 +396,16 @@
       const copy=document.createElement('button');copy.type='button';copy.id=WHEEL_COPY_ID;copy.className='sky-wheel-copy-button';copy.textContent='Copy';copy.setAttribute('aria-label','Copy Zodiac Wheel snapshot');copy.title='Copy Zodiac Wheel snapshot to clipboard';copy.addEventListener('click',()=>copyWheel(copy));slot.appendChild(copy);
     }
     if(!slot.querySelector(`#${WHEEL_ID}`)){const b=button(WHEEL_ID,'Download wheel snapshot');b.addEventListener('click',()=>exportKind('wheel',b));slot.appendChild(b)}
-    let state=controls.querySelector(`#${STATUS_ID}`);if(!state){state=document.createElement('span');state.id=STATUS_ID;state.setAttribute('role','status');state.setAttribute('aria-live','polite');controls.appendChild(state)}
     // Mount after Display so the three presentation actions stay adjacent.
     const display=presentation.querySelector(':scope>[data-relationship-display-control]');
     if(display&&slot.previousElementSibling!==display)display.insertAdjacentElement('afterend',slot);
-    if(state&&state.previousElementSibling!==presentation)presentation.insertAdjacentElement('afterend',state);
   }
   function ensureRelationshipControl(){
     const actions=document.querySelector('#skyFoundationRelationships>.sky-foundation-relationships-heading>.sky-relationship-heading-actions');if(!actions)return;
     if(!actions.querySelector(`#${REL_ID}`)){const b=button(REL_ID,'Download Relationships snapshot');b.dataset.relationshipExportOwner='columns-v2';actions.appendChild(b)}
   }
   function invalidate(){pendingIOS=null;document.querySelectorAll('.sky-export-icon-button[data-export-ready]').forEach(b=>delete b.dataset.exportReady)}
-  function ensure(){installStyles();ensureWheelControl();ensureRelationshipControl()}
+  function ensure(){installStyles();ensureStatus();ensureWheelControl();ensureRelationshipControl()}
   function start(){
     ensure();prewarm();
     new MutationObserver(ensure).observe(document.getElementById('skyFoundationComparison')||document.body,{childList:true,subtree:true});
