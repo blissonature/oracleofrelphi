@@ -122,7 +122,8 @@ jobs:
                   }
                   return s;
                 });
-                const recovered=await page.context().newPage();
+                const recoveredContext=await browser.newContext({viewport});
+                const recovered=await recoveredContext.newPage();
                 await recovered.addInitScript(snapshot=>localStorage.setItem('relphiDrawingBoardSessionV1',JSON.stringify(snapshot)),legacy);
                 await recovered.goto('http://127.0.0.1:8765/drawing-board.html');
                 await recovered.waitForFunction(()=>document.querySelectorAll('.card-row-board [data-row-card]').length===5);
@@ -137,7 +138,7 @@ jobs:
                   assert.ok(Math.abs(recoveredBoxes[i].y-recoveredBoxes[0].y)<1.1);
                   assert.ok(Math.abs(recoveredBoxes[i].x-recoveredBoxes[i-1].x-recoveredBoxes[i-1].w)<2);
                 }
-                await recovered.close();
+                await recoveredContext.close();
                 // Conclude is the intentional return to ordinary working mode.
                 await page.locator('#clearShortListCardsOnly').click();
                 await brand.waitFor({state:'visible'});
