@@ -209,7 +209,7 @@
         requestAnimationFrame(function () { window.RelphiTarotCardSelectionScroll?.scrollFromLocation(); });
       });
       if (isTarotContext()) appendScript('relphi-sky-connector-v1.js?v=5');
-      if (isDrawingBoardContext()) appendScript('drawing-board-workflow-v2.js?v=173', function () {
+      if (isDrawingBoardContext()) appendScript('drawing-board-workflow-v2.js?v=174', function () {
         appendScript('relphi-sky-connector-v1.js?v=5');
         appendScript('drawing-board-crowley-harmonic-v1.js?v=19', function () {
           window.dispatchEvent(new Event('relphi:tarot-enhancements-ready'));
