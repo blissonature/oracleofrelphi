@@ -4042,8 +4042,6 @@
       if(live){
         live.rowSelectedTags=keywordTags.slice();
         live.rowTagMatchMode=keywordMode;
-        live.rowDrawDeck=[];
-        live.rowDrawDeckSignature='';
         optionsBridge()?.restore?.(live);
       }
     }
@@ -5360,7 +5358,7 @@
         const img=document.createElement('img');img.src='assets/tarot/rws/relphi-card-back.svg';img.alt='';img.draggable=false;img.style.cssText='display:block;width:100%;height:100%;border-radius:4px;box-shadow:0 2px 5px #0006;pointer-events:none;transition:transform 100ms ease,filter 100ms ease';
         button.append(img);fan.append(button);
         const final='translateX(-50%) rotate('+angle+'deg)';
-        button.style.transform=final;
+        button.style.transform=!reduce&&count>1?'translateX(-50%) rotate(0deg)':final;
         buttons.push({button,final});
         button.disabled=!reduce&&count>1;
         button.onfocus=()=>highlight(i);
@@ -5441,8 +5439,9 @@
       dialog.querySelector('[data-fan-cancel]').focus();
       if(!reduce&&count>1&&buttons[0].button.animate){
         (async()=>{
-          title.textContent='Riffle shuffle';instruction.textContent='Dividing and interleaving the deck';
           const stack='translateX(-50%) rotate(0deg)';
+          if(presentation.shuffled){
+          title.textContent='Riffle shuffle';instruction.textContent='Dividing and interleaving the deck';
           const split=buttons.map((entry,rank)=>{
             const source=presentation.order[rank],side=source<presentation.cut?-1:1;
             const offset=side*70;
@@ -5455,6 +5454,7 @@
           if(finished)return;
           await Promise.all(split.map(({entry,packet,side},rank)=>animate(entry.button,[{transform:packet},{transform:'translateX(calc(-50% + '+(side*28)+'px)) translateY(-18px) rotate('+(side*5)+'deg)',offset:.45},{transform:stack}],{duration:340,delay:rank*12,fill:'forwards',easing:'ease-in-out'})));
           if(finished)return;
+          }
           title.textContent='Choose a card';instruction.textContent='Select any face-down card from the fan.';
           await Promise.all(buttons.map(({button,final},i)=>{
             button.style.transformOrigin='50% 170%';button.style.transform=final;
@@ -5484,7 +5484,6 @@
         snap.rowSelectedTags=[];
         snap.rowTagMatchMode='any';
       }
-      snap.rowDrawDeck=[];snap.rowDrawDeckSignature='';
       optionsBridge()?.restore?.(snap);
     }
     activeDraw=true;
