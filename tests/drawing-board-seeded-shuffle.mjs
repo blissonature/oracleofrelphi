@@ -35,7 +35,11 @@ function verify(snapshot){
       assert.deepEqual(selected.map(e=>e.cardId),ev.ids);
       assert.deepEqual(selected.map(e=>e.reversed&&ev.reversals),ev.orientations);
       if(!ev.repeats)deck=deck.filter(e=>!ev.ids.includes(e.cardId));
-    }else if(['initial','manual','replacement'].includes(ev.type)){
+    }else if(ev.type==='return-for-configured-repeats'){
+      assert.ok(ev.entries.every(e=>!deck.some(x=>x.cardId===e.cardId)));deck.push(...clone(ev.entries));
+    }else if(ev.type==='exclude-used')deck=deck.filter(e=>!ev.ids.includes(e.cardId));
+    else if(ev.type==='rectify')deck.forEach(e=>e.reversed=false);
+    else if(['initial','manual','replacement','configured-replacement'].includes(ev.type)){
       rng[0]=(rng[0]^ev.input)>>>0;
       if(!rng.some(Boolean))rng[0]=1;
       for(let i=0;i<4;i++)word();
@@ -113,6 +117,19 @@ try{
     const top=repeat.rowDrawDeck[0].cardId;await draw.click();repeat=await snap();assert.equal(repeat.shortList.length,2);assert.equal(repeat.shortList[1],top);assert.equal(repeat.rowShuffleCount,0);assert.equal(await dialog.count(),0);verify(repeat);
     await page.reload();await page.getByRole('button',{name:'Resume Sacred-Reading Mode'}).click();
     assert.deepEqual((await snap()).rowDrawDeck,repeat.rowDrawDeck);assert.deepEqual((await snap()).rowDrawAudit,repeat.rowDrawAudit);
+    await page.locator('#clearShortListCardsOnly').click();
+    await page.locator('#relphiBoardSettingsButton').click();
+    await page.locator('#relphiFreeRepeats').uncheck();await page.locator('#relphiFreeReversals').check();
+    assert.equal(await page.locator('#relphiFanPicker').isChecked(),true);
+    await page.locator('#relphiConfirmFreeSettings').click();
+    await draw.click();await done().waitFor({state:'visible'});await done().click();await reveal().waitFor({state:'visible'});
+    const point=await dialog.locator('[data-deck-fan]').evaluate(fan=>{const r=fan.getBoundingClientRect();for(let y=r.top+2;y<r.bottom-2;y+=3)for(let x=r.left+2;x<r.right-2;x+=3){const b=document.elementFromPoint(x,y)?.closest('[data-fan-index]');if(b&&!b.disabled)return {x,y,i:Number(b.dataset.fanIndex)};}return null;});
+    assert.ok(point,'visible card edge');
+    if(viewport.width<700)await page.touchscreen.tap(point.x,point.y);else await page.mouse.click(point.x,point.y);
+    assert.equal(await card(point.i).getAttribute('aria-pressed'),'true');
+    for(let i=0;i<78;i++)if(i!==point.i)await card(i).press('Enter');
+    assert.equal(await dialog.locator('[aria-pressed=true]').count(),77);await reveal().click();await dialog.waitFor({state:'detached'});
+    const capped=await snap();assert.equal(capped.shortList.length,77);assert.equal(capped.rowDrawDeck.length,1);assert.equal(await draw.isDisabled(),true);verify(capped);
     assert.deepEqual(errors,[]);console.log('PASS seeded shuffle and replay '+viewport.width+'px '+url);await page.close();
   }
 }finally{await browser.close();}
