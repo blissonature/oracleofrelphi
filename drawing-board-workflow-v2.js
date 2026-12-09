@@ -5351,12 +5351,13 @@
     return false;
   }
   async function pickFromDeck(commit, targetIndex,{shuffleOnly=null}={}) {
+    const interaction=optionsBridge()?.interactionInput?.();
     closeFocus({acknowledge:true,advanceSurface:false});
-    if(!shuffleOnly&&!currentSnapshot()?.rowDrawAudit){const initial=optionsBridge()?.prepareDeck?.();if(initial&&!await openShuffleStage(initial))return false;}
+    if(!shuffleOnly&&!currentSnapshot()?.rowDrawAudit){const initial=optionsBridge()?.prepareDeck?.(interaction);if(initial&&!await openShuffleStage(initial))return false;}
     const snap=currentSnapshot()||{},prefs=drawUIPrefs();
     const top=!shuffleOnly&&(snap.rowAllowRepeats||!prefs.fan);
     const reduced=!prefs.animations||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if(top&&reduced){const result=commit(0);if(result)completeReadingDraw(targetIndex);return result;}
+    if(top&&reduced){const result=commit(0,interaction);if(result)completeReadingDraw(targetIndex);return result;}
     const presentation=shuffleOnly||optionsBridge()?.fanPresentation?.();
     const count=top?Math.min(1,presentation?.count||0):presentation?.count||0,limit=shuffleOnly?0:presentation?.limit||0;
     if(!count||(!shuffleOnly&&!limit))return false;
@@ -5455,7 +5456,7 @@
               button.style.cssText='position:fixed;left:'+start.left+'px;top:'+start.top+'px;width:'+start.width+'px;height:'+start.height+'px;padding:0;border:0;background:transparent;z-index:2147482000;transform-origin:center;pointer-events:none';
               document.body.append(button);
               dialog.style.visibility='hidden';
-              if(!commit(i)){finish(false);return;}
+              if(!commit(i,interaction)){finish(false);return;}
               const landing=cardAt(targetIndex)?.querySelector('.or-card-art');
               if(landing){
                 const end=landing.getBoundingClientRect();
@@ -5469,7 +5470,7 @@
                   }finally{landing.style.visibility=visibility;}
                 }
               }
-            }else if(!commit(i)){finish(false);return;}
+            }else if(!commit(i,interaction)){finish(false);return;}
             finish(true);
             completeReadingDraw(targetIndex);
           }finally{button.remove();if(!finished)finish(false);}
@@ -5478,7 +5479,7 @@
         button.onclick=()=>{if(shuffleOnly||!ready||finished||dialog.dataset.picking)return;if(!multi)return revealSingle();const at=chosen.indexOf(i);if(at>=0)chosen.splice(at,1);else if(chosen.length<limit)chosen.push(i);updateSelection();};
         buttons[i].revealSingle=revealSingle;
       }
-      confirm.onclick=()=>{if(shuffleOnly){if(ready&&!finished)finish('again');return;}if(!ready||finished||!chosen.length)return;if(chosen.length===1)return buttons[chosen[0]].revealSingle();dialog.dataset.picking='true';const result=commit(chosen.slice());finish(result);if(result)completeReadingDraw(targetIndex+chosen.length-1);};
+      confirm.onclick=()=>{if(shuffleOnly){if(ready&&!finished)finish('again');return;}if(!ready||finished||!chosen.length)return;if(chosen.length===1)return buttons[chosen[0]].revealSingle();dialog.dataset.picking='true';const result=commit(chosen.slice(),interaction);finish(result);if(result)completeReadingDraw(targetIndex+chosen.length-1);};
       if(multi){title.textContent='Choose cards';instruction.textContent='Select cards in order, then Reveal. Leave one card undrawn.';}
       const finishShuffleAnimation=()=>{ready=true;title.textContent='Deck shuffled';instruction.textContent='Shuffle again, or finish when you are ready.';selectedLabel.textContent=(currentSnapshot()?.rowShuffleCount||0)+' of 22 riffles';confirm.disabled=(currentSnapshot()?.rowShuffleCount||0)>=22;const done=footer.querySelector('[data-fan-cancel]');done.disabled=false;done.focus();};
       fan.style.touchAction='none';
@@ -5541,8 +5542,8 @@
     }
     activeDraw=true;
     try {
-      const committed=await pickFromDeck(picked=>{
-        if(!canDraw()||!optionsBridge()?.draw?.(picked))return false;
+      const committed=await pickFromDeck((picked,input)=>{
+        if(!canDraw()||!optionsBridge()?.draw?.(picked,input))return false;
         if(targetIndex!==drawnIndex)prefabBridge()?.swapPositionSlots?.(drawnIndex,targetIndex);
         zoomExtents();return true;
       },targetIndex);
@@ -5578,7 +5579,7 @@
     if (!draw || draw.disabled) return;
     const target=currentCardCount(root);
     activeDraw=true;
-    try{const committed=await pickFromDeck(picked=>{if(!canDraw()||!optionsBridge()?.draw?.(picked))return false;zoomExtents();return true;},target);if(!committed)return;}finally{activeDraw=false;ensureBoardChrome(panel());}
+    try{const committed=await pickFromDeck((picked,input)=>{if(!canDraw()||!optionsBridge()?.draw?.(picked,input))return false;zoomExtents();return true;},target);if(!committed)return;}finally{activeDraw=false;ensureBoardChrome(panel());}
   }
 
   function installLockedLayoutPointerGuards(root) {
