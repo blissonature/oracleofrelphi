@@ -951,7 +951,7 @@
     if(!consult){
       consult=document.createElement('button');consult.type='button';consult.id='relphiFocusConsult';consult.className='board-history-icon';
       consult.setAttribute('aria-label','Focus View');consult.title='Focus View';
-      consult.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 6C9 3 5 3 2 4v15c4-1 7-1 10 2 3-3 6-3 10-2V4c-3-1-7-1-10 2zM12 6v15"/></svg>';
+      consult.innerHTML='<svg class="relphi-focus-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5M12 7v2m0 6v2M7 12h2m6 0h2"/><circle cx="12" cy="12" r="3"/></svg>';
       consult.onclick=()=>{const target=consultationTarget();if(Number.isInteger(target))openFocus(target);};
     }
     historyActions.prepend(consult);
