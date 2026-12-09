@@ -42,6 +42,9 @@
   let boardSetupConfirmed = false;
   let boardConfigurationOpen = false;
   let boardBackgroundMode = '';
+  const DRAW_UI_PREFS_KEY='relphiDrawingBoardDrawUI';
+  function drawUIPrefs(){const p=safeLocalJson(DRAW_UI_PREFS_KEY,{});return {fan:p?.fan!==false,animations:p?.animations!==false};}
+  function writeDrawUIPrefs(p){try{localStorage.setItem(DRAW_UI_PREFS_KEY,JSON.stringify(p));}catch(_){}}
   let freeDrawMethod = safeLocalJson('relphiFreeDrawMethod','digital')==='physical'?'physical':'digital';
   // Native persistence can finish before this dynamically loaded workflow starts.
   let sacredResumeGateHandled = !window.RelphiDrawingBoardOptionsBridge?.readingMethod?.();
@@ -950,9 +953,17 @@
     topActions.insertBefore(consult,undo||redo||clear||draw||null);
     syncCardConsultation(root);
     if(draw){draw.textContent='Draw';draw.title='Draw a card';draw.setAttribute('aria-label','Draw a card');topActions.appendChild(draw);}
+    let shuffle=topActions.querySelector('#relphiShuffleDeck');
+    if(!shuffle){shuffle=document.createElement('button');shuffle.type='button';shuffle.id='relphiShuffleDeck';shuffle.textContent='Shuffle';shuffle.onclick=()=>{if(!activeDraw&&!configuringCrafted())optionsBridge()?.shuffle?.();};}
+    const drawSnap=currentSnapshot()||{},riffles=Number(drawSnap.rowShuffleCount)||0;
+    shuffle.hidden=configuringCrafted()||openingKeyActive()||(freeMode&&freeDrawMethod==='physical');
+    shuffle.disabled=riffles>=22||activeDraw;
+    shuffle.title='Riffle shuffle · '+riffles+' of 22';shuffle.setAttribute('aria-label',shuffle.title);
+    topActions.insertBefore(shuffle,draw||null);
+    if(draw&&freeMode&&freeDrawMethod!=='physical')draw.disabled=optionsBridge()?.drawLimit?.()===0;
     let method=topActions.querySelector('[data-free-draw-method]');
-    if(!method){method=document.createElement('select');method.className='relphi-free-draw-method';method.dataset.freeDrawMethod='';method.setAttribute('aria-label','Drawing method');method.innerHTML='<option value="digital">Digital</option><option value="physical">Manual</option>';method.addEventListener('change',()=>{freeDrawMethod=method.value;try{localStorage.setItem('relphiFreeDrawMethod',JSON.stringify(freeDrawMethod));}catch(_){}});topActions.insertBefore(method,draw);}
-    method.value=freeDrawMethod;method.hidden=!freeMode||configuringCrafted();
+    if(!method){method=document.createElement('select');method.className='relphi-free-draw-method';method.dataset.freeDrawMethod='';method.setAttribute('aria-label','Drawing method');method.innerHTML='<option value="digital">Digital</option><option value="physical">Manual</option>';method.addEventListener('change',()=>{freeDrawMethod=method.value;try{localStorage.setItem('relphiFreeDrawMethod',JSON.stringify(freeDrawMethod));}catch(_){}ensureBoardChrome(root);});topActions.insertBefore(method,draw);}
+    method.value=freeDrawMethod;method.hidden=!freeMode||configuringCrafted();method.disabled=readingActive();
 
     let settingsPanel=boardDrawer.querySelector(':scope > .relphi-board-settings-panel');
     if(!settingsPanel){
@@ -1224,7 +1235,8 @@
     const free=document.createElement('section');
     free.className='relphi-free-settings';
     draft.stickers=false;
-    free.innerHTML=(craftedReadingActive()?'':'<div class="relphi-free-settings-fields"><label class="relphi-free-pack">Sub-pack<select id="relphiFreePack">'+packOptions(draft.pack||'full')+'</select></label>'+keywordDraftMarkup(draft)+'<div class="relphi-free-toggles"><label><input id="relphiFreeReversals" type="checkbox" '+(draft.reversals!==false?'checked':'')+'> Reversals</label><label><input id="relphiFreeRepeats" type="checkbox" '+(draft.repeats?'checked':'')+'> Repeats</label></div></div>')+'<div class="relphi-board-settings-footer"><button type="button" id="relphiCancelFreeSettings">Cancel</button><button type="button" id="relphiConfirmFreeSettings" class="primary">Confirm</button></div>';
+    const prefs=drawUIPrefs();
+    free.innerHTML=(craftedReadingActive()?'':'<div class="relphi-free-settings-fields"><label class="relphi-free-pack">Sub-pack<select id="relphiFreePack">'+packOptions(draft.pack||'full')+'</select></label>'+keywordDraftMarkup(draft)+'<div class="relphi-free-toggles"><label><input id="relphiFreeReversals" type="checkbox" '+(draft.reversals!==false?'checked':'')+'> Reversals</label><label><input id="relphiFreeRepeats" type="checkbox" '+(draft.repeats?'checked':'')+'> Repeats</label></div></div>')+'<div class="relphi-free-toggles"><label><input id="relphiFanPicker" type="checkbox" '+(prefs.fan?'checked':'')+' '+(draft.repeats?'disabled':'')+'> Fan Picker</label><label><input id="relphiDrawAnimations" type="checkbox" '+(prefs.animations?'checked':'')+'> Animations</label></div><div class="relphi-board-settings-footer"><button type="button" id="relphiCancelFreeSettings">Cancel</button><button type="button" id="relphiConfirmFreeSettings" class="primary">Confirm</button></div>';
     body.appendChild(free);
     renderBoardConfiguration(root);
 
@@ -1244,7 +1256,10 @@
       renderFreeSettings(root);
     }));
     free.querySelector('#relphiFreeReversals')?.addEventListener('change',event=>{draft.reversals=event.target.checked;});
-    free.querySelector('#relphiFreeRepeats')?.addEventListener('change',event=>{draft.repeats=event.target.checked;});
+    free.querySelector('#relphiFreeRepeats')?.addEventListener('change',event=>{draft.repeats=event.target.checked;free.querySelector('#relphiFanPicker').disabled=draft.repeats;});
+    if(readingActive())free.querySelectorAll('.relphi-free-settings-fields input,.relphi-free-settings-fields select').forEach(n=>n.disabled=true);
+    free.querySelector('#relphiFanPicker')?.addEventListener('change',event=>writeDrawUIPrefs({...drawUIPrefs(),fan:event.target.checked}));
+    free.querySelector('#relphiDrawAnimations')?.addEventListener('change',event=>writeDrawUIPrefs({...drawUIPrefs(),animations:event.target.checked}));
     free.querySelector('#relphiCancelFreeSettings')?.addEventListener('click',()=>cancelBoardSettings(root));
     free.querySelector('#relphiConfirmFreeSettings')?.addEventListener('click',()=>confirmFreeSettings(root));
   }
@@ -1303,7 +1318,7 @@
     if(!root||!freeSettingsSession)return;
     const draft=clone(freeSettingsSession.draft);
     draft.stickers=false;
-    if(!craftedReadingActive()){applyDrawSettings(draft);writeStickerVisibility(false);try{localStorage.setItem('relphiFreeDrawPreferences',JSON.stringify(draft));}catch(_){}}
+    if(!craftedReadingActive()&&!readingActive()){applyDrawSettings(draft);writeStickerVisibility(false);try{localStorage.setItem('relphiFreeDrawPreferences',JSON.stringify(draft));}catch(_){}}
     boardSetupConfirmed=true;
 
     settingsOpen=false;
@@ -3374,7 +3389,7 @@
     removeSacredResumeGate(root);sacredResumeGateHandled=true;
     delete window.RELPHI_ASTROLOGICAL_TAROT_CONTEXT;
     const next={...previous,rowSacredMethod:'',shortList:[],shortListSelection:[],shortListSelectMode:false,shortListPositionLabels:[],shortListPositionCardIds:[],shortListName:'',shortListNotes:'',
-      rowEnvelopeLayout:{},rowCardTransforms:{},rowLayoutSpacingAccepted:false,rowPositionMeta:[],rowActiveLayout:null,rowLayoutLocked:false,rowLayoutDesignMode:false,rowCardReversals:{},rowCardManual:[],rowDrawDeck:[],rowDrawDeckSignature:'',
+      rowEnvelopeLayout:{},rowCardTransforms:{},rowLayoutSpacingAccepted:false,rowPositionMeta:[],rowActiveLayout:null,rowLayoutLocked:false,rowLayoutDesignMode:false,rowCardReversals:{},rowCardManual:[],rowDrawDeck:[],rowDrawDeckSignature:'',rowDrawAudit:null,
       rowDrawScope:conclude?(previous.rowDrawScope||'full'):'full',rowTagQuery:conclude?(previous.rowTagQuery||''):'',rowSelectedTags:conclude?(previous.rowSelectedTags||[]):[],rowTagMatchMode:conclude?(previous.rowTagMatchMode||'any'):'any',rowAllowRepeats:conclude&&!!previous.rowAllowRepeats,rowAllowReversals:!conclude||previous.rowAllowReversals!==false,
       rowZoom:1,rowPanX:0,rowPanY:0,rowTransformTarget:0,rowShuffled:false,rowShuffleCount:0,rowEnvelopeArt:{},customCardArt:{},cardRowBoardOpen:true};
     if(!conclude){const prefs=safeLocalJson('relphiFreeDrawPreferences',{})||{};Object.assign(next,{rowDrawScope:prefs.pack||'full',rowSelectedTags:prefs.keywordTags||[],rowTagMatchMode:prefs.keywordMatchMode||'any',rowAllowRepeats:!!prefs.repeats,rowAllowReversals:prefs.reversals!==false});const background=boardBackgroundDefault();Object.assign(next,{rowEnvelopeColor:'#f3f0ea',rowEnvelopeImage:'',rowTableColor:String(background.color||'#7d1f28'),rowTableImage:background.mode==='image'?String(background.image||''):'',rowSnapEnabled:true,rowSnapGrid:'one-eighth',rowRotationSnapEnabled:true,rowRotationSnapDegrees:15});}
@@ -3499,6 +3514,7 @@
     snap.rowAllowReversals=!!draft.reversals;
     snap.rowDrawDeck=[];
     snap.rowDrawDeckSignature='';
+    snap.rowDrawAudit=null;
     bridge.restore(snap);
   }
   function showBoardToast(message,{title='Reading ready',duration=7600,actionLabel='',onAction=null}={}) {
@@ -5329,16 +5345,23 @@
   function isEmptyItem(item) { return !!item && !item.querySelector('[data-row-card]') && item.classList.contains('card-row-placeholder-item'); }
   function pickFromDeck(commit, targetIndex) {
     closeFocus({acknowledge:true,advanceSurface:false});
+    const snap=currentSnapshot()||{},prefs=drawUIPrefs();
+    if(snap.rowAllowRepeats||!prefs.fan){const result=commit(0);if(result)completeReadingDraw(targetIndex);return Promise.resolve(result);}
     const presentation=optionsBridge()?.fanPresentation?.();
-    const count=presentation?.count||0;
-    if(!count)return Promise.resolve(null);
+    const count=presentation?.count||0,limit=presentation?.limit||0;
+    if(!count||!limit)return Promise.resolve(null);
+    const multi=!configuredPositionCount()&&!craftedReadingActive();
+    const chosen=[];
     return new Promise(resolve=>{
       const dialog=document.createElement('section');
       dialog.className='relphi-deck-fan-dialog';
       dialog.style.cssText='padding:12px;background:#7d1f28;color:#fff3de;box-sizing:border-box';
       dialog.innerHTML='<h2 data-fan-title style="margin:0 0 8px;color:inherit">Choose a card</h2><p data-fan-instruction style="margin:0 0 12px">Select any face-down card from the fan.</p><div data-deck-fan style="position:relative;min-height:0;flex:1 1 0;overflow:hidden;isolation:isolate"></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span aria-live="polite">'+count+' cards available</span><button type="button" data-fan-cancel>Cancel</button></div>';
       const fan=dialog.querySelector('[data-deck-fan]');
-      const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const footer=dialog.querySelector('[data-fan-cancel]').parentElement;
+      const confirm=document.createElement('button');confirm.type='button';confirm.className='primary';confirm.textContent='Reveal';confirm.disabled=true;confirm.hidden=!multi;footer.append(confirm);
+      const selectedLabel=footer.querySelector('[aria-live]');
+      const reduce=!prefs.animations||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       const workspace=panel()?.querySelector('.card-row-workspace');
       if(!workspace){resolve(false);return;}
       workspace.append(dialog);
@@ -5354,16 +5377,17 @@
       let finished=false;
       const buttons=[];
       let ready=false, highlighted=-1, gesture=null;
+      const updateSelection=()=>{buttons.forEach((entry,i)=>{const rank=chosen.indexOf(i);entry.button.setAttribute('aria-pressed',String(rank>=0));entry.button.style.transform=rank>=0||highlighted===i?entry.outward:entry.final;entry.button.firstElementChild.style.outline=rank>=0?'2px solid #f5d99b':'';entry.marker.hidden=rank<0;entry.marker.textContent=rank<0?'':String(rank+1);});selectedLabel.textContent=chosen.length+' selected · '+count+' available';confirm.disabled=!chosen.length;};
       const highlight=index=>{
         if(!ready||finished||dialog.dataset.picking||highlighted===index)return;
-        if(highlighted>=0){const old=buttons[highlighted];old.button.style.transform=old.final;old.button.firstElementChild.style.filter='';old.button.firstElementChild.style.outline='';}
+        if(highlighted>=0){const old=buttons[highlighted];old.button.style.transform=chosen.includes(highlighted)?old.outward:old.final;old.button.firstElementChild.style.filter='';old.button.firstElementChild.style.outline=chosen.includes(highlighted)?'2px solid #f5d99b':'';}
         highlighted=index;
         if(index>=0){const entry=buttons[index],img=entry.button.firstElementChild;entry.button.style.transform=entry.outward;img.style.filter='brightness(1.12)';img.style.outline='2px solid #f5d99b';}
       };
       const indexAt=(x,y)=>{const hit=document.elementFromPoint(x,y)?.closest('[data-fan-index]');return hit&&fan.contains(hit)?Number(hit.dataset.fanIndex):-1;};
       const title=dialog.querySelector('[data-fan-title]'),instruction=dialog.querySelector('[data-fan-instruction]');
       const animate=async(el,frames,options)=>{try{await el.animate(frames,options).finished;}catch(_){}};
-      const finish=result=>{if(finished)return;finished=true;dialog.remove();syncCardConsultation();resolve(result);};
+      const finish=result=>{if(finished)return;finished=true;dialog.remove();syncCardConsultation();ensureBoardChrome(panel());resolve(result);};
       dialog.addEventListener('cancel',event=>{event.preventDefault();if(!dialog.dataset.picking)finish(null);});
       dialog.querySelector('[data-fan-cancel]').onclick=()=>finish(null);
       for(let i=0;i<count;i++){
@@ -5377,13 +5401,14 @@
         button.setAttribute('aria-label','Choose card '+(i+1)+' of '+count);
         button.style.cssText='position:absolute;left:calc(50% - '+cardW/2+'px);top:calc(50% - '+cardH/2+'px);width:'+cardW+'px;height:'+cardH+'px;padding:0;border:0;background:transparent;transform-origin:center;cursor:pointer;touch-action:none';
         const img=document.createElement('img');img.src='assets/tarot/rws/relphi-card-back.svg?v=20261209-living-axis';img.alt='';img.draggable=false;img.style.cssText='display:block;width:100%;height:100%;border-radius:4px;box-shadow:0 2px 5px #0006;pointer-events:none;transition:transform 100ms ease,filter 100ms ease';
-        button.append(img);fan.append(button);
+        const marker=document.createElement('span');marker.hidden=true;marker.style.cssText='position:absolute;top:4px;left:4px;border-radius:50%;min-width:20px;padding:2px 4px;background:#f5d99b;color:#321d19;font-weight:bold;pointer-events:none';
+        button.append(img,marker);fan.append(button);
         button.style.transform=!reduce&&count>1?stack:final;
-        buttons.push({button,final,outward,x,y,angle,rad,yaw,depth});
+        buttons.push({button,marker,final,outward,x,y,angle,rad,yaw,depth});
         button.disabled=!reduce&&count>1;
         button.onfocus=()=>highlight(i);
         button.onblur=()=>highlight(-1);
-        button.onclick=async()=>{
+        const revealSingle=async()=>{
           if(!ready||finished||dialog.dataset.picking)return;
           const entry=buttons[i],motion=!reduce&&typeof button.animate==='function';
           // Retain the actual rendered pose (including any in-flight hover lift).
@@ -5438,7 +5463,11 @@
           }finally{button.remove();if(!finished)finish(false);}
 
         };
+        button.onclick=()=>{if(!ready||finished||dialog.dataset.picking)return;if(!multi)return revealSingle();const at=chosen.indexOf(i);if(at>=0)chosen.splice(at,1);else if(chosen.length<limit)chosen.push(i);updateSelection();};
+        buttons[i].revealSingle=revealSingle;
       }
+      confirm.onclick=()=>{if(!ready||finished||!chosen.length)return;if(chosen.length===1)return buttons[chosen[0]].revealSingle();dialog.dataset.picking='true';const result=commit(chosen.slice());finish(result);if(result)completeReadingDraw(targetIndex+chosen.length-1);};
+      if(multi){title.textContent='Choose cards';instruction.textContent='Select cards in order, then Reveal. Leave one card undrawn.';}
       fan.style.touchAction='none';
       fan.onpointermove=event=>{if(!ready||dialog.dataset.picking)return;highlight(indexAt(event.clientX,event.clientY));};
       fan.onpointerleave=()=>{if(!gesture)highlight(-1);};
@@ -5464,7 +5493,7 @@
           await Promise.all(split.map(({entry,packet,side},rank)=>animate(entry.button,[{transform:packet},{transform:pose(side*cardW*.24,-cardH*.075,28,side*5,side*10,-8),offset:.45},{transform:stack}],{duration:340,delay:rank*12,fill:'forwards',easing:'ease-in-out'})));
           if(finished)return;
           }
-          title.textContent='Choose a card';instruction.textContent='Select any face-down card from the fan.';
+          title.textContent=multi?'Choose cards':'Choose a card';instruction.textContent=multi?'Select cards in order, then Reveal.':'Select any face-down card from the fan.';
           await Promise.all(buttons.map(({button,final},i)=>{
             button.style.transform=final;
             return animate(button,[{transform:stack},{transform:final}],{duration:520,delay:i*3,fill:'forwards',easing:'cubic-bezier(.2,.7,.2,1)'});
