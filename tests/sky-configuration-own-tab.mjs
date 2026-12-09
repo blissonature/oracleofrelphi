@@ -52,6 +52,15 @@ try {
   assert.equal(await panel.locator('.sky-configuration-results-count').textContent(),'0 matches');
   assert.equal(await panel.locator('.sky-configuration-empty').count(),0);
   console.log('PASS hosted '+viewport.width+'px: sole configuration selector in own tab; ten types, scope independence, master selection, state persistence, no obsolete instruction');
+  for(const mode of ['learn','single','comparison']){
+    const button=nav.locator('[data-sky-experience="'+mode+'"]');
+    await button.click();
+    await page.waitForFunction(mode=>window.RelphiSkyStartupMode.readMode()===mode&&document.querySelector('#skyChartBrandPanel [aria-pressed="true"]')?.dataset.skyExperience===mode,mode);
+    await page.locator('#skyFoundationRoot[aria-busy="false"]').waitFor({timeout:30000});
+    const edge=await nav.evaluate(n=>{const r=n.parentElement.getBoundingClientRect(),s=getComputedStyle(n.parentElement);return r.right-n.getBoundingClientRect().right-parseFloat(s.borderRightWidth)-parseFloat(s.paddingRight)});
+    assert.ok(Math.abs(edge)<1,'Mode control alignment after '+mode);
+  }
+  console.log('PASS hosted '+viewport.width+'px: right-aligned navigation and Learn → Explore → Compare');
   await page.close();
  }
 }finally{await browser.close()}
