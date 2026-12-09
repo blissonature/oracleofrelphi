@@ -1258,7 +1258,7 @@
     if (next.length && (state.rowLayoutDesignMode || window.RelphiDrawingBoardFlow?.canDraw?.() === false)) return;
     if (next.length && !state.rowSacredMethod) state.rowSacredMethod = 'free';
     const nextManual=rowCardManualForNextList(next, options.newCardsManual !== false);
-    if(!options.historyCaptured)pushBoardUndo();
+    if(!options.historyCaptured){pushBoardUndo();if(state.rowDrawAudit&&next.length>state.shortList.length)state.rowDrawAudit.events.push({type:'manual-record',ids:next.slice(state.shortList.length)});}
     if (next.length) {
       state.rowLayoutLocked = true;
       state.rowLayoutDesignMode = false;
@@ -1324,12 +1324,19 @@
     return true;
   }
 
+  function recordHistoryTransition(previous,type){
+    const restored=state.rowDrawAudit;
+    if(!previous||!restored||previous.seed.join(',')!==restored.seed.join(','))return;
+    const target=restored.events.length;
+    restored.events=[...previous.events,{type,targetEventCount:target}];
+  }
   function undoShortList() {
     if(crowleyOpeningActive() || window.RelphiDrawingBoardFlow?.canDraw?.()===false)return;
     if (!state.shortListUndo.length) return;
     state.shortListRedo.push(boardSnapshot());
-    const method=state.rowSacredMethod;
+    const method=state.rowSacredMethod,audit=state.rowDrawAudit;
     restoreBoardSnapshot(state.shortListUndo.pop());
+    recordHistoryTransition(audit,'undo');
     state.rowSacredMethod=method;
     refreshShortListViews();
   }
@@ -1337,8 +1344,9 @@
     if(crowleyOpeningActive() || window.RelphiDrawingBoardFlow?.canDraw?.()===false)return;
     if (!state.shortListRedo.length) return;
     state.shortListUndo.push(boardSnapshot());
-    const method=state.rowSacredMethod;
+    const method=state.rowSacredMethod,audit=state.rowDrawAudit;
     restoreBoardSnapshot(state.shortListRedo.pop());
+    recordHistoryTransition(audit,'redo');
     state.rowSacredMethod=method;
     refreshShortListViews();
   }
@@ -1535,6 +1543,7 @@
     return {
       brand:{...RELPHI_EXPORT_BRAND},
       name: state.shortListName || '',
+      readingMethod:{method:state.rowSacredMethod||'free',repeats:!!state.rowAllowRepeats,reversals:!!state.rowAllowReversals,algorithm:state.rowDrawAudit?.version||null},
       createdAt: createdAt.toISOString(),
       createdAtLocal: localTimestampLabel(createdAt),
       scope: selected.length ? 'selected' : 'full row',
@@ -2530,7 +2539,7 @@
   function rowDrawLimit(scope=positionDrawScope(state.shortList.length)){
     if(state.rowAllowRepeats)return rowDrawPool(scope).length?1:0;
     const remaining=cards.length-1-new Set(state.shortList).size;
-    return Math.max(0,Math.min(remaining,rowDrawPool(scope).length));
+    return Math.max(0,Math.min(remaining,state.rowDrawAudit?rowEligibleEntries(scope).length:rowDrawPool(scope).length));
   }
   function rowFanPresentation(){
     const scope=positionDrawScope(state.shortList.length);
@@ -2545,11 +2554,12 @@
   }
   function shuffleRowDeck(){
     if(crowleyOpeningActive()||state.rowLayoutDesignMode||window.RelphiDrawingBoardFlow?.canDraw?.()===false||state.rowShuffleCount>=22)return false;
-    pushBoardUndo();
     const initial=ensureRowDrawDeck();
-    if(!initial)rowRiffle('manual',rowInteractionInput());
+    if(initial){refreshShortListViews();return initial;}
+    pushBoardUndo();
+    const result=rowRiffle('manual',rowInteractionInput());
     refreshShortListViews();
-    return true;
+    return result;
   }
   function drawRandomRowCard(chosenIndex){
     if(crowleyOpeningActive()||window.RelphiDrawingBoardFlow?.canDraw?.()===false||state.rowLayoutDesignMode)return false;
@@ -3200,6 +3210,9 @@
     fanFace:rowFanFace,
     shuffle:shuffleRowDeck,
     drawLimit:rowDrawLimit,
+    prepareDeck:ensureRowDrawDeck,
+    concludedRecord(){const data=shortListExportData();return {...data,concludedAt:new Date().toISOString(),audit:cloneBoardValue(state.rowDrawAudit,null)};},
+    downloadConcludedRecord(record){if(record?.concludedAt)download('relphi-reading-'+localTimestampSlug(new Date(record.concludedAt))+'.json',JSON.stringify(record,null,2),'application/json');},
     clearCards:clearShortListCardsOnlyNative,
     applyGeometry:applyBoardGeometry,
     restore:restoreDrawingBoardOptionsSnapshot,
