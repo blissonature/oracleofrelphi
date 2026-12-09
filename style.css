@@ -15953,8 +15953,8 @@ html body .question-card:focus-within {
 /* v309 small UI fixes.
    The shared brand banner should not follow the page while scrolling;
    otherwise it can obscure content on tool pages. */
-html body:not(.relphi-dedicated-board) .menu-container,
-html body:not(.relphi-dedicated-board) .menu-container.anniversary-nav {
+html body .menu-container,
+html body .menu-container.anniversary-nav {
   position: absolute !important;
   top: 1rem !important;
   left: 1rem !important;
@@ -15974,18 +15974,11 @@ html body .ph-datefield-link {
 /* v310 targeted nav correction.
    Restore the floating logo thumbnail for navigation while preventing the
    following brand words/badge from covering page content on tool pages. */
-html body:not(.anniversary-home):not(.relphi-dedicated-board) .menu-container,
-html body:not(.anniversary-home):not(.relphi-dedicated-board) .menu-container.anniversary-nav {
+html body:not(.anniversary-home) .menu-container,
+html body:not(.anniversary-home) .menu-container.anniversary-nav {
   position: fixed !important;
   top: 1rem !important;
   left: 1rem !important;
-}
-html body.relphi-dedicated-board .drawing-board-tool-header .menu-container {
-  position: relative;
-  top: auto;
-  left: auto;
-  width: 48px;
-  height: 48px;
 }
 html body:not(.anniversary-home) .menu-container .logo-btn,
 html body:not(.anniversary-home) .menu-container.anniversary-nav .logo-btn {
@@ -18375,8 +18368,8 @@ html body .or-card-grid.tarot-result-grid{align-items:start!important;grid-auto-
 .card-row-board .card-row-item.is-description-mini .or-card-essence {
   display: block !important;
   padding: .32rem .45rem !important;
-  font-size: .82rem !important;
-  line-height: 1.08 !important;
+  font-size: .65rem !important;
+  line-height: 1.18 !important;
 }
 
 /* v335 Landing buttons: make real actions visibly interactive. */

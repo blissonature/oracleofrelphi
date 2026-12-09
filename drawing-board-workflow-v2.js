@@ -36,6 +36,14 @@
   let attuneViewportLock = null;
   let focusViewportLock = null;
   let settingsOpen = false;
+  let sacredChromeExpanded=false;
+  function chromeRetreated(){return readingActive()&&!sacredChromeExpanded&&!settingsOpen;}
+  function syncReadingDocumentChrome(root=panel()){
+    const summary=root?.querySelector('#drawing-board-reading-text');
+    const exports=root?.querySelector('#drawing-board-document-actions');
+    if(summary)summary.hidden=chromeRetreated()||!summary.querySelector('.relphi-reading-text-card');
+    if(exports)exports.hidden=chromeRetreated();
+  }
   let settingsMode = 'free';
   let settingsBaseline = null;
   let freeSettingsSession = null;
@@ -976,8 +984,32 @@
     if(title)title.textContent=READING_METHOD_TITLES[activeMethod]||'Drawing Board';
     if(draw)draw.hidden=configuringCrafted()||openingKeyActive();
     if(clear){clear.hidden=!readingActive()||configuringCrafted();clear.disabled=!readingActive();}
-    if(undo)undo.hidden=!freeMode||configuringCrafted();
-    if(redo)redo.hidden=!freeMode||configuringCrafted();
+    if(!readingActive())sacredChromeExpanded=false;
+    const retreat=chromeRetreated();
+    bar.dataset.chrome=retreat?'retreated':'expanded';
+    root.classList.toggle('relphi-sacred-chrome-retreated',retreat);
+    for(const node of bar.querySelectorAll(':scope > .drawing-board-tool-header,:scope > .relphi-board-command-title,:scope > .relphi-reading-methods,:scope > .relphi-board-sky-row,:scope > .relphi-board-command-left'))node.hidden=retreat;
+    if(undo)undo.hidden=retreat||!freeMode||configuringCrafted();
+    if(redo)redo.hidden=retreat||!freeMode||configuringCrafted();
+    if(method)method.hidden=retreat||!freeMode||configuringCrafted();
+    let chrome=topActions.querySelector('#relphiBoardChromeToggle');
+    if(!chrome){
+      chrome=document.createElement('button');
+      chrome.id='relphiBoardChromeToggle';chrome.type='button';
+      chrome.addEventListener('click',()=>{
+        if(!readingActive())return;
+        if(settingsOpen)cancelBoardSettings(root);
+        sacredChromeExpanded=!sacredChromeExpanded;
+        ensureBoardChrome(root);syncReadingDocumentChrome(root);
+        requestAnimationFrame(zoomExtents);
+      });
+      topActions.prepend(chrome);
+    }
+    chrome.hidden=!readingActive();
+    chrome.textContent=retreat?'Controls':'Retreat';
+    chrome.title=retreat?'Reveal reading controls and summary':'Retreat to the sacred space';
+    chrome.setAttribute('aria-expanded',String(!retreat));
+    syncReadingDocumentChrome(root);
     // Settings is an overlay: anchor it immediately below the command bar
     // without allowing it to participate in the board's vertical layout.
     const commandBottom=Math.max(0,bar.offsetTop+bar.offsetHeight);
@@ -1664,7 +1696,7 @@
     } else if (section.previousElementSibling !== anchor) {
       anchor.insertAdjacentElement('afterend',section);
     }
-    section.hidden=!entries.length;
+    section.hidden=chromeRetreated()||!entries.length;
     section.innerHTML=`<header>
       <div><strong>Reading Summary</strong><span>Question, card, correspondence, Sky Connector hits, and Relphi interpretation.</span></div>
     </header>
@@ -1688,6 +1720,7 @@
       workspace.insertAdjacentElement('afterend',strip);
     }
     if(readingText.previousElementSibling!==strip)strip.insertAdjacentElement('afterend',readingText);
+    strip.hidden=chromeRetreated();
 
     const nativeExportIds=['snapshotCardRowArrangement','downloadRowHtml','downloadRowTextHtml','downloadRowJson','printCardRowImage'];
     const preservedExports=new Map(nativeExportIds.map(id=>[id,root.querySelector('#'+id)]).filter(([,node])=>!!node));
@@ -3383,7 +3416,6 @@
       rowZoom:1,rowPanX:0,rowPanY:0,rowTransformTarget:0,rowShuffled:false,rowShuffleCount:0,rowEnvelopeArt:{},customCardArt:{},cardRowBoardOpen:true};
     if(!conclude){const prefs=safeLocalJson('relphiFreeDrawPreferences',{})||{};Object.assign(next,{rowDrawScope:prefs.pack||'full',rowSelectedTags:prefs.keywordTags||[],rowTagMatchMode:prefs.keywordMatchMode||'any',rowAllowRepeats:!!prefs.repeats,rowAllowReversals:prefs.reversals!==false});const background=boardBackgroundDefault();Object.assign(next,{rowEnvelopeColor:'#f3f0ea',rowEnvelopeImage:'',rowTableColor:String(background.color||'#7d1f28'),rowTableImage:background.mode==='image'?String(background.image||''):'',rowSnapEnabled:true,rowSnapGrid:'one-eighth',rowRotationSnapEnabled:true,rowRotationSnapDegrees:15});}
     boardOpen=true;root.hidden=false;root.removeAttribute('hidden');writeStickerVisibility(false);
-    for(const key of ['relphiFreeGridSignature','relphiFreeGridCount','relphiFreeGridManaged','relphiFreeGridCoordinates','relphiFreeGridTransforms'])delete root.dataset[key];
     if(!bridge.restore(next,{clearHistory:true}))return false;
     setBoardMode(root,'board');
     if(openSettings)openBoardSettings(root);else enhance(root);
@@ -5564,51 +5596,6 @@
     root.classList.toggle('relphi-celtic-crossed',isCeltic&&acknowledged);
   }
 
-  let freeAutoLayoutBusy=false;
-  function fitFreeReadingGrid(root=panel()) {
-    if(freeAutoLayoutBusy || !root || settingsOpen || craftedReadingActive() || boardHasCraftedStructure(root))return false;
-    const bridge=optionsBridge(),snap=bridge?.capture?.();
-    if(!snap)return false;
-    const count=Array.isArray(snap.shortList)?snap.shortList.length:0;
-    if(!count)return false;
-    const positions=genericPositions(Array.from({length:count},(_,i)=>'Card '+(i+1)));
-    const signature=count+'|'+Math.round(autoLayoutViewport().width)+'|'+Math.round(autoLayoutViewport().height);
-    if(root.dataset.relphiFreeGridSignature===signature)return false;
-    // Free mode's untouched, automatically arranged cards may be reflowed.
-    // Never replace a layout after the reader has manually moved or rotated it.
-    const previousCount=Number(root.dataset.relphiFreeGridCount)||0;
-    const existing=snap.rowEnvelopeLayout||{},transforms=snap.rowCardTransforms||{};
-    const managed=root.dataset.relphiFreeGridManaged==='true';
-    if(!managed && Object.keys(existing).length)return false;
-    if(managed && Object.entries(transforms).some(([key,v])=>Number(v.rotation||0)!==0))return false;
-    if(managed&&root.dataset.relphiFreeGridTransforms){let saved;try{saved=JSON.parse(root.dataset.relphiFreeGridTransforms);}catch(_){saved={};}if(Object.entries(saved).some(([i,t])=>Math.abs(Number(transforms[i]?.scale||1)-Number(t.scale||1))>.001))return false;}
-    if(managed && Object.keys(existing).length && previousCount){
-      // A reader's subsequent rearrangement takes ownership away from auto-fit.
-      const oldSaved=root.dataset.relphiFreeGridCoordinates;
-      if(oldSaved){
-        let expected;try{expected=JSON.parse(oldSaved);}catch(_){expected={};}
-        if(Object.entries(expected).some(([i,p])=>Math.abs(Number(existing[i]?.x)-p.x)>1||Math.abs(Number(existing[i]?.y)-p.y)>1))return false;
-      }
-    }
-    freeAutoLayoutBusy=true;
-    try{
-      snap.rowEnvelopeLayout={};snap.rowCardTransforms={};
-      positions.forEach((item,i)=>{
-        snap.rowEnvelopeLayout[i]={x:item.transform.x*CANVAS_W,y:item.transform.y*CANVAS_H};
-        snap.rowCardTransforms[i]={scale:item.transform.scale,rotation:0,zIndex:1};
-      });
-      snap.rowPanX=0;snap.rowPanY=0;snap.rowZoom=1;
-      root.dataset.relphiFreeGridSignature=signature;
-      root.dataset.relphiFreeGridCount=String(count);
-      root.dataset.relphiFreeGridManaged='true';
-      root.dataset.relphiFreeGridCoordinates=JSON.stringify(snap.rowEnvelopeLayout);
-      root.dataset.relphiFreeGridTransforms=JSON.stringify(snap.rowCardTransforms);
-      bridge.applyGeometry({rowEnvelopeLayout:snap.rowEnvelopeLayout,rowCardTransforms:snap.rowCardTransforms,rowPanX:0,rowPanY:0,rowZoom:1,rowLayoutSpacingAccepted:true});
-      requestAnimationFrame(()=>zoomExtents());
-      return true;
-    }finally{freeAutoLayoutBusy=false;}
-  }
-
   function enhance(root = panel()) {
     if (!root) return;
     if (!initialized) initialized=true;
@@ -5623,7 +5610,6 @@
     installRecursionBoard(root);
     ensureBoardChrome(root);
     installPermanentControls(root);
-    fitFreeReadingGrid(root);
     installBespokeContinuation(root);
     syncZoomToolbarVisibility(root);
     installPinchZoom(root);
@@ -5652,7 +5638,6 @@
     if (!root || !bridge || !canDraw() || openingKeyActive()) return false;
     if(!bridge.clearCards())return false;
     boardOpen=true;
-    for(const key of ['relphiFreeGridSignature','relphiFreeGridCount','relphiFreeGridManaged','relphiFreeGridCoordinates','relphiFreeGridTransforms'])delete root.dataset[key];
     if (recursionActive()) {
       recursionSession={level:1,maxLevel:1,complete:false};
       recursionPortalLevel=0;

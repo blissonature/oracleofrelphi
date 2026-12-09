@@ -44,28 +44,35 @@ jobs:
                 await page.locator('#relphiFocusConsult').waitFor({state:'visible'});
                 assert.equal(await page.locator('#drawingBoardTitle').textContent(),'Drawing Board');
                 assert.equal(await page.locator('#oracleCommand,#runCommand,#tarotLedgerTitle,#browsePanel,iframe,.tarot-command-panel').count(),0);
-                const aligned=async()=>{
-                  const banner=await page.locator('#shortListPanel .relphi-board-commandbar > .drawing-board-tool-header').boundingBox();
-                  const board=await page.locator('#shortListPanel').boundingBox();
-                  const logo=await page.locator('#nav-placeholder #menuButton').boundingBox();
-                  const copy=await page.locator('.drawing-board-brand-copy').boundingBox();
-                  const title=await page.locator('.relphi-board-command-title').boundingBox();
-                  const methods=await page.locator('.relphi-reading-methods').boundingBox();
-                  const settings=await page.locator('.relphi-board-command-left').boundingBox();
-                  assert.ok(banner&&board&&logo&&copy&&title&&methods&&settings,'Brand, navigation and command controls must be visible');
-                  assert.equal(await page.locator('#menuButton').count(),1);
-                  assert.ok(banner.x>=board.x&&banner.y>=board.y&&banner.x+banner.width<=board.x+board.width);
-                  assert.ok(copy.x>=logo.x+logo.width,'Logo must not obscure branding');
-                  if(viewport.width>900){
-                    for(const item of [title,methods,settings])assert.ok(item.x>=banner.x+banner.width,'Reading controls must be to the right of branding');
-                  }else{
-                    for(const item of [title,methods,settings])assert.ok(item.y>=banner.y+banner.height,'Mobile reading controls must wrap beneath branding');
+                const brand=page.locator('#shortListPanel .relphi-board-commandbar > .drawing-board-tool-header');
+                const chrome=page.locator('.relphi-board-commandbar');
+                const logo=page.locator('#nav-placeholder #menuButton');
+                const cards=page.locator('.card-row-board [data-row-card]');
+                const checkRow=async(count)=>{
+                  await page.waitForFunction(n=>document.querySelectorAll('.card-row-board [data-row-card]').length===n,count);
+                  const boxes=await cards.evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height}}));
+                  for(let i=1;i<boxes.length;i++){
+                    assert.ok(Math.abs(boxes[i].y-boxes[0].y)<1.1,'Cards must share a baseline '+JSON.stringify(boxes));
+                    assert.ok(Math.abs(boxes[i].w-boxes[0].w)<1.1&&Math.abs(boxes[i].h-boxes[0].h)<1.1,'All cards must share size '+JSON.stringify(boxes));
+                    assert.ok(Math.abs(boxes[i].x-boxes[i-1].x-boxes[i-1].w)<2,'Cards must be adjacent '+JSON.stringify(boxes));
                   }
-                  console.log('PASS integrated brand '+viewport.width+'px: '+JSON.stringify({banner,board,logo,copy,title,methods,settings}));
+                  console.log('PASS free row '+viewport.width+'px '+count+' cards '+JSON.stringify(boxes));
                 };
-                await page.locator('#nav-placeholder #menuButton').waitFor({state:'visible'});
-                await aligned();
-                await page.locator('#menuButton').click();
+                const draw=async()=>{
+                  await page.locator('#drawRandomRowCard').click();
+                  const fan=page.locator('.relphi-deck-fan-dialog');
+                  await fan.waitFor({state:'visible'});
+                  await page.waitForFunction(()=>{const c=document.querySelectorAll('.relphi-deck-fan-dialog [data-fan-index]');return c.length>2&&[...c].every(n=>!n.disabled)});
+                  await fan.locator('[data-fan-index]').nth(2).press('Enter');
+                  await fan.waitFor({state:'detached'});
+                };
+                await logo.waitFor({state:'visible'});
+                assert.equal(await page.locator('#menuButton').count(),1);
+                assert.equal(await page.locator('#menuContainer').evaluate(n=>getComputedStyle(n).position),'fixed');
+                assert.equal(await logo.evaluate(n=>!!n.closest('#shortListPanel')),false);
+                await brand.waitFor({state:'visible'});
+                const initialHeight=(await chrome.boundingBox()).height;
+                await logo.click();
                 await page.locator('#dropdownMenu').waitFor({state:'visible'});
                 await page.keyboard.press('Escape');
                 await page.locator('#dropdownMenu').waitFor({state:'hidden'});
@@ -73,28 +80,38 @@ jobs:
                 await page.locator('.relphi-board-settings-panel').waitFor({state:'visible'});
                 await page.locator('#relphiBoardSettingsButton').click();
                 await page.locator('.relphi-board-settings-panel').waitFor({state:'hidden'});
-                await page.locator('#drawRandomRowCard').click();
-                const fan=page.locator('.relphi-deck-fan-dialog');
-                await fan.waitFor({state:'visible'});
-                await page.waitForFunction(()=>{const c=document.querySelectorAll('.relphi-deck-fan-dialog [data-fan-index]');return c.length>2&&[...c].every(n=>!n.disabled)});
-                await fan.locator('[data-fan-index]').nth(2).press('Enter');
-                await page.waitForFunction(()=>document.querySelectorAll('.card-row-board [data-row-card]').length===1);
+                await draw();
+                await checkRow(1);
+                await brand.waitFor({state:'hidden'});
+                assert.equal(await chrome.getAttribute('data-chrome'),'retreated');
+                assert.ok((await chrome.boundingBox()).height<initialHeight);
+                await page.locator('#drawing-board-reading-text').waitFor({state:'hidden'});
+                await page.locator('#relphiBoardChromeToggle').click();
+                await brand.waitFor({state:'visible'});
+                await page.locator('#drawing-board-reading-text').waitFor({state:'visible'});
+                await page.locator('#relphiBoardChromeToggle').click();
+                await brand.waitFor({state:'hidden'});
+                await draw();await checkRow(2);
+                await draw();await checkRow(3);
                 await page.locator('#relphiFocusConsult').click();
                 await page.locator('.relphi-focus-reader').waitFor({state:'visible'});
                 await page.locator('.relphi-focus-close').click();
                 await page.locator('.relphi-focus-reader').waitFor({state:'detached'});
-                // Sacred-reading history must never undo a revealed card.
-                if(await page.locator('#undoShortList').isEnabled())await page.locator('#undoShortList').click();
-                assert.equal(await page.locator('.card-row-board [data-row-card]').count(),1);
-                await aligned();
                 await page.reload();
-                await page.waitForFunction(()=>document.querySelectorAll('.card-row-board [data-row-card]').length===1);
+                await page.waitForFunction(()=>document.querySelectorAll('.card-row-board [data-row-card]').length===3);
+                const resume=page.locator('[data-sacred-reading-resume]');
+                if(await resume.isVisible())await resume.click();
+                await checkRow(3);
+                await draw();await checkRow(4);
+                await draw();await checkRow(5);
+                const font=await cards.first().evaluate(n=>{const title=n.querySelector('.or-card-title-banner'),body=n.querySelector('.or-layer-scroll span');return{title:parseFloat(getComputedStyle(title).fontSize),body:parseFloat(getComputedStyle(body).fontSize)}});
+                assert.ok(font.title<=12&&font.body<=11,'Both description boxes need compact text '+JSON.stringify(font));
                 assert.equal(await page.locator('#oracleCommand,iframe').count(),0);
-                await page.locator('#nav-placeholder #menuButton').waitFor({state:'visible'});
-                await aligned();
+                assert.equal(await page.locator('#menuContainer').evaluate(n=>getComputedStyle(n).position),'fixed');
+                assert.equal(await chrome.getAttribute('data-chrome'),'retreated');
                 await page.screenshot({path:'test-results/native-board-'+viewport.width+'.png',fullPage:true});
                 assert.deepEqual(errors,[]);
-                console.log('PASS native Ledger and Drawing Board '+viewport.width+'px: independent routes, search, draw, Focus, sacred card retention, reload, integrated brand and navigation.');
+                console.log('PASS native Ledger and Drawing Board '+viewport.width+'px: independent routes, search, draw, Focus, sacred card retention, reload, floating navigation, sacred retreat, same-row draws, compact description.');
                 await page.close();
               }
             }finally{await browser.close()}

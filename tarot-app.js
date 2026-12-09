@@ -1101,6 +1101,7 @@
     if (has('customCardArt')) state.customCardArt = cloneBoardValue(snapshot.customCardArt, {});
     if (has('cardRowBoardOpen')) state.cardRowBoardOpen = snapshot.cardRowBoardOpen !== false;
     if (has('cardRowSettingsOpen')) state.cardRowSettingsOpen = !!snapshot.cardRowSettingsOpen;
+    migrateLegacyFreeRowGeometry();
     if(crowleyOpeningActive()){
       const s=state.rowActiveLayout.openingKeySession,verified=validatedOpeningPacket(s);
       if(!verified||s.phase==='validated'||verified.join('|')!==state.shortList.join('|'))clearOpeningProjection();
@@ -2665,7 +2666,13 @@
     const width = panel?.clientWidth || Math.min(window.innerWidth || 980, 1180);
     return Math.max(CARD_ROW_ENVELOPE_W, width - 48);
   }
+  function isUnstructuredFreeRow() {
+    return !state.rowActiveLayout && !(state.shortListPositionLabels||[]).some(Boolean) &&
+      !(state.shortListPositionCardIds||[]).some(Boolean) && !(state.rowPositionMeta||[]).length &&
+      (!state.rowSacredMethod || state.rowSacredMethod==='free');
+  }
   function rowDefaultColumnCount() {
+    if(isUnstructuredFreeRow())return Math.max(1,rowSlotCount());
     // The default spread should not reflow while zooming. Zoom scales the table; it does not
     // recompute the envelope grid or move cards into different rows.
     const logicalWidth = cardRowAvailableWidth();
@@ -2682,7 +2689,20 @@
     const rows = rowDefaultRowCount(slotCount);
     return CARD_ROW_ENVELOPE_H + rowDefaultStepY() * (rows - 1);
   }
+  function freeRowAnchor(index) {
+    for(let i=index-1;i>=0;i--){
+      const saved=state.rowEnvelopeLayout?.[i];
+      if(saved&&Number.isFinite(Number(saved.x))&&Number.isFinite(Number(saved.y))){
+        return {index:i,x:Number(saved.x),y:Number(saved.y),scale:rowCardTransform(i).scale};
+      }
+    }
+    return null;
+  }
   function rowEnvelopeDefaultPosition(index) {
+    if(isUnstructuredFreeRow()){
+      const anchor=freeRowAnchor(index);
+      return anchor?{x:anchor.x+(index-anchor.index)*CARD_ROW_ENVELOPE_W*anchor.scale,y:anchor.y}:{x:index*CARD_ROW_ENVELOPE_W,y:0};
+    }
     const cols = rowDefaultColumnCount();
     return { x: (index % cols) * rowDefaultStepX(), y: Math.floor(index / cols) * rowDefaultStepY() };
   }
@@ -2698,6 +2718,32 @@
       return Math.abs(Number(saved.x) - old.x) <= 1 && Math.abs(Number(saved.y) - old.y) <= 1;
     });
   }
+  // The old workflow stored only its generated prefix; after reload it forgot
+  // it owned that geometry. Recognize the exact old auto-grid formula, never
+  // replace an intentionally altered layout, and let native free positions own
+  // both existing and future cards. The legacy grid's reference dimensions
+  // were 900×760, with a 4px gutter and a 68px sticker allowance.
+  function migrateLegacyFreeRowGeometry() {
+    if(!isUnstructuredFreeRow()||!state.rowLayoutSpacingAccepted)return false;
+    const positions=state.rowEnvelopeLayout||{}, transforms=state.rowCardTransforms||{};
+    const count=Object.keys(positions).length;
+    if(!count||count>state.shortList.length||Object.keys(transforms).length!==count)return false;
+    for(let cols=1;cols<=count;cols++){
+      const rows=Math.ceil(count/cols),height=CARD_ROW_ENVELOPE_W*866/500+68;
+      const scale=Math.max(.32,Math.min(.88,892/(CARD_ROW_ENVELOPE_W*cols),752/(height*rows)));
+      const width=CARD_ROW_ENVELOPE_W*scale;
+      const match=Array.from({length:count},(_,i)=>{
+        const p=positions[i],tr=transforms[i],row=Math.floor(i/cols);
+        const rowCount=Math.min(cols,count-row*cols);
+        const x=4+(cols-rowCount)*width/2+(i%cols)*width;
+        const y=4+68*scale+row*height*scale;
+        return p&&tr&&Math.abs(Number(p.x)-x)<1.5&&Math.abs(Number(p.y)-y)<1.5&&
+          Math.abs(Number(tr.scale)-scale)<.002&&Number(tr.rotation||0)===0&&Number(tr.zIndex||1)===1;
+      }).every(Boolean);
+      if(match){state.rowEnvelopeLayout={};state.rowCardTransforms={};return true;}
+    }
+    return false;
+  }
   function rowEnvelopePosition(index) {
     const saved = state.rowEnvelopeLayout?.[index];
     if (saved && Number.isFinite(Number(saved.x)) && Number.isFinite(Number(saved.y))) {
@@ -2708,7 +2754,8 @@
   }
   function rowCardTransform(index) {
     const saved = state.rowCardTransforms?.[index] || {};
-    const scale = Math.max(.32, Math.min(2.5, Number(saved.scale) || 1));
+    const inheritedScale=isUnstructuredFreeRow()&&!Number.isFinite(Number(saved.scale))?freeRowAnchor(index)?.scale:1;
+    const scale = Math.max(.32, Math.min(2.5, Number(saved.scale) || inheritedScale || 1));
     const rotation = Math.max(-180, Math.min(180, Number(saved.rotation) || 0));
     const zIndex = Math.max(0, Math.min(100, Number(saved.zIndex) || 1));
     return { scale, rotation, zIndex };
