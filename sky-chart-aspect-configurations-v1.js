@@ -384,8 +384,16 @@ function configurationMatchRow(pattern,index){
     const houseRail=document.createElement('span');
     houseRail.className='sky-configuration-match-rail sky-configuration-match-rail-house';
     houseRail.style.background=resultHouseColor(record?.house);
-    participant.append(signRail,glyph,houseRail);
-    if(item.sky==='S'){const display=window.RelphiSkyRelationshipDisplay?.getState?.()||{glyphs:true,names:false};glyph.hidden=display.glyphs===false;const name=document.createElement('span');name.className='sky-configuration-sign-name';name.textContent=placementWord(item.id);name.hidden=!display.names;const house=document.createElement('span');house.className='sky-configuration-sign-house';house.textContent='H'+record.house;participant.append(name,house);}
+    participant.append(signRail,glyph);
+    if(item.sky==='S'){
+      const display=window.RelphiSkyRelationshipDisplay?.getState?.()||{glyphs:true,names:false};
+      glyph.hidden=display.glyphs===false;
+      const name=document.createElement('span');name.className='sky-configuration-sign-name';name.textContent=placementWord(item.id);name.hidden=!display.names;
+      participant.append(name);
+      const house=window.RelphiHouseMedallion.create(record.house);
+      if(house)participant.append(house);
+    }
+    participant.append(houseRail);
     placements.appendChild(participant);
   });
 
@@ -429,39 +437,10 @@ function renderSelectedConfiguration(tile,pattern){
   const detail=tile?.querySelector(':scope>.sky-configuration-result-detail');
   if(!detail)return;
   const visual=detail.querySelector('.sky-configuration-result-visual');
-  const structure=detail.querySelector('.sky-configuration-result-structure>span');
   const interpretation=detail.querySelector('.sky-configuration-result-interpretation>span');
   const explanation=detail.querySelector('.sky-configuration-result-explanation');
   if(visual)visual.innerHTML=miniConfigurationMarkup(pattern,{interactive:false});
-  if(structure)structure.textContent=structureText(pattern);
   if(interpretation)interpretation.textContent=interpretationText(pattern);
-  // The expanded card is progressive: show the reading first, reveal its
-  // geometry on demand rather than repeating the same material immediately.
-  const structurePanel=detail.querySelector('.sky-configuration-result-structure');
-  if(structurePanel&&!structurePanel.dataset.revealBound){
-    structurePanel.dataset.revealBound='true';
-    const control=document.createElement('button');
-    control.type='button';
-    control.className='sky-configuration-structure-toggle';
-    control.textContent='Show structure';
-    control.setAttribute('aria-expanded','false');
-    control.addEventListener('click',event=>{
-      event.preventDefault();event.stopPropagation();
-      const visible=structurePanel.dataset.open!=='true';
-      structurePanel.dataset.open=String(visible);
-      control.setAttribute('aria-expanded',String(visible));
-      control.textContent=visible?'Hide structure':'Show structure';
-      const value=structurePanel.querySelector(':scope>span');
-      if(value)value.hidden=!visible;
-    });
-    structurePanel.insertBefore(control,structurePanel.firstChild);
-    const heading=structurePanel.querySelector(':scope>strong');
-    if(heading)heading.hidden=true;
-  }
-  if(structurePanel){
-    const value=structurePanel.querySelector(':scope>span');
-    if(value)value.hidden=structurePanel.dataset.open!=='true';
-  }
   const oldNested=explanation?.querySelector('.sky-configuration-nested');
   oldNested?.remove();
   if(explanation&&pattern.nested?.length){
@@ -507,7 +486,7 @@ function openConfiguration(tile,group){
   let detail=tile.querySelector(':scope>.sky-configuration-result-detail');
   if(!detail){
     detail=document.createElement('div');detail.className='sky-configuration-result-detail';
-    detail.innerHTML='<button type="button" class="sky-configuration-tile-copy" aria-label="Copy this expanded configuration">Copy</button><div class="sky-configuration-result-visual"></div><div class="sky-configuration-result-explanation"><div class="sky-configuration-result-structure"><strong>Structure</strong><span></span></div><div class="sky-configuration-result-interpretation"><strong>Interpretation</strong><span></span></div></div>';
+    detail.innerHTML='<button type="button" class="sky-configuration-tile-copy" aria-label="Copy this expanded configuration">Copy</button><div class="sky-configuration-result-visual"></div><div class="sky-configuration-result-explanation"><div class="sky-configuration-result-interpretation"><strong>Interpretation</strong><span></span></div></div>';
     const tileCopy=detail.querySelector('.sky-configuration-tile-copy');
     if(tileCopy){
       tileCopy.dataset.bound='true';
