@@ -20,6 +20,12 @@ try {
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{localStorage.setItem('relphiSkyChartLastModeV1','learn');localStorage.removeItem('relphiSkyChartA');localStorage.removeItem('relphiSkyChartB')});
   await page.goto('https://oracleofrelphi.com/sky-chart-preview/sky-chart.html?ref='+process.env.GITHUB_SHA,{waitUntil:'domcontentloaded',timeout:60000});
+  const nav=page.locator('#skyChartBrandPanel .sky-mode-icons');
+  await nav.waitFor({state:'visible'});
+  assert.equal(await nav.locator('button').count(),3);
+  assert.equal(await page.locator('#skyChartBrandPanel button:not([data-sky-experience])').count(),0);
+  const alignment=await nav.evaluate(n=>{const panel=n.parentElement,r=panel.getBoundingClientRect(),s=getComputedStyle(panel),b=n.getBoundingClientRect();return {inset:r.right-b.right-parseFloat(s.borderRightWidth)-parseFloat(s.paddingRight),left:b.left>=r.left,margin:parseFloat(getComputedStyle(n).marginInlineEnd)}});
+  assert.ok(Math.abs(alignment.inset)<1&&alignment.left&&alignment.margin===0,'Mode controls must align with the brand content edge: '+JSON.stringify(alignment));
   await page.waitForFunction(()=>window.RelphiAspectConfigurations?.patterns?.length===75,null,{timeout:30000});
   const counts=await page.evaluate(()=>{const out=Object.fromEntries(window.RelphiAspectConfigurations.types.map(t=>[t.id,0]));for(const p of window.RelphiAspectConfigurations.patterns){out[p.type]++;if(!p.vertices.every(k=>k.startsWith('S:'))||p.maxPhase!==0)throw Error('Invalid sign graph');}return out});
   assert.deepEqual(counts,expected);
