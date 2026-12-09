@@ -119,8 +119,36 @@ jobs:
                 console.log('PASS zoom extents for '+ids.length+' template tiles and details at '+viewport.width+'px');
                 await page.locator('#relphiCancelOptions').click();
                 await page.locator('.relphi-board-settings-panel').waitFor({state:'hidden'});
-                await draw();
+                // The original acceptance path used reduced motion. Exercise the
+                // real fan, extraction, turn and native landing before that path.
+                await page.emulateMedia({reducedMotion:'no-preference'});
+                await page.locator('#drawRandomRowCard').click();
+                const animatedFan=page.locator('.relphi-deck-fan-dialog');
+                await animatedFan.waitFor({state:'visible'});
+                await page.waitForFunction(()=>{const c=document.querySelectorAll('.relphi-deck-fan-dialog [data-fan-index]');return c.length>2&&[...c].every(n=>!n.disabled)});
+                const pick=animatedFan.locator('[data-fan-index]').nth(2);
+                const geometry=await pick.evaluate(n=>{
+                  const stage=n.closest('[data-deck-fan]').getBoundingClientRect();
+                  return {width:n.offsetWidth,height:n.offsetHeight,stageWidth:stage.width,stageHeight:stage.height};
+                });
+                assert.ok(geometry.width>=(viewport.width<700?72:120),'Cards too small '+JSON.stringify(geometry));
+                await pick.focus();
+                await page.waitForFunction(()=>{const n=document.activeElement;return n?.matches('[data-fan-index]')&&!n.getAnimations().some(a=>a.playState==='running')});
+                await page.screenshot({path:'test-results/fan-'+viewport.width+'.png'});
+                await pick.evaluate(n=>{
+                  window.__picked=n;
+                  const rect=()=>{const r=n.getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}};
+                  n.addEventListener('click',()=>{window.__extractStart=rect();requestAnimationFrame(()=>{window.__extractFirst=rect()})},{capture:true,once:true});
+                });
+                await pick.press('Enter');
+                await page.waitForFunction(()=>!!window.__extractFirst);
+                const continuity=await page.evaluate(()=>Math.hypot(window.__extractStart.x-window.__extractFirst.x,window.__extractStart.y-window.__extractFirst.y));
+                assert.ok(continuity<20,'Card jumps at extraction '+continuity);
+                await page.waitForFunction(()=>document.querySelector('body > [data-fan-index]')===window.__picked);
+                await page.waitForFunction(()=>!document.querySelector('body > [data-fan-index]')&&!document.querySelector('.relphi-deck-fan-dialog'));
                 await checkRow(1);
+                console.log('PASS large fan, continuous extraction and same-element landing '+viewport.width+'px '+JSON.stringify(geometry));
+                await page.emulateMedia({reducedMotion:'reduce'});
                 const checkStableChrome=async()=>{
                   await brand.waitFor({state:'visible'});
                   await chrome.locator('.relphi-board-command-title').waitFor({state:'visible'});
