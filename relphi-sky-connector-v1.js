@@ -1,5 +1,5 @@
 // Relphi-level Sky Connector: shared sky context for Drawing Board.
-(function(){'use strict';if(!/(^|\/)tarot\.html$/.test(location.pathname)||window.__relphiSkyConnectorV1)return;window.__relphiSkyConnectorV1=true;
+(function(){'use strict';if((!/(^|\/)tarot\.html$/.test(location.pathname)&&!document.body?.classList.contains('relphi-dedicated-board'))||window.__relphiSkyConnectorV1)return;window.__relphiSkyConnectorV1=true;
 const KEY='relphiDrawingBoardSkyConnectorV1',LIB='relphiSkyLibraryV1',SIGNS=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'],GLYPHS=['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓'];
 const BASE={enabled:false,source:'reference',savedSkyId:'',ascendantSign:'Aries'};
 function migrate(s){if(s&&s.risingSign&&!s.ascendantSign)s.ascendantSign=s.risingSign;return s}

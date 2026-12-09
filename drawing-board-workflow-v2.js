@@ -3,7 +3,7 @@
 // only the stable Drawing Board UI, shipped spread definitions, and reading flow.
 (function () {
   'use strict';
-  if (!location.pathname.endsWith('/tarot.html') && location.pathname !== 'tarot.html') return;
+  if (!document.body?.classList.contains('relphi-dedicated-board')) return;
   if (window.__relphiDrawingBoardUnifiedV3) return;
   window.__relphiDrawingBoardUnifiedV3 = true;
 
@@ -65,7 +65,7 @@
   function canDraw(){return !configuringCrafted()&&sacredResumeGateHandled;}
   const READING_METHOD_TITLES=Object.freeze({free:'Free Reading',bespoke:'Bespoke Reading',templates:'Template Reading',blocks:'Building Blocks Reading',surface:'See What Surfaces',astro:'Astrological Tarot Reading'});
   // Native bridge persists the method. This workflow owns transitions and permissions.
-  window.RelphiDrawingBoardFlow=Object.freeze({canDraw,drawNext:drawNextLogical,clearCards:clearCardsOnly,fit:zoomExtents,openFocus,conclude:concludeSacredReading,toggleBoard(){setBoardOpen(!boardOpen);},onRestore(){sacredResumeGateHandled=false;}});
+  window.RelphiDrawingBoardFlow=Object.freeze({canDraw,drawNext:drawNextLogical,clearCards:clearCardsOnly,fit:zoomExtents,openFocus,conclude:concludeSacredReading,onRestore(){sacredResumeGateHandled=false;}});
   function zoomToolbarVisibleForState(root=panel()) {
     if(!root)return true;
     if(configuringCrafted()){
@@ -1411,37 +1411,15 @@
     return true;
   }
 
-  function setBoardOpen(open, { fit = true } = {}) {
+  function openBoard({ fit = true } = {}) {
     const root = panel();
-    const trigger = document.getElementById('relphiOpenDrawingBoardCurrent');
-    boardOpen = !!open;
-    if (!root || !trigger) return;
-    if (boardOpen) {
-      const commandDetails = document.querySelector('.tarot-command-drawer > details');
-      if (commandDetails) commandDetails.open = true;
-      root.hidden = false;
-      root.removeAttribute('hidden');
-      const drawer = root.querySelector('.card-row-drawing-board');
-      if (drawer) drawer.open = true;
-      trigger.textContent = 'Close Drawing Board';
-      trigger.setAttribute('aria-expanded','true');
-      root.classList.add('relphi-board-ready');
-      enhance(root);
-      installSacredResumeGate(root);
-      if(!document.body.classList.contains('relphi-dedicated-board'))requestAnimationFrame(() => root.scrollIntoView({ behavior:'smooth', block:'start' }));
-      if (fit) { requestAnimationFrame(()=>requestAnimationFrame(zoomExtents)); setTimeout(zoomExtents, 180); }
-    } else {
-      closeFocus({ acknowledge:true, advanceSurface:false });
-      optionsSession = null;
-      freeSettingsSession = null;
-      settingsBaseline = null;
-      settingsOpen = false;
-      if(interruptedSacredReading(root))sacredResumeGateHandled=false;
-      removeSacredResumeGate(root);
-      root.hidden = true;
-      trigger.textContent = 'Open Drawing Board';
-      trigger.setAttribute('aria-expanded','false');
-    }
+    if (!root) return;
+    boardOpen = true;
+    root.hidden = false;
+    const drawer = root.querySelector('.card-row-drawing-board');
+    if (drawer) drawer.open = true;
+    enhance(root);
+    if (fit) { requestAnimationFrame(()=>requestAnimationFrame(zoomExtents)); setTimeout(zoomExtents, 180); }
   }
 
   function zoomInput(root = panel()) { return root?.querySelector('#rowZoom') || null; }
@@ -2876,11 +2854,13 @@
       const rad=angle*Math.PI/180,hw=(Math.abs(Math.cos(rad))*cw+Math.abs(Math.sin(rad))*ch)/2,hh=(Math.abs(Math.sin(rad))*cw+Math.abs(Math.cos(rad))*ch)/2;
       return {x:x+cw/2,y:y+ch/2,cw,ch,angle,hw,hh,z:Number(t.zIndex)||0,label:String(p.label||'').trim()||('Position '+p.drawOrder),covering:positions.some(other=>other.crosses===p.id)};
     }).sort((a,b)=>a.z-b.z);
-    if(!cards.length)return {markup:'',minCardWidth:Infinity};
-    const left=Math.min(...cards.map(c=>c.x-c.hw)),right=Math.max(...cards.map(c=>c.x+c.hw)),top=Math.min(...cards.map(c=>c.y-c.hh)),bottom=Math.max(...cards.map(c=>c.y+c.hh));
-    const fit=Math.min((width-24)/Math.max(1,right-left),(height-22)/Math.max(1,bottom-top));
-    // Inset the preview artwork only: canonical centers, rotations, z-order and fit stay intact.
+    if(!cards.length)return '';
+    // Fit the actual visible, rotated card artwork, not the larger logical
+    // envelopes. Preserve canonical centers, spacing, rotation and z-order.
     const artScale=.78;
+    const left=Math.min(...cards.map(c=>c.x-c.hw*artScale)),right=Math.max(...cards.map(c=>c.x+c.hw*artScale)),top=Math.min(...cards.map(c=>c.y-c.hh*artScale)),bottom=Math.max(...cards.map(c=>c.y+c.hh*artScale));
+    const gutter=Math.min(6,Math.max(2,Math.min(width,height)*.045));
+    const fit=Math.min((width-2*gutter)/Math.max(1,right-left),(height-2*gutter)/Math.max(1,bottom-top));
     // Measure in the same typeface as SVG at a stable reference size.
     const context=document.createElement('canvas').getContext('2d');
     if(context)context.font='700 100px system-ui, sans-serif';
@@ -2888,7 +2868,7 @@
     const markup=cards.map(c=>{const x=width/2+(c.x-(left+right)/2)*fit,y=height/2+(c.y-(top+bottom)/2)*fit,cw=c.cw*fit*artScale,ch=c.ch*fit*artScale;
       return '<g data-template-referent="'+escapeHtml(c.label)+'" transform="translate('+x+' '+y+') rotate('+c.angle+')"><title>'+escapeHtml(c.label)+'</title><rect x="'+(-cw/2)+'" y="'+(-ch/2)+'" width="'+cw+'" height="'+ch+'" rx="'+Math.min(2,cw*.06)+'" fill="#fff8e9" stroke="#d6ba88" stroke-width="'+Math.min(.65,cw*.035)+'"/>'+templateReferentArt(c.label,cw,ch,c.covering,measure)+'</g>';
     }).join('');
-    return {markup,minCardWidth:Math.min(...cards.map(c=>c.cw*fit*artScale))};
+    return markup;
   }
   function templateArt(template,detail=false){
     const positions=template.positions||[];
@@ -2898,12 +2878,8 @@
       return Number(t.y)===Number(first.y)&&!Number(t.rotation);
     });
     const height=singleRow?70:150;
-    let art='',minCardWidth=Infinity;
-    const renderCards=(items,w,h)=>{
-      const result=templateCardArt(items,w,h);
-      minCardWidth=Math.min(minCardWidth,result.minCardWidth);
-      return result.markup;
-    };
+    let art='';
+    const renderCards=(items,w,h)=>templateCardArt(items,w,h);
     if(template.id===RECURSION_ID||template.id===LEGACY_RECURSION_ID){
       const levels=Array.from({length:Math.max(...positions.map(p=>p.recursionLevel))},(_,i)=>i+1);
       const columns=levels.length===4?2:4,w=columns===2?140:68,h=63,pitch=w+5;
@@ -2911,7 +2887,7 @@
     }else if(template.methodOperations){
       art=template.methodOperations.map((op,i)=>'<g transform="translate('+(12+i*57)+' 41)"><rect width="48" height="64" rx="4" fill="#601820" stroke="#d6ba88"/><text x="24" y="28" text-anchor="middle" fill="#f2dfb8" font-size="13">'+op.number+'</text><text x="24" y="45" text-anchor="middle" fill="#f2dfb8" font-size="7">'+[4,12,12,36,10][i]+' piles</text></g>').join('');
     }else art=renderCards(positions,300,height);
-    const svg='<svg class="relphi-template-art" viewBox="0 0 300 '+height+'" role="img" aria-label="'+escapeHtml(template.name)+' layout"'+(detail?' style="--relphi-template-art-ratio:300 / '+height+';--relphi-template-art-min-width:'+Math.min(2400,Math.ceil(300*64/minCardWidth))+'px"':'')+'><rect width="300" height="'+height+'" fill="#7d1f28"/><rect x="4" y="4" width="292" height="'+(height-8)+'" rx="6" fill="none" stroke="#b88867" stroke-opacity=".4"/>'+art+'</svg>';
+    const svg='<svg class="relphi-template-art" viewBox="0 0 300 '+height+'" role="img" aria-label="'+escapeHtml(template.name)+' layout"'+(detail?' style="--relphi-template-art-ratio:300 / '+height+'"':'')+'><rect width="300" height="'+height+'" fill="#7d1f28"/><rect x="4" y="4" width="292" height="'+(height-8)+'" rx="6" fill="none" stroke="#b88867" stroke-opacity=".4"/>'+art+'</svg>';
     return detail?'<div class="relphi-template-art-scroll" tabindex="0" role="region" aria-label="Expanded template layout">'+svg+'</div>':svg;
   }
   function templatesMarkup(draft,hasCards) {
@@ -3402,10 +3378,7 @@
       rowDrawScope:conclude?(previous.rowDrawScope||'full'):'full',rowTagQuery:conclude?(previous.rowTagQuery||''):'',rowSelectedTags:conclude?(previous.rowSelectedTags||[]):[],rowTagMatchMode:conclude?(previous.rowTagMatchMode||'any'):'any',rowAllowRepeats:conclude&&!!previous.rowAllowRepeats,rowAllowReversals:!conclude||previous.rowAllowReversals!==false,
       rowZoom:1,rowPanX:0,rowPanY:0,rowTransformTarget:0,rowShuffled:false,rowShuffleCount:0,rowEnvelopeArt:{},customCardArt:{},cardRowBoardOpen:true};
     if(!conclude){const prefs=safeLocalJson('relphiFreeDrawPreferences',{})||{};Object.assign(next,{rowDrawScope:prefs.pack||'full',rowSelectedTags:prefs.keywordTags||[],rowTagMatchMode:prefs.keywordMatchMode||'any',rowAllowRepeats:!!prefs.repeats,rowAllowReversals:prefs.reversals!==false});const background=boardBackgroundDefault();Object.assign(next,{rowEnvelopeColor:'#f3f0ea',rowEnvelopeImage:'',rowTableColor:String(background.color||'#7d1f28'),rowTableImage:background.mode==='image'?String(background.image||''):'',rowSnapEnabled:true,rowSnapGrid:'one-eighth',rowRotationSnapEnabled:true,rowRotationSnapDegrees:15});}
-    const trigger=document.getElementById('relphiOpenDrawingBoardCurrent');
-    if(trigger){trigger.textContent='Close Drawing Board';trigger.setAttribute('aria-expanded','true');}
     boardOpen=true;root.hidden=false;root.removeAttribute('hidden');writeStickerVisibility(false);
-    for(const key of ['relphiFreeGridSignature','relphiFreeGridCount','relphiFreeGridManaged','relphiFreeGridCoordinates','relphiFreeGridTransforms'])delete root.dataset[key];
     if(!bridge.restore(next,{clearHistory:true}))return false;
     setBoardMode(root,'board');
     if(openSettings)openBoardSettings(root);else enhance(root);
@@ -5363,17 +5336,29 @@
       const dialog=document.createElement('section');
       dialog.className='relphi-deck-fan-dialog';
       dialog.style.cssText='padding:12px;background:#7d1f28;color:#fff3de;box-sizing:border-box';
-      dialog.innerHTML='<h2 data-fan-title style="margin:0 0 8px;color:inherit">Choose a card</h2><p data-fan-instruction style="margin:0 0 12px">Select any face-down card from the fan.</p><div data-deck-fan style="position:relative;height:clamp(170px,42vw,310px);overflow:hidden;isolation:isolate"></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span aria-live="polite">'+count+' cards available</span><button type="button" data-fan-cancel>Cancel</button></div>';
+      dialog.innerHTML='<h2 data-fan-title style="margin:0 0 8px;color:inherit">Choose a card</h2><p data-fan-instruction style="margin:0 0 12px">Select any face-down card from the fan.</p><div data-deck-fan style="position:relative;min-height:0;flex:1 1 0;overflow:hidden;isolation:isolate"></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span aria-live="polite">'+count+' cards available</span><button type="button" data-fan-cancel>Cancel</button></div>';
       const fan=dialog.querySelector('[data-deck-fan]');
       const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const workspace=panel()?.querySelector('.card-row-workspace');
+      if(!workspace){resolve(false);return;}
+      workspace.append(dialog);
+      // Fit one shared, large card geometry to the usable felt, including the lifted edge.
+      const stageW=fan.clientWidth,stageH=fan.clientHeight;
+      const cardH=Math.max(1,Math.min(stageH*.70,stageW*.52)),cardW=cardH*.58;
+      const maxAngle=Math.min(48,Math.max(18,18+(stageW/Math.max(1,stageH)-1)*35));
+      const edge=maxAngle*Math.PI/180,lift=cardH*.17;
+      const edgeWidth=cardW/2*Math.cos(edge)+(cardH/2+lift)*Math.sin(edge)+12;
+      const radius=Math.max(0,(stageW/2-edgeWidth)/Math.sin(edge));
+      const pose=(x=0,y=0,z=0,roll=0,yaw=0,pitch=0,scale=1)=>'perspective(900px) translate3d('+x+'px,'+y+'px,'+z+'px) rotateZ('+roll+'deg) rotateY('+yaw+'deg) rotateX('+pitch+'deg) scale('+scale+')';
+      const stack=pose();
       let finished=false;
       const buttons=[];
       let ready=false, highlighted=-1, gesture=null;
       const highlight=index=>{
         if(!ready||finished||dialog.dataset.picking||highlighted===index)return;
-        if(highlighted>=0){const old=buttons[highlighted].button;old.firstElementChild.style.transform='';old.firstElementChild.style.filter='';old.firstElementChild.style.outline='';}
+        if(highlighted>=0){const old=buttons[highlighted];old.button.style.transform=old.final;old.button.firstElementChild.style.filter='';old.button.firstElementChild.style.outline='';}
         highlighted=index;
-        if(index>=0){const img=buttons[index].button.firstElementChild;img.style.transform='translateY(-12px) scale(1.035)';img.style.filter='brightness(1.12)';img.style.outline='2px solid #f5d99b';}
+        if(index>=0){const entry=buttons[index],img=entry.button.firstElementChild;entry.button.style.transform=entry.outward;img.style.filter='brightness(1.12)';img.style.outline='2px solid #f5d99b';}
       };
       const indexAt=(x,y)=>{const hit=document.elementFromPoint(x,y)?.closest('[data-fan-index]');return hit&&fan.contains(hit)?Number(hit.dataset.fanIndex):-1;};
       const title=dialog.querySelector('[data-fan-title]'),instruction=dialog.querySelector('[data-fan-instruction]');
@@ -5384,61 +5369,73 @@
       for(let i=0;i<count;i++){
         const button=document.createElement('button');
         const t=count===1?0:i/(count-1)*2-1;
-        const angle=t*48;
-        const yaw=-t*23,depth=Math.round((1-Math.abs(t))*18),rise=Math.round(Math.abs(t)*8);
+        const angle=t*maxAngle,rad=angle*Math.PI/180;
+        const yaw=-t*15,depth=(1-Math.abs(t))*6;
+        const x=radius*Math.sin(rad),y=cardH*.12*(1-Math.cos(rad))/(1-Math.cos(edge));
+        const final=pose(x,y,depth,angle,yaw),outward=pose(x+lift*Math.sin(rad),y-lift*Math.cos(rad),depth+6,angle,yaw);
         button.type='button';button.dataset.fanIndex=String(i);
         button.setAttribute('aria-label','Choose card '+(i+1)+' of '+count);
-        button.style.cssText='position:absolute;left:50%;top:12%;width:clamp(55px,14%,100px);aspect-ratio:0.58;padding:0;border:0;background:transparent;transform-origin:50% 170%;cursor:pointer;transition:filter .15s;touch-action:none';
+        button.style.cssText='position:absolute;left:calc(50% - '+cardW/2+'px);top:calc(50% - '+cardH/2+'px);width:'+cardW+'px;height:'+cardH+'px;padding:0;border:0;background:transparent;transform-origin:center;cursor:pointer;touch-action:none';
         const img=document.createElement('img');img.src='assets/tarot/rws/relphi-card-back.svg?v=20261209-living-axis';img.alt='';img.draggable=false;img.style.cssText='display:block;width:100%;height:100%;border-radius:4px;box-shadow:0 2px 5px #0006;pointer-events:none;transition:transform 100ms ease,filter 100ms ease';
         button.append(img);fan.append(button);
-        const final='perspective(680px) translate3d(-50%,'+rise+'px,'+depth+'px) rotateZ('+angle+'deg) rotateY('+yaw+'deg)';
-        button.style.transform=!reduce&&count>1?'perspective(680px) translate3d(-50%,0,0) rotateZ(0deg) rotateY(0deg)':final;
-        buttons.push({button,final});
+        button.style.transform=!reduce&&count>1?stack:final;
+        buttons.push({button,final,outward,x,y,angle,rad,yaw,depth});
         button.disabled=!reduce&&count>1;
         button.onfocus=()=>highlight(i);
         button.onblur=()=>highlight(-1);
         button.onclick=async()=>{
           if(!ready||finished||dialog.dataset.picking)return;
-          highlight(-1);
+          const entry=buttons[i],motion=!reduce&&typeof button.animate==='function';
+          // Retain the actual rendered pose (including any in-flight hover lift).
+          // The same element withdraws, rises, tilts and straightens in one gesture.
+          const startPose=getComputedStyle(button).transform;
           dialog.dataset.picking='true';
+          button.style.transition='none';button.style.transform=startPose;
+          button.style.zIndex='1000';
+          img.style.filter='';img.style.outline='';
           fan.querySelectorAll('button').forEach(b=>{b.disabled=true;});
-          // Move the selected card into the topmost layer before disabling the fan.
-          const bounds=button.getBoundingClientRect();
-          const w=button.offsetWidth,h=button.offsetHeight;
-          const start={left:bounds.left+(bounds.width-w)/2,top:bounds.top+(bounds.height-h)/2,width:w,height:h};
-          button.style.zIndex='1000';fan.append(button);
-          buttons.forEach(entry=>{if(entry.button!==button)entry.button.style.opacity='.18';});
+          buttons.forEach(other=>{if(other!==entry){other.button.style.transition='opacity 300ms ease';other.button.style.opacity='.24';}});
           const face=optionsBridge()?.fanFace?.(i);
           const cancel=dialog.querySelector('[data-fan-cancel]');cancel.disabled=true;
           title.textContent='Turn the card';instruction.textContent='Your selected card';
-          button.style.transformOrigin='50% 50%';
-          const centered=fan.getBoundingClientRect();
-          const width=w,height=h;
-          button.style.cssText='position:fixed;left:'+start.left+'px;top:'+start.top+'px;width:'+start.width+'px;height:'+start.height+'px;padding:0;border:0;background:transparent;z-index:2147482000;transform-origin:center;pointer-events:none';
-          document.body.append(button);
-          const endX=centered.left+(centered.width-width)/2,endY=centered.top+(centered.height-height)/2;
-          const lifted='translate('+(endX-start.left)+'px,'+(endY-start.top)+'px) scale('+(width/start.width)+','+(height/start.height)+')';
-          const motion=!reduce&&typeof button.animate==='function';
-          if(motion){
-            await animate(button,[{transform:'none'},{transform:lifted}],{duration:280,fill:'forwards',easing:'ease-out'});
-            if(finished)return;
-            button.getAnimations().forEach(a=>a.cancel());
-            Object.assign(button.style,{left:endX+'px',top:endY+'px',width:width+'px',height:height+'px',transform:'none'});
-            img.style.transition='none';img.style.transform='';
-          }
-          // Turn the selected card at its existing aspect ratio, before the native
-          // board commits it. Focus remains a separate, explicit consultation.
           try{
-            if(motion&&face?.src){
-              const preload=new Image();preload.src=face.src;try{await preload.decode();}catch(_){}
-              await animate(img,[{transform:'perspective(600px) rotateY(0deg)'},{transform:'perspective(600px) rotateY(90deg)'}],{duration:260,fill:'forwards',easing:'ease-in'});
-              img.src=face.src;img.style.rotate=face.reversed?'180deg':'';
-              await animate(img,[{transform:'perspective(600px) rotateY(-90deg)'},{transform:'perspective(600px) rotateY(0deg)'}],{duration:320,fill:'forwards',easing:'ease-out'});
-            }
-            if(!commit(i)){finish(false);return;}
+            if(motion){
+              const pull=cardH*.22;
+              const bend=pose(entry.x*.62+pull*Math.sin(entry.rad),entry.y*.45-pull*Math.cos(entry.rad),38,entry.angle*.64,entry.yaw*.60,-12,1.025);
+              await animate(button,[{transform:startPose},{transform:bend,offset:.38},{transform:stack}],{duration:580,fill:'forwards',easing:'cubic-bezier(.3,.1,.22,1)'});
+              button.style.transform=stack;button.getAnimations().forEach(a=>a.cancel());
+              if(finished)return;
+              if(face?.src){
+                const preload=new Image();preload.src=face.src;try{await preload.decode();}catch(_){}
+                await animate(img,[{transform:'perspective(900px) rotateY(0deg)'},{transform:'perspective(900px) rotateY(90deg)'}],{duration:250,fill:'forwards',easing:'ease-in'});
+                img.src=face.src;img.style.rotate=face.reversed?'180deg':'';
+                await animate(img,[{transform:'perspective(900px) rotateY(-90deg)'},{transform:'perspective(900px) rotateY(0deg)'}],{duration:300,fill:'forwards',easing:'ease-out'});
+                img.style.transform='none';img.getAnimations().forEach(a=>a.cancel());
+              }
+              // Transfer the same visible card across the native render boundary,
+              // after its pose is centered, without a screen-position change.
+              const start=button.getBoundingClientRect();
+              button.style.cssText='position:fixed;left:'+start.left+'px;top:'+start.top+'px;width:'+start.width+'px;height:'+start.height+'px;padding:0;border:0;background:transparent;z-index:2147482000;transform-origin:center;pointer-events:none';
+              document.body.append(button);
+              dialog.style.visibility='hidden';
+              if(!commit(i)){finish(false);return;}
+              const landing=cardAt(targetIndex)?.querySelector('.or-card-art');
+              if(landing){
+                const end=landing.getBoundingClientRect();
+                if(end.width>0&&end.height>0){
+                  const visibility=landing.style.visibility;landing.style.visibility='hidden';
+                  try{
+                    const dx=end.left+end.width/2-start.left-start.width/2,dy=end.top+end.height/2-start.top-start.height/2;
+                    const rotation=Number(optionsBridge()?.capture?.()?.rowCardTransforms?.[targetIndex]?.rotation)||0,angle=rotation*Math.PI/180;
+                    const scale=Math.min(end.width/(Math.abs(Math.cos(angle))*start.width+Math.abs(Math.sin(angle))*start.height),end.height/(Math.abs(Math.sin(angle))*start.width+Math.abs(Math.cos(angle))*start.height));
+                    await animate(button,[{transform:pose()},{transform:pose(dx*.56,dy*.56,22,rotation*.56,0,-7,(1+scale)/2),offset:.55},{transform:pose(dx,dy,0,rotation,0,0,scale)}],{duration:520,fill:'forwards',easing:'cubic-bezier(.25,.15,.22,1)'});
+                  }finally{landing.style.visibility=visibility;}
+                }
+              }
+            }else if(!commit(i)){finish(false);return;}
             finish(true);
             completeReadingDraw(targetIndex);
-          }finally{button.remove();}
+          }finally{button.remove();if(!finished)finish(false);}
 
         };
       }
@@ -5448,35 +5445,31 @@
       fan.onpointerdown=event=>{if(!ready||event.pointerType==='mouse'||dialog.dataset.picking)return;gesture=event.pointerId;fan.setPointerCapture(event.pointerId);highlight(indexAt(event.clientX,event.clientY));event.preventDefault();};
       fan.onpointerup=event=>{if(gesture!==event.pointerId)return;const index=indexAt(event.clientX,event.clientY);gesture=null;if(fan.hasPointerCapture(event.pointerId))fan.releasePointerCapture(event.pointerId);if(index>=0)buttons[index].button.click();else highlight(-1);};
       fan.onpointercancel=()=>{gesture=null;highlight(-1);};
-      const workspace=panel()?.querySelector('.card-row-workspace');
-      if(!workspace){finish(false);return;}
-      workspace.append(dialog);
       syncCardConsultation();
       dialog.querySelector('[data-fan-cancel]').focus();
       if(!reduce&&count>1&&buttons[0].button.animate){
         (async()=>{
-          const stack='perspective(680px) translate3d(-50%,0,0) rotateZ(0deg) rotateY(0deg)';
           if(presentation.shuffled){
           title.textContent='Riffle shuffle';instruction.textContent='Dividing and interleaving the deck';
           const split=buttons.map((entry,rank)=>{
             const source=presentation.order[rank],side=source<presentation.cut?-1:1;
-            const offset=side*70;
-            const packet='perspective(680px) translate3d(calc(-50% + '+offset+'px),-8px,22px) rotateZ('+(side*13)+'deg) rotateY('+(side*20)+'deg)';
+            const offset=side*Math.min(cardW*.68,stageW*.22);
+            const packet=pose(offset,-cardH*.035,12,side*13,side*20,-5);
             entry.button.style.transformOrigin='50% 50%';
             entry.button.style.transform=stack;
             return {entry,packet,side,source};
           });
           await Promise.all(split.map(({entry,packet})=>animate(entry.button,[{transform:stack},{transform:packet}],{duration:420,fill:'forwards',easing:'ease-in-out'})));
           if(finished)return;
-          await Promise.all(split.map(({entry,packet,side},rank)=>animate(entry.button,[{transform:packet},{transform:'perspective(680px) translate3d(calc(-50% + '+(side*28)+'px),-18px,35px) rotateZ('+(side*5)+'deg) rotateY('+(side*10)+'deg)',offset:.45},{transform:stack}],{duration:340,delay:rank*12,fill:'forwards',easing:'ease-in-out'})));
+          await Promise.all(split.map(({entry,packet,side},rank)=>animate(entry.button,[{transform:packet},{transform:pose(side*cardW*.24,-cardH*.075,28,side*5,side*10,-8),offset:.45},{transform:stack}],{duration:340,delay:rank*12,fill:'forwards',easing:'ease-in-out'})));
           if(finished)return;
           }
           title.textContent='Choose a card';instruction.textContent='Select any face-down card from the fan.';
           await Promise.all(buttons.map(({button,final},i)=>{
-            button.style.transformOrigin='50% 170%';button.style.transform=final;
+            button.style.transform=final;
             return animate(button,[{transform:stack},{transform:final}],{duration:520,delay:i*3,fill:'forwards',easing:'cubic-bezier(.2,.7,.2,1)'});
           }));
-          if(!finished){ready=true;buttons.forEach(({button})=>{button.getAnimations().forEach(a=>a.cancel());button.disabled=false;});}
+          if(!finished){ready=true;buttons.forEach(({button})=>{button.getAnimations().forEach(a=>a.cancel());button.style.transition='transform 140ms ease';button.disabled=false;});}
         })();
       }else{ready=true;buttons.forEach(({button})=>{button.disabled=false;});}
     });
@@ -5586,62 +5579,11 @@
     root.classList.toggle('relphi-celtic-crossed',isCeltic&&acknowledged);
   }
 
-  let freeAutoLayoutBusy=false;
-  function fitFreeReadingGrid(root=panel()) {
-    if(freeAutoLayoutBusy || !root || settingsOpen || craftedReadingActive() || boardHasCraftedStructure(root))return false;
-    const bridge=optionsBridge(),snap=bridge?.capture?.();
-    if(!snap)return false;
-    const count=Array.isArray(snap.shortList)?snap.shortList.length:0;
-    if(!count)return false;
-    const positions=genericPositions(Array.from({length:count},(_,i)=>'Card '+(i+1)));
-    const signature=count+'|'+Math.round(autoLayoutViewport().width)+'|'+Math.round(autoLayoutViewport().height);
-    if(root.dataset.relphiFreeGridSignature===signature)return false;
-    // Free mode's untouched, automatically arranged cards may be reflowed.
-    // Never replace a layout after the reader has manually moved or rotated it.
-    const previousCount=Number(root.dataset.relphiFreeGridCount)||0;
-    const existing=snap.rowEnvelopeLayout||{},transforms=snap.rowCardTransforms||{};
-    const managed=root.dataset.relphiFreeGridManaged==='true';
-    if(!managed && Object.keys(existing).length)return false;
-    if(managed && Object.entries(transforms).some(([key,v])=>Number(v.rotation||0)!==0))return false;
-    if(managed&&root.dataset.relphiFreeGridTransforms){let saved;try{saved=JSON.parse(root.dataset.relphiFreeGridTransforms);}catch(_){saved={};}if(Object.entries(saved).some(([i,t])=>Math.abs(Number(transforms[i]?.scale||1)-Number(t.scale||1))>.001))return false;}
-    if(managed && Object.keys(existing).length && previousCount){
-      // A reader's subsequent rearrangement takes ownership away from auto-fit.
-      const oldSaved=root.dataset.relphiFreeGridCoordinates;
-      if(oldSaved){
-        let expected;try{expected=JSON.parse(oldSaved);}catch(_){expected={};}
-        if(Object.entries(expected).some(([i,p])=>Math.abs(Number(existing[i]?.x)-p.x)>1||Math.abs(Number(existing[i]?.y)-p.y)>1))return false;
-      }
-    }
-    freeAutoLayoutBusy=true;
-    try{
-      snap.rowEnvelopeLayout={};snap.rowCardTransforms={};
-      positions.forEach((item,i)=>{
-        snap.rowEnvelopeLayout[i]={x:item.transform.x*CANVAS_W,y:item.transform.y*CANVAS_H};
-        snap.rowCardTransforms[i]={scale:item.transform.scale,rotation:0,zIndex:1};
-      });
-      snap.rowPanX=0;snap.rowPanY=0;snap.rowZoom=1;
-      root.dataset.relphiFreeGridSignature=signature;
-      root.dataset.relphiFreeGridCount=String(count);
-      root.dataset.relphiFreeGridManaged='true';
-      root.dataset.relphiFreeGridCoordinates=JSON.stringify(snap.rowEnvelopeLayout);
-      root.dataset.relphiFreeGridTransforms=JSON.stringify(snap.rowCardTransforms);
-      bridge.applyGeometry({rowEnvelopeLayout:snap.rowEnvelopeLayout,rowCardTransforms:snap.rowCardTransforms,rowPanX:0,rowPanY:0,rowZoom:1,rowLayoutSpacingAccepted:true});
-      requestAnimationFrame(()=>zoomExtents());
-      return true;
-    }finally{freeAutoLayoutBusy=false;}
-  }
-
   function enhance(root = panel()) {
     if (!root) return;
-    const trigger=document.getElementById('relphiOpenDrawingBoardCurrent');
     if (!initialized) initialized=true;
-    boardOpen=trigger?.getAttribute('aria-expanded')==='true';
+    boardOpen=true;
     setBoardMode(root,settingsOpen&&settingsMode==='crafted'?'referents':(craftedReadingActive()||boardHasCraftedStructure(root))?'crafted':'board');
-    if (!boardOpen) {
-      root.hidden=true;
-      if (trigger) { trigger.textContent='Open Drawing Board'; trigger.setAttribute('aria-expanded','false'); }
-      return;
-    }
     root.hidden=false;
     root.removeAttribute('hidden');
     if (migrateLegacyDenseAutoLayout(root)) { requestAnimationFrame(()=>enhance(root)); return; }
@@ -5651,7 +5593,6 @@
     installRecursionBoard(root);
     ensureBoardChrome(root);
     installPermanentControls(root);
-    fitFreeReadingGrid(root);
     installBespokeContinuation(root);
     syncZoomToolbarVisibility(root);
     installPinchZoom(root);
@@ -5677,11 +5618,9 @@
   function clearCardsOnly(root=panel()) {
     if(readingActive())return concludeSacredReading(root);
     const bridge=optionsBridge();
-    const trigger=document.getElementById('relphiOpenDrawingBoardCurrent');
-    if (!root || !bridge || !trigger || !canDraw() || openingKeyActive()) return false;
+    if (!root || !bridge || !canDraw() || openingKeyActive()) return false;
     if(!bridge.clearCards())return false;
     boardOpen=true;
-    for(const key of ['relphiFreeGridSignature','relphiFreeGridCount','relphiFreeGridManaged','relphiFreeGridCoordinates','relphiFreeGridTransforms'])delete root.dataset[key];
     if (recursionActive()) {
       recursionSession={level:1,maxLevel:1,complete:false};
       recursionPortalLevel=0;
@@ -5768,7 +5707,7 @@
     const text=String(question||'').trim();
     if(!root||!text||!optionsBridge()||!prefabBridge())return false;
     if(readingActive()||settingsOpen)return false;
-    setBoardOpen(true);
+    openBoard();
     settingsOpen=true;ensureSettingsTransaction(root);settingsMode='crafted';
     optionsSession=null;
     beginOptionsSession();
@@ -5890,20 +5829,9 @@
 
   function boot() {
     const root=panel();
-    const trigger=document.getElementById('relphiOpenDrawingBoardCurrent');
-    if (!root || !trigger || !prefabBridge() || !optionsBridge()) return false;
+    if (!root || !prefabBridge() || !optionsBridge() || !root.querySelector('.card-row-drawing-board')) return false;
     initialized=true;
-    boardOpen=trigger.getAttribute('aria-expanded')==='true' && !root.hidden;
-    if (!boardOpen) { root.hidden=true; trigger.textContent='Open Drawing Board'; trigger.setAttribute('aria-expanded','false'); }
-    else enhance(root);
-    if (new URLSearchParams(location.search).get('standaloneDrawingBoard') === '1') {
-      document.body.classList.add('relphi-dedicated-board');
-      document.title='Drawing Board · Oracle of Relphi';
-      const heading=document.getElementById('tarotLedgerTitle');
-      if(heading){heading.replaceChildren(document.createTextNode('Drawing '));const red=document.createElement('span');red.className='red';red.textContent='Board';heading.append(red);}
-      const brand=document.querySelector('.relphi-ledger-tool-header .relphi-tool-brandline');if(brand){brand.replaceChildren(document.createTextNode('by Oracle of '));const red=document.createElement('span');red.className='red';red.textContent='Relphi';brand.append(red);}
-      if (!boardOpen) setBoardOpen(true,{fit:true});
-    }
+    openBoard();
     return true;
   }
   function bootUntilReady(attempt=0){

@@ -472,13 +472,21 @@ main { margin-top: 2.6em; }
   margin: 2.6em auto 3em auto;
   text-align: left;
 }
-/* The Drawing Board is a full-viewport-width section, not a Ledger-width article. */
+/* The native Drawing Board owns one full-width column for its header and board. */
+.drawing-board-app-shell,
 .tarot-app-shell:has(> #shortListPanel:not([hidden])) {
   max-width: none;
   width: 100%;
   box-sizing: border-box;
 }
-.tarot-app-shell:has(> #shortListPanel:not([hidden])) > :not(#shortListPanel) {
+.drawing-board-app-shell {
+  margin: 0 auto 3em;
+}
+.drawing-board-app-shell > #shortListPanel {
+  margin-block-start: 0;
+}
+/* Only legacy mixed pages constrain non-board content to Ledger width. */
+.tarot-app-shell:not(.drawing-board-app-shell):has(> #shortListPanel:not([hidden])) > :not(#shortListPanel) {
   max-width: 1180px;
   margin-inline: auto;
 }
@@ -728,7 +736,7 @@ main { margin-top: 2.6em; }
     grid-template-columns: 1fr;
     display: grid;
   }
-  .tarot-app-shell {
+  .tarot-app-shell:not(.drawing-board-app-shell) {
     margin-top: 3.2em;
   }
 }
@@ -18360,8 +18368,8 @@ html body .or-card-grid.tarot-result-grid{align-items:start!important;grid-auto-
 .card-row-board .card-row-item.is-description-mini .or-card-essence {
   display: block !important;
   padding: .32rem .45rem !important;
-  font-size: .82rem !important;
-  line-height: 1.08 !important;
+  font-size: .65rem !important;
+  line-height: 1.18 !important;
 }
 
 /* v335 Landing buttons: make real actions visibly interactive. */

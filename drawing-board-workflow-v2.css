@@ -52,8 +52,9 @@
 #shortListPanel .relphi-icon-button svg,#shortListPanel .relphi-tool-trigger svg{width:1.15rem!important;height:1.15rem!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
 #shortListPanel .relphi-workspace-tools{position:relative!important;display:flex!important;align-items:center!important;gap:.3rem!important}
 /* Keep the description-layer card name centered on the card, independent of the add/remove control. */
-#shortListPanel .card-row-workspace .or-card-layer.relphi-info-layer>.or-layer-head.relphi-info-static{display:grid!important;grid-template-columns:2rem minmax(0,1fr) 2rem!important;align-items:center!important;width:100%!important;min-width:0!important}
-#shortListPanel .card-row-workspace .or-card-layer.relphi-info-layer>.or-layer-head.relphi-info-static>.or-card-title-banner.card-title-link{grid-column:2!important;justify-self:center!important;align-self:center!important;width:max-content!important;max-width:100%!important;min-width:0!important;margin-inline:0!important;text-align:center!important;box-sizing:border-box!important}
+#shortListPanel .card-row-workspace .or-card-layer.relphi-info-layer{--relphi-description-layer-font-size:.65rem;--relphi-description-layer-line-height:1.18;--relphi-description-title-size:.70rem}
+#shortListPanel .card-row-workspace .or-card-layer.relphi-info-layer>.or-layer-head.relphi-info-static{display:grid!important;grid-template-columns:minmax(0,1fr)!important;align-items:center!important;width:100%!important;min-width:0!important}
+#shortListPanel .card-row-workspace .or-card-layer.relphi-info-layer>.or-layer-head.relphi-info-static>.or-card-title-banner.card-title-link{grid-column:1!important;justify-self:center!important;align-self:center!important;width:100%!important;max-width:100%!important;min-width:0!important;margin-inline:0!important;text-align:center!important;box-sizing:border-box!important}
 #shortListPanel .card-row-workspace .or-card-layer.relphi-info-layer>.or-layer-head.relphi-info-static>.or-card-layer-add{grid-column:3!important;justify-self:end!important;align-self:center!important;margin:0!important}
 #shortListPanel .relphi-tool-trigger.is-active{border-color:var(--relphi-board-red)!important;color:var(--relphi-board-red)!important;background:#fff7f6!important}
 #shortListPanel .relphi-tool-flyout{position:absolute!important;left:auto!important;right:0!important;bottom:calc(100% + .45rem)!important;z-index:1510!important;display:grid!important;gap:.45rem!important;width:min(22rem,calc(100vw - 2rem))!important;padding:.65rem!important;border:1px solid rgba(17,17,17,.25)!important;border-radius:10px!important;background:#fffdf8!important;box-shadow:0 12px 30px rgba(0,0,0,.24)!important;text-align:left!important}
@@ -212,7 +213,7 @@
 
 /* Quiet document utilities live between the felt and Reading Text. Draw remains
    the only red primary action in the Drawing Board command hierarchy. */
-#shortListPanel .relphi-board-document-actions{
+#shortListPanel .relphi-board-document-actions:not([hidden]){
   display:grid!important;
   grid-template-columns:minmax(0,1fr)!important;
   gap:.28rem!important;
@@ -994,14 +995,14 @@ body.relphi-attune-open{overflow:hidden!important}
 #shortListPanel .relphi-global-board-actions{display:none!important}
 #shortListPanel .relphi-board-commandbar{
   display:grid!important;
-  grid-template-columns:minmax(0,1fr) minmax(0,auto);
-  grid-template-areas:'title title' 'methods sky' 'settings actions';
+  grid-template-columns:minmax(0,1fr) max-content minmax(0,auto);
+  grid-template-areas:'title sky actions' 'methods settings actions';
   align-items:center!important;
-  gap:.4rem .7rem!important;
+  gap:.35rem .65rem!important;
   width:100%!important;
   box-sizing:border-box!important;
   margin:0!important;
-  padding:.72rem .82rem!important;
+  padding:.55rem .75rem!important;
   border-bottom:1px solid var(--relphi-board-line)!important;
   background:#fff!important;
 }
@@ -1032,7 +1033,7 @@ body.relphi-attune-open{overflow:hidden!important}
 #shortListPanel .relphi-reading-methods>button:focus-visible {outline:2px solid #dc1f18;outline-offset:2px}
 #shortListPanel .relphi-board-command-left{
   grid-area:settings;
-  display:flex!important;
+  display:flex;
   align-items:center!important;
   gap:.38rem!important;
   flex-wrap:wrap;
@@ -1040,7 +1041,7 @@ body.relphi-attune-open{overflow:hidden!important}
 }
 #shortListPanel .relphi-board-command-title{
   grid-area:title;
-  display:inline-flex!important;
+  display:inline-flex;
   align-items:center!important;
   gap:.42rem!important;
   min-width:0!important;
@@ -1088,6 +1089,7 @@ body.relphi-attune-open{overflow:hidden!important}
   color:#a61712!important;
 }
 #shortListPanel .relphi-board-sky-row{grid-area:sky;justify-self:end;min-width:0}
+#shortListPanel .relphi-board-commandbar > [hidden]{display:none}
 #shortListPanel .drawing-board-top-actions.relphi-board-command-actions{
   grid-area:actions;
   display:flex!important;
@@ -1346,12 +1348,18 @@ body.relphi-attune-open{overflow:hidden!important}
 }
 #shortListPanel .relphi-board-settings-panel .relphi-options-heading{display:none!important}
 
-@media(max-width:760px){
+@media(max-width:1100px){
   #shortListPanel .relphi-board-commandbar{
-    grid-template-columns:minmax(0,1fr);
-    grid-template-areas:'title' 'methods' 'sky' 'settings' 'actions';
+    grid-template-columns:minmax(0,1fr) max-content;
+    grid-template-areas:'title settings' 'methods methods' 'sky actions';
     align-items:stretch!important;
     gap:.55rem!important;
+  }
+}
+@media(max-width:760px){
+  #shortListPanel .relphi-board-commandbar{
+    grid-template-columns:minmax(0,1fr) max-content;
+    grid-template-areas:'title settings' 'methods methods' 'sky sky' 'actions actions';
   }
   #shortListPanel .relphi-board-command-left{justify-content:flex-start}
   #shortListPanel .relphi-board-sky-row{justify-self:start}
@@ -3668,9 +3676,9 @@ body:has(.relphi-attune-reader),body:has(.relphi-focus-reader){
 #shortListPanel .relphi-template-tile[aria-pressed="true"]{border-color:#a61712;box-shadow:inset 0 0 0 1px #a61712;background:#fff5f3}
 #shortListPanel .relphi-template-tile:focus-visible{outline:2px solid #a61712;outline-offset:2px}
 #shortListPanel .relphi-template-art{display:block;width:100%;height:auto;border-radius:6px;aspect-ratio:2/1;overflow:hidden}
-#shortListPanel .relphi-template-art-scroll{min-width:0;max-width:100%;max-height:22rem;overflow:auto;border-radius:6px;overscroll-behavior:contain;background:#7d1f28}
+#shortListPanel .relphi-template-art-scroll{min-width:0;max-width:100%;border-radius:6px;background:#7d1f28}
 #shortListPanel .relphi-template-art-scroll:focus-visible{outline:2px solid #a61712;outline-offset:2px}
-#shortListPanel .relphi-template-art-scroll>.relphi-template-art{min-width:var(--relphi-template-art-min-width,0px);max-width:none;aspect-ratio:var(--relphi-template-art-ratio,2/1)}
+#shortListPanel .relphi-template-art-scroll>.relphi-template-art{width:100%;min-width:0;max-width:100%;max-height:22rem;aspect-ratio:var(--relphi-template-art-ratio,2/1)}
 #shortListPanel .relphi-template-tile strong{font-size:.72rem;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
 #shortListPanel .relphi-template-tile small,#shortListPanel .relphi-template-detail header small{font-size:.66rem;color:#655d56}
 #shortListPanel .relphi-template-detail{display:grid;gap:.5rem;min-width:0;padding:.65rem;border:1px solid #d8cec5;border-radius:9px;background:#fffdf8}
@@ -3689,8 +3697,10 @@ body:has(.relphi-attune-reader),body:has(.relphi-focus-reader){
 #shortListPanel .relphi-deck-fan-dialog{position:absolute;inset:.5rem;z-index:1650;display:flex;flex-direction:column;justify-content:center;align-items:stretch;max-width:none;border-radius:9px}
 #shortListPanel .relphi-deck-fan-dialog [data-deck-fan]{width:100%;flex:none}
 
-/* Dedicated Drawing Board entry point uses the compact Sky Chart brand hierarchy. */
-.relphi-dedicated-board .relphi-ledger-tool-header{box-sizing:border-box;width:100%;margin:0 0 10px;padding:8px 12px;display:flex;flex-direction:column;align-items:flex-start;gap:0;text-align:left;border:1px solid rgba(31,27,24,.18);border-radius:16px;background:#fffdf8}
-.relphi-dedicated-board #tarotLedgerTitle{font:800 1.15rem/1.1 system-ui,sans-serif;margin:0}
-.relphi-dedicated-board .relphi-ledger-tool-header .relphi-tool-brandline{font:600 .76rem/1.2 system-ui,sans-serif;margin:0}
-.relphi-dedicated-board .relphi-ledger-tool-header .tarot-hero-subtitle{display:none}
+/* Option A: one unobtrusive page wordmark in the existing floating-logo clearance.
+   It is outside the board renderer and scrolls normally; the real nav stays fixed. */
+.relphi-dedicated-board .drawing-board-tool-header{display:flex;align-items:center;min-height:48px;margin:0 0 .35rem;padding:0 0 0 calc(48px + .55rem);text-align:left}
+.relphi-dedicated-board .drawing-board-brand-copy{min-width:0}
+.relphi-dedicated-board #drawingBoardTitle{font:800 1rem/1.1 system-ui,sans-serif;margin:0;white-space:nowrap}
+.relphi-dedicated-board .drawing-board-tool-header .relphi-tool-brandline{font:600 .69rem/1.2 system-ui,sans-serif;margin:0}
+

@@ -1101,6 +1101,7 @@
     if (has('customCardArt')) state.customCardArt = cloneBoardValue(snapshot.customCardArt, {});
     if (has('cardRowBoardOpen')) state.cardRowBoardOpen = snapshot.cardRowBoardOpen !== false;
     if (has('cardRowSettingsOpen')) state.cardRowSettingsOpen = !!snapshot.cardRowSettingsOpen;
+    migrateLegacyFreeRowGeometry();
     if(crowleyOpeningActive()){
       const s=state.rowActiveLayout.openingKeySession,verified=validatedOpeningPacket(s);
       if(!verified||s.phase==='validated'||verified.join('|')!==state.shortList.join('|'))clearOpeningProjection();
@@ -1175,9 +1176,8 @@
     saveDrawingBoardSession();
   }
   function openRestoredDrawingBoard() {
-    const openButton = document.getElementById('landingOpenBoard');
-    if (openButton) openButton.click();
-    const panel = document.getElementById('shortListPanel');
+    if (!isDedicatedDrawingBoardPage()) return;
+    const panel = $('shortListPanel');
     if (panel) panel.hidden = false;
     expandCardRow();
   }
@@ -1271,11 +1271,6 @@
     if (crowleyOpeningActive() || !(state.shortList || []).length) return;
     state.mode = 'board';
     state.cardRowBoardOpen = true;
-    const trigger = $('relphiOpenDrawingBoardCurrent');
-    if (trigger) {
-      trigger.textContent = 'Close Drawing Board';
-      trigger.setAttribute('aria-expanded', 'true');
-    }
     commitShortList([]);
     state.rowCardReversals={};state.rowCardManual=[];resetRowDrawDeck();
     queueDrawingBoardSave();
@@ -2671,7 +2666,13 @@
     const width = panel?.clientWidth || Math.min(window.innerWidth || 980, 1180);
     return Math.max(CARD_ROW_ENVELOPE_W, width - 48);
   }
+  function isUnstructuredFreeRow() {
+    return !state.rowActiveLayout && !(state.shortListPositionLabels||[]).some(Boolean) &&
+      !(state.shortListPositionCardIds||[]).some(Boolean) && !(state.rowPositionMeta||[]).length &&
+      (!state.rowSacredMethod || state.rowSacredMethod==='free');
+  }
   function rowDefaultColumnCount() {
+    if(isUnstructuredFreeRow())return Math.max(1,rowSlotCount());
     // The default spread should not reflow while zooming. Zoom scales the table; it does not
     // recompute the envelope grid or move cards into different rows.
     const logicalWidth = cardRowAvailableWidth();
@@ -2688,7 +2689,20 @@
     const rows = rowDefaultRowCount(slotCount);
     return CARD_ROW_ENVELOPE_H + rowDefaultStepY() * (rows - 1);
   }
+  function freeRowAnchor(index) {
+    for(let i=index-1;i>=0;i--){
+      const saved=state.rowEnvelopeLayout?.[i];
+      if(saved&&Number.isFinite(Number(saved.x))&&Number.isFinite(Number(saved.y))){
+        return {index:i,x:Number(saved.x),y:Number(saved.y),scale:rowCardTransform(i).scale};
+      }
+    }
+    return null;
+  }
   function rowEnvelopeDefaultPosition(index) {
+    if(isUnstructuredFreeRow()){
+      const anchor=freeRowAnchor(index);
+      return anchor?{x:anchor.x+(index-anchor.index)*CARD_ROW_ENVELOPE_W*anchor.scale,y:anchor.y}:{x:index*CARD_ROW_ENVELOPE_W,y:0};
+    }
     const cols = rowDefaultColumnCount();
     return { x: (index % cols) * rowDefaultStepX(), y: Math.floor(index / cols) * rowDefaultStepY() };
   }
@@ -2704,6 +2718,32 @@
       return Math.abs(Number(saved.x) - old.x) <= 1 && Math.abs(Number(saved.y) - old.y) <= 1;
     });
   }
+  // The old workflow stored only its generated prefix; after reload it forgot
+  // it owned that geometry. Recognize the exact old auto-grid formula, never
+  // replace an intentionally altered layout, and let native free positions own
+  // both existing and future cards. The legacy grid's reference dimensions
+  // were 900×760, with a 4px gutter and a 68px sticker allowance.
+  function migrateLegacyFreeRowGeometry() {
+    if(!isUnstructuredFreeRow()||!state.rowLayoutSpacingAccepted)return false;
+    const positions=state.rowEnvelopeLayout||{}, transforms=state.rowCardTransforms||{};
+    const count=Object.keys(positions).length;
+    if(!count||count>state.shortList.length||Object.keys(transforms).length!==count)return false;
+    for(let cols=1;cols<=count;cols++){
+      const rows=Math.ceil(count/cols),height=CARD_ROW_ENVELOPE_W*866/500+68;
+      const scale=Math.max(.32,Math.min(.88,892/(CARD_ROW_ENVELOPE_W*cols),752/(height*rows)));
+      const width=CARD_ROW_ENVELOPE_W*scale;
+      const match=Array.from({length:count},(_,i)=>{
+        const p=positions[i],tr=transforms[i],row=Math.floor(i/cols);
+        const rowCount=Math.min(cols,count-row*cols);
+        const x=4+(cols-rowCount)*width/2+(i%cols)*width;
+        const y=4+68*scale+row*height*scale;
+        return p&&tr&&Math.abs(Number(p.x)-x)<1.5&&Math.abs(Number(p.y)-y)<1.5&&
+          Math.abs(Number(tr.scale)-scale)<.002&&Number(tr.rotation||0)===0&&Number(tr.zIndex||1)===1;
+      }).every(Boolean);
+      if(match){state.rowEnvelopeLayout={};state.rowCardTransforms={};return true;}
+    }
+    return false;
+  }
   function rowEnvelopePosition(index) {
     const saved = state.rowEnvelopeLayout?.[index];
     if (saved && Number.isFinite(Number(saved.x)) && Number.isFinite(Number(saved.y))) {
@@ -2714,7 +2754,8 @@
   }
   function rowCardTransform(index) {
     const saved = state.rowCardTransforms?.[index] || {};
-    const scale = Math.max(.32, Math.min(2.5, Number(saved.scale) || 1));
+    const inheritedScale=isUnstructuredFreeRow()&&!Number.isFinite(Number(saved.scale))?freeRowAnchor(index)?.scale:1;
+    const scale = Math.max(.32, Math.min(2.5, Number(saved.scale) || inheritedScale || 1));
     const rotation = Math.max(-180, Math.min(180, Number(saved.rotation) || 0));
     const zIndex = Math.max(0, Math.min(100, Number(saved.zIndex) || 1));
     return { scale, rotation, zIndex };
@@ -3839,6 +3880,7 @@
   function applyChipFilter(value) {
     value = String(value || '').trim();
     if (!value) return;
+    if (isDedicatedDrawingBoardPage()) { const target = new URL('/tarot.html', location.origin); target.searchParams.set('filter', value); location.assign(target.href); return; }
     if (!state.cardFilters.includes(value)) state.cardFilters.push(value);
     state.mode = state.query ? 'search' : 'all';
     showPanel('browsePanel'); renderBrowse(); pushHistory();
@@ -4049,6 +4091,7 @@
   }
   function setVisible(id, visible) { const el = $(id); if (el) el.hidden = !visible; }
   function setSummaryVisible(visible) { const el = $('tarotSummary'); if (el) el.hidden = !visible; }
+  function isDedicatedDrawingBoardPage() { return document.body?.classList?.contains('relphi-dedicated-board'); }
   function isDedicatedSkyChartPage() { return document.body?.classList?.contains('sky-chart-page'); }
   function historySnapshot() {
     return { relphiTarot: true, mode:isDedicatedSkyChartPage() ? 'chart' : state.mode, query:state.query };
@@ -10753,7 +10796,7 @@ ${notes || ''}`;
   function openFullEntryById(id) {
     const card = cardById(id);
     if (!card) return;
-    if (isDedicatedSkyChartPage()) {
+    if (isDedicatedSkyChartPage() || isDedicatedDrawingBoardPage()) {
       openDedicatedSkyCardInspector(card);
       return;
     }
@@ -10874,7 +10917,46 @@ ${notes || ''}`;
     }, { passive: false });
   }
 
+  function bindEntryActions() {
+    ['cardDetail','spreadCardDetail','shortListPanel'].forEach(id => { const el = $(id); if (el) el.addEventListener('click', event => {
+      const filter = event.target.closest('[data-filter]');
+      if (filter) { event.preventDefault(); event.stopPropagation(); applyChipFilter(filter.dataset.filter); return; }
+      const btn = event.target.closest('[data-shortlist]');
+      if (btn) { event.preventDefault(); event.stopPropagation(); toggleShortList(btn.dataset.shortlist); return; }
+      const fullEntry = event.target.closest('[data-card-id]');
+      if (fullEntry) { event.preventDefault(); event.stopPropagation(); openFullEntryById(fullEntry.dataset.cardId); return; }
+    }); });
+  }
+
+  function bindBoardHistoryKeys() {
+    document.addEventListener('keydown', event => {
+      const target = event.target;
+      const editing = target && (target.closest('input, textarea, select') || target.isContentEditable);
+      if (editing || !(event.ctrlKey || event.metaKey)) return;
+      const key = event.key.toLowerCase();
+      if (key === 'z' && !event.shiftKey) { event.preventDefault(); undoShortList(); }
+      if (key === 'y' || (key === 'z' && event.shiftKey)) { event.preventDefault(); redoShortList(); }
+    });
+  }
+
+  function initDrawingBoard() {
+    state.mode = 'board';
+    state.cardRowBoardOpen = true;
+    prepareExamplePlaceholders(document);
+    bindCardLayerWheelBridge();
+    bindEntryActions();
+    window.addEventListener('resize', scheduleCelticFit);
+    renderShortList();
+    expandCardRow();
+  }
+
   function init() {
+    if (isDedicatedDrawingBoardPage()) {
+      bindBoardHistoryKeys();
+      initDrawingBoard();
+      return;
+    }
+    bindEntryActions();
     const initialHash = window.location.hash;
     replaceHistory();
     window.addEventListener('popstate', (event) => {
@@ -10894,27 +10976,11 @@ ${notes || ''}`;
     bindCardLayerWheelBridge();
     bindResultPanelWheelBridge();
     bindDetailPanelWheelBridge();
-    document.addEventListener('keydown', event => {
-      const target = event.target;
-      const editing = target && (target.closest('input, textarea, select') || target.isContentEditable);
-      if (editing || !(event.ctrlKey || event.metaKey)) return;
-      const key = event.key.toLowerCase();
-      if (key === 'z' && !event.shiftKey) { event.preventDefault(); undoShortList(); }
-      if (key === 'y' || (key === 'z' && event.shiftKey)) { event.preventDefault(); redoShortList(); }
-    });
     $('showAllCards').addEventListener('click', showAll); $('hideAllCards').addEventListener('click', clearToIdle); $('clearSearch').addEventListener('click', clearToIdle);
     $('runCommand').addEventListener('click', () => runSearch()); if ($('clearSearchKeywords')) $('clearSearchKeywords').addEventListener('click', clearSearchKeywordsKeepFilters); if ($('clearSearchKeywordsCollapsed')) $('clearSearchKeywordsCollapsed').addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); clearSearchKeywordsKeepFilters(); }); qsa('[data-clear-search-terms]').forEach(btn => btn.addEventListener('click', clearSearchKeywordsKeepFilters)); $('oracleCommand').addEventListener('input', handleSearchInput); $('oracleCommand').addEventListener('paste', () => window.setTimeout(() => openSkyChartFromPastedSearch($('oracleCommand').value), 0)); $('oracleCommand').addEventListener('keydown', e => { if (e.key === 'Enter') runSearch(); if (e.key === 'Escape') hideCommandMenu(); });
     $('resetVisibility').addEventListener('click', resetVisibility); $('showDecansOnly').addEventListener('click', showDecansOnly); qsa('input[data-rank-mode]').forEach(i => i.addEventListener('change', () => setRankMode(i.dataset.rankMode, i.checked))); qsa('input[data-filter-group]').forEach(i => i.addEventListener('change', () => { if (i.dataset.filterGroup === 'rank') syncRankModeToggles(); renderBrowse(); })); syncRankModeToggles();
     $('drawMode')?.addEventListener('click', openSpread); $('spreadSelect').addEventListener('change', () => { syncSpreadControls(); if (state.currentSpread.length) renderSpread(); }); $('spreadOutput').addEventListener('click', handleSpreadClick); $('spreadOutput').addEventListener('keydown', handleSpreadKeydown); $('drawSpread').addEventListener('click', drawSpread); if ($('revealSpread')) $('revealSpread').addEventListener('click', revealAllSpreadCards); $('clearSpread').addEventListener('click', clearSpread); $('downloadSpreadHtml').addEventListener('click', downloadSpreadHtml); $('downloadSpreadJson').addEventListener('click', () => state.currentSpread.length && download('spread-data.json', JSON.stringify(spreadData(), null, 2), 'application/json')); if ($('crossedLayoutToggle')) $('crossedLayoutToggle').addEventListener('change', e => { state.crossedLayout = e.target.checked; renderSpread(); }); if ($('positionStickerToggle')) $('positionStickerToggle').addEventListener('change', e => { state.positionStickers = e.target.checked; renderSpread(); }); if ($('tutorialOrderToggle')) $('tutorialOrderToggle').addEventListener('change', e => { state.revealGuideEnabled = e.target.checked; state.revealGuideActive = e.target.checked && state.currentSpread.some(x => !x.revealed); renderSpread(); });
 
-    ['cardDetail','spreadCardDetail','shortListPanel'].forEach(id => { const el = $(id); if (el) el.addEventListener('click', event => {
-      const filter = event.target.closest('[data-filter]');
-      if (filter) { event.preventDefault(); event.stopPropagation(); applyChipFilter(filter.dataset.filter); return; }
-      const btn = event.target.closest('[data-shortlist]');
-      if (btn) { event.preventDefault(); event.stopPropagation(); toggleShortList(btn.dataset.shortlist); return; }
-      const fullEntry = event.target.closest('[data-card-id]');
-      if (fullEntry) { event.preventDefault(); event.stopPropagation(); openFullEntryById(fullEntry.dataset.cardId); return; }
-    }); });
     ['dateOutput','chartOutput','currentSkyOutput'].forEach(id => { const el = $(id); if (el) el.addEventListener('click', event => {
       if (userHasTextSelection()) return;
       const rootId = id;
@@ -10953,52 +11019,10 @@ ${notes || ''}`;
     bindSkyCreator();
     bindSkyCalculationPanel();
     refreshSkyLibrarySelects();
-    function showDrawingBoardFromLanding(draw=false) {
-      state.mode = 'board';
-      state.cardRowBoardOpen = true;
-      // Publish the open state before renderShortList(). The Drawing Board
-      // enhancement listens to the render event synchronously and uses this
-      // button state to decide whether #shortListPanel should remain visible.
-      const currentBoardTrigger = $('relphiOpenDrawingBoardCurrent');
-      if (currentBoardTrigger) {
-        currentBoardTrigger.textContent = 'Close Drawing Board';
-        currentBoardTrigger.setAttribute('aria-expanded', 'true');
-      }
-      const commandDetails = document.querySelector('.tarot-command-drawer > details');
-      if (commandDetails) commandDetails.open = true;
-      ['browsePanel','visibilityPanel','spreadPanel','datePanel','chartPanel','currentSkyPanel'].forEach(id => setVisible(id, false));
-
-      // Render from native state first. renderShortList() replaces the contents of
-      // #shortListPanel, so visibility/open state must be asserted on the live DOM
-      // after that render rather than only on the element that existed beforehand.
-      renderShortList();
-      const boardPanel = $('shortListPanel');
-      if (boardPanel) {
-        boardPanel.hidden = false;
-        boardPanel.removeAttribute('hidden');
-        boardPanel.style.removeProperty('display');
-        boardPanel.setAttribute('aria-hidden','false');
-        const drawer = boardPanel.querySelector('.card-row-drawing-board');
-        if (drawer) {
-          drawer.open = true;
-          drawer.setAttribute('open','');
-        }
-      }
-      expandCardRow();
-
-      if (draw) drawRandomRowCard();
-      else boardPanel?.scrollIntoView({ behavior:'smooth', block:'start' });
-      updateSummary([]);
-    }
-    const landingDraw = $('landingDrawCard'); if (landingDraw) landingDraw.addEventListener('click', event => { event.preventDefault(); showDrawingBoardFromLanding(true); });
-    const landingBoard = $('landingOpenBoard'); if (landingBoard) landingBoard.addEventListener('click', event => { event.preventDefault(); showDrawingBoardFromLanding(false); });
-    const currentBoard = $('relphiOpenDrawingBoardCurrent'); if (currentBoard) currentBoard.addEventListener('click', event => { event.preventDefault(); if(window.RelphiDrawingBoardFlow)window.RelphiDrawingBoardFlow.toggleBoard();else showDrawingBoardFromLanding(false); });
     const landingLedger = $('landingShowLedger'); if (landingLedger) landingLedger.addEventListener('click', event => { event.preventDefault(); collapseCardRow(); setVisible('shortListPanel', false); state.mode = 'all'; state.query = ''; state.cardFilters = []; state.selected = null; renderBrowse(); showPanel('browsePanel'); $('browsePanel')?.scrollIntoView({ behavior:'smooth', block:'start' }); });
-    renderShortList();
-    if (state.mode !== 'board' && !drawingBoardHasContent(storedDrawingBoardSnapshot())) { collapseCardRow(); setVisible('shortListPanel', false); const boardTrigger=$('relphiOpenDrawingBoardCurrent'); if(boardTrigger){ boardTrigger.textContent='Open Drawing Board'; boardTrigger.setAttribute('aria-expanded','false'); } }
     updateClearKeywordButtons();
     if (isDedicatedSkyChartPage()) requestAnimationFrame(restoreDedicatedSkyChartView);
-    else if (!openDateFromHash(initialHash)) updateSummary([]);
+    else if (!openDateFromHash(initialHash)) { const filter = new URLSearchParams(location.search).get('filter'); if (filter) applyChipFilter(filter); else updateSummary([]); }
   }
   document.addEventListener('DOMContentLoaded', init);
 })();

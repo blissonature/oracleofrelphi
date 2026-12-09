@@ -17,11 +17,11 @@
     <section class="tarot-hero compact relphi-ledger-tool-header" aria-labelledby="tarotLedgerTitle">
       <h1 id="tarotLedgerTitle">Tarot <span class="red">Ledger</span></h1>
       <p class="relphi-tool-brandline">an Oracle of Relphi tool</p>
-      <p class="tarot-hero-subtitle">Search the deck · Inspect correspondences · Build readings.</p>
+      <p class="tarot-hero-subtitle">Search the deck · Inspect correspondences.</p>
     </section>
     <section class="tarot-home-actions" aria-label="Primary actions">
       <button id="showAllCards" type="button">Show All Cards</button>
-      <button id="relphiOpenDrawingBoardCurrent" type="button" aria-controls="shortListPanel" aria-expanded="false">Open Drawing Board</button>
+      <a class="relphi-button relphi-button--primary" href="drawing-board.html">Open Drawing Board</a>
       <button id="clearSearch" type="button" title="Hide card results without clearing the Drawing Board">Hide Cards</button>
     </section>
 
@@ -43,8 +43,6 @@
       <button id="chartMode" type="button" hidden>Sky Chart</button>
       <button id="currentSkyMode" type="button" hidden>Current Sky</button>
       <button id="clearSearchKeywordsCollapsed" type="button" hidden>Clear keywords only</button>
-      <button id="landingDrawCard" type="button" hidden tabindex="-1">Draw a Card</button>
-      <button id="landingOpenBoard" type="button" hidden tabindex="-1">Open Drawing Board</button>
       <button id="landingShowLedger" type="button" hidden tabindex="-1">Browse the Ledger</button>
     </div>
 
@@ -351,7 +349,7 @@
       <article id="cardDetail" class="tarot-detail" aria-live="polite"></article>
     </section>
   
-    <section id="shortListPanel" class="short-list-panel" hidden aria-label="Drawing Board"></section>
+
 
 
   </main>
@@ -383,7 +381,7 @@ function copyQuestionCard(card) {
 }
 
   </script>
-  <script src="navloader.js?v=155"></script>
+  <script src="navloader.js?v=156"></script>
   <script src="tarot-cards.js"></script>
   <script src="relphi-symbolic-reference.js?v=3"></script>
   <script src="relphi-locked-interpretations.js?v=207"></script>
@@ -393,7 +391,7 @@ function copyQuestionCard(card) {
   <script src="relphi-house-systems.js?v=317"></script>
   <script src="sky-chart-wheel-spec-v1.js?v=7"></script>
   <script src="relphi-placement-vocab-v1.js?v=3"></script>
-  <script src="tarot-app.js?v=20261209-living-fan"></script>
+  <script src="tarot-app.js?v=20261209-native-board"></script>
   <script src="relphi-copy-icon-convention-v1.js?v=3"></script>
 </body>
 </html>
