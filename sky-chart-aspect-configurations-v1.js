@@ -384,15 +384,16 @@ function configurationMatchRow(pattern,index){
     const houseRail=document.createElement('span');
     houseRail.className='sky-configuration-match-rail sky-configuration-match-rail-house';
     houseRail.style.background=resultHouseColor(record?.house);
-    participant.append(signRail,glyph);
+    participant.append(signRail);
     if(item.sky==='S'){
+      const identity=document.createElement('span');identity.className='sky-configuration-sign-identity';identity.append(glyph);
       const display=window.RelphiSkyRelationshipDisplay?.getState?.()||{glyphs:true,names:false};
       glyph.hidden=display.glyphs===false;
       const name=document.createElement('span');name.className='sky-configuration-sign-name';name.textContent=placementWord(item.id);name.hidden=!display.names;
-      participant.append(name);
+      identity.append(name);participant.append(identity);
       const house=window.RelphiHouseMedallion.create(record.house);
       if(house)participant.append(house);
-    }
+    }else participant.append(glyph);
     participant.append(houseRail);
     placements.appendChild(participant);
   });
