@@ -2511,7 +2511,7 @@
     if(!state.rowAllowReversals)state.rowDrawDeck.forEach(entry=>entry.reversed=false);
     state.rowDrawAudit.events.push({type:kind,input,fullShuffle,cut,order,rotation:{offset,length},reversals:!!state.rowAllowReversals,repeats:!!state.rowAllowRepeats});
     state.rowShuffled=true;
-    if(kind!=='replacement')state.rowShuffleCount=(Number(state.rowShuffleCount)||0)+1;
+    if(kind==='initial'||kind==='manual')state.rowShuffleCount=(Number(state.rowShuffleCount)||0)+1;
     return {count:n,cut,order,shuffled:true};
   }
   function resetRowDrawDeck(){
@@ -2532,6 +2532,21 @@
     queueDrawingBoardSave();
     return result;
   }
+  // Crafted referents may have different *predetermined* replacement rules.
+  // Reconcile only on such transitions/manual placements, never rebuild a
+  // non-repeating deck or reorder its remaining cards between draws.
+  function reconcileRowDeckRules(input){
+    if(state.rowAllowRepeats){
+      const present=new Set(state.rowDrawDeck.map(e=>e.cardId));
+      const returned=state.rowDrawAudit.initialDeck.filter(id=>!present.has(id)).map(cardId=>({cardId,reversed:rowCardIsReversed(state.shortList.lastIndexOf(cardId))}));
+      if(returned.length){state.rowDrawDeck.push(...returned);state.rowDrawAudit.events.push({type:'return-for-configured-repeats',entries:cloneBoardValue(returned,[])});rowRiffle('configured-replacement',input,true);}
+    }else{
+      const used=new Set([...(state.shortList||[]),...(state.shortListPositionCardIds||[])]);
+      const excluded=state.rowDrawDeck.filter(e=>used.has(e.cardId));
+      if(excluded.length){state.rowDrawDeck=state.rowDrawDeck.filter(e=>!used.has(e.cardId));state.rowDrawAudit.events.push({type:'exclude-used',ids:excluded.map(e=>e.cardId)});}
+    }
+    if(!state.rowAllowReversals&&state.rowDrawDeck.some(e=>e.reversed)){state.rowDrawDeck.forEach(e=>e.reversed=false);state.rowDrawAudit.events.push({type:'rectify'});}
+  }
   function rowEligibleEntries(scope=positionDrawScope(state.shortList.length)){
     const eligible=new Set(rowDrawPool(scope).map(card=>card.card_id));
     return state.rowDrawDeck.filter(entry=>eligible.has(entry.cardId));
@@ -2541,9 +2556,11 @@
     const remaining=cards.length-1-new Set(state.shortList).size;
     return Math.max(0,Math.min(remaining,state.rowDrawAudit?rowEligibleEntries(scope).length:rowDrawPool(scope).length));
   }
-  function rowFanPresentation(){
+  function rowFanPresentation(input=rowInteractionInput()){
     const scope=positionDrawScope(state.shortList.length);
-    const fresh=ensureRowDrawDeck();
+    const fresh=ensureRowDrawDeck(input);
+    reconcileRowDeckRules(input);
+    queueDrawingBoardSave();
     const source=rowEligibleEntries(scope),count=source.length;
     const full=count===state.rowDrawDeck.length;
     return {count,limit:rowDrawLimit(scope),cut:full&&fresh?fresh.cut:0,order:full&&fresh?fresh.order:[],shuffled:!!(full&&fresh)};
@@ -2552,19 +2569,21 @@
     const entry=rowEligibleEntries()[index],card=cardById(entry?.cardId);
     return card?{src:rwsImagePath(card),reversed:!!entry.reversed&&!!state.rowAllowReversals}:null;
   }
-  function shuffleRowDeck(){
+  function shuffleRowDeck(input=rowInteractionInput()){
     if(crowleyOpeningActive()||state.rowLayoutDesignMode||window.RelphiDrawingBoardFlow?.canDraw?.()===false||state.rowShuffleCount>=22)return false;
-    const initial=ensureRowDrawDeck();
+    const initial=ensureRowDrawDeck(input);
     if(initial){refreshShortListViews();return initial;}
     pushBoardUndo();
-    const result=rowRiffle('manual',rowInteractionInput());
+    reconcileRowDeckRules(input);
+    const result=rowRiffle('manual',input);
     refreshShortListViews();
     return result;
   }
   function drawRandomRowCard(chosenIndex,interaction=rowInteractionInput(),selectionMethod='top'){
     if(crowleyOpeningActive()||window.RelphiDrawingBoardFlow?.canDraw?.()===false||state.rowLayoutDesignMode)return false;
     const index=state.shortList.length,scope=positionDrawScope(index);
-    ensureRowDrawDeck();
+    ensureRowDrawDeck(interaction);
+    reconcileRowDeckRules(interaction);
     const source=rowEligibleEntries(scope),limit=rowDrawLimit(scope);
     const indices=Array.isArray(chosenIndex)?chosenIndex.slice():[Number.isInteger(chosenIndex)?chosenIndex:0];
     if(!indices.length||indices.length>limit||new Set(indices).size!==indices.length||indices.some(i=>!Number.isInteger(i)||i<0||i>=source.length))return false;
