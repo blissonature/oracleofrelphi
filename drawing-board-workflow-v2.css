@@ -91,9 +91,9 @@
 #shortListPanel .relphi-options-commitbar .primary{border-color:var(--relphi-board-red)!important;background:var(--relphi-board-red)!important;color:#fff!important}
 #shortListPanel .relphi-options-commitbar .relphi-reset-board{border-color:rgba(220,31,24,.55)!important;color:#b81712!important}
 
-.relphi-focus-open{overflow:hidden!important}
-.relphi-focus-reader{position:fixed!important;inset:0!important;z-index:100000!important;display:grid!important;place-items:center!important;padding:1.25rem!important;background:rgba(17,12,10,.72)!important;backdrop-filter:blur(8px)!important}
-.relphi-focus-shell{display:grid!important;grid-template-rows:auto minmax(0,1fr) auto!important;width:min(76rem,calc(100vw - 2rem))!important;height:min(54rem,calc(100dvh - 2rem))!important;max-height:calc(100dvh - 2rem)!important;border:1px solid rgba(255,255,255,.5)!important;border-radius:18px!important;background:#fffdf8!important;box-shadow:0 24px 70px rgba(0,0,0,.42)!important;overflow-x:hidden!important;overflow-y:auto!important}
+
+.relphi-focus-reader{display:grid;min-width:0;min-height:0;background:#fffdf8}
+.relphi-focus-shell{display:grid;grid-template-rows:auto minmax(0,1fr) auto;width:100%;min-width:0;min-height:0;background:#fffdf8;overflow:auto}
 .relphi-focus-position-panel{display:grid!important;grid-template-columns:2.2rem minmax(0,1fr) 2.2rem!important;align-items:center!important;gap:.6rem!important;box-sizing:border-box!important;min-width:0!important;min-height:0!important;max-height:none!important;padding:.55rem .8rem!important;border-top:2px solid rgba(220,31,24,.48)!important;border-bottom:1px solid #ddd4cb!important;background:#fff8ee!important;text-align:center!important;overflow:visible!important}.relphi-focus-position{grid-column:2!important;grid-row:1!important;min-width:0!important;justify-self:center!important;text-align:center!important}.relphi-focus-position-panel>.relphi-focus-close{grid-column:3!important;grid-row:1!important;justify-self:end!important;display:grid!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;z-index:5!important}
 .relphi-focus-art-actions{display:flex!important;justify-content:center!important;align-items:center!important;width:100%!important;min-height:2.35rem!important;margin:.55rem 0 0!important}
 .relphi-focus-art-actions:has(.relphi-focus-unpack[hidden]){display:none!important}
@@ -169,8 +169,6 @@
   #shortListPanel .relphi-draw-options{grid-template-columns:1fr!important}
   #shortListPanel .relphi-draw-options>label:not(:first-child){width:100%!important;white-space:normal!important}
   #shortListPanel .relphi-template-save{grid-template-columns:1fr!important}
-  .relphi-focus-reader{padding:0!important;background:#fffdf8!important}
-  .relphi-focus-shell{grid-template-rows:auto minmax(0,1fr) auto!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;border:0!important;border-radius:0!important;box-shadow:none!important}
     .relphi-focus-position-panel{min-height:0!important;grid-template-columns:2rem minmax(0,1fr) 2rem!important;gap:.45rem!important;padding:.5rem .55rem!important}
   .relphi-focus-position{font-size:clamp(1.05rem,4.8vw,1.3rem)!important}
   .relphi-focus-main{display:block!important;padding:.55rem!important;overflow-y:auto!important;overflow-x:hidden!important;touch-action:pan-y!important}
@@ -562,9 +560,9 @@
 #shortListPanel .relphi-board-toast-action{margin:.62rem 0 0!important;min-height:2.2rem!important;padding:.45rem .72rem!important;border:1px solid #a61712!important;border-radius:7px!important;background:#a61712!important;color:#fff!important;font:inherit!important;font-size:.7rem!important;font-weight:900!important}
 #shortListPanel .relphi-board-toast-close{position:absolute!important;right:.48rem!important;top:.42rem!important;width:1.55rem!important;height:1.55rem!important;padding:0!important;border:0!important;background:transparent!important;color:#5e554f!important;font-size:1.15rem!important;line-height:1!important}
 
-.relphi-attune-reader{position:fixed!important;inset:0!important;z-index:2147482500!important;display:grid!important;place-items:center!important;padding:clamp(.8rem,3vw,1.5rem)!important;background:rgba(31,25,21,.58)!important;backdrop-filter:blur(5px)!important;font-family:Montserrat,Arial,sans-serif!important}
+.relphi-attune-reader{display:grid;min-width:0;min-height:0;background:#fffdf8;font-family:Montserrat,Arial,sans-serif}
 .relphi-attune-reader,.relphi-attune-reader *{font-family:Montserrat,Arial,sans-serif!important}
-.relphi-attune-shell{position:relative!important;font-family:Montserrat,Arial,sans-serif!important;width:min(42rem,100%)!important;max-height:min(42rem,calc(100dvh - 1.6rem))!important;overflow:auto!important;box-sizing:border-box!important;padding:clamp(1.25rem,3.5vw,2rem)!important;border:1px solid #d9cec5!important;border-radius:16px!important;background:#fffdf8!important;box-shadow:0 26px 70px rgba(27,21,17,.28)!important;color:#211c18!important;text-align:center!important}
+.relphi-attune-shell{position:relative;width:100%;min-width:0;box-sizing:border-box;padding:1rem;background:#fffdf8;color:#211c18;text-align:center}
 .relphi-attune-shell>.eyebrow{display:block!important;margin:0 0 .55rem!important;color:#a61712!important;font-size:.68rem!important;font-weight:950!important;letter-spacing:.11em!important;text-transform:uppercase!important}
 .relphi-attune-shell h2{max-width:34rem!important;margin:.15rem auto .65rem!important;font-family:Montserrat,Arial,sans-serif!important;font-size:clamp(1.55rem,4vw,2.4rem)!important;font-weight:650!important;line-height:1.18!important;text-wrap:balance!important}
 .relphi-attune-pack{margin:.1rem 0 .9rem!important;color:#6c625b!important;font-size:.72rem!important;font-weight:800!important}
@@ -589,7 +587,7 @@
 .relphi-attune-search-results>p{grid-column:1/-1!important;margin:0!important;padding:.7rem!important;border:1px dashed #d6ccc3!important;border-radius:8px!important;color:#655d56!important;font-size:.72rem!important;line-height:1.4!important}
 .relphi-attune-search-results button{display:grid!important;grid-template-columns:2.35rem minmax(0,1fr)!important;gap:.48rem!important;align-items:center!important;min-height:3.25rem!important;padding:.4rem!important;border:1px solid #ddd4cb!important;border-radius:8px!important;background:#fff!important;color:#2d2723!important;text-align:left!important;font:inherit!important;font-size:.68rem!important;font-weight:800!important}
 .relphi-attune-search-results img{width:2.35rem!important;height:3.2rem!important;object-fit:cover!important;border-radius:3px!important}
-body.relphi-attune-open{overflow:hidden!important}
+
 
 .relphi-surface-question-composer{position:fixed!important;inset:0!important;z-index:2147482600!important;display:grid!important;place-items:center!important;padding:clamp(.8rem,3vw,1.5rem)!important;background:rgba(31,25,21,.62)!important;backdrop-filter:blur(6px)!important;font-family:Montserrat,Arial,sans-serif!important}
 .relphi-surface-question-composer,.relphi-surface-question-composer *{box-sizing:border-box!important;font-family:Montserrat,Arial,sans-serif!important}
@@ -664,8 +662,6 @@ body.relphi-attune-open{overflow:hidden!important}
 
 @media (max-width:640px){
   #shortListPanel .relphi-board-toast{position:fixed!important;left:.55rem!important;right:.55rem!important;top:auto!important;bottom:max(.55rem,env(safe-area-inset-bottom))!important;width:auto!important;z-index:2147482400!important}
-  .relphi-attune-reader{padding:0!important;place-items:stretch!important}
-  .relphi-attune-shell{width:100vw!important;height:100dvh!important;max-height:100dvh!important;border:0!important;border-radius:0!important;padding:1.15rem .8rem max(1rem,env(safe-area-inset-bottom))!important}
   .relphi-attune-shell h2{font-size:clamp(1.5rem,7vw,2rem)!important}
   .relphi-attune-actions{grid-template-columns:1fr!important}
   .relphi-attune-search-results{grid-template-columns:repeat(2,minmax(0,1fr))!important;max-height:none!important}
@@ -3586,12 +3582,7 @@ body.relphi-attune-open{overflow:hidden!important}
 
 /* Keep the question header visible and prevent Safari pull-to-refresh gestures
    from escaping an open Attune or Focus reader. */
-html:has(.relphi-attune-reader),html:has(.relphi-focus-reader){
-  overscroll-behavior-y:none!important;
-}
-body:has(.relphi-attune-reader),body:has(.relphi-focus-reader){
-  overscroll-behavior-y:none!important;
-}
+
 .relphi-attune-reader,.relphi-focus-reader{
   overscroll-behavior:contain!important;
   touch-action:pan-y!important;
@@ -3681,4 +3672,32 @@ body:has(.relphi-attune-reader),body:has(.relphi-focus-reader){
  #shortListPanel .relphi-template-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
-.relphi-deck-fan-dialog.relphi-fan-landing::backdrop{background:transparent}
+
+
+/* Reading workspace: native felt and one persistent document/interaction dock. */
+#shortListPanel .relphi-reading-dock{min-width:0;box-sizing:border-box;background:#fffdf8;color:#211c18;border:1px solid #d8cec5;border-radius:12px;display:flex;flex-direction:column;overflow:visible}
+#shortListPanel .relphi-dock-tabs{display:flex;gap:4px;padding:6px;border-bottom:1px solid #d8cec5;background:#f6f0e8;border-radius:12px 12px 0 0}
+#shortListPanel .relphi-dock-tabs button{flex:1;padding:.55rem;border:1px solid transparent;border-radius:6px;background:transparent;color:#51453c;font-weight:700}
+#shortListPanel .relphi-dock-tabs button[aria-selected=true]{background:#fffdf8;color:#a61712;border-color:#d8cec5}
+#shortListPanel .relphi-dock-focus,#shortListPanel .relphi-dock-summary{min-width:0;min-height:0;flex:1;overflow:auto}
+#shortListPanel .relphi-dock-focus[hidden],#shortListPanel .relphi-dock-summary[hidden],#shortListPanel .relphi-dock-empty[hidden]{display:none}
+#shortListPanel .relphi-dock-empty{padding:1rem;color:#655d56;font-size:.85rem}
+#shortListPanel .relphi-dock-focus .relphi-focus-main{grid-template-columns:minmax(0,1fr);display:block!important;overflow:visible!important}
+#shortListPanel .relphi-dock-focus .relphi-focus-art-pane{padding:.4rem;overflow:visible}
+#shortListPanel .relphi-dock-focus .relphi-focus-art-frame{width:min(100%,9rem)!important;height:auto!important;aspect-ratio:500/866!important}
+#shortListPanel .relphi-dock-focus .relphi-focus-art{width:100%!important;height:100%!important;max-width:100%!important;object-fit:contain!important}
+#shortListPanel .relphi-dock-focus .relphi-focus-entry{overflow:visible!important}
+#shortListPanel .relphi-dock-focus .relphi-focus-shell{height:auto;max-height:none;width:100%;box-shadow:none}
+#shortListPanel .relphi-dock-summary .relphi-board-reading-text{margin:0!important;border:0!important;background:transparent!important}
+#shortListPanel .relphi-dock-summary .relphi-reading-text-card{border:0!important;border-bottom:1px solid #d8cec5!important;border-radius:0!important;padding:.85rem .4rem!important;background:transparent!important}
+#shortListPanel .relphi-dock-summary .relphi-reading-text-card h3{font-size:1.05rem!important}
+#shortListPanel .relphi-dock-summary .relphi-reading-text-interpretation{font-size:.9rem!important;line-height:1.6!important}
+@media(min-width:1000px){
+ #shortListPanel .drawing-board-board-mode:has(>.relphi-reading-dock){display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);align-items:start;gap:.55rem}
+ #shortListPanel .drawing-board-board-mode:has(>.relphi-reading-dock)>:not(.card-row-workspace):not(.relphi-reading-dock){grid-column:1/-1}
+ #shortListPanel .drawing-board-board-mode>.card-row-workspace{grid-column:1;grid-row:auto}
+ #shortListPanel .drawing-board-board-mode>.relphi-reading-dock{grid-column:2;height:clamp(28rem,62svh,40rem)}
+}
+@media(max-width:999px){
+ #shortListPanel .relphi-reading-dock{margin:.5rem;max-height:65svh}
+}
