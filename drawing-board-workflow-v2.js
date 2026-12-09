@@ -903,6 +903,10 @@
     // host can happen after its own install event, so explicitly restore it here.
     window.RelphiSkyConnector?.install?.();
 
+    // A command cluster is one layout unit; narrow chrome wraps clusters,
+    // never splits the history controls or the shuffle/draw controls.
+    const actionGroup=(name,label)=>{let group=topActions.querySelector(':scope > .relphi-'+name+'-actions');if(!group){group=document.createElement('div');group.className='relphi-board-action-group relphi-'+name+'-actions';group.setAttribute('role','group');group.setAttribute('aria-label',label);topActions.appendChild(group);}return group;};
+    const historyActions=actionGroup('history','Reading history'),drawActions=actionGroup('draw','Drawing controls');
     const clear=root.querySelector('#clearShortListCardsOnly');
     const undo=root.querySelector('#undoShortList');
     const redo=root.querySelector('#redoShortList');
@@ -933,16 +937,16 @@
       undo.title='Undo';
       undo.setAttribute('aria-label','Undo');
       if(!undo.querySelector('svg')) undo.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7 4 12l5 5"></path><path d="M4 12h9a7 7 0 0 1 7 7"></path></svg>';
-      topActions.appendChild(undo);
+      historyActions.appendChild(undo);
     }
     if(redo){
       redo.classList.add('board-history-icon');
       redo.title='Redo';
       redo.setAttribute('aria-label','Redo');
       if(!redo.querySelector('svg')) redo.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="m15 7 5 5-5 5"></path><path d="M20 12h-9a7 7 0 0 0-7 7"></path></svg>';
-      topActions.appendChild(redo);
+      historyActions.appendChild(redo);
     }
-    if(clear)topActions.appendChild(clear);
+    if(clear)historyActions.appendChild(clear);
     let consult=topActions.querySelector('#relphiFocusConsult');
     if(!consult){
       consult=document.createElement('button');consult.type='button';consult.id='relphiFocusConsult';consult.className='board-history-icon';
@@ -950,19 +954,19 @@
       consult.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 6C9 3 5 3 2 4v15c4-1 7-1 10 2 3-3 6-3 10-2V4c-3-1-7-1-10 2zM12 6v15"/></svg>';
       consult.onclick=()=>{const target=consultationTarget();if(Number.isInteger(target))openFocus(target);};
     }
-    topActions.insertBefore(consult,undo||redo||clear||draw||null);
+    historyActions.prepend(consult);
     syncCardConsultation(root);
-    if(draw){draw.textContent='Draw';draw.title='Draw a card';draw.setAttribute('aria-label','Draw a card');topActions.appendChild(draw);}
+    if(draw){draw.textContent='Draw';draw.title='Draw a card';draw.setAttribute('aria-label','Draw a card');drawActions.appendChild(draw);}
     let shuffle=topActions.querySelector('#relphiShuffleDeck');
     if(!shuffle){shuffle=document.createElement('button');shuffle.type='button';shuffle.id='relphiShuffleDeck';shuffle.textContent='Shuffle';shuffle.onclick=async()=>{if(activeDraw||configuringCrafted())return;const input=optionsBridge()?.interactionInput?.();activeDraw=true;try{await openShuffleStage(optionsBridge()?.shuffle?.(input));}finally{activeDraw=false;ensureBoardChrome(panel());}};}
     const drawSnap=currentSnapshot()||{},riffles=Number(drawSnap.rowShuffleCount)||0;
     shuffle.hidden=configuringCrafted()||openingKeyActive()||(freeMode&&freeDrawMethod==='physical');
     shuffle.disabled=riffles>=22||activeDraw;
     shuffle.title='Riffle shuffle · '+riffles+' of 22';shuffle.setAttribute('aria-label',shuffle.title);
-    topActions.insertBefore(shuffle,draw||null);
+    drawActions.insertBefore(shuffle,draw||null);
     if(draw&&freeMode&&freeDrawMethod!=='physical')draw.disabled=optionsBridge()?.drawLimit?.()===0;
     let method=topActions.querySelector('[data-free-draw-method]');
-    if(!method){method=document.createElement('select');method.className='relphi-free-draw-method';method.dataset.freeDrawMethod='';method.setAttribute('aria-label','Drawing method');method.innerHTML='<option value="digital">Digital</option><option value="physical">Manual</option>';method.addEventListener('change',()=>{freeDrawMethod=method.value;try{localStorage.setItem('relphiFreeDrawMethod',JSON.stringify(freeDrawMethod));}catch(_){}ensureBoardChrome(root);});topActions.insertBefore(method,draw);}
+    if(!method){method=document.createElement('select');method.className='relphi-free-draw-method';method.dataset.freeDrawMethod='';method.setAttribute('aria-label','Drawing method');method.innerHTML='<option value="digital">Digital</option><option value="physical">Manual</option>';method.addEventListener('change',()=>{freeDrawMethod=method.value;try{localStorage.setItem('relphiFreeDrawMethod',JSON.stringify(freeDrawMethod));}catch(_){}ensureBoardChrome(root);});}drawActions.prepend(method);
     method.value=freeDrawMethod;method.hidden=!freeMode||configuringCrafted();method.disabled=readingActive();
 
     let settingsPanel=boardDrawer.querySelector(':scope > .relphi-board-settings-panel');
@@ -984,6 +988,7 @@
     const title=bar.querySelector('.relphi-board-command-title strong');
     if(title)title.textContent=READING_METHOD_TITLES[activeMethod]||'Drawing Board';
     if(draw)draw.hidden=configuringCrafted()||openingKeyActive();
+    drawActions.hidden=[...drawActions.children].every(node=>node.hidden);
     if(clear){clear.hidden=!readingActive()||configuringCrafted();clear.disabled=!readingActive();}
     if(undo)undo.hidden=!freeMode||configuringCrafted();
     if(redo)redo.hidden=!freeMode||configuringCrafted();
@@ -5701,7 +5706,7 @@
       draw.title=complete?'All Bespoke questions have cards.':'Draw the next Bespoke card';
     }
     if(!bespoke)return;
-    const actions=draw?.parentElement;
+    const actions=root.querySelector('.relphi-history-actions');
     if(!actions)return;
     const button=document.createElement('button');
     button.type='button';
