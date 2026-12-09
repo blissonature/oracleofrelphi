@@ -304,11 +304,6 @@
       built.height=Math.max(1,Math.ceil(built.stage.scrollHeight||built.height));built.host.style.height=`${built.height}px`;
       const file=await nodeToFile(built.stage,built.width,built.height,filename('wheel',built.slots));
       await navigator.clipboard.write([new ClipboardItem({'image/png':file})]);
-      if(button){
-        const previous=button.textContent;
-        button.textContent='Copied';
-        window.setTimeout(()=>{if(button.isConnected)button.textContent=previous||'Copy'},1200);
-      }
       status('Wheel copied to clipboard.',false,false,'',COPY_CONFIRMATION_MS);
     }catch(error){
       console.error('Sky Chart wheel copy failed:',error);
@@ -323,16 +318,16 @@
     if(preparing)return;
     if(isIOS()&&pendingIOS?.kind===kind){
       setButtonBusy(button,true);status('Opening Share Sheet…',false,true);
-      try{await shareIOS(pendingIOS.file);status('Snapshot sent to the Share Sheet.')}catch(error){if(error?.name!=='AbortError')status('Unable to open the Share Sheet.',true)}finally{setButtonBusy(button,false)}
+      try{await shareIOS(pendingIOS.file);status('Snapshot sent to the Share Sheet.',false,false,'',COPY_CONFIRMATION_MS)}catch(error){if(error?.name==='AbortError')status('');else status('Unable to open the Share Sheet.',true)}finally{setButtonBusy(button,false)}
       return;
     }
-    preparing=true;setButtonBusy(button,true);status('Preparing snapshot… Please wait.',false,true);
+    preparing=true;setButtonBusy(button,true);status('Preparing snapshot… Please wait.',false,true,kind==='wheel'?wheelCopyFactoid():'');
     let built=null;
     try{
       if(kind==='wheel')built=buildWheelStage();else built=buildRelationshipStage();
       await new Promise(resolve=>requestAnimationFrame(resolve));built.height=Math.max(1,Math.ceil(built.stage.scrollHeight||built.height));built.host.style.height=`${built.height}px`;
       const file=await nodeToFile(built.stage,built.width,built.height,filename(kind==='wheel'?'wheel':'relationships',built.slots));
-      if(isIOS()){pendingIOS={kind,file};button.dataset.exportReady='true';status('PNG ready — tap the download icon again to share.')}else{download(file);status('PNG download started.')}
+      if(isIOS()){pendingIOS={kind,file};button.dataset.exportReady='true';status('PNG ready — tap the download icon again to share.')}else{download(file);status('PNG download started.',false,false,'',COPY_CONFIRMATION_MS)}
     }catch(error){console.error('Sky Chart export failed:',error);status(`Export failed: ${String(error?.message||error).replace(/\s+/g,' ').slice(0,140)}`,true)}
     finally{built?.host?.remove();preparing=false;if(button?.isConnected)setButtonBusy(button,false)}
   }
@@ -349,7 +344,10 @@
     :is(.sky-export-icon-button,.sky-wheel-copy-button):disabled{opacity:.7;cursor:wait}
     .sky-export-icon-button[data-export-ready="true"]{border-color:#2462d0;color:#2462d0}
     #skyFoundationFocus .sky-export-wheel-slot{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex:none}
-    #${STATUS_ID}{flex:1 0 100%;display:grid;gap:4px;color:#665e57;text-align:right;font:650 .58rem/1.2 system-ui,sans-serif}#${STATUS_ID}:empty{display:none}#${STATUS_ID}[data-error="true"]{color:#b81712}#${STATUS_ID}[data-busy="true"]{margin-top:4px;padding:8px 10px;border-radius:10px;background:#f6f0e8;color:#3e3833;font-size:.68rem;font-weight:800}.sky-export-status-line{display:block}.sky-export-factoid{display:block;color:#625a53;font-weight:650;line-height:1.35}.sky-export-factoid strong{color:#3e3833;font-weight:900}
+    /* Export feedback has no intrinsic size in the Focus Selector. Its one
+       live region stays outside the instrument layout, including long factoids. */
+    #${STATUS_ID}{position:fixed;right:max(.75rem,env(safe-area-inset-right));bottom:max(.75rem,env(safe-area-inset-bottom));z-index:10000;display:grid;gap:4px;width:max-content;max-width:min(360px,calc(100vw - 1.5rem));box-sizing:border-box;padding:8px 10px;border:1px solid rgba(31,27,24,.18);border-radius:10px;background:#fffdf8;box-shadow:0 4px 16px rgba(31,27,24,.12);color:#665e57;text-align:left;font:650 .72rem/1.35 system-ui,sans-serif;overflow-wrap:anywhere;pointer-events:none}
+    #${STATUS_ID}:empty{display:none}#${STATUS_ID}[data-error="true"]{color:#b81712}#${STATUS_ID}[data-busy="true"]{background:#f6f0e8;color:#3e3833;font-weight:800}.sky-export-status-line{display:block}.sky-export-factoid{display:block;color:#625a53;font-weight:650;line-height:1.35}.sky-export-factoid strong{color:#3e3833;font-weight:900}
     .sky-wheel-export-stage{position:relative;background:#fffdf8;color:#2d2824;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.sky-wheel-export-stage>#skyFoundationWheelMount{position:absolute}
     .sky-export-brand{position:absolute;z-index:4;top:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:11px;min-width:248px;padding:7px 12px;border-radius:12px;background:rgba(255,253,248,.96);box-shadow:0 1px 8px rgba(31,27,24,.08)}
     .sky-export-brand-logo{display:block;width:46px;height:46px;object-fit:contain}
@@ -383,18 +381,21 @@
       const copy=document.createElement('button');copy.type='button';copy.id=WHEEL_COPY_ID;copy.className='sky-wheel-copy-button';copy.textContent='Copy';copy.setAttribute('aria-label','Copy Zodiac Wheel snapshot');copy.title='Copy Zodiac Wheel snapshot to clipboard';copy.addEventListener('click',()=>copyWheel(copy));slot.appendChild(copy);
     }
     if(!slot.querySelector(`#${WHEEL_ID}`)){const b=button(WHEEL_ID,'Download wheel snapshot');b.addEventListener('click',()=>exportKind('wheel',b));slot.appendChild(b)}
-    let state=controls.querySelector(`#${STATUS_ID}`);if(!state){state=document.createElement('span');state.id=STATUS_ID;state.setAttribute('role','status');state.setAttribute('aria-live','polite');controls.appendChild(state)}
     // Mount after Display so the three presentation actions stay adjacent.
     const display=presentation.querySelector(':scope>[data-relationship-display-control]');
     if(display&&slot.previousElementSibling!==display)display.insertAdjacentElement('afterend',slot);
-    if(state&&state.previousElementSibling!==presentation)presentation.insertAdjacentElement('afterend',state);
+
   }
   function ensureRelationshipControl(){
     const actions=document.querySelector('#skyFoundationRelationships>.sky-foundation-relationships-heading>.sky-relationship-heading-actions');if(!actions)return;
     if(!actions.querySelector(`#${REL_ID}`)){const b=button(REL_ID,'Download Relationships snapshot');b.dataset.relationshipExportOwner='columns-v2';actions.appendChild(b)}
   }
   function invalidate(){pendingIOS=null;document.querySelectorAll('.sky-export-icon-button[data-export-ready]').forEach(b=>delete b.dataset.exportReady)}
-  function ensure(){installStyles();ensureWheelControl();ensureRelationshipControl()}
+  function ensureStatus(){
+    if(document.getElementById(STATUS_ID))return;
+    const state=document.createElement('span');state.id=STATUS_ID;state.setAttribute('role','status');state.setAttribute('aria-live','polite');state.setAttribute('aria-atomic','true');document.body.appendChild(state);
+  }
+  function ensure(){installStyles();ensureStatus();ensureWheelControl();ensureRelationshipControl()}
   function start(){
     ensure();prewarm();
     new MutationObserver(ensure).observe(document.getElementById('skyFoundationComparison')||document.body,{childList:true,subtree:true});
