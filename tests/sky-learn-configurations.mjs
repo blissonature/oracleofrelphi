@@ -1,0 +1,66 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+const signs=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
+function point(name,degree){const value=((degree%360)+360)%360;return{name,longitude:value,sign:signs[Math.floor(value/30)],degree:Math.floor(value%30),minute:Math.floor((value%1)*60)}}
+function sky(name,offset,instant,location,lat,lon,tz){
+ const asc=168.38+offset,cusps=Array.from({length:12},(_,i)=>(asc+i*30)%360);
+ const points={Sun:195,Moon:118.42,Mercury:206.17,Venus:169.88,Mars:167.87,Jupiter:307.15,Saturn:235.57,Uranus:254.85,Neptune:271.02,Pluto:213.88,Ascendant:asc,Midheaven:76.28};
+ return {name,houseSystem:'equal-house',houseCusps:cusps,calcProfile:{dateTime:instant.slice(0,16),instant,location,locationQuery:location,timeZone:tz,latitude:lat,longitude:lon,houseCusps:cusps,houseSystem:'equal-house'},placements:Object.fromEntries(Object.entries(points).map(([k,v])=>[k,point(k,v+offset)]))};
+}
+const a=sky('Test A',0,'1985-10-08T08:37:00Z','Malden, Massachusetts, United States',42.4251,-71.0662,'America/New_York');
+const b=sky('Test B',29,'2026-10-17T12:00:00Z','Salt Lake City, Utah, United States',40.7608,-111.891,'America/Denver');
+
+
+
+const expected={'grand-trine':4,kite:12,yod:12,'mystic-rectangle':6,'t-square':12,'grand-cross':3,'minor-grand-trine':12,'grand-sextile':2,cradle:12,'thors-hammer':0};
+const browser=await chromium.launch();
+try {
+ for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
+  const page=await browser.newPage({viewport,hasTouch:viewport.width<700});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.addInitScript(()=>{localStorage.setItem('relphiSkyChartLastModeV1','learn');localStorage.removeItem('relphiSkyChartA');localStorage.removeItem('relphiSkyChartB')});
+  await page.goto('https://oracleofrelphi.com/sky-chart-preview/sky-chart.html?ref='+process.env.GITHUB_SHA,{waitUntil:'domcontentloaded',timeout:60000});
+  await page.waitForFunction(()=>window.RelphiAspectConfigurations?.patterns?.length===75,null,{timeout:30000});
+  const counts=await page.evaluate(()=>{const out=Object.fromEntries(window.RelphiAspectConfigurations.types.map(t=>[t.id,0]));for(const p of window.RelphiAspectConfigurations.patterns){out[p.type]++;if(!p.vertices.every(k=>k.startsWith('S:'))||p.maxPhase!==0)throw Error('Invalid sign graph');}return out});
+  assert.deepEqual(counts,expected);
+  assert.equal(await page.locator('#skyFoundationRelationshipList [data-learn-relationship="true"]').count(),66);
+  await page.locator('#skyResultsConfigurationsTab').click();
+  const panel=page.locator('#skyFoundationConfigurations');
+  await panel.waitFor({state:'visible'});
+  assert.equal(await panel.locator('h2').textContent(),'Configurations by Sign');
+  assert.equal(await panel.locator('.sky-configuration-results-count').textContent(),'75 matches');
+  assert.equal(await panel.locator('.sky-configuration-result-tile').count(),9);
+  assert.equal(await panel.locator('[data-configuration-inevitable],[data-configuration-scope="A-A"],[data-configuration-scope="B-B"],[data-configuration-scope="A-B"]').count(),0);
+  assert.equal(await page.locator('#skyChartAspectPopover [data-configuration-type]').count(),0);
+  const selector=panel.locator('.sky-configuration-selector');
+  if(!(await selector.evaluate(n=>n.open)))await selector.locator('summary').click();
+  assert.equal(await panel.locator('[data-configuration-type="thors-hammer"][data-configuration-scope="all"]').isDisabled(),true);
+  assert.match(await panel.locator('.sky-configuration-sign-lattice-note').textContent(),/135°/);
+  await panel.locator('[data-configuration-row="all"] input').uncheck();
+  await panel.locator('[data-configuration-row="grand-trine"] input').check();
+  assert.equal(await panel.locator('.sky-configuration-results-count').textContent(),'4 matches');
+  await selector.locator('summary').click();
+  const tile=panel.locator('.sky-configuration-result-tile[data-configuration-type="grand-trine"]');
+  await tile.locator('.sky-configuration-result-summary').click();
+  await tile.locator('.sky-configuration-match-row').first().waitFor({state:'visible'});
+  assert.equal(await tile.locator('.sky-configuration-match-row').count(),4);
+  const wheel=page.locator('#skyFoundationWheelMount>.sky-foundation-wheel');
+  await page.waitForFunction(()=>document.querySelectorAll('#skyFoundationWheelMount .sky-foundation-sign-sector.is-configuration-result-kept').length===3);
+  assert.equal(await wheel.locator('.sky-foundation-house-sector.is-configuration-result-kept').count(),3);
+  assert.equal(await wheel.locator('[data-layer="configurations"] .sky-chart-configuration-line.is-configuration-result-line').count(),3);
+  assert.match(await tile.locator('.sky-configuration-result-interpretation').textContent(),/elemental triangle/);
+  const row=tile.locator('.sky-configuration-match-row').nth(1);
+  await row.click();
+  assert.equal(await row.evaluate(n=>n.classList.contains('is-selected')),true);
+  const before=await row.locator('.sky-configuration-sign-house').allTextContents();
+  await page.locator('[data-ascendant-step="1"]').click();
+  await page.waitForFunction(previous=>{const row=document.querySelector('.sky-configuration-match-row.is-selected');return row&&JSON.stringify([...row.querySelectorAll('.sky-configuration-sign-house')].map(n=>n.textContent))!==JSON.stringify(previous)},before);
+  assert.equal(await wheel.locator('.sky-foundation-house-sector.is-configuration-result-kept').count(),3);
+  await page.screenshot({path:'test-results/learn-configurations-'+viewport.width+'.png'});
+  await page.locator('#skyResultsRelationshipsTab').click();
+  assert.equal(await wheel.evaluate(n=>n.classList.contains('has-configuration-result-focus')),false);
+  assert.deepEqual(errors,[]);
+  console.log('PASS hosted '+viewport.width+'px: exact 75 patterns, 9 types, 66 edges, no sky scope, Thor explanation, selection, 3 signs/houses/edges, Ascendant update, tab clear');
+  await page.close();
+ }
+}finally{await browser.close()}
