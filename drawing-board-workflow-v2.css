@@ -3701,3 +3701,7 @@
  #shortListPanel .relphi-reading-dock{top:auto;left:.4rem;right:.4rem;bottom:.4rem;width:auto;height:52%;max-height:none}
  #shortListPanel .relphi-reading-dock.is-collapsed{bottom:.4rem;height:auto}
 }
+
+/* Deliberate consultation affordance; never changes card geometry. */
+#shortListPanel .card-row-item>.relphi-card-consult{position:absolute;top:.35rem;right:.35rem;z-index:90;display:grid;place-items:center;width:2.4rem;height:2.4rem;padding:.4rem;border:1px solid #b58e60;border-radius:50%;background:#fffdf8;color:#a61712;box-shadow:0 2px 7px #0004;cursor:pointer}
+#shortListPanel .relphi-card-consult svg{width:100%;height:100%;pointer-events:none}
