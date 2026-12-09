@@ -3488,7 +3488,8 @@
       const open = event => {
         event.preventDefault();
         event.stopPropagation();
-        openFullEntryById(link.dataset.cardId);
+        const index=Number(link.closest('.card-row-item')?.dataset.rowIndex);
+        if(!Number.isInteger(index)||!window.RelphiDrawingBoardFlow?.openFocus?.(index))openFullEntryById(link.dataset.cardId);
       };
       link.onclick = open;
       link.onkeydown = event => {
