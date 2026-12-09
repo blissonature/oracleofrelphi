@@ -60,6 +60,22 @@ try {
     await page.getByRole('button',{name:'Reveal',exact:true}).click();
     await page.locator('.relphi-deck-fan-dialog').waitFor({state:'detached'});
     await check('active reading');
+    const focus=page.locator('#relphiFocusConsult');
+    assert.equal(await focus.getAttribute('aria-label'),'Focus View');
+    assert.equal(await focus.isEnabled(),true);
+    const icon=await focus.locator('svg.relphi-focus-icon').evaluate(svg=>{
+      const frame=svg.querySelector('path'),target=svg.querySelector('circle'),bounds=svg.getBBox();
+      return {frame:frame?.getAttribute('d'),cx:target?.getAttribute('cx'),cy:target?.getAttribute('cy'),r:target?.getAttribute('r'),bounds:[bounds.x,bounds.y,bounds.width,bounds.height],size:[svg.clientWidth,svg.clientHeight],stroke:getComputedStyle(frame).stroke};
+    });
+    assert.deepEqual(icon.bounds,[3,3,18,18]);assert.deepEqual(icon.size,[20,20]);
+    assert.equal(icon.cx,'12');assert.equal(icon.cy,'12');assert.equal(icon.r,'3');
+    assert.match(icon.frame,/M3 8V3h5/);assert.notEqual(icon.stroke,'none');
+    await focus.click();
+    await page.locator('.relphi-focus-shell').waitFor({state:'visible'});
+    await page.locator('.relphi-focus-close').click();
+    await page.locator('.relphi-focus-shell').waitFor({state:'hidden'});
+    await check('after Focus View');
+
     await page.locator('#undoShortList').click();
     await page.locator('#redoShortList').click();
     await check('after history');
