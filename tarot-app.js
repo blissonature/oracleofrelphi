@@ -5419,7 +5419,7 @@
       return `<article class="${baseClass} is-facedown" data-spread-index="${index}" data-card-number="${cardNo}" data-index="${index}" tabindex="0" aria-label="Reveal ${escapeHtml(item.position)}. ${escapeHtml(meaning)}">
         ${sticker}
         <button class="question-card turn-card card-back-tile" type="button" data-index="${index}" aria-label="Reveal ${escapeHtml(item.position)}">
-          <img class="card-back-art" src="assets/tarot/rws/relphi-card-back.svg" alt="" aria-hidden="true" loading="lazy">
+          <img class="card-back-art" src="assets/tarot/rws/relphi-card-back.svg?v=20261209-living-axis" alt="" aria-hidden="true" loading="lazy">
           <span class="card-back-pattern" aria-hidden="true"></span>
         </button>
       </article>`;
