@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+const base=process.env.RELPHI_BASE||'http://127.0.0.1:8765';
+const url=process.env.RELPHI_PREVIEW||base+'/drawing-board.html';
+const browser=await chromium.launch();
+try {
+  for(const width of [1440,1280,1024,960,768,600,390,320]){
+    const page=await browser.newPage({viewport:{width,height:900},hasTouch:width<=600,reducedMotion:'reduce'});
+    await page.goto(url);
+    const chrome=page.locator('.relphi-board-commandbar');
+    await chrome.waitFor({state:'visible'});
+    const check=async label=>{
+      const report=await chrome.evaluate(bar=>{
+        const visible=n=>n&&!n.hidden&&getComputedStyle(n).display!=='none'&&n.getBoundingClientRect().width>0&&n.getBoundingClientRect().height>0;
+        const box=n=>{const r=n.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height,center:(r.top+r.bottom)/2};};
+        const groups=Object.fromEntries(['.relphi-board-command-title','.relphi-reading-methods','.relphi-board-command-left','.relphi-board-sky-row','.relphi-board-command-actions'].map(sel=>[sel,box(bar.querySelector(sel))]));
+        const controls=[...bar.querySelectorAll('button,select')].filter(visible).map(n=>({id:n.id||n.getAttribute('aria-label')||n.dataset.readingMethod||n.textContent,...box(n)}));
+        const nav=document.querySelector('#menuButton'),brand=document.querySelector('.drawing-board-brand-copy'),felt=document.querySelector('.card-row-workspace');
+        return {bar:box(bar),felt:box(felt),groups,controls,nav:box(nav),brand:box(brand),columns:getComputedStyle(bar).gridTemplateColumns,areas:getComputedStyle(bar).gridTemplateAreas,scroll:bar.scrollWidth,client:bar.clientWidth};
+      });
+      const {bar,groups,controls}=report;
+      const title=groups['.relphi-board-command-title'],methods=groups['.relphi-reading-methods'],settings=groups['.relphi-board-command-left'],sky=groups['.relphi-board-sky-row'],actions=groups['.relphi-board-command-actions'];
+      const near=(a,b)=>Math.abs(a-b)<1.5;
+      const rows=xs=>[...new Set(xs.map(c=>Math.round(c.center)))];
+      assert.ok(report.scroll<=report.client+1,JSON.stringify(report));
+      assert.ok(near(title.left,methods.left), 'Title and method left alignment '+JSON.stringify(report));
+      assert.ok(near(sky.right,actions.right),'Sky Connector and actions share right edge '+JSON.stringify(report));
+      assert.ok(report.brand.left>=report.nav.right-1,'Floating logo remains clear of wordmark');
+      assert.ok(report.felt.left>=bar.left-1&&report.felt.right<=bar.right+1,'Felt stays inside chrome frame');
+      for(const c of controls){
+        assert.ok(c.left>=bar.left-1&&c.right<=bar.right+1&&c.top>=bar.top-1&&c.bottom<=bar.bottom+1,'Control outside chrome '+JSON.stringify(c));
+        assert.ok(near(c.height,36),'Unequal control height '+JSON.stringify(c));
+      }
+      for(let i=0;i<controls.length;i++)for(let j=i+1;j<controls.length;j++){
+        const a=controls[i],b=controls[j];
+        assert.ok(Math.min(a.right,b.right)-Math.max(a.left,b.left)<1||Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)<1,'Overlapping controls '+JSON.stringify([a,b]));
+      }
+      const actionControls=controls.filter(c=>c.left>=actions.left-1&&c.right<=actions.right+1&&c.top>=actions.top-1&&c.bottom<=actions.bottom+1);
+      assert.ok(rows(actionControls).length<=2,'Actions occupy more than two rows '+JSON.stringify(report));
+      const shuffle=controls.find(c=>c.id==='relphiShuffleDeck'),draw=controls.find(c=>c.id==='drawRandomRowCard');
+      if(shuffle&&draw){assert.ok(near(shuffle.center,draw.center)&&shuffle.right<=draw.left+1&&draw.left-shuffle.right<12,'Shuffle and Draw are adjacent '+JSON.stringify(report));}
+      if(width>960){
+        assert.ok(near(title.center,sky.center)&&near(methods.center,settings.center)&&near(methods.center,actions.center),'Two desktop baselines '+JSON.stringify(report));
+        assert.equal(rows(actionControls).length,1);
+      }
+      console.log('PASS chrome '+width+' '+label+' '+JSON.stringify({areas:report.areas,controls:controls.map(({id,left,top,width,height})=>({id,left,top,width,height}))}));
+    };
+    await check('initial');
+    const sky=page.locator('[data-sky-choice]');
+    await sky.selectOption('__rising__');
+    await page.locator('[data-sky-ascendant]').waitFor({state:'visible'});
+    await check('connected sky');
+    await page.locator('#relphiBoardSettingsButton').click();
+    await page.locator('.relphi-board-settings-panel').waitFor({state:'visible'});
+    await page.locator('#relphiConfirmFreeSettings').click();
+    await page.locator('.relphi-board-settings-panel').waitFor({state:'hidden'});
+    await page.locator('#drawRandomRowCard').click();
+    await page.getByRole('button',{name:'Finish shuffling'}).click();
+    await page.locator('.relphi-deck-fan-dialog [data-fan-index]').first().press('Enter');
+    await page.getByRole('button',{name:'Reveal',exact:true}).click();
+    await page.locator('.relphi-deck-fan-dialog').waitFor({state:'detached'});
+    await check('active reading');
+    await page.locator('#undoShortList').click();
+    await page.locator('#redoShortList').click();
+    await check('after history');
+    await page.locator('#clearShortListCardsOnly').click();
+    await page.locator('[data-reading-method="templates"]').click();
+    await page.locator('.relphi-template-grid').waitFor({state:'visible'});
+    await check('configuring');
+    await page.close();
+  }
+}finally{await browser.close();}
