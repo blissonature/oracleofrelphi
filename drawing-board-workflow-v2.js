@@ -1464,6 +1464,7 @@
       return Math.hypot(dx,dy);
     };
     const begin = event => {
+      if(event.target.closest?.('.relphi-reading-dock,.relphi-deck-fan-dialog'))return;
       if (event.touches.length !== 2) return;
       if (!zoomToolbarVisibleForState(root)) return;
       const input = control();
@@ -1677,6 +1678,7 @@
     if(!dock)return;
     const focus=dock.querySelector('.relphi-dock-focus'),summary=dock.querySelector('.relphi-dock-summary');
     const busy=!!focus.querySelector('.relphi-attune-reader')||!!dock.parentElement?.querySelector('.relphi-deck-fan-dialog');
+    dock.classList.toggle('is-collapsed',readingDockTab==='focus'&&!focus.querySelector('.relphi-focus-reader,.relphi-attune-reader'));
     dock.classList.toggle('is-drawing',!!dock.parentElement?.querySelector('.relphi-deck-fan-dialog'));
     if(busy)readingDockTab='focus';
     focus.hidden=readingDockTab!=='focus';summary.hidden=readingDockTab!=='summary';
@@ -3417,14 +3419,14 @@
     removeSacredResumeGate(root);sacredResumeGateHandled=true;
     delete window.RELPHI_ASTROLOGICAL_TAROT_CONTEXT;
     const next={...previous,rowSacredMethod:'',shortList:[],shortListSelection:[],shortListSelectMode:false,shortListPositionLabels:[],shortListPositionCardIds:[],shortListName:'',shortListNotes:'',
-      rowEnvelopeLayout:{},rowCardTransforms:{},rowPositionMeta:[],rowActiveLayout:null,rowLayoutLocked:false,rowLayoutDesignMode:false,rowCardReversals:{},rowCardManual:[],rowDrawDeck:[],rowDrawDeckSignature:'',
+      rowEnvelopeLayout:{},rowCardTransforms:{},rowLayoutSpacingAccepted:false,rowPositionMeta:[],rowActiveLayout:null,rowLayoutLocked:false,rowLayoutDesignMode:false,rowCardReversals:{},rowCardManual:[],rowDrawDeck:[],rowDrawDeckSignature:'',
       rowDrawScope:conclude?(previous.rowDrawScope||'full'):'full',rowTagQuery:conclude?(previous.rowTagQuery||''):'',rowSelectedTags:conclude?(previous.rowSelectedTags||[]):[],rowTagMatchMode:conclude?(previous.rowTagMatchMode||'any'):'any',rowAllowRepeats:conclude&&!!previous.rowAllowRepeats,rowAllowReversals:!conclude||previous.rowAllowReversals!==false,
       rowZoom:1,rowPanX:0,rowPanY:0,rowTransformTarget:0,rowShuffled:false,rowShuffleCount:0,rowEnvelopeArt:{},customCardArt:{},cardRowBoardOpen:true};
     if(!conclude){const prefs=safeLocalJson('relphiFreeDrawPreferences',{})||{};Object.assign(next,{rowDrawScope:prefs.pack||'full',rowSelectedTags:prefs.keywordTags||[],rowTagMatchMode:prefs.keywordMatchMode||'any',rowAllowRepeats:!!prefs.repeats,rowAllowReversals:prefs.reversals!==false});const background=boardBackgroundDefault();Object.assign(next,{rowEnvelopeColor:'#f3f0ea',rowEnvelopeImage:'',rowTableColor:String(background.color||'#7d1f28'),rowTableImage:background.mode==='image'?String(background.image||''):'',rowSnapEnabled:true,rowSnapGrid:'one-eighth',rowRotationSnapEnabled:true,rowRotationSnapDegrees:15});}
     const trigger=document.getElementById('relphiOpenDrawingBoardCurrent');
     if(trigger){trigger.textContent='Close Drawing Board';trigger.setAttribute('aria-expanded','true');}
     boardOpen=true;root.hidden=false;root.removeAttribute('hidden');writeStickerVisibility(false);
-    for(const key of ['relphiFreeGridSignature','relphiFreeGridCount','relphiFreeGridManaged','relphiFreeGridCoordinates'])delete root.dataset[key];
+    for(const key of ['relphiFreeGridSignature','relphiFreeGridCount','relphiFreeGridManaged','relphiFreeGridCoordinates','relphiFreeGridTransforms'])delete root.dataset[key];
     if(!bridge.restore(next,{clearHistory:true}))return false;
     setBoardMode(root,'board');
     if(openSettings)openBoardSettings(root);else enhance(root);
@@ -5271,7 +5273,7 @@
     return new Promise(resolve=>{
       const dialog=document.createElement('section');
       dialog.className='relphi-deck-fan-dialog';
-      dialog.style.cssText='width:100%;padding:12px;background:#7d1f28;color:#fff3de;box-sizing:border-box';
+      dialog.style.cssText='padding:12px;background:#7d1f28;color:#fff3de;box-sizing:border-box';
       dialog.innerHTML='<h2 data-fan-title style="margin:0 0 8px;color:inherit">Choose a card</h2><p data-fan-instruction style="margin:0 0 12px">Select any face-down card from the fan.</p><div data-deck-fan style="position:relative;height:clamp(170px,42vw,310px);overflow:hidden;isolation:isolate"></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span aria-live="polite">'+count+' cards available</span><button type="button" data-fan-cancel>Cancel</button></div>';
       const fan=dialog.querySelector('[data-deck-fan]');
       const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -5322,7 +5324,7 @@
           button.style.transformOrigin='50% 50%';
           const centered=fan.getBoundingClientRect();
           const width=w,height=h;
-          button.style.cssText='position:fixed;left:'+start.left+'px;top:'+start.top+'px;width:'+start.width+'px;height:'+start.height+'px;padding:0;border:0;background:transparent;z-index:1000;transform-origin:center;pointer-events:none';
+          button.style.cssText='position:fixed;left:'+start.left+'px;top:'+start.top+'px;width:'+start.width+'px;height:'+start.height+'px;padding:0;border:0;background:transparent;z-index:2147482000;transform-origin:center;pointer-events:none';
           document.body.append(button);
           const endX=centered.left+(centered.width-width)/2,endY=centered.top+(centered.height-height)/2;
           const lifted='translate('+(endX-start.left)+'px,'+(endY-start.top)+'px) scale('+(width/start.width)+','+(height/start.height)+')';
@@ -5502,10 +5504,10 @@
     // Never replace a layout after the reader has manually moved or rotated it.
     const previousCount=Number(root.dataset.relphiFreeGridCount)||0;
     const existing=snap.rowEnvelopeLayout||{},transforms=snap.rowCardTransforms||{};
-    const old=previousCount?genericPositions(Array.from({length:previousCount},(_,i)=>'Card '+(i+1))):[];
     const managed=root.dataset.relphiFreeGridManaged==='true';
     if(!managed && Object.keys(existing).length)return false;
     if(managed && Object.entries(transforms).some(([key,v])=>Number(v.rotation||0)!==0))return false;
+    if(managed&&root.dataset.relphiFreeGridTransforms){let saved;try{saved=JSON.parse(root.dataset.relphiFreeGridTransforms);}catch(_){saved={};}if(Object.entries(saved).some(([i,t])=>Math.abs(Number(transforms[i]?.scale||1)-Number(t.scale||1))>.001))return false;}
     if(managed && Object.keys(existing).length && previousCount){
       // A reader's subsequent rearrangement takes ownership away from auto-fit.
       const oldSaved=root.dataset.relphiFreeGridCoordinates;
@@ -5526,6 +5528,7 @@
       root.dataset.relphiFreeGridCount=String(count);
       root.dataset.relphiFreeGridManaged='true';
       root.dataset.relphiFreeGridCoordinates=JSON.stringify(snap.rowEnvelopeLayout);
+      root.dataset.relphiFreeGridTransforms=JSON.stringify(snap.rowCardTransforms);
       bridge.applyGeometry({rowEnvelopeLayout:snap.rowEnvelopeLayout,rowCardTransforms:snap.rowCardTransforms,rowPanX:0,rowPanY:0,rowZoom:1,rowLayoutSpacingAccepted:true});
       requestAnimationFrame(()=>zoomExtents());
       return true;
@@ -5600,7 +5603,7 @@
     if (!root || !bridge || !trigger || !canDraw() || openingKeyActive()) return false;
     if(!bridge.clearCards())return false;
     boardOpen=true;
-    for(const key of ['relphiFreeGridSignature','relphiFreeGridCount','relphiFreeGridManaged','relphiFreeGridCoordinates'])delete root.dataset[key];
+    for(const key of ['relphiFreeGridSignature','relphiFreeGridCount','relphiFreeGridManaged','relphiFreeGridCoordinates','relphiFreeGridTransforms'])delete root.dataset[key];
     if (recursionActive()) {
       recursionSession={level:1,maxLevel:1,complete:false};
       recursionPortalLevel=0;
