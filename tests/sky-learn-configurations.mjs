@@ -52,11 +52,45 @@ try {
   const row=tile.locator('.sky-configuration-match-row').nth(1);
   await row.click();
   assert.equal(await row.evaluate(n=>n.classList.contains('is-selected')),true);
-  const before=await row.locator('.sky-configuration-sign-house').allTextContents();
+  assert.equal(await tile.locator('.sky-configuration-result-structure,.sky-configuration-structure-toggle').count(),0);
+  const before=await row.locator('.relphi-house-medallion').allTextContents();
+  assert.equal(before.length,3);
+  assert.ok(before.every(value=>/^\d+$/.test(value)));
+  const verifyStack=async target=>{
+    const checks=await target.locator('.sky-configuration-match-participant').evaluateAll(nodes=>nodes.map(n=>{
+      const top=n.querySelector('.sky-configuration-match-rail-sign'),glyph=n.querySelector('.sky-configuration-match-glyph'),medal=n.querySelector('.relphi-house-medallion'),bottom=n.querySelector('.sky-configuration-match-rail-house');
+      if(!top||!glyph||!medal||!bottom)return false;
+      const a=top.getBoundingClientRect(),g=glyph.getBoundingClientRect(),m=medal.getBoundingClientRect(),b=bottom.getBoundingClientRect(),house=Number(n.dataset.house);
+      const canonical=window.RelphiHouseMedallion.create(house);
+      return top.compareDocumentPosition(glyph)&Node.DOCUMENT_POSITION_FOLLOWING
+        &&g.bottom<=m.top+.5&&a.bottom<=g.top+.5&&m.bottom<=b.top+.5
+        &&m.left>=a.left-.5&&m.right<=a.right+.5
+        &&m.width===18&&m.height===18
+        &&medal.dataset.house===n.dataset.house&&medal.textContent===String(house)
+        &&medal.style.getPropertyValue('--house-color')===canonical.style.getPropertyValue('--house-color')
+        &&medal.getAttribute('aria-label')===canonical.getAttribute('aria-label');
+    }));
+    assert.ok(checks.length>0&&checks.every(Boolean),'Every house must use the canonical medallion between the rails, below the glyph');
+  };
+  await verifyStack(row);
   await page.locator('[data-ascendant-step="1"]').click();
-  await page.waitForFunction(previous=>{const row=document.querySelector('.sky-configuration-match-row.is-selected');return row&&JSON.stringify([...row.querySelectorAll('.sky-configuration-sign-house')].map(n=>n.textContent))!==JSON.stringify(previous)},before);
+  await page.waitForFunction(previous=>{const row=document.querySelector('.sky-configuration-match-row.is-selected');return row&&JSON.stringify([...row.querySelectorAll('.relphi-house-medallion')].map(n=>n.textContent))!==JSON.stringify(previous)},before);
   assert.equal(await wheel.locator('.sky-foundation-house-sector.is-configuration-result-kept').count(),3);
+  await verifyStack(tile.locator('.sky-configuration-match-row.is-selected'));
   await page.screenshot({path:'test-results/learn-configurations-'+viewport.width+'.png'});
+  await selector.locator('summary').click();
+  await panel.locator('[data-configuration-row="grand-trine"] input').uncheck();
+  await panel.locator('[data-configuration-row="grand-sextile"] input').check();
+  await selector.locator('summary').click();
+  const sextile=panel.locator('.sky-configuration-result-tile[data-configuration-type="grand-sextile"]');
+  await sextile.locator('.sky-configuration-result-summary').click();
+  const sextileRows=sextile.locator('.sky-configuration-match-row');
+  assert.equal(await sextileRows.count(),2);
+  assert.equal(await sextileRows.locator('.relphi-house-medallion').count(),12);
+  await verifyStack(sextileRows);
+  assert.equal(await sextile.locator('.sky-configuration-result-structure,.sky-configuration-structure-toggle').count(),0);
+  await sextileRows.last().scrollIntoViewIfNeeded();
+  await page.screenshot({path:'test-results/grand-sextile-medallions-'+viewport.width+'.png'});
   await page.locator('#skyResultsRelationshipsTab').click();
   assert.equal(await wheel.evaluate(n=>n.classList.contains('has-configuration-result-focus')),false);
   assert.deepEqual(errors,[]);
