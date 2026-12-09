@@ -2561,7 +2561,7 @@
     refreshShortListViews();
     return result;
   }
-  function drawRandomRowCard(chosenIndex){
+  function drawRandomRowCard(chosenIndex,interaction=rowInteractionInput()){
     if(crowleyOpeningActive()||window.RelphiDrawingBoardFlow?.canDraw?.()===false||state.rowLayoutDesignMode)return false;
     const index=state.shortList.length,scope=positionDrawScope(index);
     ensureRowDrawDeck();
@@ -2573,11 +2573,11 @@
     const selected=indices.map(i=>source[i]);
     const orientations=selected.map(e=>!!e.reversed&&!!state.rowAllowReversals);
     pushBoardUndo();
-    state.rowDrawAudit.events.push({type:'draw',scope,eligible:source.map(e=>e.cardId),indices,ids:selected.map(e=>e.cardId),orientations,repeats:!!state.rowAllowRepeats,reversals:!!state.rowAllowReversals});
+    state.rowDrawAudit.events.push({type:'draw',interaction,scope,eligible:source.map(e=>e.cardId),indices,ids:selected.map(e=>e.cardId),orientations,repeats:!!state.rowAllowRepeats,reversals:!!state.rowAllowReversals});
     if(!state.rowAllowRepeats){
       const ids=new Set(selected.map(e=>e.cardId));
       state.rowDrawDeck=state.rowDrawDeck.filter(e=>!ids.has(e.cardId));
-    }else rowRiffle('replacement',rowInteractionInput(),true);
+    }else rowRiffle('replacement',interaction,true);
     state.rowShuffleCount=0;
     commitShortList([...state.shortList,...selected.map(e=>e.cardId)],{newCardsManual:false,historyCaptured:true});
     orientations.forEach((reversed,i)=>setRowCardReversed(index+i,reversed));
@@ -3211,6 +3211,7 @@
     shuffle:shuffleRowDeck,
     drawLimit:rowDrawLimit,
     prepareDeck:ensureRowDrawDeck,
+    interactionInput:rowInteractionInput,
     concludedRecord(){const data=shortListExportData();return {...data,concludedAt:new Date().toISOString(),audit:cloneBoardValue(state.rowDrawAudit,null)};},
     downloadConcludedRecord(record){if(record?.concludedAt)download('relphi-reading-'+localTimestampSlug(new Date(record.concludedAt))+'.json',JSON.stringify(record,null,2),'application/json');},
     clearCards:clearShortListCardsOnlyNative,
