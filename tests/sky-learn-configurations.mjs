@@ -65,6 +65,11 @@ try {
       return top.compareDocumentPosition(glyph)&Node.DOCUMENT_POSITION_FOLLOWING
         &&g.bottom<=m.top+.5&&a.bottom<=g.top+.5&&m.bottom<=b.top+.5
         &&m.left>=a.left-.5&&m.right<=a.right+.5
+        &&Math.abs((a.left+a.right)/2-(g.left+g.right)/2)<.6
+        &&Math.abs((a.left+a.right)/2-(m.left+m.right)/2)<.6
+        &&Math.abs((a.left+a.right)/2-(b.left+b.right)/2)<.6
+        &&Math.abs((g.top+g.bottom)/2-(a.bottom+16+2))<.6
+        &&Math.abs((m.top+m.bottom)/2-(b.top-16-2))<.6
         &&m.width===18&&m.height===18
         &&medal.dataset.house===n.dataset.house&&medal.textContent===String(house)
         &&medal.style.getPropertyValue('--house-color')===canonical.style.getPropertyValue('--house-color')
