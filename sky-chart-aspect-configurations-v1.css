@@ -10,8 +10,12 @@
   letter-spacing:.065em;
   text-transform:uppercase;
 }
+.sky-configuration-selector{margin:8px 10px 0;min-width:0}
+.sky-configuration-selector[hidden]{display:none}
+.sky-configuration-selector>summary{cursor:pointer;list-style-position:inside;padding:7px 9px;border:1px solid rgba(31,27,24,.17);border-radius:9px;background:#f4efe8;color:#332e2a;font:800 .69rem/1.2 system-ui,sans-serif}
+.sky-configuration-selector>summary:focus-visible{outline:2px solid #c9211e;outline-offset:2px}
 .sky-chart-configuration-section{
-  margin-top:8px;
+  margin-top:5px;
   border:1px solid rgba(31,27,24,.17);
   border-radius:9px;
   overflow:hidden;
@@ -80,7 +84,8 @@
   padding:7px 10px;
   overflow:hidden;
   text-overflow:ellipsis;
-  white-space:nowrap;
+  white-space:normal;
+  overflow-wrap:anywhere;
   color:#29231e;
   text-align:left;
   justify-self:stretch;
@@ -685,7 +690,6 @@
   gap:9px;
   min-width:0;
 }
-.sky-configuration-result-structure,
 .sky-configuration-result-interpretation,
 .sky-configuration-nested{
   display:grid;
@@ -695,7 +699,6 @@
   background:#f7f3ed;
   color:#332e2a;
 }
-.sky-configuration-result-structure>strong,
 .sky-configuration-result-interpretation>strong,
 .sky-configuration-nested>strong{
   font:900 .58rem/1 system-ui,sans-serif;
@@ -703,7 +706,6 @@
   text-transform:uppercase;
   color:#6f655d;
 }
-.sky-configuration-result-structure>span,
 .sky-configuration-result-interpretation>span{
   font:750 .68rem/1.4 system-ui,sans-serif;
 }
@@ -1018,3 +1020,28 @@
   background:#f6f0e8;
   color:#29231e;
 }
+
+/* Learn uses the same result tiles and overlay, but the twelve signs are not
+   fabricated Sky A/B placements. The full 66-line wheel stays quiet until focus. */
+[data-layer="configurations"][data-configuration-mode="signs"]>.sky-chart-configuration-line:not(.is-configuration-result-line){display:none}
+/* Option B: a sign and its contextual house occupy the same rail-bounded column. */
+.sky-configuration-results-panel[data-configuration-mode="signs"] .sky-configuration-match-participant{
+  display:grid;
+  flex:1 1 38px;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:3px minmax(32px,auto) 32px 3px;
+  align-items:center;
+  justify-items:center;
+  gap:2px;
+  min-width:0;
+  max-width:44px;
+  height:auto;
+  padding:1px 0;
+}
+.sky-configuration-results-panel[data-configuration-mode="signs"] .sky-configuration-match-rail{width:100%}
+.sky-configuration-sign-identity{display:grid;justify-items:center;align-content:center;width:100%;min-width:0}
+.sky-configuration-sign-identity .sky-configuration-match-glyph{width:100%;min-width:0;height:32px;min-height:32px;justify-items:center;align-items:center}
+.sky-configuration-results-panel[data-configuration-mode="signs"] .sky-configuration-match-participant>.relphi-house-medallion{justify-self:center;align-self:center}
+.sky-configuration-results-panel[data-configuration-mode="signs"] .sky-configuration-match-glyph[hidden],.sky-configuration-sign-name[hidden]{display:none}
+.sky-configuration-sign-name{max-width:100%;font:750 .59rem/1.1 system-ui,sans-serif;text-align:center;white-space:normal;overflow-wrap:anywhere}
+.sky-configuration-sign-lattice-note{grid-column:1/-1;display:block;padding:0 10px 8px;color:#665e57;font:600 .62rem/1.3 system-ui,sans-serif}

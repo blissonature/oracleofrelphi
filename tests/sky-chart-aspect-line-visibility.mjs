@@ -21,23 +21,24 @@ await page.addInitScript(({a,b})=>{localStorage.setItem('relphiSkyChartA',JSON.s
 await page.goto('http://127.0.0.1:4173/sky-chart.html',{waitUntil:'networkidle'});
 await page.waitForSelector('#skyFoundationRoot[aria-busy="false"]',{timeout:20000});
 await page.waitForSelector('#skyFoundationRelationshipList .sky-foundation-relationship-row',{timeout:20000});
-await page.waitForSelector('#skyChartAspectPopover .sky-chart-configuration-section',{state:'attached',timeout:10000});
+await page.waitForSelector('#skyFoundationConfigurations .sky-chart-configuration-section',{state:'attached',timeout:10000});
 await page.waitForSelector('#skyFoundationRelationships .sky-relationship-heading-actions #skyFoundationRelationshipCount',{timeout:10000});
 await page.waitForTimeout(500);
 
 const configurationUI=await page.evaluate(()=>{
-  const section=document.querySelector('#skyChartAspectPopover .sky-chart-configuration-section');
+  const section=document.querySelector('#skyFoundationConfigurations .sky-chart-configuration-section');
   const labels=[...section.querySelectorAll('.sky-chart-configuration-name')].map(node=>node.textContent.trim());
   const api=window.RelphiAspectConfigurations;
   return{section:!!section,labels,typeCount:api?.types?.length||0};
 });
-assert.equal(configurationUI.section,true,'Configurations must remain mounted inside the Aspects popover.');
+assert.equal(configurationUI.section,true,'Configurations must be mounted inside their own tab.');
 assert.equal(configurationUI.typeCount,10,'All ten configuration types must remain available.');
 assert.ok(configurationUI.labels.includes('Grand Trine'),'Grand Trine must remain in Configurations.');
 assert.ok(configurationUI.labels.includes('Grand Cross / Grand Square'),'Grand Cross / Grand Square must remain in Configurations.');
 assert.equal(await page.locator('#skyChartAspectPopover .sky-chart-configuration-results').count(),0,'Detected configuration results do not belong inside the Aspects menu.');
-assert.equal(await page.locator('#skyChartAspectPopover [data-configuration-pattern]').count(),0,'The Aspects menu must contain configuration controls only, never result buttons.');
+assert.equal(await page.locator('#skyChartAspectPopover [data-configuration-pattern]').count(),0,'The Aspects menu must contain neither configuration controls nor result buttons.');
 
+assert.equal(await page.locator('#skyChartAspectPopover [data-configuration-type]').count(),0,'No configuration controls in Aspects.');
 for(const category of ['major','minor','harmonic']){
   const row=page.locator('#skyChartAspectPopover [data-aspect-category="'+category+'"]');
   assert.equal(await row.count(),1,category+' must have its own category master row.');
@@ -52,7 +53,7 @@ assert.equal(await page.locator('#skyChartAspectPopover [data-aspect-matrix-row=
 assert.equal(await page.locator('#skyChartAspectPopover [data-aspect-matrix-row="trine"] [data-aspect-matrix-scope="B-B"]').isChecked(),true,'Major A↔A must not alter B↔B.');
 await majorAA.evaluate(input=>{input.checked=true;input.dispatchEvent(new Event('change',{bubbles:true}))});
 
-const grandTrineConfig=page.locator('#skyChartAspectPopover [data-configuration-row="grand-trine"]');
+const grandTrineConfig=page.locator('#skyFoundationConfigurations [data-configuration-row="grand-trine"]');
 assert.equal(await grandTrineConfig.locator('[data-configuration-scope="all"]').count(),1,'Configurations must support All scopes.');
 assert.equal(await grandTrineConfig.locator('[data-configuration-scope="A-A"]').count(),1,'Configurations must support A↔A.');
 assert.equal(await grandTrineConfig.locator('[data-configuration-scope="B-B"]').count(),1,'Configurations must support B↔B.');
@@ -373,6 +374,8 @@ assert.ok(polarCross,'ASC–DSC must remain detectable as the structural complet
 assert.equal(polarCross.edges.filter(edge=>edge.aspect==='opposition').length,2,'Grand Cross must contain both opposition axes.');
 assert.ok(polarCross.edges.some(edge=>edge.entailedKind==='polar-axis'),'Grand Cross must identify the synthetic polar-axis opposition as inevitable.');
 
+await page.locator('#skyResultsConfigurationsTab').click();
+if(!(await page.locator('.sky-configuration-selector').evaluate(n=>n.open)))await page.locator('.sky-configuration-selector>summary').click();
 const grandCrossChoice=page.locator('[data-configuration-scope="A-A"][data-configuration-type="grand-cross"]');
 await grandCrossChoice.waitFor({state:'attached'});
 if(!(await grandCrossChoice.isChecked()))await grandCrossChoice.check();

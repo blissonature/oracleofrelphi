@@ -513,6 +513,7 @@
     return false;
   }
   function rowMarksNode(node,state){return node.dataset.focusPiece==='aspect'&&rowLineMatches(node,state)}
+  let relationshipFilterViewportKey='';
   function applyState(){
     const rulerPreview=hoverState?.kind==='ruler'?hoverState:null;
     const focusState=lockedState||(!rowLockedState&&!rulerPreview&&hoverState),aspectFocus=focusState?.kind==='aspect',filterState=aspectFocus?null:focusState,filterKeep=keepSets(focusState),rowState=rowLockedState||rowHoverState,wheelFocus=hoverState||(!rowState?focusState:null),wheelKeep=hoverState?keepSets(hoverState):filterKeep,wheelState=wheelFocus||rowState,wheel=document.querySelector('#skyFoundationWheelMount > .sky-foundation-wheel');
@@ -550,6 +551,14 @@
       }
     });
     const allRows=[...document.querySelectorAll('#skyFoundationRelationshipList>.sky-foundation-relationship-row[data-relation-index]')];
+    // Only a new committed non-aspect filter changes the result set's viewport.
+    // Hover and repeated projection passes must never reposition the list.
+    const viewportKey=lockedState&&lockedState.kind!=='aspect'?JSON.stringify([lockedState.kind,lockedState.sky,lockedState.value]):'';
+    if(viewportKey!==relationshipFilterViewportKey){
+      relationshipFilterViewportKey=viewportKey;
+      const list=document.getElementById('skyFoundationRelationshipList');
+      if(list)list.scrollTo({top:0,behavior:'instant'});
+    }
     // This label represents the list the user can actually inspect, not the
     // pre-selection total. Hover is preview-only and never changes the count.
     const visibleCount=allRows.filter(row=>rowEligibleForWheel(row)&&!row.hidden&&

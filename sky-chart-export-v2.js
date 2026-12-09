@@ -349,7 +349,7 @@
     :is(.sky-export-icon-button,.sky-wheel-copy-button):disabled{opacity:.7;cursor:wait}
     .sky-export-icon-button[data-export-ready="true"]{border-color:#2462d0;color:#2462d0}
     #skyFoundationFocus .sky-export-wheel-slot{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex:none}
-    #${STATUS_ID}{flex:1 0 100%;display:grid;gap:4px;color:#665e57;text-align:right;font:650 .58rem/1.2 system-ui,sans-serif}#${STATUS_ID}:empty{display:none}#${STATUS_ID}[data-error="true"]{color:#b81712}#${STATUS_ID}[data-busy="true"]{margin-top:4px;padding:8px 10px;border-radius:10px;background:#f6f0e8;color:#3e3833;font-size:.68rem;font-weight:800}.sky-export-status-line{display:block}.sky-export-factoid{display:block;color:#625a53;font-weight:650;line-height:1.35}.sky-export-factoid strong{color:#3e3833;font-weight:900}
+    #${STATUS_ID}{position:fixed;right:clamp(.75rem,2.5vw,1.35rem);bottom:clamp(.75rem,2.5vw,1.35rem);z-index:2147482900;width:min(360px,calc(100vw - 1.5rem));box-sizing:border-box;display:grid;gap:4px;padding:8px 10px;border:1px solid rgba(31,27,24,.16);border-radius:10px;background:#fffdf8;box-shadow:0 8px 24px rgba(31,27,24,.13);color:#665e57;text-align:left;overflow-wrap:anywhere;font:650 .72rem/1.35 system-ui,sans-serif;pointer-events:none}#${STATUS_ID}:empty{display:none}#${STATUS_ID}[data-error="true"]{color:#b81712}#${STATUS_ID}[data-busy="true"]{background:#f6f0e8;color:#3e3833;font-size:.68rem;font-weight:800}.sky-export-status-line{display:block}.sky-export-factoid{display:block;color:#625a53;font-weight:650;line-height:1.35}.sky-export-factoid strong{color:#3e3833;font-weight:900}
     .sky-wheel-export-stage{position:relative;background:#fffdf8;color:#2d2824;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.sky-wheel-export-stage>#skyFoundationWheelMount{position:absolute}
     .sky-export-brand{position:absolute;z-index:4;top:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:11px;min-width:248px;padding:7px 12px;border-radius:12px;background:rgba(255,253,248,.96);box-shadow:0 1px 8px rgba(31,27,24,.08)}
     .sky-export-brand-logo{display:block;width:46px;height:46px;object-fit:contain}
@@ -383,11 +383,11 @@
       const copy=document.createElement('button');copy.type='button';copy.id=WHEEL_COPY_ID;copy.className='sky-wheel-copy-button';copy.textContent='Copy';copy.setAttribute('aria-label','Copy Zodiac Wheel snapshot');copy.title='Copy Zodiac Wheel snapshot to clipboard';copy.addEventListener('click',()=>copyWheel(copy));slot.appendChild(copy);
     }
     if(!slot.querySelector(`#${WHEEL_ID}`)){const b=button(WHEEL_ID,'Download wheel snapshot');b.addEventListener('click',()=>exportKind('wheel',b));slot.appendChild(b)}
-    let state=controls.querySelector(`#${STATUS_ID}`);if(!state){state=document.createElement('span');state.id=STATUS_ID;state.setAttribute('role','status');state.setAttribute('aria-live','polite');controls.appendChild(state)}
+    let state=document.getElementById(STATUS_ID);if(!state){state=document.createElement('span');state.id=STATUS_ID;state.setAttribute('role','status');state.setAttribute('aria-live','polite');document.body.appendChild(state)}
     // Mount after Display so the three presentation actions stay adjacent.
     const display=presentation.querySelector(':scope>[data-relationship-display-control]');
     if(display&&slot.previousElementSibling!==display)display.insertAdjacentElement('afterend',slot);
-    if(state&&state.previousElementSibling!==presentation)presentation.insertAdjacentElement('afterend',state);
+
   }
   function ensureRelationshipControl(){
     const actions=document.querySelector('#skyFoundationRelationships>.sky-foundation-relationships-heading>.sky-relationship-heading-actions');if(!actions)return;
