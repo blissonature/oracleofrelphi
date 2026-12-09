@@ -10,8 +10,12 @@
   letter-spacing:.065em;
   text-transform:uppercase;
 }
+.sky-configuration-selector{margin:8px 10px 0;min-width:0}
+.sky-configuration-selector[hidden]{display:none}
+.sky-configuration-selector>summary{cursor:pointer;list-style-position:inside;padding:7px 9px;border:1px solid rgba(31,27,24,.17);border-radius:9px;background:#f4efe8;color:#332e2a;font:800 .69rem/1.2 system-ui,sans-serif}
+.sky-configuration-selector>summary:focus-visible{outline:2px solid #c9211e;outline-offset:2px}
 .sky-chart-configuration-section{
-  margin-top:8px;
+  margin-top:5px;
   border:1px solid rgba(31,27,24,.17);
   border-radius:9px;
   overflow:hidden;
@@ -80,7 +84,8 @@
   padding:7px 10px;
   overflow:hidden;
   text-overflow:ellipsis;
-  white-space:nowrap;
+  white-space:normal;
+  overflow-wrap:anywhere;
   color:#29231e;
   text-align:left;
   justify-self:stretch;
