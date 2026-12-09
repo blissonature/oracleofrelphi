@@ -2,7 +2,7 @@
 <defs>
   <clipPath id="edge"><rect x="12" y="12" width="476" height="842" rx="18"/></clipPath>
   <g id="half">
-    <path fill="#171719" d="M0 0H500V0C500 197 364 246 250 433C136 246 0 197 0 433Z"/>
+    <path fill="#171719" d="M0 0H250C400 110 100 323 250 433H0Z"/>
     <path d="M250 52C194 143 192 213 250 266C308 213 306 143 250 52Z" fill="#f6f0e3" stroke="#c6a46a" stroke-width="5"/>
     <path d="M250 91C221 146 220 184 250 218C280 184 279 146 250 91Z" fill="#171719" stroke="#c6a46a" stroke-width="3"/>
     <path d="M250 218V350M222 250H278M234 281H266" stroke="#c6a46a" stroke-width="7" stroke-linecap="round" fill="none"/>
