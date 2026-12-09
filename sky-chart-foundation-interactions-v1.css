@@ -517,14 +517,14 @@ html[data-sky-last-mode="comparison"] #skyFoundationFocus > .sky-chart-filter-ba
 #skyFoundationRelationshipList > .sky-foundation-relationship-row.is-wheel-selection-excluded {display:none!important}
 
 /* One mode navigation row, alongside the brand, outside Focus. */
-#skyChartBrandPanel .sky-mode-icons{display:flex;align-items:center;flex:none;gap:5px;margin-inline-end:49px}
+#skyChartBrandPanel .sky-mode-icons{display:flex;align-items:center;flex:none;gap:5px}
 #skyChartBrandPanel .sky-mode-icons button{appearance:none;display:grid;place-items:center;width:44px;height:44px;min-width:44px;padding:0;border:1px solid #d5cbc0;border-radius:9px;background:#fffdf8;color:#332e2a;cursor:pointer}
 #skyChartBrandPanel .sky-mode-icons button svg{display:block;width:25px;height:25px;pointer-events:none}
 #skyChartBrandPanel .sky-mode-icons button[data-sky-experience="comparison"] svg{width:36px}
 #skyChartBrandPanel .sky-mode-icons button[aria-pressed="true"]{background:#332e2a;color:#fff;border-color:#332e2a}
 #skyChartBrandPanel .sky-mode-icons button:focus-visible{outline:2px solid #c9211e;outline-offset:2px}
 #skyChartBrandPanel .sky-mode-icons button[aria-pressed="false"]:hover{border-color:#a99e92;background:#f3ede5}
-@media(max-width:350px){#skyChartBrandPanel{padding-inline:8px;gap:4px}#skyChartBrandPanel .sky-mode-icons{gap:3px;margin-inline-end:36px}}
+@media(max-width:350px){#skyChartBrandPanel{padding-inline:8px;gap:4px}#skyChartBrandPanel .sky-mode-icons{gap:3px}}
 /* One invitation component for Learn → Explore and Explore → Compare.
    The Sky Card has no inner panel padding; its invitation supplies that inset. */
 :is(#skyFoundationLearnCore,#skyFoundationA) .sky-sky-mode-selector{display:grid;grid-template-columns:minmax(0,1fr);width:100%;min-width:0;box-sizing:border-box;align-self:stretch}
@@ -539,7 +539,6 @@ html[data-sky-last-mode="comparison"] #skyFoundationFocus > .sky-chart-filter-ba
 @media(max-width:620px){
   #skyChartBrandPanel .sky-chart-page-brand h1{font-size:1rem}
   #skyChartBrandPanel .sky-chart-page-brand p{font-size:.65rem}
-  #skyChartBrandPanel .sky-mode-icons{margin-inline-end:44px}
   #skyChartBrandPanel .sky-mode-icons button{width:38px;min-width:38px}
   #skyFoundationFocus .sky-focus-heading-controls{gap:5px}
 }
