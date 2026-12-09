@@ -1043,5 +1043,14 @@
 .sky-configuration-sign-identity .sky-configuration-match-glyph{width:100%;min-width:0;height:32px;min-height:32px;justify-items:center;align-items:center}
 .sky-configuration-results-panel[data-configuration-mode="signs"] .sky-configuration-match-participant>.relphi-house-medallion{justify-self:center;align-self:center}
 .sky-configuration-results-panel[data-configuration-mode="signs"] .sky-configuration-match-glyph[hidden],.sky-configuration-sign-name[hidden]{display:none}
-.sky-configuration-sign-name{max-width:100%;font:750 .59rem/1.1 system-ui,sans-serif;text-align:center;white-space:normal;overflow-wrap:anywhere}
+/* Names need room for the longest sign at the shared label size. Wrap whole
+   participants rather than splitting a sign or shrinking its typography. */
+.sky-configuration-results-panel[data-configuration-mode="signs"] .sky-configuration-match-placements:has(.sky-configuration-sign-name:not([hidden])){flex-wrap:wrap}
+.sky-configuration-results-panel[data-configuration-mode="signs"] .sky-configuration-match-placements:has(.sky-configuration-sign-name:not([hidden])) .sky-configuration-match-participant{
+  flex:0 0 3.5rem;
+  width:3.5rem;
+  min-width:3.5rem;
+  max-width:3.5rem;
+}
+.sky-configuration-sign-name{max-width:100%;font:750 .59rem/1.1 system-ui,sans-serif;text-align:center;white-space:nowrap}
 .sky-configuration-sign-lattice-note{grid-column:1/-1;display:block;padding:0 10px 8px;color:#665e57;font:600 .62rem/1.3 system-ui,sans-serif}
