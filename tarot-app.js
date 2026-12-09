@@ -2484,6 +2484,14 @@
     const signature = rowDrawSignature(scope);
     if (!Array.isArray(state.rowDrawDeck) || state.rowDrawDeckSignature !== signature) buildRowDrawDeck(scope);
     const used = new Set([...(state.shortList || []), ...(state.shortListPositionCardIds || [])]);
+    if (state.rowAllowRepeats) {
+      const entry=state.rowDrawDeck[chosenIndex];
+      const card=cardById(entry?.cardId);
+      if(!card)return null;
+      const reversed=!!entry.reversed;
+      entry.reversed=!!state.rowAllowReversals&&randomInt(2)===1;
+      return {card,reversed};
+    }
     if (chosenIndex > 0 && chosenIndex < state.rowDrawDeck.length) {
       const entry = state.rowDrawDeck.splice(chosenIndex, 1)[0];
       state.rowDrawDeck.unshift(entry);
@@ -2507,10 +2515,12 @@
 
   function rowFanPresentation() {
     const scope=positionDrawScope((state.shortList||[]).length);
-    if(state.rowAllowRepeats||state.rowDrawDeckSignature!==rowDrawSignature(scope))buildRowDrawDeck(scope);
+    const fresh=state.rowDrawDeckSignature!==rowDrawSignature(scope);
+    if(fresh)buildRowDrawDeck(scope);
     const eligible=new Set(rowDrawPool(scope).map(card=>card.card_id));
     const source=state.rowDrawDeck.filter(entry=>eligible.has(entry.cardId));
     const count=source.length;
+    if(!fresh){state.rowDrawDeck=source;return {count,cut:0,order:[],shuffled:false};}
     // Riffle the actual eligible deck; the renderer receives only anonymous positions.
     const cut=count<2?count:Math.max(1,Math.min(count-1,Math.round(count/2)+(randomInt(7)-3)));
     let left=0,right=cut;
@@ -2521,7 +2531,8 @@
       else order.push(right++);
     }
     state.rowDrawDeck=order.map(i=>source[i]);
-    return {count,cut,order};
+    queueDrawingBoardSave();
+    return {count,cut,order,shuffled:true};
   }
   function rowFanFace(index) {
     const entry=state.rowDrawDeck?.[index],card=cardById(entry?.cardId);
