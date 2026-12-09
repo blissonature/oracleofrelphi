@@ -994,8 +994,8 @@ body.relphi-attune-open{overflow:hidden!important}
 #shortListPanel .relphi-global-board-actions{display:none!important}
 #shortListPanel .relphi-board-commandbar{
   display:grid!important;
-  grid-template-columns:minmax(0,1fr) minmax(0,auto);
-  grid-template-areas:'title title' 'methods sky' 'settings actions';
+  grid-template-columns:max-content minmax(0,1fr) minmax(0,auto);
+  grid-template-areas:'brand title title' 'brand methods sky' 'brand settings actions';
   align-items:center!important;
   gap:.4rem .7rem!important;
   width:100%!important;
@@ -1346,13 +1346,15 @@ body.relphi-attune-open{overflow:hidden!important}
 }
 #shortListPanel .relphi-board-settings-panel .relphi-options-heading{display:none!important}
 
-@media(max-width:760px){
+@media(max-width:900px){
   #shortListPanel .relphi-board-commandbar{
     grid-template-columns:minmax(0,1fr);
-    grid-template-areas:'title' 'methods' 'sky' 'settings' 'actions';
+    grid-template-areas:'brand' 'title' 'methods' 'sky' 'settings' 'actions';
     align-items:stretch!important;
     gap:.55rem!important;
   }
+}
+@media(max-width:760px){
   #shortListPanel .relphi-board-command-left{justify-content:flex-start}
   #shortListPanel .relphi-board-sky-row{justify-self:start}
   #shortListPanel .relphi-board-settings-panel{
@@ -3689,8 +3691,11 @@ body:has(.relphi-attune-reader),body:has(.relphi-focus-reader){
 #shortListPanel .relphi-deck-fan-dialog{position:absolute;inset:.5rem;z-index:1650;display:flex;flex-direction:column;justify-content:center;align-items:stretch;max-width:none;border-radius:9px}
 #shortListPanel .relphi-deck-fan-dialog [data-deck-fan]{width:100%;flex:none}
 
-/* Dedicated Drawing Board entry point uses the compact Sky Chart brand hierarchy. */
-.relphi-dedicated-board .drawing-board-tool-header{box-sizing:border-box;width:100%;margin:0 0 10px;padding:8px 12px;display:flex;flex-direction:column;align-items:flex-start;gap:0;text-align:left;border:1px solid rgba(31,27,24,.18);border-radius:16px;background:#fffdf8}
-.relphi-dedicated-board #drawingBoardTitle{font:800 1.15rem/1.1 system-ui,sans-serif;margin:0}
+/* The instrument brand and the real navigation logo occupy one command-bar grid cell. */
+.relphi-dedicated-board .drawing-board-tool-header{grid-area:brand;align-self:start;display:flex;align-items:center;gap:.55rem;min-width:0;margin:0;padding:0 .85rem 0 0;text-align:left}
+.relphi-dedicated-board .drawing-board-tool-header #nav-placeholder{flex:0 0 48px;width:48px;min-height:48px}
+.relphi-dedicated-board .drawing-board-brand-copy{min-width:0}
+.relphi-dedicated-board #drawingBoardTitle{font:800 1.15rem/1.1 system-ui,sans-serif;margin:0;white-space:nowrap}
 .relphi-dedicated-board .drawing-board-tool-header .relphi-tool-brandline{font:600 .76rem/1.2 system-ui,sans-serif;margin:0}
+@media(max-width:900px){.relphi-dedicated-board .drawing-board-tool-header{padding:0;align-self:auto}}
 

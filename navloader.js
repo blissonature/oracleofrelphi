@@ -209,7 +209,7 @@
         requestAnimationFrame(function () { window.RelphiTarotCardSelectionScroll?.scrollFromLocation(); });
       });
       if (isTarotContext()) appendScript('relphi-sky-connector-v1.js?v=5');
-      if (isDrawingBoardContext()) appendScript('drawing-board-workflow-v2.js?v=168', function () {
+      if (isDrawingBoardContext()) appendScript('drawing-board-workflow-v2.js?v=169', function () {
         appendScript('relphi-sky-connector-v1.js?v=5');
         appendScript('drawing-board-crowley-harmonic-v1.js?v=19', function () {
           window.dispatchEvent(new Event('relphi:tarot-enhancements-ready'));
@@ -253,7 +253,10 @@
     ensureCanonicalCopyIcon();
     loadEnhancements();
     if (document.querySelector('.menu-container')) return initMenu();
-    fetch('nav.html?v=14').then(function (response) { if (!response.ok) throw new Error('Could not load nav.html'); return response.text(); }).then(injectNav).catch(fallbackNav);
+    const revision=new URLSearchParams(location.search).get('ref');
+    const boardPreview=location.pathname==='/drawing-board-preview/tarot.html'&&/^[0-9a-f]{40}$/i.test(revision||'');
+    const navSource=boardPreview?'https://raw.githubusercontent.com/blissonature/oracleofrelphi/'+revision+'/nav.html':'nav.html?v=15';
+    fetch(navSource).then(function (response) { if (!response.ok) throw new Error('Could not load nav.html'); return response.text(); }).then(injectNav).catch(fallbackNav);
   }
 
   if (isDrawingBoardContext()) refreshDrawingBoardControlAssets();

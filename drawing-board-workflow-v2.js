@@ -889,6 +889,8 @@
       bar.className='relphi-board-commandbar';
       bar.innerHTML='<div class="relphi-board-command-title"><strong>Drawing Board</strong><span class="relphi-board-command-count">0</span></div><div class="relphi-reading-methods" role="group" aria-label="Reading method">'+readingMethodMarkup()+'</div><div class="relphi-board-sky-row"></div><div class="relphi-board-command-left"><button type="button" id="relphiBoardSettingsButton" aria-expanded="false">Settings</button></div>';
       summary.insertAdjacentElement('afterend',bar);
+      const brand=boardDrawer.querySelector(':scope > .drawing-board-tool-header');
+      if(brand)bar.prepend(brand);
       bar.querySelectorAll('[data-reading-method]').forEach(button=>button.addEventListener('click',()=>chooseReadingMethod(root,button.dataset.readingMethod)));
     }
     const count=bar.querySelector('.relphi-board-command-count');

@@ -479,6 +479,12 @@ main { margin-top: 2.6em; }
   width: 100%;
   box-sizing: border-box;
 }
+.drawing-board-app-shell {
+  margin: 0 auto 3em;
+}
+.drawing-board-app-shell > #shortListPanel {
+  margin-block-start: 0;
+}
 /* Only legacy mixed pages constrain non-board content to Ledger width. */
 .tarot-app-shell:not(.drawing-board-app-shell):has(> #shortListPanel:not([hidden])) > :not(#shortListPanel) {
   max-width: 1180px;
@@ -730,7 +736,7 @@ main { margin-top: 2.6em; }
     grid-template-columns: 1fr;
     display: grid;
   }
-  .tarot-app-shell {
+  .tarot-app-shell:not(.drawing-board-app-shell) {
     margin-top: 3.2em;
   }
 }
@@ -15947,8 +15953,8 @@ html body .question-card:focus-within {
 /* v309 small UI fixes.
    The shared brand banner should not follow the page while scrolling;
    otherwise it can obscure content on tool pages. */
-html body .menu-container,
-html body .menu-container.anniversary-nav {
+html body:not(.relphi-dedicated-board) .menu-container,
+html body:not(.relphi-dedicated-board) .menu-container.anniversary-nav {
   position: absolute !important;
   top: 1rem !important;
   left: 1rem !important;
@@ -15968,11 +15974,18 @@ html body .ph-datefield-link {
 /* v310 targeted nav correction.
    Restore the floating logo thumbnail for navigation while preventing the
    following brand words/badge from covering page content on tool pages. */
-html body:not(.anniversary-home) .menu-container,
-html body:not(.anniversary-home) .menu-container.anniversary-nav {
+html body:not(.anniversary-home):not(.relphi-dedicated-board) .menu-container,
+html body:not(.anniversary-home):not(.relphi-dedicated-board) .menu-container.anniversary-nav {
   position: fixed !important;
   top: 1rem !important;
   left: 1rem !important;
+}
+html body.relphi-dedicated-board .drawing-board-tool-header .menu-container {
+  position: relative;
+  top: auto;
+  left: auto;
+  width: 48px;
+  height: 48px;
 }
 html body:not(.anniversary-home) .menu-container .logo-btn,
 html body:not(.anniversary-home) .menu-container.anniversary-nav .logo-btn {

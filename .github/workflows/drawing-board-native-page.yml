@@ -45,14 +45,34 @@ jobs:
                 assert.equal(await page.locator('#drawingBoardTitle').textContent(),'Drawing Board');
                 assert.equal(await page.locator('#oracleCommand,#runCommand,#tarotLedgerTitle,#browsePanel,iframe,.tarot-command-panel').count(),0);
                 const aligned=async()=>{
-                  const banner=await page.locator('.drawing-board-tool-header').boundingBox();
+                  const banner=await page.locator('#shortListPanel .relphi-board-commandbar > .drawing-board-tool-header').boundingBox();
                   const board=await page.locator('#shortListPanel').boundingBox();
-                  assert.ok(banner&&board,'Both header and board must be visible');
-                  assert.ok(Math.abs(banner.x-board.x)<1,'Banner left edge differs: '+JSON.stringify({banner,board}));
-                  assert.ok(Math.abs((banner.x+banner.width)-(board.x+board.width))<1,'Banner right edge differs: '+JSON.stringify({banner,board}));
-                  console.log('PASS banner alignment '+viewport.width+'px: '+JSON.stringify({banner,board}));
+                  const logo=await page.locator('#nav-placeholder #menuButton').boundingBox();
+                  const copy=await page.locator('.drawing-board-brand-copy').boundingBox();
+                  const title=await page.locator('.relphi-board-command-title').boundingBox();
+                  const methods=await page.locator('.relphi-reading-methods').boundingBox();
+                  const settings=await page.locator('.relphi-board-command-left').boundingBox();
+                  assert.ok(banner&&board&&logo&&copy&&title&&methods&&settings,'Brand, navigation and command controls must be visible');
+                  assert.equal(await page.locator('#menuButton').count(),1);
+                  assert.ok(banner.x>=board.x&&banner.y>=board.y&&banner.x+banner.width<=board.x+board.width);
+                  assert.ok(copy.x>=logo.x+logo.width,'Logo must not obscure branding');
+                  if(viewport.width>900){
+                    for(const item of [title,methods,settings])assert.ok(item.x>=banner.x+banner.width,'Reading controls must be to the right of branding');
+                  }else{
+                    for(const item of [title,methods,settings])assert.ok(item.y>=banner.y+banner.height,'Mobile reading controls must wrap beneath branding');
+                  }
+                  console.log('PASS integrated brand '+viewport.width+'px: '+JSON.stringify({banner,board,logo,copy,title,methods,settings}));
                 };
+                await page.locator('#nav-placeholder #menuButton').waitFor({state:'visible'});
                 await aligned();
+                await page.locator('#menuButton').click();
+                await page.locator('#dropdownMenu').waitFor({state:'visible'});
+                await page.keyboard.press('Escape');
+                await page.locator('#dropdownMenu').waitFor({state:'hidden'});
+                await page.locator('#relphiBoardSettingsButton').click();
+                await page.locator('.relphi-board-settings-panel').waitFor({state:'visible'});
+                await page.locator('#relphiBoardSettingsButton').click();
+                await page.locator('.relphi-board-settings-panel').waitFor({state:'hidden'});
                 await page.locator('#drawRandomRowCard').click();
                 const fan=page.locator('.relphi-deck-fan-dialog');
                 await fan.waitFor({state:'visible'});
@@ -70,10 +90,11 @@ jobs:
                 await page.reload();
                 await page.waitForFunction(()=>document.querySelectorAll('.card-row-board [data-row-card]').length===1);
                 assert.equal(await page.locator('#oracleCommand,iframe').count(),0);
+                await page.locator('#nav-placeholder #menuButton').waitFor({state:'visible'});
                 await aligned();
                 await page.screenshot({path:'test-results/native-board-'+viewport.width+'.png',fullPage:true});
                 assert.deepEqual(errors,[]);
-                console.log('PASS native Ledger and Drawing Board '+viewport.width+'px: independent routes, search, draw, Focus, sacred card retention, reload, banner alignment.');
+                console.log('PASS native Ledger and Drawing Board '+viewport.width+'px: independent routes, search, draw, Focus, sacred card retention, reload, integrated brand and navigation.');
                 await page.close();
               }
             }finally{await browser.close()}
