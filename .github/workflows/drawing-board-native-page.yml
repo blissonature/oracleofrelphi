@@ -71,7 +71,6 @@ jobs:
                 assert.equal(await page.locator('#menuContainer').evaluate(n=>getComputedStyle(n).position),'fixed');
                 assert.equal(await logo.evaluate(n=>!!n.closest('#shortListPanel')),false);
                 await brand.waitFor({state:'visible'});
-                const initialHeight=(await chrome.boundingBox()).height;
                 await logo.click();
                 await page.locator('#dropdownMenu').waitFor({state:'visible'});
                 await page.keyboard.press('Escape');
@@ -82,15 +81,16 @@ jobs:
                 await page.locator('.relphi-board-settings-panel').waitFor({state:'hidden'});
                 await draw();
                 await checkRow(1);
-                await brand.waitFor({state:'hidden'});
-                assert.equal(await chrome.getAttribute('data-chrome'),'retreated');
-                assert.ok((await chrome.boundingBox()).height<initialHeight);
-                await page.locator('#drawing-board-reading-text').waitFor({state:'hidden'});
-                await page.locator('#relphiBoardChromeToggle').click();
-                await brand.waitFor({state:'visible'});
-                await page.locator('#drawing-board-reading-text').waitFor({state:'visible'});
-                await page.locator('#relphiBoardChromeToggle').click();
-                await brand.waitFor({state:'hidden'});
+                const checkStableChrome=async()=>{
+                  await brand.waitFor({state:'visible'});
+                  await chrome.locator('.relphi-board-command-title').waitFor({state:'visible'});
+                  await chrome.locator('.relphi-reading-methods').waitFor({state:'visible'});
+                  await chrome.locator('#relphiBoardSettingsButton').waitFor({state:'visible'});
+                  await page.locator('#drawing-board-reading-text').waitFor({state:'visible'});
+                  await page.locator('#drawing-board-document-actions').waitFor({state:'visible'});
+                  assert.equal(await page.locator('#relphiBoardChromeToggle').count(),0);
+                };
+                await checkStableChrome();
                 await draw();await checkRow(2);
                 await draw();await checkRow(3);
                 await page.locator('#relphiFocusConsult').click();
@@ -108,7 +108,7 @@ jobs:
                 assert.ok(font.title<=12&&font.body<=11,'Both description boxes need compact text '+JSON.stringify(font));
                 assert.equal(await page.locator('#oracleCommand,iframe').count(),0);
                 assert.equal(await page.locator('#menuContainer').evaluate(n=>getComputedStyle(n).position),'fixed');
-                assert.equal(await chrome.getAttribute('data-chrome'),'retreated');
+                await checkStableChrome();
                 await page.screenshot({path:'test-results/native-board-'+viewport.width+'.png',fullPage:true});
                 // Reproduce the saved-reading regression: the old adaptive grid
                 // serialized three scaled positions but left later cards implicit.
@@ -139,14 +139,14 @@ jobs:
                   assert.ok(Math.abs(recoveredBoxes[i].x-recoveredBoxes[i-1].x-recoveredBoxes[i-1].w)<2);
                 }
                 await recoveredContext.close();
-                // Conclude is the intentional return to ordinary working mode.
+                // Conclude clears the reading without a separate chrome mode.
                 await page.locator('#clearShortListCardsOnly').click();
                 await brand.waitFor({state:'visible'});
-                assert.equal(await chrome.getAttribute('data-chrome'),'expanded');
+                assert.equal(await page.locator('#relphiBoardChromeToggle').count(),0);
                 assert.equal(await cards.count(),0);
                 console.log('PASS legacy saved geometry migration and Conclude '+viewport.width+'px');
                 assert.deepEqual(errors,[]);
-                console.log('PASS native Ledger and Drawing Board '+viewport.width+'px: independent routes, search, draw, Focus, sacred card retention, reload, floating navigation, sacred retreat, same-row draws, compact description.');
+                console.log('PASS native Ledger and Drawing Board '+viewport.width+'px: independent routes, search, draw, Focus, sacred card retention, reload, floating navigation, persistent controls, same-row draws, compact description.');
                 await page.close();
               }
             }finally{await browser.close()}

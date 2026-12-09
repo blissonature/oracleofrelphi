@@ -36,14 +36,6 @@
   let attuneViewportLock = null;
   let focusViewportLock = null;
   let settingsOpen = false;
-  let sacredChromeExpanded=false;
-  function chromeRetreated(){return readingActive()&&!sacredChromeExpanded&&!settingsOpen;}
-  function syncReadingDocumentChrome(root=panel()){
-    const summary=root?.querySelector('#drawing-board-reading-text');
-    const exports=root?.querySelector('#drawing-board-document-actions');
-    if(summary)summary.hidden=chromeRetreated()||!summary.querySelector('.relphi-reading-text-card');
-    if(exports)exports.hidden=chromeRetreated();
-  }
   let settingsMode = 'free';
   let settingsBaseline = null;
   let freeSettingsSession = null;
@@ -984,32 +976,8 @@
     if(title)title.textContent=READING_METHOD_TITLES[activeMethod]||'Drawing Board';
     if(draw)draw.hidden=configuringCrafted()||openingKeyActive();
     if(clear){clear.hidden=!readingActive()||configuringCrafted();clear.disabled=!readingActive();}
-    if(!readingActive())sacredChromeExpanded=false;
-    const retreat=chromeRetreated();
-    bar.dataset.chrome=retreat?'retreated':'expanded';
-    root.classList.toggle('relphi-sacred-chrome-retreated',retreat);
-    for(const node of bar.querySelectorAll(':scope > .drawing-board-tool-header,:scope > .relphi-board-command-title,:scope > .relphi-reading-methods,:scope > .relphi-board-sky-row,:scope > .relphi-board-command-left'))node.hidden=retreat;
-    if(undo)undo.hidden=retreat||!freeMode||configuringCrafted();
-    if(redo)redo.hidden=retreat||!freeMode||configuringCrafted();
-    if(method)method.hidden=retreat||!freeMode||configuringCrafted();
-    let chrome=topActions.querySelector('#relphiBoardChromeToggle');
-    if(!chrome){
-      chrome=document.createElement('button');
-      chrome.id='relphiBoardChromeToggle';chrome.type='button';
-      chrome.addEventListener('click',()=>{
-        if(!readingActive())return;
-        if(settingsOpen)cancelBoardSettings(root);
-        sacredChromeExpanded=!sacredChromeExpanded;
-        ensureBoardChrome(root);syncReadingDocumentChrome(root);
-        requestAnimationFrame(zoomExtents);
-      });
-      topActions.prepend(chrome);
-    }
-    chrome.hidden=!readingActive();
-    chrome.textContent=retreat?'Controls':'Retreat';
-    chrome.title=retreat?'Reveal reading controls and summary':'Retreat to the sacred space';
-    chrome.setAttribute('aria-expanded',String(!retreat));
-    syncReadingDocumentChrome(root);
+    if(undo)undo.hidden=!freeMode||configuringCrafted();
+    if(redo)redo.hidden=!freeMode||configuringCrafted();
     // Settings is an overlay: anchor it immediately below the command bar
     // without allowing it to participate in the board's vertical layout.
     const commandBottom=Math.max(0,bar.offsetTop+bar.offsetHeight);
@@ -1696,7 +1664,7 @@
     } else if (section.previousElementSibling !== anchor) {
       anchor.insertAdjacentElement('afterend',section);
     }
-    section.hidden=chromeRetreated()||!entries.length;
+    section.hidden=!entries.length;
     section.innerHTML=`<header>
       <div><strong>Reading Summary</strong><span>Question, card, correspondence, Sky Connector hits, and Relphi interpretation.</span></div>
     </header>
@@ -1720,7 +1688,6 @@
       workspace.insertAdjacentElement('afterend',strip);
     }
     if(readingText.previousElementSibling!==strip)strip.insertAdjacentElement('afterend',readingText);
-    strip.hidden=chromeRetreated();
 
     const nativeExportIds=['snapshotCardRowArrangement','downloadRowHtml','downloadRowTextHtml','downloadRowJson','printCardRowImage'];
     const preservedExports=new Map(nativeExportIds.map(id=>[id,root.querySelector('#'+id)]).filter(([,node])=>!!node));

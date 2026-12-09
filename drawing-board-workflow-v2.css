@@ -6,7 +6,6 @@
 #shortListPanel #resetCardRowPan,#shortListPanel .card-row-pan-note{display:none!important}
 
 #shortListPanel[hidden]{display:none!important}
-#shortListPanel.relphi-sacred-chrome-retreated{--relphi-felt-height:max(23rem,calc(100svh - 9rem))}
 #shortListPanel .card-row-drawing-board{position:relative!important;margin:.5rem 0 1rem!important;border:1px solid var(--relphi-board-line)!important;border-radius:16px!important;background:#fff!important;overflow:visible!important}
 #shortListPanel .card-row-drawing-board>summary{padding:.7rem .85rem!important;cursor:pointer!important;text-align:left!important}
 #shortListPanel .card-row-drawing-board:not([open])>:not(summary){display:none!important}
@@ -26,7 +25,7 @@
 
 #shortListPanel .card-row-more-options{display:none!important}
 #shortListPanel .card-row-action-staging{display:none!important}
-#shortListPanel .card-row-workspace{position:relative!important;isolation:isolate!important;width:100%!important;height:var(--relphi-felt-height,clamp(28rem,62svh,40rem))!important;min-height:var(--relphi-felt-height,clamp(28rem,62svh,40rem))!important;max-height:var(--relphi-felt-height,clamp(28rem,62svh,40rem))!important;overflow:clip!important;border:1px solid rgba(17,17,17,.14)!important;border-radius:14px!important;background-color:var(--row-table-bg,#7d1f28)!important;background-image:var(--row-table-image,none)!important;background-position:center!important;background-size:cover!important;touch-action:pan-x pan-y!important}
+#shortListPanel .card-row-workspace{position:relative!important;isolation:isolate!important;width:100%!important;height:clamp(28rem,62svh,40rem)!important;min-height:clamp(28rem,62svh,40rem)!important;max-height:clamp(28rem,62svh,40rem)!important;overflow:clip!important;border:1px solid rgba(17,17,17,.14)!important;border-radius:14px!important;background-color:var(--row-table-bg,#7d1f28)!important;background-image:var(--row-table-image,none)!important;background-position:center!important;background-size:cover!important;touch-action:pan-x pan-y!important}
 #shortListPanel .card-row-workspace.relphi-is-pinching,#shortListPanel .card-row-workspace.relphi-is-pinching *{touch-action:none!important;user-select:none!important;-webkit-user-select:none!important}
 #shortListPanel .card-row-workspace>.short-list-row.card-row-board{position:absolute!important;inset:0 auto auto 0!important;margin:0!important;padding:0!important;overflow:visible!important;background:transparent!important;transform-origin:0 0!important}
 #shortListPanel .card-row-workspace>.short-list-row.card-row-board>.card-row-item{position:absolute!important;width:var(--row-envelope-w,174px)!important;min-width:var(--row-envelope-w,174px)!important;max-width:var(--row-envelope-w,174px)!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important;transform:rotate(var(--row-card-rotation,0deg)) scale(var(--row-card-scale,1))!important;transform-origin:50% 50%!important}
@@ -161,7 +160,7 @@
   #shortListPanel .relphi-sacred-card-source{grid-template-columns:1fr!important}
   #shortListPanel .relphi-surface-readiness-message{align-items:stretch!important;flex-direction:column!important}
   #shortListPanel .relphi-surface-readiness-message button{width:100%!important}
-  #shortListPanel .card-row-workspace{height:var(--relphi-felt-height,clamp(23rem,58svh,36rem))!important;min-height:var(--relphi-felt-height,clamp(23rem,58svh,36rem))!important;max-height:var(--relphi-felt-height,clamp(23rem,58svh,36rem))!important}
+  #shortListPanel .card-row-workspace{height:clamp(23rem,58svh,36rem)!important;min-height:clamp(23rem,58svh,36rem)!important;max-height:clamp(23rem,58svh,36rem)!important}
   #shortListPanel .card-row-drawing-board>summary{padding-left:3.6rem!important}
   #shortListPanel .card-row-workspace-toolbar.relphi-board-controller{left:.4rem!important;bottom:.4rem!important;max-width:calc(100% - .8rem)!important;padding:.3rem!important;gap:.25rem!important}
   #shortListPanel .relphi-zoom-row{gap:.22rem!important}
@@ -999,11 +998,11 @@ body.relphi-attune-open{overflow:hidden!important}
   grid-template-columns:max-content minmax(0,1fr) max-content minmax(0,auto);
   grid-template-areas:'brand title sky actions' 'brand methods settings actions';
   align-items:center!important;
-  gap:var(--relphi-command-gap,.35rem .65rem)!important;
+  gap:.35rem .65rem!important;
   width:100%!important;
   box-sizing:border-box!important;
   margin:0!important;
-  padding:var(--relphi-command-padding,.55rem .75rem)!important;
+  padding:.55rem .75rem!important;
   border-bottom:1px solid var(--relphi-board-line)!important;
   background:#fff!important;
 }
@@ -1091,13 +1090,6 @@ body.relphi-attune-open{overflow:hidden!important}
 }
 #shortListPanel .relphi-board-sky-row{grid-area:sky;justify-self:end;min-width:0}
 #shortListPanel .relphi-board-commandbar > [hidden]{display:none}
-#shortListPanel .relphi-board-commandbar[data-chrome="retreated"]{
-  --relphi-command-gap:.2rem;
-  --relphi-command-padding:.35rem .65rem .35rem 2.5rem;
-  grid-template-columns:minmax(0,1fr);
-  grid-template-areas:'actions';
-}
-#shortListPanel .relphi-board-command-actions>#relphiBoardChromeToggle{order:-1}
 #shortListPanel .drawing-board-top-actions.relphi-board-command-actions{
   grid-area:actions;
   display:flex!important;
@@ -1357,7 +1349,7 @@ body.relphi-attune-open{overflow:hidden!important}
 #shortListPanel .relphi-board-settings-panel .relphi-options-heading{display:none!important}
 
 @media(max-width:1100px){
-  #shortListPanel .relphi-board-commandbar:not([data-chrome="retreated"]){
+  #shortListPanel .relphi-board-commandbar{
     grid-template-columns:minmax(0,1fr) max-content;
     grid-template-areas:'brand brand' 'title settings' 'methods methods' 'sky actions';
     align-items:stretch!important;
@@ -1365,7 +1357,7 @@ body.relphi-attune-open{overflow:hidden!important}
   }
 }
 @media(max-width:760px){
-  #shortListPanel .relphi-board-commandbar:not([data-chrome="retreated"]){
+  #shortListPanel .relphi-board-commandbar{
     grid-template-columns:minmax(0,1fr) max-content;
     grid-template-areas:'brand brand' 'title settings' 'methods methods' 'sky sky' 'actions actions';
   }
