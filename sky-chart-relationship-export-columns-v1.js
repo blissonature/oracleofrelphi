@@ -91,7 +91,7 @@ let busy=false,pending=null,libPromise=null;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot',"'":'&#39;'}[c]));
 const norm=v=>((Number(v)%360)+360)%360;
 const read=s=>{try{return JSON.parse(window.RelphiSkyWorkingStorage.getItem(KEYS[s])||'null')}catch(_){return null}};
-const status=t=>{const n=document.getElementById('skyChartExportStatus');if(n)n.textContent=t||''};
+const status=(text,error=false,busy=false,dismissAfterMs=0)=>window.RelphiSkyExportFeedback?.status(text,error,busy,'',dismissAfterMs);
 
 function name(s){
   const v=read(s);
@@ -409,7 +409,7 @@ async function run(button){
   }
   busy=true;
   button.disabled=true;
-  status('Preparing compact Relationships PNG…');
+  status('Preparing compact Relationships PNG…',false,true);
   let built;
   try{
     built=await build();
@@ -419,11 +419,11 @@ async function run(button){
       status(`PNG ready — ${built.count} relationships in ${built.cols} columns. Tap again to share.`);
     }else{
       download(file);
-      status(`PNG download started — ${built.count} relationships in ${built.cols} columns.`);
+      status(`PNG download started — ${built.count} relationships in ${built.cols} columns.`,false,false,3000);
     }
   }catch(e){
     console.error(e);
-    status('Export failed: '+(e.message||e));
+    status('Export failed: '+(e.message||e),true);
   }finally{
     built?.host.remove();
     busy=false;
