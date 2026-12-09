@@ -41,6 +41,30 @@ try {
   for(const frame of frames)assert.deepEqual(frame,before,'Focus geometry changed during export');
   await page.screenshot({path:'test-results/export-download-'+viewport.width+'.png'});
   console.log('PASS hosted '+viewport.width+'px: real copy, factoid, confirmation, dismissal, PNG download, '+frames.length+' stable animation frames');
+  // Test the same committed focus paths as wheel clicks, with a nonzero prior scroll.
+  const list=page.locator('#skyFoundationRelationshipList');
+  const bounds=()=>page.evaluate(()=>{const r=document.querySelector('#skyFoundationRelationshipList').getBoundingClientRect(),h=document.querySelector('.sky-foundation-relationships-heading').getBoundingClientRect();return [r.x,r.y,h.x,h.y,h.width,h.height].map(v=>Math.round(v*10)/10)});
+  const selectors=['[data-interactive="sign"][data-sign="4"]','[data-interactive="placement"][data-placement="mercury"][data-sky="B"]','[data-interactive="house"][data-house="11"][data-sky="B"]'];
+  const target=page.locator('#skyFoundationWheelMount');
+  for(const selector of selectors){
+    const node=target.locator(selector).first();
+    await node.waitFor({state:'visible'});
+    await node.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(200);
+    const before=await bounds();
+    await node.press('Enter');
+    await page.waitForTimeout(450);
+    assert.deepEqual(await bounds(),before,'Relationship header/list shifted on '+selector);
+    assert.equal(await list.evaluate(n=>n.scrollTop),0);
+    const top=await list.evaluate(n=>{const row=[...n.querySelectorAll(':scope>.sky-foundation-relationship-row')].find(r=>r.getBoundingClientRect().height>0);return row?Math.round(row.getBoundingClientRect().top-n.getBoundingClientRect().top):null});
+    if(top!==null)assert.ok(top>=0&&top<=12,'First matching tile must start at top: '+top);
+    await page.waitForTimeout(300);
+    assert.deepEqual(await bounds(),before);
+    await node.press('Enter');
+    await page.waitForTimeout(300);
+    assert.deepEqual(await bounds(),before,'Clearing focus moved list');
+  }
+  console.log('PASS hosted '+viewport.width+'px: Leo, Mercury and House XI focus and clear keep relationship list anchored');
   await context.close();
  }
 }finally{await browser.close()}
