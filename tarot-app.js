@@ -1535,9 +1535,9 @@
     if (notes) parts.push(`Notes: ${notes}`);
     return parts.join('\n\n').trim();
   }
-  function shortListExportData() {
+  function shortListExportData({fullReading=false}={}) {
     const full = state.shortList.map(cardById).filter(Boolean);
-    const selected = state.shortListSelection.map(cardById).filter(Boolean);
+    const selected = fullReading?[]:state.shortListSelection.map(cardById).filter(Boolean);
     const active = selected.length ? selected : full;
     const createdAt = new Date();
     return {
@@ -2523,7 +2523,7 @@
     const seed=Array.from(crypto.getRandomValues(new Uint32Array(4)));
     if(!seed.some(Boolean))seed[0]=1;
     const ids=sortCardsForDisplay(cards).map(card=>card.card_id);
-    state.rowDrawAudit={version:ROW_SHUFFLE_VERSION,seed,rng:seed.slice(),initialDeck:ids.slice(),initialOrientation:'upright',events:[]};
+    state.rowDrawAudit={version:ROW_SHUFFLE_VERSION,seed,rng:seed.slice(),initialDeck:ids.slice(),initialOrientation:'upright',initialSettings:{method:state.rowSacredMethod||'free',scope:positionDrawScope(state.shortList.length),reversals:!!state.rowAllowReversals,repeats:!!state.rowAllowRepeats},events:[]};
     state.rowDrawDeck=ids.map(cardId=>({cardId,reversed:false}));
     state.rowDrawDeckSignature=ROW_SHUFFLE_VERSION;
     state.rowShuffleCount=0;
@@ -2561,7 +2561,7 @@
     refreshShortListViews();
     return result;
   }
-  function drawRandomRowCard(chosenIndex,interaction=rowInteractionInput()){
+  function drawRandomRowCard(chosenIndex,interaction=rowInteractionInput(),selectionMethod='top'){
     if(crowleyOpeningActive()||window.RelphiDrawingBoardFlow?.canDraw?.()===false||state.rowLayoutDesignMode)return false;
     const index=state.shortList.length,scope=positionDrawScope(index);
     ensureRowDrawDeck();
@@ -2573,7 +2573,7 @@
     const selected=indices.map(i=>source[i]);
     const orientations=selected.map(e=>!!e.reversed&&!!state.rowAllowReversals);
     pushBoardUndo();
-    state.rowDrawAudit.events.push({type:'draw',interaction,scope,eligible:source.map(e=>e.cardId),indices,ids:selected.map(e=>e.cardId),orientations,repeats:!!state.rowAllowRepeats,reversals:!!state.rowAllowReversals});
+    state.rowDrawAudit.events.push({type:'draw',interaction,selectionMethod,scope,eligible:source.map(e=>e.cardId),indices,ids:selected.map(e=>e.cardId),orientations,repeats:!!state.rowAllowRepeats,reversals:!!state.rowAllowReversals});
     if(!state.rowAllowRepeats){
       const ids=new Set(selected.map(e=>e.cardId));
       state.rowDrawDeck=state.rowDrawDeck.filter(e=>!ids.has(e.cardId));
@@ -3212,7 +3212,7 @@
     drawLimit:rowDrawLimit,
     prepareDeck:ensureRowDrawDeck,
     interactionInput:rowInteractionInput,
-    concludedRecord(){const data=shortListExportData();return {...data,concludedAt:new Date().toISOString(),audit:cloneBoardValue(state.rowDrawAudit,null)};},
+    concludedRecord(){const data=shortListExportData({fullReading:true}),audit=cloneBoardValue(state.rowDrawAudit,null);if(audit){audit.finalDeck=cloneBoardValue(state.rowDrawDeck,[]);audit.finalRiffleCount=state.rowShuffleCount;}return {...data,concludedAt:new Date().toISOString(),audit};},
     downloadConcludedRecord(record){if(record?.concludedAt)download('relphi-reading-'+localTimestampSlug(new Date(record.concludedAt))+'.json',JSON.stringify(record,null,2),'application/json');},
     clearCards:clearShortListCardsOnlyNative,
     applyGeometry:applyBoardGeometry,
@@ -3745,6 +3745,7 @@
       });
     }
     const scope = $('rowDrawScope'); if (scope) scope.addEventListener('change', () => {
+      if(state.rowSacredMethod){renderShortList();return;}
       state.rowDrawScope = scope.value;
       if (scope.value !== 'tags') state.rowTagQuery = '';
       resetRowDrawDeck();
@@ -3752,6 +3753,7 @@
     });
     const tagQuery = $('rowTagQuery');
     if (tagQuery) tagQuery.addEventListener('input', () => {
+      if(state.rowSacredMethod){renderShortList();return;}
       state.rowTagQuery = tagQuery.value.slice(0, 120);
       resetRowDrawDeck();
       renderShortList();
@@ -3783,9 +3785,9 @@
       resetRowDrawDeck();
       renderShortList();
     }));
-    const repeats = $('rowAllowRepeats'); if (repeats) repeats.addEventListener('change', () => { state.rowAllowRepeats = repeats.checked; resetRowDrawDeck(); renderShortList(); });
-    const reversals = $('rowAllowReversals'); if (reversals) reversals.addEventListener('change', () => { state.rowAllowReversals = reversals.checked; resetRowDrawDeck(); renderShortList(); });
-    const quickReversals = $('rowAllowReversalsQuick'); if (quickReversals) quickReversals.addEventListener('change', () => { state.rowAllowReversals = quickReversals.checked; resetRowDrawDeck(); renderShortList(); });
+    const repeats = $('rowAllowRepeats'); if (repeats) repeats.addEventListener('change', () => { if(state.rowSacredMethod){renderShortList();return;} state.rowAllowRepeats = repeats.checked; resetRowDrawDeck(); renderShortList(); });
+    const reversals = $('rowAllowReversals'); if (reversals) reversals.addEventListener('change', () => { if(state.rowSacredMethod){renderShortList();return;} state.rowAllowReversals = reversals.checked; resetRowDrawDeck(); renderShortList(); });
+    const quickReversals = $('rowAllowReversalsQuick'); if (quickReversals) quickReversals.addEventListener('change', () => { if(state.rowSacredMethod){renderShortList();return;} state.rowAllowReversals = quickReversals.checked; resetRowDrawDeck(); renderShortList(); });
     qsa('[data-row-card]', wrap).forEach(cardEl => {
       cardEl.addEventListener('click', event => {
         if (event.target.closest('[data-shortlist], [data-filter], [data-row-transform-handle], [data-row-reverse]')) return;
