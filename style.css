@@ -472,13 +472,15 @@ main { margin-top: 2.6em; }
   margin: 2.6em auto 3em auto;
   text-align: left;
 }
-/* The Drawing Board is a full-viewport-width section, not a Ledger-width article. */
+/* The native Drawing Board owns one full-width column for its header and board. */
+.drawing-board-app-shell,
 .tarot-app-shell:has(> #shortListPanel:not([hidden])) {
   max-width: none;
   width: 100%;
   box-sizing: border-box;
 }
-.tarot-app-shell:has(> #shortListPanel:not([hidden])) > :not(#shortListPanel) {
+/* Only legacy mixed pages constrain non-board content to Ledger width. */
+.tarot-app-shell:not(.drawing-board-app-shell):has(> #shortListPanel:not([hidden])) > :not(#shortListPanel) {
   max-width: 1180px;
   margin-inline: auto;
 }

@@ -44,6 +44,15 @@ jobs:
                 await page.locator('#relphiFocusConsult').waitFor({state:'visible'});
                 assert.equal(await page.locator('#drawingBoardTitle').textContent(),'Drawing Board');
                 assert.equal(await page.locator('#oracleCommand,#runCommand,#tarotLedgerTitle,#browsePanel,iframe,.tarot-command-panel').count(),0);
+                const aligned=async()=>{
+                  const banner=await page.locator('.drawing-board-tool-header').boundingBox();
+                  const board=await page.locator('#shortListPanel').boundingBox();
+                  assert.ok(banner&&board,'Both header and board must be visible');
+                  assert.ok(Math.abs(banner.x-board.x)<1,'Banner left edge differs: '+JSON.stringify({banner,board}));
+                  assert.ok(Math.abs((banner.x+banner.width)-(board.x+board.width))<1,'Banner right edge differs: '+JSON.stringify({banner,board}));
+                  console.log('PASS banner alignment '+viewport.width+'px: '+JSON.stringify({banner,board}));
+                };
+                await aligned();
                 await page.locator('#drawRandomRowCard').click();
                 const fan=page.locator('.relphi-deck-fan-dialog');
                 await fan.waitFor({state:'visible'});
@@ -54,16 +63,17 @@ jobs:
                 await page.locator('.relphi-focus-reader').waitFor({state:'visible'});
                 await page.locator('.relphi-focus-close').click();
                 await page.locator('.relphi-focus-reader').waitFor({state:'detached'});
-                await page.locator('#undoShortList').click();
-                await page.waitForFunction(()=>document.querySelectorAll('.card-row-board [data-row-card]').length===0);
-                await page.locator('#redoShortList').click();
-                await page.waitForFunction(()=>document.querySelectorAll('.card-row-board [data-row-card]').length===1);
+                // Sacred-reading history must never undo a revealed card.
+                if(await page.locator('#undoShortList').isEnabled())await page.locator('#undoShortList').click();
+                assert.equal(await page.locator('.card-row-board [data-row-card]').count(),1);
+                await aligned();
                 await page.reload();
                 await page.waitForFunction(()=>document.querySelectorAll('.card-row-board [data-row-card]').length===1);
                 assert.equal(await page.locator('#oracleCommand,iframe').count(),0);
+                await aligned();
                 await page.screenshot({path:'test-results/native-board-'+viewport.width+'.png',fullPage:true});
                 assert.deepEqual(errors,[]);
-                console.log('PASS native Ledger and Drawing Board '+viewport.width+'px: independent routes, search, draw, Focus, undo/redo and reload.');
+                console.log('PASS native Ledger and Drawing Board '+viewport.width+'px: independent routes, search, draw, Focus, sacred card retention, reload, banner alignment.');
                 await page.close();
               }
             }finally{await browser.close()}
