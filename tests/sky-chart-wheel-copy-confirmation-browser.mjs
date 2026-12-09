@@ -47,6 +47,7 @@ try{
     // Export a tiny valid fixture PNG; this test covers clipboard UI lifecycle,
     // not PNG pixels or export image rendering fidelity.
     window.htmlToImage={toPng:async(stage)=> {
+      if(window.__holdExport)await new Promise(resolve=>{window.__releaseExport=resolve});
       window.__exportFingerprintGeometry=[...stage.querySelectorAll('.sky-export-fingerprint')].map(card=>{
         const bounds=card.getBoundingClientRect();
         const pieces=[...card.querySelectorAll('.sky-export-fingerprint-piece')].map(piece=>{
@@ -58,7 +59,7 @@ try{
     }};
   },{a:sample('Marisa',0),b:sample('Comparison',29.27)});
 
-  await page.goto('http://127.0.0.1:4173/sky-chart.html',{waitUntil:'domcontentloaded'});
+  await page.goto(process.env.RELPHI_SKY_TEST_URL||'http://127.0.0.1:4173/sky-chart.html',{waitUntil:'domcontentloaded'});
   await page.waitForSelector('#skyFoundationRoot[aria-busy="false"]',{timeout:30000});
   await page.waitForSelector('#skyChartWheelCopy',{timeout:30000});
   await page.waitForSelector('#skyFoundationWheelMount > svg.sky-foundation-wheel',{timeout:30000});
@@ -67,6 +68,29 @@ try{
   const status=page.locator('#skyChartExportStatus');
   const button=page.locator('#skyChartWheelCopy');
   const success='Wheel copied to clipboard.';
+  const geometryOfFocus=()=>page.evaluate(()=>{
+    const root=document.getElementById('skyFoundationFocus'),r=root.getBoundingClientRect();
+    const rect=n=>{const b=n.getBoundingClientRect();return [b.left-r.left,b.top-r.top,b.width,b.height].map(v=>Math.round(v*10)/10)};
+    const controls=[...root.querySelectorAll('.sky-chart-filter-bar > *, .sky-focus-presentation > *, #skyChartWheelCopy,#skyChartWheelExport')].filter(n=>n.getBoundingClientRect().width&&n.getBoundingClientRect().height);
+    return {panel:[r.width,r.height].map(v=>Math.round(v*10)/10),controls:controls.map(rect)};
+  });
+  await button.scrollIntoViewIfNeeded();
+  const originalGeometry=await geometryOfFocus();
+  const assertStable=async phase=>assert.deepEqual(await geometryOfFocus(),originalGeometry,viewport.width+' '+phase);
+  assert.equal(await status.evaluate(n=>n.parentElement===document.body),true,'Feedback must not be owned by Focus layout');
+  await page.evaluate(()=>window.__holdExport=true);
+  await button.click();
+  await page.waitForFunction(()=>!!window.__releaseExport);
+  assert.equal(await status.getAttribute('data-busy'),'true');
+  assert.ok((await status.locator('.sky-export-factoid').innerText()).length>10);
+  assert.equal(await status.evaluate(n=>getComputedStyle(n).position),'fixed');
+  await assertStable('copy preparing + factoid');
+  await page.screenshot({path:'sky-focus-copy-'+viewport.width+'.png'});
+  await page.evaluate(()=>{window.__holdExport=false;window.__releaseExport();delete window.__releaseExport});
+  await page.waitForFunction(()=>document.getElementById('skyChartExportStatus')?.textContent==='Wheel copied to clipboard.');
+  await assertStable('copy confirmed');
+  await page.clock.runFor(3150);
+  await assertStable('copy cleared');
   const copy=async()=> {
     await button.click();
     await page.waitForFunction(expected=>
@@ -79,7 +103,7 @@ try{
   const geometry=await page.evaluate(()=>window.__exportFingerprintGeometry);
   assert.deepEqual(geometry.map(c=>c.slot),['A','B']);
   for(const card of geometry){assert.equal(card.pieces.length,3);const where=card.pieces.find(p=>p.kind==='where');assert.ok(where?.exists&&where.contained&&Math.abs(where.height-52)<1,`${viewport.width}: detached Where and When fingerprint ${JSON.stringify(card)}`);}
-  assert.equal(await page.evaluate(()=>window.__copySuccessCount),1,'Copy must succeed before a confirmation appears.');
+  assert.equal(await page.evaluate(()=>window.__copySuccessCount),2,'Copy must succeed before a confirmation appears.');
   await page.clock.runFor(2900);
   assert.equal(await status.textContent(),success,'Confirmation should remain visible before three seconds.');
   await page.clock.runFor(150);
@@ -92,7 +116,20 @@ try{
   assert.equal(await status.textContent(),success,'An old timer must not erase a new confirmation.');
   await page.clock.runFor(1400);
   assert.equal(await status.textContent(),'','Most recent confirmation must dismiss three seconds after its own copy.');
-  assert.equal(await page.evaluate(()=>window.__copySuccessCount),3,'Three successful clipboard writes expected.');
+  assert.equal(await page.evaluate(()=>window.__copySuccessCount),4,'Four successful clipboard writes expected.');
+  await assertStable('repeated copies');
+  await page.evaluate(()=>window.__holdExport=true);
+  await page.locator('#skyChartWheelExport').click();
+  await page.waitForFunction(()=>!!window.__releaseExport);
+  await assertStable('download preparing');
+  const download=page.waitForEvent('download');
+  await page.evaluate(()=>{window.__holdExport=false;window.__releaseExport();delete window.__releaseExport});
+  const downloaded=await download;
+  assert.match(downloaded.suggestedFilename(),/\.png$/);
+  await page.waitForFunction(()=>document.getElementById('skyChartExportStatus')?.textContent==='PNG download started.');
+  await assertStable('download confirmed');
+  await page.clock.runFor(3150);
+  await assertStable('download cleared');
   assert.deepEqual(errors,[],'Copy and dismissal must not create browser page errors.');
   console.log('PASS: wheel copy fingerprint containment and confirmation lifecycle',viewport.width);
   await context.close();
