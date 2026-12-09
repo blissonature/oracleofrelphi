@@ -20,6 +20,7 @@ jobs:
           npx playwright install --with-deps chromium
       - run: |
           mkdir -p test-results
+          export GITHUB_SHA="${{ github.event.pull_request.head.sha || github.sha }}"
           node tests/sky-learn-configurations.mjs
           node tests/sky-configuration-own-tab.mjs
       - uses: actions/upload-artifact@v4
