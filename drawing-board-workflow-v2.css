@@ -3676,6 +3676,8 @@
 
 /* One full-width felt; the reading dock and deck stage float inside its viewport. */
 #shortListPanel .relphi-reading-dock{position:absolute;z-index:1200;top:.6rem;right:.6rem;bottom:.6rem;width:min(23rem,42%);min-width:0;box-sizing:border-box;background:#fffdf8;color:#211c18;border:1px solid #d8cec5;border-radius:10px;display:flex;flex-direction:column;overflow:hidden}
+#shortListPanel .relphi-reading-dock.is-collapsed{bottom:auto;height:auto}
+#shortListPanel .relphi-reading-dock.is-collapsed .relphi-dock-focus{display:none}
 #shortListPanel .relphi-reading-dock.is-drawing{visibility:hidden;pointer-events:none}
 #shortListPanel .relphi-dock-tabs{display:flex;flex:none;gap:4px;padding:6px;border-bottom:1px solid #d8cec5;background:#f6f0e8}
 #shortListPanel .relphi-dock-tabs button{flex:1;padding:.55rem;border:1px solid transparent;border-radius:6px;background:transparent;color:#51453c;font-weight:700}
@@ -3697,4 +3699,5 @@
 #shortListPanel .relphi-deck-fan-dialog [data-deck-fan]{width:100%;flex:none}
 @media(max-width:700px){
  #shortListPanel .relphi-reading-dock{top:auto;left:.4rem;right:.4rem;bottom:.4rem;width:auto;height:52%;max-height:none}
+ #shortListPanel .relphi-reading-dock.is-collapsed{bottom:.4rem;height:auto}
 }
