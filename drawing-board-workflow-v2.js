@@ -63,7 +63,7 @@
   function canDraw(){return !configuringCrafted()&&sacredResumeGateHandled;}
   const READING_METHOD_TITLES=Object.freeze({free:'Free Reading',bespoke:'Bespoke Reading',templates:'Template Reading',blocks:'Building Blocks Reading',surface:'See What Surfaces',astro:'Astrological Tarot Reading'});
   // Native bridge persists the method. This workflow owns transitions and permissions.
-  window.RelphiDrawingBoardFlow=Object.freeze({canDraw,drawNext:drawNextLogical,clearCards:clearCardsOnly,fit:zoomExtents,conclude:concludeSacredReading,toggleBoard(){setBoardOpen(!boardOpen);},onRestore(){sacredResumeGateHandled=false;}});
+  window.RelphiDrawingBoardFlow=Object.freeze({canDraw,drawNext:drawNextLogical,clearCards:clearCardsOnly,fit:zoomExtents,openFocus,conclude:concludeSacredReading,toggleBoard(){setBoardOpen(!boardOpen);},onRestore(){sacredResumeGateHandled=false;}});
   function zoomToolbarVisibleForState(root=panel()) {
     if(!root)return true;
     if(configuringCrafted()){
@@ -938,6 +938,15 @@
       topActions.appendChild(redo);
     }
     if(clear)topActions.appendChild(clear);
+    let consult=topActions.querySelector('#relphiFocusConsult');
+    if(!consult){
+      consult=document.createElement('button');consult.type='button';consult.id='relphiFocusConsult';consult.className='board-history-icon';
+      consult.setAttribute('aria-label','Focus View');consult.title='Focus View';
+      consult.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 6C9 3 5 3 2 4v15c4-1 7-1 10 2 3-3 6-3 10-2V4c-3-1-7-1-10 2zM12 6v15"/></svg>';
+      consult.onclick=()=>{const target=consultationTarget();if(Number.isInteger(target))openFocus(target);};
+    }
+    topActions.insertBefore(consult,undo||redo||clear||draw||null);
+    syncCardConsultation(root);
     if(draw){draw.textContent='Draw';draw.title='Draw a card';draw.setAttribute('aria-label','Draw a card');topActions.appendChild(draw);}
     let method=topActions.querySelector('[data-free-draw-method]');
     if(!method){method=document.createElement('select');method.className='relphi-free-draw-method';method.dataset.freeDrawMethod='';method.setAttribute('aria-label','Drawing method');method.innerHTML='<option value="digital">Digital</option><option value="physical">Manual</option>';method.addEventListener('change',()=>{freeDrawMethod=method.value;try{localStorage.setItem('relphiFreeDrawMethod',JSON.stringify(freeDrawMethod));}catch(_){}});topActions.insertBefore(method,draw);}
@@ -1669,7 +1678,7 @@
       dock.innerHTML='<header class="relphi-dock-tabs" role="tablist" aria-label="Reading details"><button type="button" role="tab" data-dock-tab="focus" aria-controls="relphi-dock-focus">Focus</button><button type="button" role="tab" data-dock-tab="summary" aria-controls="relphi-dock-summary">Summary</button></header><div id="relphi-dock-focus" role="tabpanel" class="relphi-dock-focus"><p class="relphi-dock-empty">Select or draw a card to focus on it.</p></div><div id="relphi-dock-summary" role="tabpanel" class="relphi-dock-summary"></div>';
       dock.querySelectorAll('[data-dock-tab]').forEach(button=>button.onclick=()=>{
         if(button.dataset.dockTab==='focus'&&!dock.querySelector('.relphi-focus-reader,.relphi-attune-reader')){
-          const target=cardAt(selectedReadingIndex)?selectedReadingIndex:orderedNativePositionIndices().find(i=>!!cardAt(i));
+          const target=consultationTarget();
           if(Number.isInteger(target)){openFocus(target);return;}
         }
         readingDockTab=button.dataset.dockTab;syncReadingDock(dock);
@@ -1690,6 +1699,7 @@
     focus.hidden=readingDockTab!=='focus';summary.hidden=readingDockTab!=='summary';
     dock.querySelectorAll('[data-dock-tab]').forEach(b=>{b.setAttribute('aria-selected',String(b.dataset.dockTab===readingDockTab));b.disabled=busy&&b.dataset.dockTab==='summary';});
     focus.querySelector('.relphi-dock-empty').hidden=!!focus.querySelector('.relphi-focus-reader,.relphi-attune-reader,.relphi-deck-fan-dialog');
+    syncCardConsultation();
   }
   function mountReadingStage(node){
     const dock=ensureReadingDock();
@@ -3972,6 +3982,8 @@
     // Return to the beginning of the question without scrolling the page behind it.
     const show=()=>{
       if(!reader.isConnected)return;
+      const dockScroll=reader.closest('.relphi-dock-focus');
+      if(dockScroll)dockScroll.scrollTop=0;
       if(shell) shell.scrollTop=0;
       const main=reader.querySelector('.relphi-focus-main,.relphi-options-body');
       if(main) main.scrollTop=0;
@@ -4831,6 +4843,20 @@
     const block=entry.querySelector('.full-entry-title-block');
     if (block) block.appendChild(section); else entry.prepend(section);
   }
+  function replaceFocusArt(reader, artSource, cardId, reversed) {
+    const frame=reader.querySelector('.relphi-focus-art-frame');
+    if (!frame) return;
+    const previous=frame.querySelector('.relphi-focus-art');
+    const art=document.createElement('img');
+    art.className='relphi-focus-art';
+    art.alt=((artSource?.alt || ledgerBridge()?.titleFor?.(cardId) || 'Tarot card') + (reversed ? ' — reversed' : ''));
+    art.decoding='async';
+    art.loading='eager';
+    art.classList.toggle('is-reversed',reversed);
+    if (previous) previous.replaceWith(art); else frame.appendChild(art);
+    const src=artSource?.dataset?.relphiFullSrc || artSource?.currentSrc || artSource?.src || '';
+    if (src) art.src=src;
+  }
   function renderFocusEntry(reader, index) {
     const card=cardAt(index);
     const cardId=String(card?.dataset?.rowCard || '');
@@ -4849,6 +4875,7 @@
       unpack.hidden=!surfaceReadingSession || !card || count>=MAX_POSITIONS;
     }
 
+    replaceFocusArt(reader,focusArtImage(card),cardId,reversed);
     if (entry) {
       entry.innerHTML=ledgerBridge()?.renderCardEntry?.(cardId,'Tarot Ledger entry') || '<p>Card entry unavailable.</p>';
       entry.querySelectorAll('.tarot-card-art,.full-entry-row-button').forEach(node=>node.remove());
@@ -5015,16 +5042,14 @@
       if (!strip?.isConnected) return;
       const current=strip.querySelector('.is-current');
       if (!current) return;
-      if (centerCurrent) {
-        current.scrollIntoView({block:'nearest',inline:'center'});
-        return;
-      }
-      const viewLeft=strip.scrollLeft;
-      const viewRight=viewLeft+strip.clientWidth;
-      const currentLeft=current.offsetLeft;
-      const currentRight=currentLeft+current.offsetWidth;
-      if (currentLeft < viewLeft) strip.scrollLeft=currentLeft;
-      else if (currentRight > viewRight) strip.scrollLeft=currentRight-strip.clientWidth;
+      // Scroll only the thumbnail strip; scrollIntoView also scrolls the felt's
+      // overflow ancestors and can move the dock and the spread off screen.
+      const stripRect=strip.getBoundingClientRect(), cardRect=current.getBoundingClientRect();
+      const left=cardRect.left-stripRect.left-strip.clientLeft;
+      const right=left+cardRect.width;
+      if(centerCurrent)strip.scrollLeft+=left-(strip.clientWidth-cardRect.width)/2;
+      else if(left<0)strip.scrollLeft+=left;
+      else if(right>strip.clientWidth)strip.scrollLeft+=right-strip.clientWidth;
     });
   }
   function renderFocusStrip(reader, index, options = {}) {
@@ -5172,21 +5197,14 @@
   }
   // Selection belongs to the board. Consulting a card is an explicit action,
   // not a consequence of drawing, recording, or selecting it.
+  function consultationTarget(root=panel()){
+    return cardAt(selectedReadingIndex,root)?selectedReadingIndex:orderedNativePositionIndices().find(i=>!!cardAt(i,root));
+  }
   function syncCardConsultation(root=panel()){
     if(!root)return;
     if(!cardAt(selectedReadingIndex,root))selectedReadingIndex=-1;
-    root.querySelectorAll('.card-row-board>.card-row-item[data-row-index]').forEach(item=>{
-      const selected=Number(item.dataset.rowIndex)===selectedReadingIndex&&!!item.querySelector('[data-row-card]');
-      let halo=item.querySelector(':scope > .relphi-card-consult');
-      if(!selected){halo?.remove();return;}
-      if(!halo){
-        halo=document.createElement('button');halo.type='button';halo.className='relphi-card-consult';
-        halo.setAttribute('aria-label','Open full card entry');halo.title='Focus View';
-        halo.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 6C9 3 5 3 2 4v15c4-1 7-1 10 2 3-3 6-3 10-2V4c-3-1-7-1-10 2zM12 6v15"/></svg>';
-        halo.onclick=()=>openFocus(Number(item.dataset.rowIndex));
-        item.append(halo);
-      }
-    });
+    const consult=root.querySelector('#relphiFocusConsult');
+    if(consult)consult.disabled=!Number.isInteger(consultationTarget(root))||configuringCrafted()||!!root.querySelector('.relphi-attune-reader,.relphi-deck-fan-dialog');
   }
   function selectReadingCard(index){
     selectedReadingIndex=selectedReadingIndex===index?-1:index;
@@ -5226,7 +5244,7 @@
     reader.dataset.focusIndex=String(index);
     reader.setAttribute('role','region');
     reader.setAttribute('aria-label',positionLabel(index,root));
-    reader.innerHTML=`<div class="relphi-focus-shell"><section class="relphi-focus-position-panel" aria-label="Reading question or position"><span class="relphi-focus-reversed-badge" hidden>Reversed</span><strong class="relphi-focus-position"></strong><button type="button" class="relphi-focus-close" aria-label="Close focused card">×</button></section><nav class="relphi-recursion-depth" aria-label="Recursion depth" hidden></nav><div class="relphi-focus-main"><section class="relphi-focus-art-pane" aria-label="Card art"><div class="relphi-focus-art-actions"><button type="button" class="relphi-focus-unpack" hidden>Unpack this card</button></div></section><article class="relphi-focus-entry tarot-detail" aria-label="Full Tarot Ledger entry"></article><section class="relphi-recursion-portal-focus" hidden></section></div><footer><button type="button" class="relphi-focus-prev" aria-label="Previous position">‹</button><div class="relphi-focus-navigator"><div class="relphi-focus-strip" aria-label="Reading positions"></div></div><button type="button" class="relphi-focus-next" aria-label="Next position">›</button></footer></div>`;
+    reader.innerHTML=`<div class="relphi-focus-shell"><section class="relphi-focus-position-panel" aria-label="Reading question or position"><span class="relphi-focus-reversed-badge" hidden>Reversed</span><strong class="relphi-focus-position"></strong><button type="button" class="relphi-focus-close" aria-label="Close focused card">×</button></section><nav class="relphi-recursion-depth" aria-label="Recursion depth" hidden></nav><div class="relphi-focus-main"><section class="relphi-focus-art-pane" aria-label="Card art"><div class="relphi-focus-art-frame"></div><div class="relphi-focus-art-actions"><button type="button" class="relphi-focus-unpack" hidden>Unpack this card</button></div></section><article class="relphi-focus-entry tarot-detail" aria-label="Full Tarot Ledger entry"></article><section class="relphi-recursion-portal-focus" hidden></section></div><footer><button type="button" class="relphi-focus-prev" aria-label="Previous position">‹</button><div class="relphi-focus-navigator"><div class="relphi-focus-strip" aria-label="Reading positions"></div></div><button type="button" class="relphi-focus-next" aria-label="Next position">›</button></footer></div>`;
     renderFocusEntry(reader,index);
     renderFocusStrip(reader,index,{preserveScroll:false});
     installFocusStripScrub(reader);
@@ -5685,7 +5703,7 @@
       event.stopImmediatePropagation();
       return;
     }
-    if (item && root?.contains(item) && !event.target.closest?.('button,input,textarea,select,label,[contenteditable="true"],[data-row-transform-handle]')) {
+    if (item && root?.contains(item) && !event.target.closest?.('button,input,textarea,select,label,.card-title-link,[contenteditable="true"],[data-row-transform-handle]')) {
       const index=Number(item.dataset.rowIndex);
       if (Number.isInteger(index)) {
         if (item.querySelector('[data-row-card]')) {
