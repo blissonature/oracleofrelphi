@@ -24,7 +24,7 @@
   let optionsSession = null;
   let focusIndex = -1;
   let suppressStripClickUntil = 0;
-  let pendingFocusIndex = null;
+  let selectedReadingIndex = -1;
   let activeDraw = false;
   let openTool = '';
   let transformEditingUnlocked = false;
@@ -1667,7 +1667,13 @@
       dock=document.createElement('section');
       dock.className='relphi-reading-dock';
       dock.innerHTML='<header class="relphi-dock-tabs" role="tablist" aria-label="Reading details"><button type="button" role="tab" data-dock-tab="focus" aria-controls="relphi-dock-focus">Focus</button><button type="button" role="tab" data-dock-tab="summary" aria-controls="relphi-dock-summary">Summary</button></header><div id="relphi-dock-focus" role="tabpanel" class="relphi-dock-focus"><p class="relphi-dock-empty">Select or draw a card to focus on it.</p></div><div id="relphi-dock-summary" role="tabpanel" class="relphi-dock-summary"></div>';
-      dock.querySelectorAll('[data-dock-tab]').forEach(button=>button.onclick=()=>{readingDockTab=button.dataset.dockTab;syncReadingDock(dock);});
+      dock.querySelectorAll('[data-dock-tab]').forEach(button=>button.onclick=()=>{
+        if(button.dataset.dockTab==='focus'&&!dock.querySelector('.relphi-focus-reader,.relphi-attune-reader')){
+          const target=cardAt(selectedReadingIndex)?selectedReadingIndex:orderedNativePositionIndices().find(i=>!!cardAt(i));
+          if(Number.isInteger(target)){openFocus(target);return;}
+        }
+        readingDockTab=button.dataset.dockTab;syncReadingDock(dock);
+      });
       workspace.append(dock);
     }
     if(dock.parentElement!==workspace)workspace.append(dock);
@@ -3409,7 +3415,7 @@
     const bridge=optionsBridge(),previous=bridge?.capture?.();
     if(!previous)return false;
     openTool='';surfaceReadingSession=null;recursionSession=null;recursionPortalLevel=0;
-    pendingFocusIndex=null;attuneIndex=-1;optionsSession=null;freeSettingsSession=null;settingsBaseline=null;
+    selectedReadingIndex=-1;attuneIndex=-1;optionsSession=null;freeSettingsSession=null;settingsBaseline=null;
     settingsOpen=false;settingsMode='free';boardSetupConfirmed=false;boardConfigurationOpen=false;
     document.querySelector('.relphi-surface-question-composer')?.remove();
     document.querySelector('.relphi-clarifier-modal')?.remove();
@@ -4053,7 +4059,7 @@
       const drawnIndex=currentCardCount(panel())-1;
       if(target!==drawnIndex&&drawnIndex>=0)prefabBridge()?.swapPositionSlots?.(drawnIndex,target);
       setRecordedCardOrientation(target,linkedReversed);
-      pendingFocusIndex=target;
+      completeReadingDraw(target);
       setTimeout(()=>enhance(panel()),0);
     });
 
@@ -4067,13 +4073,12 @@
       const cardId=reader.dataset.attuneSelectedCard||'';
       if(!cardId||!reader.dataset.attuneOrientation||!Number.isInteger(target)||target<0)return;
       const root=panel(),drawnIndex=currentCardCount(root);
-      pendingFocusIndex=null;
       const selectedScope=String(reader.dataset.attuneScope||'full');
-      if(!ledgerBridge()?.addCardToBoard?.(cardId,selectedScope)){pendingFocusIndex=null;return;}
+      if(!ledgerBridge()?.addCardToBoard?.(cardId,selectedScope))return;
       if(target!==drawnIndex)prefabBridge()?.swapPositionSlots?.(drawnIndex,target);
       setRecordedCardOrientation(target,reader.dataset.attuneOrientation==='reversed');
-      if(polarity)pendingFocusIndex=target;
       closeAttune();
+      completeReadingDraw(target);
       setTimeout(()=>enhance(panel()),0);
     });
 
@@ -5165,11 +5170,44 @@
       navigateFocusBy(dx<0?1:-1);
     });
   }
+  // Selection belongs to the board. Consulting a card is an explicit action,
+  // not a consequence of drawing, recording, or selecting it.
+  function syncCardConsultation(root=panel()){
+    if(!root)return;
+    if(!cardAt(selectedReadingIndex,root))selectedReadingIndex=-1;
+    root.querySelectorAll('.card-row-board>.card-row-item[data-row-index]').forEach(item=>{
+      const selected=Number(item.dataset.rowIndex)===selectedReadingIndex&&!!item.querySelector('[data-row-card]');
+      let halo=item.querySelector(':scope > .relphi-card-consult');
+      if(!selected){halo?.remove();return;}
+      if(!halo){
+        halo=document.createElement('button');halo.type='button';halo.className='relphi-card-consult';
+        halo.setAttribute('aria-label','Open full card entry');halo.title='Focus View';
+        halo.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 6C9 3 5 3 2 4v15c4-1 7-1 10 2 3-3 6-3 10-2V4c-3-1-7-1-10 2zM12 6v15"/></svg>';
+        halo.onclick=()=>openFocus(Number(item.dataset.rowIndex));
+        item.append(halo);
+      }
+    });
+  }
+  function selectReadingCard(index){
+    selectedReadingIndex=selectedReadingIndex===index?-1:index;
+    syncCardConsultation();
+  }
+  function completeReadingDraw(index){
+    // Draw completion owns spread progression. Focus cannot be required for it.
+    selectedReadingIndex=-1;
+    readingDockTab='focus';
+    syncReadingDock(panel()?.querySelector('.relphi-reading-dock'));
+    syncCardConsultation();
+    if(isCrossingPosition(index))acknowledgeCelticCrossing();
+    // Surface follow-ups remain explicitly requested through Draw, not
+    // an automatic interpretation or composer after the final card.
+  }
   function openFocus(index) {
     const root=panel(); const card=cardAt(index,root);
     if (!root || !card || !ledgerBridge()) return false;
     const existingReader=document.querySelector('.relphi-focus-reader');
     focusIndex=index;
+    selectedReadingIndex=index;syncCardConsultation(root);
     if (existingReader) {
       recursionPortalLevel=0;
       existingReader.classList.remove('is-recursion-portal');
@@ -5186,8 +5224,7 @@
     const reader=document.createElement('section');
     reader.className='relphi-focus-reader';
     reader.dataset.focusIndex=String(index);
-    reader.setAttribute('role','dialog');
-    reader.setAttribute('aria-modal','true');
+    reader.setAttribute('role','region');
     reader.setAttribute('aria-label',positionLabel(index,root));
     reader.innerHTML=`<div class="relphi-focus-shell"><section class="relphi-focus-position-panel" aria-label="Reading question or position"><span class="relphi-focus-reversed-badge" hidden>Reversed</span><strong class="relphi-focus-position"></strong><button type="button" class="relphi-focus-close" aria-label="Close focused card">×</button></section><nav class="relphi-recursion-depth" aria-label="Recursion depth" hidden></nav><div class="relphi-focus-main"><section class="relphi-focus-art-pane" aria-label="Card art"><div class="relphi-focus-art-actions"><button type="button" class="relphi-focus-unpack" hidden>Unpack this card</button></div></section><article class="relphi-focus-entry tarot-detail" aria-label="Full Tarot Ledger entry"></article><section class="relphi-recursion-portal-focus" hidden></section></div><footer><button type="button" class="relphi-focus-prev" aria-label="Previous position">‹</button><div class="relphi-focus-navigator"><div class="relphi-focus-strip" aria-label="Reading positions"></div></div><button type="button" class="relphi-focus-next" aria-label="Next position">›</button></footer></div>`;
     renderFocusEntry(reader,index);
@@ -5347,7 +5384,7 @@
             }
             if(!commit(i)){finish(false);return;}
             finish(true);
-            openFocus(targetIndex);
+            completeReadingDraw(targetIndex);
           }finally{button.remove();}
 
         };
@@ -5439,7 +5476,10 @@
     }
     const next=nextUndrawnNativeIndex(root);
     if (next!=null) { if (surfaceReadingSession || craftedReadingActive()) openAttune(next); else drawInto(focusItem(next,root),next); return; }
-    if (configuredPositionCount()>0) return;
+    if (configuredPositionCount()>0) {
+      if(surfaceReadingSession)maybeGenerateSurfaceFollowups(root);
+      return;
+    }
     if(!craftedReadingActive()&&freeDrawMethod==='physical'){openAttune(currentCardCount(root),true);return;}
     const draw=root.querySelector('#drawRandomRowCard');
     if (!draw || draw.disabled) return;
@@ -5568,8 +5608,6 @@
       root.querySelector('.relphi-free-settings')?.remove();
       ensureBoardChrome(root);
     }
-    // Surface progression is user-paced. Rendering may open the newly drawn
-    // card in Focus, but only leaving that Focus may advance to follow-up questions.
     if (recursionActive()) {
       const session=ensureRecursionSession();
       session.complete=recursionEarthIndex()>=0 && !!cardAt(recursionEarthIndex(),root);
@@ -5577,23 +5615,7 @@
     }
     root.classList.add('relphi-board-ready');
     if(installSacredResumeGate(root))return;
-    if (pendingFocusIndex!=null) {
-      // pendingFocusIndex is the slot the native draw appended into. A Crafted
-      // draw may immediately swap that card into its referent's target slot,
-      // so resolve the actual occupied slot before opening Focus.
-      let target=pendingFocusIndex;
-      if (!cardAt(target,root) && surfaceReadingSession && Number.isInteger(attuneIndex) && cardAt(attuneIndex,root)) target=attuneIndex;
-      if (!cardAt(target,root) && surfaceReadingSession) {
-        const occupied=orderedNativePositionIndices().filter(index=>!!cardAt(index,root));
-        target=occupied.length ? occupied[occupied.length-1] : target;
-      }
-      if (cardAt(target,root)) {
-        pendingFocusIndex=null;
-        if (configuredPositionCount()===0) zoomExtents();
-        const focusTarget=target;
-        setTimeout(()=>openFocus(focusTarget),0);
-      }
-    }
+    syncCardConsultation(root);
   }
 
   function clearCardsOnly(root=panel()) {
@@ -5668,7 +5690,7 @@
       if (Number.isInteger(index)) {
         if (item.querySelector('[data-row-card]')) {
           event.preventDefault(); event.stopImmediatePropagation();
-          openFocus(index);
+          selectReadingCard(index);
           return;
         }
         if (isEmptyItem(item)) {
@@ -5787,7 +5809,7 @@
       }
       return;
     }
-    if (reader && !editable && (event.key==='ArrowLeft' || event.key==='ArrowRight')) {
+    if (reader && !reader.closest('[hidden]') && !editable && (event.key==='ArrowLeft' || event.key==='ArrowRight')) {
       event.preventDefault();
       navigateFocusBy(event.key==='ArrowLeft' ? -1 : 1);
       return;
