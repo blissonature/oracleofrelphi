@@ -3690,7 +3690,7 @@ body:has(.relphi-attune-reader),body:has(.relphi-focus-reader){
 #shortListPanel .relphi-deck-fan-dialog [data-deck-fan]{width:100%;flex:none}
 
 /* Dedicated Drawing Board entry point uses the compact Sky Chart brand hierarchy. */
-.relphi-dedicated-board .relphi-ledger-tool-header{box-sizing:border-box;width:100%;margin:0 0 10px;padding:8px 12px;display:flex;flex-direction:column;align-items:flex-start;gap:0;text-align:left;border:1px solid rgba(31,27,24,.18);border-radius:16px;background:#fffdf8}
-.relphi-dedicated-board #tarotLedgerTitle{font:800 1.15rem/1.1 system-ui,sans-serif;margin:0}
-.relphi-dedicated-board .relphi-ledger-tool-header .relphi-tool-brandline{font:600 .76rem/1.2 system-ui,sans-serif;margin:0}
-.relphi-dedicated-board .relphi-ledger-tool-header .tarot-hero-subtitle{display:none}
+.relphi-dedicated-board .drawing-board-tool-header{box-sizing:border-box;width:100%;margin:0 0 10px;padding:8px 12px;display:flex;flex-direction:column;align-items:flex-start;gap:0;text-align:left;border:1px solid rgba(31,27,24,.18);border-radius:16px;background:#fffdf8}
+.relphi-dedicated-board #drawingBoardTitle{font:800 1.15rem/1.1 system-ui,sans-serif;margin:0}
+.relphi-dedicated-board .drawing-board-tool-header .relphi-tool-brandline{font:600 .76rem/1.2 system-ui,sans-serif;margin:0}
+

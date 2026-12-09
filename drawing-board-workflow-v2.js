@@ -3,7 +3,7 @@
 // only the stable Drawing Board UI, shipped spread definitions, and reading flow.
 (function () {
   'use strict';
-  if (!location.pathname.endsWith('/tarot.html') && location.pathname !== 'tarot.html') return;
+  if (!document.body?.classList.contains('relphi-dedicated-board')) return;
   if (window.__relphiDrawingBoardUnifiedV3) return;
   window.__relphiDrawingBoardUnifiedV3 = true;
 
@@ -65,7 +65,7 @@
   function canDraw(){return !configuringCrafted()&&sacredResumeGateHandled;}
   const READING_METHOD_TITLES=Object.freeze({free:'Free Reading',bespoke:'Bespoke Reading',templates:'Template Reading',blocks:'Building Blocks Reading',surface:'See What Surfaces',astro:'Astrological Tarot Reading'});
   // Native bridge persists the method. This workflow owns transitions and permissions.
-  window.RelphiDrawingBoardFlow=Object.freeze({canDraw,drawNext:drawNextLogical,clearCards:clearCardsOnly,fit:zoomExtents,openFocus,conclude:concludeSacredReading,toggleBoard(){setBoardOpen(!boardOpen);},onRestore(){sacredResumeGateHandled=false;}});
+  window.RelphiDrawingBoardFlow=Object.freeze({canDraw,drawNext:drawNextLogical,clearCards:clearCardsOnly,fit:zoomExtents,openFocus,conclude:concludeSacredReading,onRestore(){sacredResumeGateHandled=false;}});
   function zoomToolbarVisibleForState(root=panel()) {
     if(!root)return true;
     if(configuringCrafted()){
@@ -1411,37 +1411,15 @@
     return true;
   }
 
-  function setBoardOpen(open, { fit = true } = {}) {
+  function openBoard({ fit = true } = {}) {
     const root = panel();
-    const trigger = document.getElementById('relphiOpenDrawingBoardCurrent');
-    boardOpen = !!open;
-    if (!root || !trigger) return;
-    if (boardOpen) {
-      const commandDetails = document.querySelector('.tarot-command-drawer > details');
-      if (commandDetails) commandDetails.open = true;
-      root.hidden = false;
-      root.removeAttribute('hidden');
-      const drawer = root.querySelector('.card-row-drawing-board');
-      if (drawer) drawer.open = true;
-      trigger.textContent = 'Close Drawing Board';
-      trigger.setAttribute('aria-expanded','true');
-      root.classList.add('relphi-board-ready');
-      enhance(root);
-      installSacredResumeGate(root);
-      if(!document.body.classList.contains('relphi-dedicated-board'))requestAnimationFrame(() => root.scrollIntoView({ behavior:'smooth', block:'start' }));
-      if (fit) { requestAnimationFrame(()=>requestAnimationFrame(zoomExtents)); setTimeout(zoomExtents, 180); }
-    } else {
-      closeFocus({ acknowledge:true, advanceSurface:false });
-      optionsSession = null;
-      freeSettingsSession = null;
-      settingsBaseline = null;
-      settingsOpen = false;
-      if(interruptedSacredReading(root))sacredResumeGateHandled=false;
-      removeSacredResumeGate(root);
-      root.hidden = true;
-      trigger.textContent = 'Open Drawing Board';
-      trigger.setAttribute('aria-expanded','false');
-    }
+    if (!root) return;
+    boardOpen = true;
+    root.hidden = false;
+    const drawer = root.querySelector('.card-row-drawing-board');
+    if (drawer) drawer.open = true;
+    enhance(root);
+    if (fit) { requestAnimationFrame(()=>requestAnimationFrame(zoomExtents)); setTimeout(zoomExtents, 180); }
   }
 
   function zoomInput(root = panel()) { return root?.querySelector('#rowZoom') || null; }
@@ -3402,8 +3380,6 @@
       rowDrawScope:conclude?(previous.rowDrawScope||'full'):'full',rowTagQuery:conclude?(previous.rowTagQuery||''):'',rowSelectedTags:conclude?(previous.rowSelectedTags||[]):[],rowTagMatchMode:conclude?(previous.rowTagMatchMode||'any'):'any',rowAllowRepeats:conclude&&!!previous.rowAllowRepeats,rowAllowReversals:!conclude||previous.rowAllowReversals!==false,
       rowZoom:1,rowPanX:0,rowPanY:0,rowTransformTarget:0,rowShuffled:false,rowShuffleCount:0,rowEnvelopeArt:{},customCardArt:{},cardRowBoardOpen:true};
     if(!conclude){const prefs=safeLocalJson('relphiFreeDrawPreferences',{})||{};Object.assign(next,{rowDrawScope:prefs.pack||'full',rowSelectedTags:prefs.keywordTags||[],rowTagMatchMode:prefs.keywordMatchMode||'any',rowAllowRepeats:!!prefs.repeats,rowAllowReversals:prefs.reversals!==false});const background=boardBackgroundDefault();Object.assign(next,{rowEnvelopeColor:'#f3f0ea',rowEnvelopeImage:'',rowTableColor:String(background.color||'#7d1f28'),rowTableImage:background.mode==='image'?String(background.image||''):'',rowSnapEnabled:true,rowSnapGrid:'one-eighth',rowRotationSnapEnabled:true,rowRotationSnapDegrees:15});}
-    const trigger=document.getElementById('relphiOpenDrawingBoardCurrent');
-    if(trigger){trigger.textContent='Close Drawing Board';trigger.setAttribute('aria-expanded','true');}
     boardOpen=true;root.hidden=false;root.removeAttribute('hidden');writeStickerVisibility(false);
     for(const key of ['relphiFreeGridSignature','relphiFreeGridCount','relphiFreeGridManaged','relphiFreeGridCoordinates','relphiFreeGridTransforms'])delete root.dataset[key];
     if(!bridge.restore(next,{clearHistory:true}))return false;
@@ -5633,15 +5609,9 @@
 
   function enhance(root = panel()) {
     if (!root) return;
-    const trigger=document.getElementById('relphiOpenDrawingBoardCurrent');
     if (!initialized) initialized=true;
-    boardOpen=trigger?.getAttribute('aria-expanded')==='true';
+    boardOpen=true;
     setBoardMode(root,settingsOpen&&settingsMode==='crafted'?'referents':(craftedReadingActive()||boardHasCraftedStructure(root))?'crafted':'board');
-    if (!boardOpen) {
-      root.hidden=true;
-      if (trigger) { trigger.textContent='Open Drawing Board'; trigger.setAttribute('aria-expanded','false'); }
-      return;
-    }
     root.hidden=false;
     root.removeAttribute('hidden');
     if (migrateLegacyDenseAutoLayout(root)) { requestAnimationFrame(()=>enhance(root)); return; }
@@ -5677,8 +5647,7 @@
   function clearCardsOnly(root=panel()) {
     if(readingActive())return concludeSacredReading(root);
     const bridge=optionsBridge();
-    const trigger=document.getElementById('relphiOpenDrawingBoardCurrent');
-    if (!root || !bridge || !trigger || !canDraw() || openingKeyActive()) return false;
+    if (!root || !bridge || !canDraw() || openingKeyActive()) return false;
     if(!bridge.clearCards())return false;
     boardOpen=true;
     for(const key of ['relphiFreeGridSignature','relphiFreeGridCount','relphiFreeGridManaged','relphiFreeGridCoordinates','relphiFreeGridTransforms'])delete root.dataset[key];
@@ -5768,7 +5737,7 @@
     const text=String(question||'').trim();
     if(!root||!text||!optionsBridge()||!prefabBridge())return false;
     if(readingActive()||settingsOpen)return false;
-    setBoardOpen(true);
+    openBoard();
     settingsOpen=true;ensureSettingsTransaction(root);settingsMode='crafted';
     optionsSession=null;
     beginOptionsSession();
@@ -5890,20 +5859,9 @@
 
   function boot() {
     const root=panel();
-    const trigger=document.getElementById('relphiOpenDrawingBoardCurrent');
-    if (!root || !trigger || !prefabBridge() || !optionsBridge()) return false;
+    if (!root || !prefabBridge() || !optionsBridge() || !root.querySelector('.card-row-drawing-board')) return false;
     initialized=true;
-    boardOpen=trigger.getAttribute('aria-expanded')==='true' && !root.hidden;
-    if (!boardOpen) { root.hidden=true; trigger.textContent='Open Drawing Board'; trigger.setAttribute('aria-expanded','false'); }
-    else enhance(root);
-    if (new URLSearchParams(location.search).get('standaloneDrawingBoard') === '1') {
-      document.body.classList.add('relphi-dedicated-board');
-      document.title='Drawing Board · Oracle of Relphi';
-      const heading=document.getElementById('tarotLedgerTitle');
-      if(heading){heading.replaceChildren(document.createTextNode('Drawing '));const red=document.createElement('span');red.className='red';red.textContent='Board';heading.append(red);}
-      const brand=document.querySelector('.relphi-ledger-tool-header .relphi-tool-brandline');if(brand){brand.replaceChildren(document.createTextNode('by Oracle of '));const red=document.createElement('span');red.className='red';red.textContent='Relphi';brand.append(red);}
-      if (!boardOpen) setBoardOpen(true,{fit:true});
-    }
+    openBoard();
     return true;
   }
   function bootUntilReady(attempt=0){

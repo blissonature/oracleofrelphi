@@ -25,7 +25,8 @@
     const rawBase=`https://raw.githubusercontent.com/blissonature/oracleofrelphi/${ref}/`;
     const assetBase=`https://cdn.statically.io/gh/blissonature/oracleofrelphi@${ref}/`;
     try{
-      const response=await fetch(rawBase+'tarot.html',{cache:'no-store'});
+      const board=new URLSearchParams(location.search).get('standaloneDrawingBoard')==='1';
+      const response=await fetch(rawBase+(board?'drawing-board.html':'tarot.html'),{cache:'no-store'});
       if(!response.ok)throw new Error(`GitHub returned ${response.status}`);
       let html=await response.text();
       // The repository is larger than the CDN's package threshold. Stylesheets

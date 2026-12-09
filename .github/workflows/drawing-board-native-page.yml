@@ -1,0 +1,76 @@
+name: Drawing Board independent route acceptance
+on:
+  push:
+    branches: [drawing-board-native-page-20261209]
+  workflow_dispatch:
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --check tarot-app.js
+          node --check drawing-board-workflow-v2.js
+          node --check navloader.js
+          node --check drawing-board-crowley-harmonic-v1.js
+          node --check relphi-sky-connector-v1.js
+          npm install --no-save playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Verify native routes, search isolation, drawing and persistence
+        run: |
+          python3 -m http.server 8765 > /tmp/relphi-http.log 2>&1 &
+          mkdir -p test-results
+          node <<'JS'
+          const assert=require('node:assert/strict');
+          const {chromium}=require('playwright');
+          (async()=>{
+            const browser=await chromium.launch();
+            try {
+              for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
+                const page=await browser.newPage({viewport,hasTouch:viewport.width<700,reducedMotion:'reduce'});
+                const errors=[];page.on('pageerror',e=>errors.push(e.message));
+                page.setDefaultTimeout(45000);
+                await page.goto('http://127.0.0.1:8765/tarot.html');
+                await page.locator('#oracleCommand').waitFor({state:'visible'});
+                assert.equal(await page.locator('#shortListPanel').count(),0);
+                await page.locator('#oracleCommand').fill('Sun');
+                await page.locator('#runCommand').click();
+                await page.locator('#cardList .or-card').first().waitFor({state:'visible'});
+                await page.locator('a[href="drawing-board.html"]').first().click();
+                await page.waitForURL('**/drawing-board.html');
+                await page.locator('#relphiFocusConsult').waitFor({state:'visible'});
+                assert.equal(await page.locator('#drawingBoardTitle').textContent(),'Drawing Board');
+                assert.equal(await page.locator('#oracleCommand,#runCommand,#tarotLedgerTitle,#browsePanel,iframe,.tarot-command-panel').count(),0);
+                await page.locator('#drawRandomRowCard').click();
+                const fan=page.locator('.relphi-deck-fan-dialog');
+                await fan.waitFor({state:'visible'});
+                await page.waitForFunction(()=>{const c=document.querySelectorAll('.relphi-deck-fan-dialog [data-fan-index]');return c.length>2&&[...c].every(n=>!n.disabled)});
+                await fan.locator('[data-fan-index]').nth(2).press('Enter');
+                await page.waitForFunction(()=>document.querySelectorAll('.card-row-board [data-row-card]').length===1);
+                await page.locator('#relphiFocusConsult').click();
+                await page.locator('.relphi-focus-reader').waitFor({state:'visible'});
+                await page.locator('.relphi-focus-close').click();
+                await page.locator('.relphi-focus-reader').waitFor({state:'detached'});
+                await page.locator('#undoShortList').click();
+                await page.waitForFunction(()=>document.querySelectorAll('.card-row-board [data-row-card]').length===0);
+                await page.locator('#redoShortList').click();
+                await page.waitForFunction(()=>document.querySelectorAll('.card-row-board [data-row-card]').length===1);
+                await page.reload();
+                await page.waitForFunction(()=>document.querySelectorAll('.card-row-board [data-row-card]').length===1);
+                assert.equal(await page.locator('#oracleCommand,iframe').count(),0);
+                await page.screenshot({path:'test-results/native-board-'+viewport.width+'.png',fullPage:true});
+                assert.deepEqual(errors,[]);
+                console.log('PASS native Ledger and Drawing Board '+viewport.width+'px: independent routes, search, draw, Focus, undo/redo and reload.');
+                await page.close();
+              }
+            }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-board
+          path: test-results/

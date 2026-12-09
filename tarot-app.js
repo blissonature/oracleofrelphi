@@ -1175,9 +1175,8 @@
     saveDrawingBoardSession();
   }
   function openRestoredDrawingBoard() {
-    const openButton = document.getElementById('landingOpenBoard');
-    if (openButton) openButton.click();
-    const panel = document.getElementById('shortListPanel');
+    if (!isDedicatedDrawingBoardPage()) return;
+    const panel = $('shortListPanel');
     if (panel) panel.hidden = false;
     expandCardRow();
   }
@@ -1271,11 +1270,6 @@
     if (crowleyOpeningActive() || !(state.shortList || []).length) return;
     state.mode = 'board';
     state.cardRowBoardOpen = true;
-    const trigger = $('relphiOpenDrawingBoardCurrent');
-    if (trigger) {
-      trigger.textContent = 'Close Drawing Board';
-      trigger.setAttribute('aria-expanded', 'true');
-    }
     commitShortList([]);
     state.rowCardReversals={};state.rowCardManual=[];resetRowDrawDeck();
     queueDrawingBoardSave();
@@ -3839,6 +3833,7 @@
   function applyChipFilter(value) {
     value = String(value || '').trim();
     if (!value) return;
+    if (isDedicatedDrawingBoardPage()) { const target = new URL('/tarot.html', location.origin); target.searchParams.set('filter', value); location.assign(target.href); return; }
     if (!state.cardFilters.includes(value)) state.cardFilters.push(value);
     state.mode = state.query ? 'search' : 'all';
     showPanel('browsePanel'); renderBrowse(); pushHistory();
@@ -4049,6 +4044,7 @@
   }
   function setVisible(id, visible) { const el = $(id); if (el) el.hidden = !visible; }
   function setSummaryVisible(visible) { const el = $('tarotSummary'); if (el) el.hidden = !visible; }
+  function isDedicatedDrawingBoardPage() { return document.body?.classList?.contains('relphi-dedicated-board'); }
   function isDedicatedSkyChartPage() { return document.body?.classList?.contains('sky-chart-page'); }
   function historySnapshot() {
     return { relphiTarot: true, mode:isDedicatedSkyChartPage() ? 'chart' : state.mode, query:state.query };
@@ -10753,7 +10749,7 @@ ${notes || ''}`;
   function openFullEntryById(id) {
     const card = cardById(id);
     if (!card) return;
-    if (isDedicatedSkyChartPage()) {
+    if (isDedicatedSkyChartPage() || isDedicatedDrawingBoardPage()) {
       openDedicatedSkyCardInspector(card);
       return;
     }
@@ -10874,7 +10870,46 @@ ${notes || ''}`;
     }, { passive: false });
   }
 
+  function bindEntryActions() {
+    ['cardDetail','spreadCardDetail','shortListPanel'].forEach(id => { const el = $(id); if (el) el.addEventListener('click', event => {
+      const filter = event.target.closest('[data-filter]');
+      if (filter) { event.preventDefault(); event.stopPropagation(); applyChipFilter(filter.dataset.filter); return; }
+      const btn = event.target.closest('[data-shortlist]');
+      if (btn) { event.preventDefault(); event.stopPropagation(); toggleShortList(btn.dataset.shortlist); return; }
+      const fullEntry = event.target.closest('[data-card-id]');
+      if (fullEntry) { event.preventDefault(); event.stopPropagation(); openFullEntryById(fullEntry.dataset.cardId); return; }
+    }); });
+  }
+
+  function bindBoardHistoryKeys() {
+    document.addEventListener('keydown', event => {
+      const target = event.target;
+      const editing = target && (target.closest('input, textarea, select') || target.isContentEditable);
+      if (editing || !(event.ctrlKey || event.metaKey)) return;
+      const key = event.key.toLowerCase();
+      if (key === 'z' && !event.shiftKey) { event.preventDefault(); undoShortList(); }
+      if (key === 'y' || (key === 'z' && event.shiftKey)) { event.preventDefault(); redoShortList(); }
+    });
+  }
+
+  function initDrawingBoard() {
+    state.mode = 'board';
+    state.cardRowBoardOpen = true;
+    prepareExamplePlaceholders(document);
+    bindCardLayerWheelBridge();
+    bindEntryActions();
+    window.addEventListener('resize', scheduleCelticFit);
+    renderShortList();
+    expandCardRow();
+  }
+
   function init() {
+    if (isDedicatedDrawingBoardPage()) {
+      bindBoardHistoryKeys();
+      initDrawingBoard();
+      return;
+    }
+    bindEntryActions();
     const initialHash = window.location.hash;
     replaceHistory();
     window.addEventListener('popstate', (event) => {
@@ -10894,27 +10929,11 @@ ${notes || ''}`;
     bindCardLayerWheelBridge();
     bindResultPanelWheelBridge();
     bindDetailPanelWheelBridge();
-    document.addEventListener('keydown', event => {
-      const target = event.target;
-      const editing = target && (target.closest('input, textarea, select') || target.isContentEditable);
-      if (editing || !(event.ctrlKey || event.metaKey)) return;
-      const key = event.key.toLowerCase();
-      if (key === 'z' && !event.shiftKey) { event.preventDefault(); undoShortList(); }
-      if (key === 'y' || (key === 'z' && event.shiftKey)) { event.preventDefault(); redoShortList(); }
-    });
     $('showAllCards').addEventListener('click', showAll); $('hideAllCards').addEventListener('click', clearToIdle); $('clearSearch').addEventListener('click', clearToIdle);
     $('runCommand').addEventListener('click', () => runSearch()); if ($('clearSearchKeywords')) $('clearSearchKeywords').addEventListener('click', clearSearchKeywordsKeepFilters); if ($('clearSearchKeywordsCollapsed')) $('clearSearchKeywordsCollapsed').addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); clearSearchKeywordsKeepFilters(); }); qsa('[data-clear-search-terms]').forEach(btn => btn.addEventListener('click', clearSearchKeywordsKeepFilters)); $('oracleCommand').addEventListener('input', handleSearchInput); $('oracleCommand').addEventListener('paste', () => window.setTimeout(() => openSkyChartFromPastedSearch($('oracleCommand').value), 0)); $('oracleCommand').addEventListener('keydown', e => { if (e.key === 'Enter') runSearch(); if (e.key === 'Escape') hideCommandMenu(); });
     $('resetVisibility').addEventListener('click', resetVisibility); $('showDecansOnly').addEventListener('click', showDecansOnly); qsa('input[data-rank-mode]').forEach(i => i.addEventListener('change', () => setRankMode(i.dataset.rankMode, i.checked))); qsa('input[data-filter-group]').forEach(i => i.addEventListener('change', () => { if (i.dataset.filterGroup === 'rank') syncRankModeToggles(); renderBrowse(); })); syncRankModeToggles();
     $('drawMode')?.addEventListener('click', openSpread); $('spreadSelect').addEventListener('change', () => { syncSpreadControls(); if (state.currentSpread.length) renderSpread(); }); $('spreadOutput').addEventListener('click', handleSpreadClick); $('spreadOutput').addEventListener('keydown', handleSpreadKeydown); $('drawSpread').addEventListener('click', drawSpread); if ($('revealSpread')) $('revealSpread').addEventListener('click', revealAllSpreadCards); $('clearSpread').addEventListener('click', clearSpread); $('downloadSpreadHtml').addEventListener('click', downloadSpreadHtml); $('downloadSpreadJson').addEventListener('click', () => state.currentSpread.length && download('spread-data.json', JSON.stringify(spreadData(), null, 2), 'application/json')); if ($('crossedLayoutToggle')) $('crossedLayoutToggle').addEventListener('change', e => { state.crossedLayout = e.target.checked; renderSpread(); }); if ($('positionStickerToggle')) $('positionStickerToggle').addEventListener('change', e => { state.positionStickers = e.target.checked; renderSpread(); }); if ($('tutorialOrderToggle')) $('tutorialOrderToggle').addEventListener('change', e => { state.revealGuideEnabled = e.target.checked; state.revealGuideActive = e.target.checked && state.currentSpread.some(x => !x.revealed); renderSpread(); });
 
-    ['cardDetail','spreadCardDetail','shortListPanel'].forEach(id => { const el = $(id); if (el) el.addEventListener('click', event => {
-      const filter = event.target.closest('[data-filter]');
-      if (filter) { event.preventDefault(); event.stopPropagation(); applyChipFilter(filter.dataset.filter); return; }
-      const btn = event.target.closest('[data-shortlist]');
-      if (btn) { event.preventDefault(); event.stopPropagation(); toggleShortList(btn.dataset.shortlist); return; }
-      const fullEntry = event.target.closest('[data-card-id]');
-      if (fullEntry) { event.preventDefault(); event.stopPropagation(); openFullEntryById(fullEntry.dataset.cardId); return; }
-    }); });
     ['dateOutput','chartOutput','currentSkyOutput'].forEach(id => { const el = $(id); if (el) el.addEventListener('click', event => {
       if (userHasTextSelection()) return;
       const rootId = id;
@@ -10953,52 +10972,10 @@ ${notes || ''}`;
     bindSkyCreator();
     bindSkyCalculationPanel();
     refreshSkyLibrarySelects();
-    function showDrawingBoardFromLanding(draw=false) {
-      state.mode = 'board';
-      state.cardRowBoardOpen = true;
-      // Publish the open state before renderShortList(). The Drawing Board
-      // enhancement listens to the render event synchronously and uses this
-      // button state to decide whether #shortListPanel should remain visible.
-      const currentBoardTrigger = $('relphiOpenDrawingBoardCurrent');
-      if (currentBoardTrigger) {
-        currentBoardTrigger.textContent = 'Close Drawing Board';
-        currentBoardTrigger.setAttribute('aria-expanded', 'true');
-      }
-      const commandDetails = document.querySelector('.tarot-command-drawer > details');
-      if (commandDetails) commandDetails.open = true;
-      ['browsePanel','visibilityPanel','spreadPanel','datePanel','chartPanel','currentSkyPanel'].forEach(id => setVisible(id, false));
-
-      // Render from native state first. renderShortList() replaces the contents of
-      // #shortListPanel, so visibility/open state must be asserted on the live DOM
-      // after that render rather than only on the element that existed beforehand.
-      renderShortList();
-      const boardPanel = $('shortListPanel');
-      if (boardPanel) {
-        boardPanel.hidden = false;
-        boardPanel.removeAttribute('hidden');
-        boardPanel.style.removeProperty('display');
-        boardPanel.setAttribute('aria-hidden','false');
-        const drawer = boardPanel.querySelector('.card-row-drawing-board');
-        if (drawer) {
-          drawer.open = true;
-          drawer.setAttribute('open','');
-        }
-      }
-      expandCardRow();
-
-      if (draw) drawRandomRowCard();
-      else boardPanel?.scrollIntoView({ behavior:'smooth', block:'start' });
-      updateSummary([]);
-    }
-    const landingDraw = $('landingDrawCard'); if (landingDraw) landingDraw.addEventListener('click', event => { event.preventDefault(); showDrawingBoardFromLanding(true); });
-    const landingBoard = $('landingOpenBoard'); if (landingBoard) landingBoard.addEventListener('click', event => { event.preventDefault(); showDrawingBoardFromLanding(false); });
-    const currentBoard = $('relphiOpenDrawingBoardCurrent'); if (currentBoard) currentBoard.addEventListener('click', event => { event.preventDefault(); if(window.RelphiDrawingBoardFlow)window.RelphiDrawingBoardFlow.toggleBoard();else showDrawingBoardFromLanding(false); });
     const landingLedger = $('landingShowLedger'); if (landingLedger) landingLedger.addEventListener('click', event => { event.preventDefault(); collapseCardRow(); setVisible('shortListPanel', false); state.mode = 'all'; state.query = ''; state.cardFilters = []; state.selected = null; renderBrowse(); showPanel('browsePanel'); $('browsePanel')?.scrollIntoView({ behavior:'smooth', block:'start' }); });
-    renderShortList();
-    if (state.mode !== 'board' && !drawingBoardHasContent(storedDrawingBoardSnapshot())) { collapseCardRow(); setVisible('shortListPanel', false); const boardTrigger=$('relphiOpenDrawingBoardCurrent'); if(boardTrigger){ boardTrigger.textContent='Open Drawing Board'; boardTrigger.setAttribute('aria-expanded','false'); } }
     updateClearKeywordButtons();
     if (isDedicatedSkyChartPage()) requestAnimationFrame(restoreDedicatedSkyChartView);
-    else if (!openDateFromHash(initialHash)) updateSummary([]);
+    else if (!openDateFromHash(initialHash)) { const filter = new URLSearchParams(location.search).get('filter'); if (filter) applyChipFilter(filter); else updateSummary([]); }
   }
   document.addEventListener('DOMContentLoaded', init);
 })();
