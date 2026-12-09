@@ -1428,7 +1428,7 @@
       root.classList.add('relphi-board-ready');
       enhance(root);
       installSacredResumeGate(root);
-      requestAnimationFrame(() => root.scrollIntoView({ behavior:'smooth', block:'start' }));
+      if(!document.body.classList.contains('relphi-dedicated-board'))requestAnimationFrame(() => root.scrollIntoView({ behavior:'smooth', block:'start' }));
       if (fit) { requestAnimationFrame(()=>requestAnimationFrame(zoomExtents)); setTimeout(zoomExtents, 180); }
     } else {
       closeFocus({ acknowledge:true, advanceSurface:false });
@@ -5373,7 +5373,7 @@
         if(!ready||finished||dialog.dataset.picking||highlighted===index)return;
         if(highlighted>=0){const old=buttons[highlighted].button;old.firstElementChild.style.transform='';old.firstElementChild.style.filter='';old.firstElementChild.style.outline='';}
         highlighted=index;
-        if(index>=0){const img=buttons[index].button.firstElementChild;img.style.transform='translateY(-12px)';img.style.filter='brightness(1.22)';img.style.outline='2px solid #f5d99b';}
+        if(index>=0){const img=buttons[index].button.firstElementChild;img.style.transform='translateY(-12px) scale(1.035)';img.style.filter='brightness(1.12)';img.style.outline='2px solid #f5d99b';}
       };
       const indexAt=(x,y)=>{const hit=document.elementFromPoint(x,y)?.closest('[data-fan-index]');return hit&&fan.contains(hit)?Number(hit.dataset.fanIndex):-1;};
       const title=dialog.querySelector('[data-fan-title]'),instruction=dialog.querySelector('[data-fan-instruction]');
@@ -5384,14 +5384,15 @@
       for(let i=0;i<count;i++){
         const button=document.createElement('button');
         const t=count===1?0:i/(count-1)*2-1;
-        const angle=t*50;
+        const angle=t*48;
+        const yaw=-t*23,depth=Math.round((1-Math.abs(t))*18),rise=Math.round(Math.abs(t)*8);
         button.type='button';button.dataset.fanIndex=String(i);
         button.setAttribute('aria-label','Choose card '+(i+1)+' of '+count);
         button.style.cssText='position:absolute;left:50%;top:12%;width:clamp(55px,14%,100px);aspect-ratio:0.58;padding:0;border:0;background:transparent;transform-origin:50% 170%;cursor:pointer;transition:filter .15s;touch-action:none';
-        const img=document.createElement('img');img.src='assets/tarot/rws/relphi-card-back.svg';img.alt='';img.draggable=false;img.style.cssText='display:block;width:100%;height:100%;border-radius:4px;box-shadow:0 2px 5px #0006;pointer-events:none;transition:transform 100ms ease,filter 100ms ease';
+        const img=document.createElement('img');img.src='assets/tarot/rws/relphi-card-back.svg?v=20261209-living-axis';img.alt='';img.draggable=false;img.style.cssText='display:block;width:100%;height:100%;border-radius:4px;box-shadow:0 2px 5px #0006;pointer-events:none;transition:transform 100ms ease,filter 100ms ease';
         button.append(img);fan.append(button);
-        const final='translateX(-50%) rotate('+angle+'deg)';
-        button.style.transform=!reduce&&count>1?'translateX(-50%) rotate(0deg)':final;
+        const final='perspective(680px) translate3d(-50%,'+rise+'px,'+depth+'px) rotateZ('+angle+'deg) rotateY('+yaw+'deg)';
+        button.style.transform=!reduce&&count>1?'perspective(680px) translate3d(-50%,0,0) rotateZ(0deg) rotateY(0deg)':final;
         buttons.push({button,final});
         button.disabled=!reduce&&count>1;
         button.onfocus=()=>highlight(i);
@@ -5454,20 +5455,20 @@
       dialog.querySelector('[data-fan-cancel]').focus();
       if(!reduce&&count>1&&buttons[0].button.animate){
         (async()=>{
-          const stack='translateX(-50%) rotate(0deg)';
+          const stack='perspective(680px) translate3d(-50%,0,0) rotateZ(0deg) rotateY(0deg)';
           if(presentation.shuffled){
           title.textContent='Riffle shuffle';instruction.textContent='Dividing and interleaving the deck';
           const split=buttons.map((entry,rank)=>{
             const source=presentation.order[rank],side=source<presentation.cut?-1:1;
             const offset=side*70;
-            const packet='translateX(calc(-50% + '+offset+'px)) rotate('+(side*13)+'deg)';
+            const packet='perspective(680px) translate3d(calc(-50% + '+offset+'px),-8px,22px) rotateZ('+(side*13)+'deg) rotateY('+(side*20)+'deg)';
             entry.button.style.transformOrigin='50% 50%';
             entry.button.style.transform=stack;
             return {entry,packet,side,source};
           });
           await Promise.all(split.map(({entry,packet})=>animate(entry.button,[{transform:stack},{transform:packet}],{duration:420,fill:'forwards',easing:'ease-in-out'})));
           if(finished)return;
-          await Promise.all(split.map(({entry,packet,side},rank)=>animate(entry.button,[{transform:packet},{transform:'translateX(calc(-50% + '+(side*28)+'px)) translateY(-18px) rotate('+(side*5)+'deg)',offset:.45},{transform:stack}],{duration:340,delay:rank*12,fill:'forwards',easing:'ease-in-out'})));
+          await Promise.all(split.map(({entry,packet,side},rank)=>animate(entry.button,[{transform:packet},{transform:'perspective(680px) translate3d(calc(-50% + '+(side*28)+'px),-18px,35px) rotateZ('+(side*5)+'deg) rotateY('+(side*10)+'deg)',offset:.45},{transform:stack}],{duration:340,delay:rank*12,fill:'forwards',easing:'ease-in-out'})));
           if(finished)return;
           }
           title.textContent='Choose a card';instruction.textContent='Select any face-down card from the fan.';
@@ -5895,7 +5896,14 @@
     boardOpen=trigger.getAttribute('aria-expanded')==='true' && !root.hidden;
     if (!boardOpen) { root.hidden=true; trigger.textContent='Open Drawing Board'; trigger.setAttribute('aria-expanded','false'); }
     else enhance(root);
-    if (!boardOpen && new URLSearchParams(location.search).get('standaloneDrawingBoard') === '1') setBoardOpen(true);
+    if (new URLSearchParams(location.search).get('standaloneDrawingBoard') === '1') {
+      document.body.classList.add('relphi-dedicated-board');
+      document.title='Drawing Board · Oracle of Relphi';
+      const heading=document.getElementById('tarotLedgerTitle');
+      if(heading){heading.replaceChildren(document.createTextNode('Drawing '));const red=document.createElement('span');red.className='red';red.textContent='Board';heading.append(red);}
+      const brand=document.querySelector('.relphi-ledger-tool-header .relphi-tool-brandline');if(brand){brand.replaceChildren(document.createTextNode('by Oracle of '));const red=document.createElement('span');red.className='red';red.textContent='Relphi';brand.append(red);}
+      if (!boardOpen) setBoardOpen(true,{fit:true});
+    }
     return true;
   }
   function bootUntilReady(attempt=0){
