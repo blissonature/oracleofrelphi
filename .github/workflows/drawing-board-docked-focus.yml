@@ -1,4 +1,4 @@
-name: Drawing Board docked Focus acceptance
+name: Drawing Board original Focus acceptance
 on:
   push:
     branches: [crowley-cut-packet-closeup-20261208]
@@ -18,7 +18,7 @@ jobs:
           node --check navloader.js
           npm install --no-save playwright@1.55.0
           npx playwright install --with-deps chromium
-      - name: Exercise actual draw, chrome, title, dock, art and carousel
+      - name: Test original one-card Focus on desktop and mobile
         run: |
           mkdir -p test-results
           python3 -m http.server 8000 --bind 127.0.0.1 >/tmp/relphi-focus-http.log 2>&1 &
@@ -29,17 +29,18 @@ jobs:
           (async()=>{
             const browser=await chromium.launch();
             try{
-              for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
+              const urls=[['local','http://127.0.0.1:8000/tarot.html?board=workflow-v2&standaloneDrawingBoard=1#tarot'],['hosted','https://www.oracleofrelphi.com/drawing-board-preview/tarot.html?ref='+process.env.GITHUB_SHA+'&board=workflow-v2&standaloneDrawingBoard=1#tarot']];
+              for(const [source,url] of urls)for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
                 const page=await browser.newPage({viewport,reducedMotion:'reduce',hasTouch:viewport.width<700});
-                page.setDefaultTimeout(25000);
-                const url='http://127.0.0.1:8000/tarot.html?board=workflow-v2&standaloneDrawingBoard=1#tarot';
-                await page.goto(url,{waitUntil:'domcontentloaded'});
-                const book=page.locator('#relphiFocusConsult');
+                page.setDefaultTimeout(20000);
+                try{
+                await page.goto(url,{waitUntil:'domcontentloaded',timeout:25000});
+                const book=page.locator('#relphiFocusConsult'), focus=page.locator('.relphi-focus-reader');
                 await book.waitFor({state:'visible'});
                 assert.equal(await book.isDisabled(),true);
                 assert.equal(await book.evaluate(n=>!!n.closest('.relphi-board-commandbar')),true);
-                const card=page.locator('.card-row-board [data-row-card]');
-                const focus=page.locator('.relphi-focus-reader');
+                assert.equal(await page.locator('.relphi-reading-dock,.relphi-dock-tabs').count(),0);
+                const cards=page.locator('.card-row-board [data-row-card]');
                 for(let i=0;i<2;i++){
                   await page.locator('#drawRandomRowCard').click();
                   const fan=page.locator('.relphi-deck-fan-dialog [data-fan-index]').first();
@@ -47,48 +48,47 @@ jobs:
                   await fan.press('Enter');
                   await page.waitForFunction(count=>document.querySelectorAll('.card-row-board [data-row-card]').length===count,i+1);
                   await page.locator('.relphi-deck-fan-dialog').waitFor({state:'detached'});
-                  assert.equal(await focus.count(),0,'Drawing must not open Focus');
+                  assert.equal(await focus.count(),0,'Draw must never automatically open Focus');
                 }
                 await page.waitForFunction(()=>!document.querySelector('#relphiFocusConsult').disabled);
-                assert.equal(await page.locator('.card-row-item .relphi-card-consult').count(),0);
-                const geometry=()=>page.evaluate(()=>{
-                  const rect=e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom].map(x=>Math.round(x));};
-                  const w=document.querySelector('.card-row-workspace'),d=document.querySelector('.relphi-reading-dock');
-                  return {workspace:rect(w),dock:rect(d),scroll:[w.scrollLeft,w.scrollTop],cards:[...w.querySelectorAll('.card-row-board [data-row-card]')].map(rect)};
-                });
-                const before=await geometry();
+                assert.equal(await page.locator('.relphi-reading-dock,.relphi-dock-tabs,.relphi-card-consult').count(),0);
+                assert.equal(await page.locator('#drawing-board-reading-text').evaluate(n=>!n.closest('.card-row-workspace')),true);
+                const ids=await cards.evaluateAll(nodes=>nodes.map(n=>n.dataset.rowCard));
                 await book.click();
                 await focus.waitFor({state:'visible'});
+                assert.equal(await focus.count(),1);
+                assert.equal(await focus.getAttribute('aria-modal'),'true');
+                const cover=await focus.evaluate(n=>{
+                  const r=n.getBoundingClientRect(),w=document.querySelector('.card-row-workspace').getBoundingClientRect();
+                  return {fixed:getComputedStyle(n).position==='fixed',body:n.parentElement===document.body,covers:r.left<=0&&r.top<=0&&r.right>=innerWidth-1&&r.bottom>=innerHeight-1,boardCovered:[Math.max(0,w.left+1),Math.min(innerWidth-1,w.right-1)].every(x=>{const y=Math.max(0,Math.min(innerHeight-1,w.top+10));return n.contains(document.elementFromPoint(x,y));})};
+                });
+                assert.deepEqual(cover,{fixed:true,body:true,covers:true,boardCovered:true});
                 const art=focus.locator('.relphi-focus-art');
                 await art.waitFor({state:'visible'});
                 await page.waitForFunction(()=>{const a=document.querySelector('.relphi-focus-art');return a?.complete&&a.naturalWidth>0;});
-                await page.waitForTimeout(200);
-                const after=await geometry();
-                assert.deepEqual(after.cards,before.cards,'Opening Focus must not move the spread');
-                assert.deepEqual(after.scroll,[0,0],'Felt must never scroll');
-                assert.ok(Math.abs(after.dock[2]-after.workspace[2])<16,'Dock stays against right edge');
-                assert.ok(Math.abs(after.dock[3]-after.workspace[3])<16,'Dock stays against bottom edge');
-                assert.ok((await art.boundingBox()).width>100,'Large art must be restored');
-                assert.equal(await focus.locator('.relphi-focus-strip [data-focus-position]').count(),2);
+                const box=await art.boundingBox();
+                assert.ok(box.width>=Math.min(260,viewport.width*.6),'Restore large card artwork');
                 assert.equal(await focus.locator('.relphi-focus-entry').count(),1);
-                await page.screenshot({path:'test-results/docked-focus-'+viewport.width+'.png'});
-                await page.locator('[data-dock-tab="summary"]').click();
-                await page.locator('.relphi-dock-summary').waitFor({state:'visible'});
-                await page.locator('[data-dock-tab="focus"]').click();
-                await focus.waitFor({state:'visible'});
+                assert.equal(await focus.locator('.relphi-focus-strip [data-focus-position]').count(),2);
+                await page.screenshot({path:'test-results/'+source+'-focus-'+viewport.width+'.png'});
                 await focus.locator('.relphi-focus-strip [data-focus-position="1"]').click();
                 await page.waitForFunction(()=>document.querySelector('.relphi-focus-reader')?.dataset.focusIndex==='1');
-                assert.deepEqual((await geometry()).scroll,[0,0]);
+                assert.equal(await focus.count(),1);
                 await focus.locator('.relphi-focus-close').click();
                 await focus.waitFor({state:'detached'});
-                const title=card.first().locator('.or-card-title-banner.card-title-link');
-                if(viewport.width>=700)await card.first().hover();
-                await title.press('Enter');
+                assert.equal(await page.evaluate(()=>document.body.classList.contains('relphi-focus-open')),false);
+                assert.deepEqual(await cards.evaluateAll(nodes=>nodes.map(n=>n.dataset.rowCard)),ids);
+                await page.screenshot({path:'test-results/'+source+'-board-'+viewport.width+'.png'});
+                const title=cards.first().locator('.or-card-title-banner.card-title-link');
+                if(viewport.width>=700){await cards.first().hover();await title.click();}
+                else {await title.press('Enter');}
                 await focus.waitFor({state:'visible'});
-                assert.equal(await focus.getAttribute('data-focus-index'),'0','Description title retains position-specific Focus shortcut');
-                assert.deepEqual((await geometry()).scroll,[0,0]);
-                console.log('PASS '+viewport.width+'px: optional digital draw, chrome book, artwork, stable dock and spread, Summary, carousel, description title');
-                await page.close();
+                assert.equal(await focus.getAttribute('data-focus-index'),'0');
+                await page.keyboard.press('Escape');
+                await focus.waitFor({state:'detached'});
+                assert.deepEqual(await cards.evaluateAll(nodes=>nodes.map(n=>n.dataset.rowCard)),ids);
+                console.log('PASS '+source+' '+viewport.width+'px: no dock; opt-in draw; original full viewport Focus; large artwork; single entry; carousel; close; title shortcut; unchanged spread');
+                }finally{await page.close();}
               }
             }finally{await browser.close();}
           })().catch(e=>{console.error(e);process.exitCode=1;});
@@ -96,6 +96,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: docked-focus
+          name: original-focus
           path: test-results/
           if-no-files-found: ignore
