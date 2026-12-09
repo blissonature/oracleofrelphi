@@ -155,7 +155,7 @@
     .relphi-focus-position-panel{min-height:0!important;grid-template-columns:2rem minmax(0,1fr) 2rem!important;gap:.45rem!important;padding:.5rem .55rem!important}
   .relphi-focus-position{font-size:clamp(1.05rem,4.8vw,1.3rem)!important}
   .relphi-focus-main{display:flex;padding:.55rem;overflow:visible;touch-action:pan-y}
-  .relphi-focus-art-pane{display:grid!important;place-items:center!important;overflow:visible!important;padding:.15rem 0 .9rem!important}
+  .relphi-focus-art-pane{overflow:visible!important;padding:.15rem 0 .9rem!important}
   .relphi-focus-entry{overflow:visible!important;padding:.2rem .1rem 1rem!important}
   .relphi-focus-entry .full-entry-title-row h2,.relphi-focus-entry .full-entry-hero .full-entry-title-block h2,.relphi-focus-entry.tarot-detail h2{font-size:clamp(1.65rem,8vw,2.25rem)!important}
   .relphi-focus-shell>footer{padding:.38rem .45rem max(.45rem,env(safe-area-inset-bottom))!important;gap:.28rem!important}
