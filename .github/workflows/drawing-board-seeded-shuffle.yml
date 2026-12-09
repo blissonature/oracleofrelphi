@@ -2,6 +2,16 @@ name: Drawing Board seeded shuffle acceptance
 on:
   push:
     branches: [drawing-board-seeded-shuffle-20261209, drawing-board-seeded-shuffle-preview-20261209]
+  pull_request:
+    paths:
+      - 'style.css'
+      - 'drawing-board-workflow-v2.css'
+      - 'drawing-board-workflow-v2.js'
+      - 'drawing-board.html'
+      - 'tarot-app.js'
+      - 'CHECKBOX_CONVENTION.md'
+      - 'tests/drawing-board-*.mjs'
+      - '.github/workflows/drawing-board-seeded-shuffle.yml'
   workflow_dispatch:
 jobs:
   chromium:
