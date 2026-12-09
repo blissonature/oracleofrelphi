@@ -954,7 +954,7 @@
     syncCardConsultation(root);
     if(draw){draw.textContent='Draw';draw.title='Draw a card';draw.setAttribute('aria-label','Draw a card');topActions.appendChild(draw);}
     let shuffle=topActions.querySelector('#relphiShuffleDeck');
-    if(!shuffle){shuffle=document.createElement('button');shuffle.type='button';shuffle.id='relphiShuffleDeck';shuffle.textContent='Shuffle';shuffle.onclick=async()=>{if(activeDraw||configuringCrafted())return;activeDraw=true;try{await openShuffleStage(optionsBridge()?.shuffle?.());}finally{activeDraw=false;ensureBoardChrome(panel());}};}
+    if(!shuffle){shuffle=document.createElement('button');shuffle.type='button';shuffle.id='relphiShuffleDeck';shuffle.textContent='Shuffle';shuffle.onclick=async()=>{if(activeDraw||configuringCrafted())return;const input=optionsBridge()?.interactionInput?.();activeDraw=true;try{await openShuffleStage(optionsBridge()?.shuffle?.(input));}finally{activeDraw=false;ensureBoardChrome(panel());}};}
     const drawSnap=currentSnapshot()||{},riffles=Number(drawSnap.rowShuffleCount)||0;
     shuffle.hidden=configuringCrafted()||openingKeyActive()||(freeMode&&freeDrawMethod==='physical');
     shuffle.disabled=riffles>=22||activeDraw;
@@ -5347,7 +5347,7 @@
 
   function isEmptyItem(item) { return !!item && !item.querySelector('[data-row-card]') && item.classList.contains('card-row-placeholder-item'); }
   async function openShuffleStage(presentation){
-    while(presentation){const action=await pickFromDeck(null,null,{shuffleOnly:presentation});if(action!=='again')return action==='done';presentation=optionsBridge()?.shuffle?.();}
+    while(presentation){const action=await pickFromDeck(null,null,{shuffleOnly:presentation});if(action?.type!=='again')return action==='done';presentation=optionsBridge()?.shuffle?.(action.input);}
     return false;
   }
   async function pickFromDeck(commit, targetIndex,{shuffleOnly=null}={}) {
@@ -5358,7 +5358,7 @@
     const top=!shuffleOnly&&(snap.rowAllowRepeats||!prefs.fan);
     const reduced=!prefs.animations||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if(top&&reduced){const result=commit(0,interaction,'top');if(result)completeReadingDraw(targetIndex);return result;}
-    const presentation=shuffleOnly||optionsBridge()?.fanPresentation?.();
+    const presentation=shuffleOnly||optionsBridge()?.fanPresentation?.(interaction);
     const count=top?Math.min(1,presentation?.count||0):presentation?.count||0,limit=shuffleOnly?0:presentation?.limit||0;
     if(!count||(!shuffleOnly&&!limit))return false;
     const multi=!shuffleOnly&&!top&&!configuredPositionCount()&&!craftedReadingActive();
@@ -5479,7 +5479,7 @@
         button.onclick=()=>{if(shuffleOnly||!ready||finished||dialog.dataset.picking)return;if(!multi)return revealSingle();const at=chosen.indexOf(i);if(at>=0)chosen.splice(at,1);else if(chosen.length<limit)chosen.push(i);updateSelection();};
         buttons[i].revealSingle=revealSingle;
       }
-      confirm.onclick=()=>{if(shuffleOnly){if(ready&&!finished)finish('again');return;}if(!ready||finished||!chosen.length)return;if(chosen.length===1)return buttons[chosen[0]].revealSingle();dialog.dataset.picking='true';const result=commit(chosen.slice(),interaction,'fan');finish(result);if(result)completeReadingDraw(targetIndex+chosen.length-1);};
+      confirm.onclick=()=>{if(shuffleOnly){if(ready&&!finished)finish({type:'again',input:optionsBridge()?.interactionInput?.()});return;}if(!ready||finished||!chosen.length)return;if(chosen.length===1)return buttons[chosen[0]].revealSingle();dialog.dataset.picking='true';const result=commit(chosen.slice(),interaction,'fan');finish(result);if(result)completeReadingDraw(targetIndex+chosen.length-1);};
       if(multi){title.textContent='Choose cards';instruction.textContent='Select cards in order, then Reveal. Leave one card undrawn.';}
       const finishShuffleAnimation=()=>{ready=true;title.textContent='Deck shuffled';instruction.textContent='Shuffle again, or finish when you are ready.';selectedLabel.textContent=(currentSnapshot()?.rowShuffleCount||0)+' of 22 riffles';confirm.disabled=(currentSnapshot()?.rowShuffleCount||0)>=22;const done=footer.querySelector('[data-fan-cancel]');done.disabled=false;done.focus();};
       fan.style.touchAction='none';
