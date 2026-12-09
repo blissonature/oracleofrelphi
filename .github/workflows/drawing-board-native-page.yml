@@ -39,7 +39,7 @@ jobs:
                 await page.locator('#oracleCommand').fill('Sun');
                 await page.locator('#runCommand').click();
                 await page.locator('#cardList .or-card').first().waitFor({state:'visible'});
-                await page.locator('a[href="drawing-board.html"]').first().click();
+                await page.locator('main a[href="drawing-board.html"]').click();
                 await page.waitForURL('**/drawing-board.html');
                 await page.locator('#relphiFocusConsult').waitFor({state:'visible'});
                 assert.equal(await page.locator('#drawingBoardTitle').textContent(),'Drawing Board');
