@@ -101,8 +101,11 @@ function resultHouseFor(sky,id,item){
   }
   return null;
 }
+function learnMode(){return window.RelphiSkyStartupMode?.usesSignAspects?.()===true}
+function learnVertex(key){return String(key).startsWith('S:')}
+function learnSignRecord(id){const sign=CONFIG_SIGN_NAMES.findIndex(name=>name.toLowerCase()===id);if(sign<0)return null;const asc=Number(document.documentElement.dataset.skyLearnAscendant||0);return {sky:'S',id,value:sign*30+15,sign,house:(sign-asc+12)%12+1,label:placementLabel(id)};}
 function resultVertexRecord(key){
-  const [sky,id]=String(key||'').split(':');if(!RESULT_KEYS[sky]||!id)return null;
+  const [sky,id]=String(key||'').split(':');if(sky==='S')return learnSignRecord(id);if(!RESULT_KEYS[sky]||!id)return null;
   for(const [sourceKey,item] of resultSource(resultRead(sky))){if(!item||typeof item!=='object'||Array.isArray(item))continue;const canonical=resultCanonical(sourceKey,item);if(canonical!==id)continue;const value=resultLongitude(item);if(Number.isFinite(value)){const sign=Math.floor(resultNorm(value)/30),house=resultHouseFor(sky,id,item);return{sky,id,value,sign,house,label:placementLabel(id)}}}
   return null;
 }
@@ -119,7 +122,7 @@ function resultPoint(value,radius=47){const angle=(resultNorm(value)-180)*Math.P
 function placementLabel(id){return PLACEMENT_SYMBOLS[id]||window.RelphiGlyphRegistry?.get?.(id)?.fallback||String(id||'').replace(/-/g,' ')}
 function placementWord(id){const entry=window.RelphiGlyphRegistry?.get?.(id)||window.RelphiGlyphRegistry?.resolve?.(id);return entry?.name||String(id||'').replace(/-/g,' ').replace(/\b\w/g,letter=>letter.toUpperCase())}
 function vertexLabel(key){const [sky,id]=String(key||'').split(':');return{sky,id,label:placementLabel(id)}}
-function patternScopeLabel(pattern){const scope=patternScope(pattern);return SCOPES.find(item=>item.id===scope)?.label||scope}
+function patternScopeLabel(pattern){const scope=patternScope(pattern);return scope==='signs'?'By sign':SCOPES.find(item=>item.id===scope)?.label||scope}
 function structureText(pattern){return CONFIG_STRUCTURE[pattern.type]||'a compound aspect pattern'}
 function configurationFunction(key){
   const item=vertexLabel(key),meaning=CONFIG_PLACEMENT_MEANING[item.id]||'this function';
@@ -178,7 +181,15 @@ function configurationMotionText(pattern){
   if(!retro.length)return'';
   return ' Retrograde '+retro.map(p=>'Sky '+p.sky+' '+p.name).join(' and ')+' invites the pattern to be revisited and reworked before its next expression.';
 }
+function learnInterpretation(pattern){
+  const records=pattern.vertices.map(resultVertexRecord).filter(Boolean),first=records[0];
+  const elements=['Fire','Earth','Air','Water'],modalities=['Cardinal','Fixed','Mutable'];
+  const principle=pattern.type==='grand-trine'?elements[first.sign%4]+' signs form an elemental triangle.':pattern.type==='grand-cross'?modalities[first.sign%3]+' signs form a square of modality.':pattern.type==='grand-sextile'?(first.sign%2===0?'Fire and Air':'Earth and Water')+' signs share a polarity and form two interlocking grand trines.':CONFIG_INTERPRETATION[pattern.type]||'';
+  const apex=pattern.apex?resultVertexRecord(pattern.apex):null;
+  return principle+(apex?' Apex: '+CONFIG_SIGN_NAMES[apex.sign]+'.':'')+' With the current Ascendant: '+records.map(r=>CONFIG_SIGN_NAMES[r.sign]+' (H'+r.house+')').join(' · ')+'.';
+}
 function interpretationText(pattern){
+  if(pattern.vertices.every(learnVertex))return learnInterpretation(pattern);
   const pairs=configurationEdgePairs(pattern,'opposition');
   const apexTypes={'t-square':['square'],yod:['quincunx'],'thors-hammer':['tri-octile'],'minor-grand-trine':['sextile']};
   const apex=configurationApex(pattern,apexTypes[pattern.type]||[]);
@@ -201,7 +212,7 @@ function miniConfigurationMarkup(pattern,{compact=false,interactive=true}={}){
     const a=resultPoint(left.value),b=resultPoint(right.value),stroke=RESULT_ASPECT_COLORS[edge.aspect]||'#777';
     return'<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" class="sky-configuration-mini-aspect" data-aspect="'+edge.aspect+'" style="stroke:'+stroke+'"/>';
   }).join('');
-  const radii=[...records.values()].map(record=>{const p=resultPoint(record.value),color=RESULT_COLORS[record.sky]||'#777';return'<line x1="60" y1="60" x2="'+p.x+'" y2="'+p.y+'" class="sky-configuration-mini-radius" style="stroke:'+color+'"/>'}).join('');
+  const radii=[...records.values()].map(record=>{const p=resultPoint(record.value),color=record.sky==='S'?resultSignColor(record.sign):RESULT_COLORS[record.sky]||'#777';return'<line x1="60" y1="60" x2="'+p.x+'" y2="'+p.y+'" class="sky-configuration-mini-radius" style="stroke:'+color+'"/>'}).join('');
   const classes='sky-configuration-mini-wheel'+(compact?' is-compact':'');
   const attrs=interactive?' role="button" tabindex="0" aria-label="Configuration diagram"':' aria-hidden="true"';
 
@@ -209,7 +220,8 @@ function miniConfigurationMarkup(pattern,{compact=false,interactive=true}={}){
   // inscribed glyph experiments: colored sky vertices with A/B labels.
   if(compact){
     const points=[...records.values()].map(record=>{
-      const p=resultPoint(record.value),color=RESULT_COLORS[record.sky]||'#777';
+      const p=resultPoint(record.value),color=record.sky==='S'?resultSignColor(record.sign):RESULT_COLORS[record.sky]||'#777';
+      if(record.sky==='S')return'<g class="sky-configuration-mini-point"><circle cx="'+p.x+'" cy="'+p.y+'" r="4.7" style="fill:'+color+';stroke:#fffdf8"/></g>';
       return'<g class="sky-configuration-mini-point" data-sky="'+record.sky+'"><circle cx="'+p.x+'" cy="'+p.y+'" r="4.7" style="fill:'+color+';stroke:'+color+'"/><text x="'+p.x+'" y="'+(p.y+.4)+'" text-anchor="middle" dominant-baseline="middle">'+record.sky+'</text></g>';
     }).join('');
     return'<div class="'+classes+'"'+attrs+'><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="47" class="sky-configuration-mini-ring"/>'+radii+lines+points+'</svg></div>';
@@ -219,7 +231,7 @@ function miniConfigurationMarkup(pattern,{compact=false,interactive=true}={}){
   // inscribed vertices live in screen space so wheel scaling cannot alter them.
   const vertices=[...records.values()].map(record=>{
     const p=resultPoint(record.value),left=(p.x/120*100).toFixed(4),top=(p.y/120*100).toFixed(4);
-    return'<span class="sky-configuration-vertex-host" data-canonical-placement="'+record.id+'" data-sky="'+record.sky+'" style="left:'+left+'%;top:'+top+'%"></span>';
+    return'<span class="sky-configuration-vertex-host" data-canonical-placement="'+record.id+'" data-sky="'+record.sky+'" data-sign="'+record.sign+'" style="left:'+left+'%;top:'+top+'%"></span>';
   }).join('');
   return'<div class="'+classes+'"'+attrs+'><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="47" class="sky-configuration-mini-ring"/>'+radii+lines+'</svg><span class="sky-configuration-vertex-layer" aria-hidden="true">'+vertices+'</span></div>';
 }
@@ -231,7 +243,7 @@ async function paintConfigurationMiniGlyphs(root){
   const colors=templates.colors||RESULT_COLORS;
   for(const host of root.querySelectorAll('.sky-configuration-vertex-host[data-canonical-placement]')){
     if(host.dataset.canonicalGlyphReady==='true')continue;
-    const id=String(host.dataset.canonicalPlacement||''),sky=String(host.dataset.sky||'A').toUpperCase(),color=colors?.[sky]||RESULT_COLORS[sky]||RESULT_COLORS.A;
+    const id=String(host.dataset.canonicalPlacement||''),sky=String(host.dataset.sky||'A').toUpperCase(),color=sky==='S'?resultSignColor(learnSignRecord(id)?.sign):colors?.[sky]||RESULT_COLORS[sky]||RESULT_COLORS.A;
     if(!id)continue;
     let glyph=null;
     try{glyph=await templates.clone(id,color)}catch(error){console.error('[Sky Chart] Relationship canonical glyph clone failed:',id,error)}
@@ -272,9 +284,11 @@ function highlightPattern(pattern){
   clearPatternHighlight();if(!pattern)return;
   const keys=new Set(pattern.edges.map(edge=>edgeNodeKey(edge)));
   const placements=new Set(),houses=new Set(),signs=new Set(),relationIndexes=new Set();
+  if(pattern.vertices.every(learnVertex))pattern.vertices.map(resultVertexRecord).filter(Boolean).forEach(record=>{signs.add(String(record.sign));houses.add('A:'+record.house)});
   pattern.edges.forEach(edge=>{
     const row=edge?.row;if(!row)return;
     const index=String(row.dataset.relationIndex||'');if(index)relationIndexes.add(index);
+    if(pattern.vertices.every(learnVertex))return;
     [['left','leftSky','leftPlacement','leftHouse','leftSign'],['right','rightSky','rightPlacement','rightHouse','rightSign']].forEach(([,skyKey,placementKey,houseKey,signKey])=>{
       const sky=String(row.dataset[skyKey]||'').toUpperCase(),placement=String(row.dataset[placementKey]||''),house=String(row.dataset[houseKey]||''),sign=String(row.dataset[signKey]||'');
       if((sky==='A'||sky==='B')&&placement)placements.add(sky+':'+placement);
@@ -366,11 +380,12 @@ function configurationMatchRow(pattern,index){
     glyph.className='sky-configuration-match-glyph';
     glyph.dataset.canonicalPlacement=item.id;
     glyph.dataset.sky=item.sky;
-    glyph.setAttribute('aria-label','Sky '+item.sky+' '+placementWord(item.id));
+    glyph.setAttribute('aria-label',item.sky==='S'?placementWord(item.id)+' · House '+record.house:'Sky '+item.sky+' '+placementWord(item.id));
     const houseRail=document.createElement('span');
     houseRail.className='sky-configuration-match-rail sky-configuration-match-rail-house';
     houseRail.style.background=resultHouseColor(record?.house);
     participant.append(signRail,glyph,houseRail);
+    if(item.sky==='S'){const display=window.RelphiSkyRelationshipDisplay?.getState?.()||{glyphs:true,names:false};glyph.hidden=display.glyphs===false;const name=document.createElement('span');name.className='sky-configuration-sign-name';name.textContent=placementWord(item.id);name.hidden=!display.names;const house=document.createElement('span');house.className='sky-configuration-sign-house';house.textContent='H'+record.house;participant.append(name,house);}
     placements.appendChild(participant);
   });
 
@@ -379,7 +394,7 @@ function configurationMatchRow(pattern,index){
   const scope=document.createElement('span');
   scope.textContent=patternScopeLabel(pattern);
   const exact=document.createElement('span');
-  exact.textContent=Number.isFinite(pattern.maxPhase)?pattern.maxPhase.toFixed(2)+'°':'';
+  exact.textContent=pattern.vertices.every(learnVertex)?'':Number.isFinite(pattern.maxPhase)?pattern.maxPhase.toFixed(2)+'°':'';
   meta.append(scope,exact);
   button.append(placements,meta);
   button.setAttribute('aria-label','Match '+(index+1)+': '+configurationMatchLabel(pattern)+', '+patternScopeLabel(pattern)+(exact.textContent?', '+exact.textContent:''));
@@ -401,7 +416,7 @@ async function paintConfigurationMatchGlyphs(root){
   const colors=templates.colors||RESULT_COLORS;
   for(const host of root.querySelectorAll('.sky-configuration-match-glyph[data-canonical-placement]')){
     if(host.dataset.canonicalGlyphReady==='true')continue;
-    const id=String(host.dataset.canonicalPlacement||''),sky=String(host.dataset.sky||'A').toUpperCase(),color=colors?.[sky]||RESULT_COLORS[sky]||RESULT_COLORS.A;
+    const id=String(host.dataset.canonicalPlacement||''),sky=String(host.dataset.sky||'A').toUpperCase(),color=sky==='S'?resultSignColor(learnSignRecord(id)?.sign):colors?.[sky]||RESULT_COLORS[sky]||RESULT_COLORS.A;
     if(!id)continue;
     let glyph=null;
     try{glyph=await templates.clone(id,color)}catch(error){console.error('[Sky Chart] Configuration match glyph clone failed:',id,error)}
@@ -456,7 +471,7 @@ function renderSelectedConfiguration(tile,pattern){
   }
   tile.dataset.configurationResult=pattern.key;
   const exact=tile.querySelector(':scope>.sky-configuration-result-summary .sky-configuration-result-exactness');
-  if(exact)exact.textContent=Number.isFinite(pattern.maxPhase)?pattern.maxPhase.toFixed(2)+'°':'';
+  if(exact)exact.textContent=pattern.vertices.every(learnVertex)?'':Number.isFinite(pattern.maxPhase)?pattern.maxPhase.toFixed(2)+'°':'';
   paintConfigurationMiniGlyphs(visual);
 }
 async function copySelectedConfiguration(tile,button){
@@ -530,7 +545,7 @@ function resultGroupTile(group,index){
   const name=document.createElement('strong');name.textContent=type?.label||group.type;
   const meta=document.createElement('span');meta.className='sky-configuration-result-meta';
   const countChip=document.createElement('span');countChip.className='sky-configuration-count-chip';countChip.textContent='×'+group.matches.length;
-  const exact=document.createElement('span');exact.className='sky-configuration-result-exactness';exact.textContent=Number.isFinite(pattern.maxPhase)?pattern.maxPhase.toFixed(2)+'°':'';
+  const exact=document.createElement('span');exact.className='sky-configuration-result-exactness';exact.textContent=pattern.vertices.every(learnVertex)?'':Number.isFinite(pattern.maxPhase)?pattern.maxPhase.toFixed(2)+'°':'';
   meta.append(countChip,exact);top.append(name,meta);
   const rail=document.createElement('span');rail.innerHTML=aspectColorRail(pattern);copy.append(top,rail.firstElementChild);
   button.append(thumb,copy);
@@ -549,7 +564,7 @@ function resultGroupTile(group,index){
   tile.appendChild(button);return tile;
 }
 function configurationFocusActive(){
-  return activeScopes().some(scope=>configurationState[scope]?.size>0);
+  return configurationScopes().some(scope=>configurationState[scope]?.size>0);
 }
 function configurationEdgeSignature(edge){return edgeKey(edge.left,edge.right)+':'+String(edge.aspect||'')}
 function containsConfiguration(parent,child){
@@ -571,11 +586,12 @@ function hierarchicalPatterns(source){
   return list.filter(pattern=>!parentFor.has(pattern.key));
 }
 function rawPatternsForResults(){return selectedPatternsForVisibility()}
-function patternsForResults(){return hierarchicalPatterns(rawPatternsForResults())}
+function patternsForResults(){return learnMode()?rawPatternsForResults():hierarchicalPatterns(rawPatternsForResults())}
 
 let configurationCopyTimer=0,configurationExportBusy=false,configurationExportLibrary=null;
 function configurationVertexText(key){
   const record=resultVertexRecord(key),item=vertexLabel(key);
+  if(learnVertex(key)&&record)return CONFIG_SIGN_NAMES[record.sign]+' · H'+record.house;
   if(!record)return 'Sky '+item.sky+' '+item.label;
   const signNames=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
   const sign=Math.floor(resultNorm(record.value)/30),within=resultNorm(record.value)-sign*30,degree=Math.floor(within),minute=Math.floor((within-degree)*60+1e-7);
@@ -585,7 +601,7 @@ function configurationVertexText(key){
 function serializeConfigurationPattern(pattern){
   const type=TYPE_MAP.get(pattern.type)?.label||pattern.type;
   const scope=patternScopeLabel(pattern);
-  const exact=Number.isFinite(pattern.maxPhase)?' · max phase '+pattern.maxPhase.toFixed(2)+'°':'';
+  const exact=!pattern.vertices.every(learnVertex)&&Number.isFinite(pattern.maxPhase)?' · max phase '+pattern.maxPhase.toFixed(2)+'°':'';
   const vertices=pattern.vertices.map(configurationVertexText).join(' · ');
   const recipe=CONFIG_STRUCTURE[pattern.type]||'compound aspect pattern';
   const interpretation=interpretationText(pattern);
@@ -623,7 +639,7 @@ function configurationExportName(){
   const safe=value=>String(value||'sky').trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,48)||'sky';
   const sky=slot=>{try{const data=resultRead(slot)||{};return data.metadata?.savedSkyName||data.name||data.displayName||data.skyName||data.title||('sky-'+slot.toLowerCase())}catch(_){return'sky-'+slot.toLowerCase()}};
   const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/T(\d{4}).*/, '-$1');
-  return safe(sky('A'))+'-vs-'+safe(sky('B'))+'-configurations-'+stamp+'.png';
+  return learnMode()?'configurations-by-sign-'+stamp+'.png':safe(sky('A'))+'-vs-'+safe(sky('B'))+'-configurations-'+stamp+'.png';
 }
 async function downloadVisibleConfigurations(button){
   if(configurationExportBusy)return;
@@ -665,8 +681,9 @@ function inevitableMoreButton(hiddenCount){
 function renderResultsPanel(){
   const panel=ensureResultsPanel();if(!panel)return;
   const signMode=window.RelphiSkyStartupMode?.usesSignAspects?.()===true;
-  const selector=panel.querySelector('.sky-configuration-selector');if(selector)selector.hidden=signMode;
-  const visiblePatterns=signMode?[]:patternsForResults(),groups=signMode?[]:groupedPatternsForResults(),hiddenInevitable=signMode?[]:hierarchicalPatterns(hiddenInevitablePatterns());
+  panel.dataset.configurationMode=signMode?'signs':'placements';
+  panel.querySelector('.sky-configuration-results-heading h2').textContent=signMode?'Configurations by Sign':'Configurations';
+  const visiblePatterns=patternsForResults(),groups=groupedPatternsForResults(),hiddenInevitable=signMode?[]:hierarchicalPatterns(hiddenInevitablePatterns());
   const empty=!visiblePatterns.length&&!hiddenInevitable.length;
   bindConfigurationActions(panel);
   const count=panel.querySelector('.sky-configuration-results-count'),grid=panel.querySelector('.sky-configuration-results-grid');
@@ -674,13 +691,16 @@ function renderResultsPanel(){
   if(empty){
     clearPatternHighlight();openConfigurationTile=null;
     if(count)count.textContent='0 matches';
-    if(grid){grid.replaceChildren();if(signMode||configurationFocusActive()){const note=document.createElement('p');note.className='sky-configuration-empty';note.textContent=signMode?'Build or load a sky to explore configurations.':'No configurations match your selection.';grid.appendChild(note)}}
+    if(grid){grid.replaceChildren();if(configurationFocusActive()){const note=document.createElement('p');note.className='sky-configuration-empty';note.textContent='No configurations match your selection.';grid.appendChild(note)}}
     return;
   }
   if(grid){
+    const prior=signMode&&openConfigurationTile?.isConnected?openConfigurationTile.__configurationSelectedPattern:null;
+    clearPatternHighlight();
     grid.replaceChildren();groups.forEach((group,index)=>grid.appendChild(resultGroupTile(group,index)));
     if(hiddenInevitable.length)grid.appendChild(inevitableMoreButton(hiddenInevitable.length));
     openConfigurationTile=null;
+    if(prior&&!panel.hidden){const group=groups.find(g=>g.type===prior.type),match=group?.matches.find(p=>p.key===prior.key),tile=grid.querySelector('[data-configuration-type="'+CSS.escape(prior.type)+'"]');if(tile&&match){openConfiguration(tile,group);selectConfigurationMatch(tile,match,tile.querySelector('[data-configuration-match="'+CSS.escape(match.key)+'"]'));}}
   }
   const currentCount=visiblePatterns.length;
   if(count)count.textContent=currentCount+' match'+(currentCount===1?'':'es');
@@ -690,6 +710,8 @@ const CONFIG_STORAGE_KEY='relphiSkyConfigurationMatrixV1';
 const INEVITABLE_STORAGE_KEY='relphiSkyConfigurationInevitableV1';
 const INEVITABLE_TOOLTIP='Describes how we know the relationship is there, not how real or strong it is.';
 const configurationState=Object.fromEntries(SCOPES.map(scope=>[scope.id,new Set()]));
+configurationState.signs=new Set(TYPE_IDS.filter(id=>id!=='thors-hammer'));
+function configurationScopes(){return learnMode()?['signs']:activeScopes()}
 (function loadPersistedConfigurationState(){try{const saved=JSON.parse(window.RelphiSkyWorkingStorage.getItem(CONFIG_STORAGE_KEY)||'null');if(!saved||typeof saved!=='object')return;SCOPES.forEach(scope=>{if(Array.isArray(saved[scope.id]))configurationState[scope.id]=new Set(saved[scope.id].filter(type=>TYPE_IDS.includes(type)))})}catch(_){}})();
 let inevitableEnabled=false;
 // Recovery migration: an earlier Inevitable implementation persisted "true" before
@@ -712,7 +734,20 @@ function patternKey(type,vertices){return`${type}:${vertices.slice().sort().join
 function phaseError(row){const rawPhase=row.dataset.phaseError;if(rawPhase!=null&&rawPhase!==''&&Number.isFinite(Number(rawPhase)))return Math.abs(Number(rawPhase));const rawOrb=row.dataset.sourceOrb??row.dataset.orb;const orb=rawOrb==null||rawOrb===''?NaN:Number(rawOrb),harmonic=Number(row.dataset.harmonicOrder)||1;return Number.isFinite(orb)?Math.abs(orb)*harmonic:Number.POSITIVE_INFINITY}
 function eligibleRow(row,windowValue){if(!activeMode(relationshipMode(row)))return false;if(row.classList.contains('sky-foundation-single-sky-cross-hidden'))return false;return phaseError(row)<=windowValue+1e-9}
 function endpoint(row,side){const prefix=side==='left'?'left':'right';return{key:nodeKey(row.dataset[`${prefix}Sky`],row.dataset[`${prefix}Placement`]),sky:String(row.dataset[`${prefix}Sky`]||'').toUpperCase(),placement:String(row.dataset[`${prefix}Placement`]||''),sign:Number(row.dataset[`${prefix}Sign`]),house:Number(row.dataset[`${prefix}House`])}}
+function collectLearnGraph(){
+  const nodes=new Map(),edges=new Map();
+  for(const name of CONFIG_SIGN_NAMES){const id=name.toLowerCase();nodes.set('S:'+id,learnSignRecord(id));}
+  // The canonical Relationships by Sign rows already represent all 66 edges.
+  // Visibility controls never remove edges from the detector's input graph.
+  for(const row of document.querySelectorAll('#skyFoundationRelationshipList>.sky-foundation-relationship-row[data-learn-relationship="true"]')){
+    const left='S:'+CONFIG_SIGN_NAMES[Number(row.dataset.leftSign)]?.toLowerCase(),right='S:'+CONFIG_SIGN_NAMES[Number(row.dataset.rightSign)]?.toLowerCase(),aspect=row.dataset.aspect;
+    if(!nodes.has(left)||!nodes.has(right)||left===right||!aspect)continue;
+    edges.set(edgeKey(left,right),new Map([[aspect,{row,aspect,phase:0,left,right}]]));
+  }
+  return {windowValue:0,nodes,edges};
+}
 function collectGraph(){
+  if(learnMode())return collectLearnGraph();
   const windowValue=harmonicWindow(),rows=[...document.querySelectorAll('.sky-foundation-relationship-row[data-aspect]')].filter(row=>eligibleRow(row,windowValue));
   const nodes=new Map(),edges=new Map();
   for(const row of rows){
@@ -841,7 +876,7 @@ function grandCrossEdges(graph,vertices){
   return null;
 }
 function detect(includeInevitable=inevitableEnabled){
-  const graph=completeInevitableGraph(collectGraph(),includeInevitable),nodes=[...graph.nodes.keys()],out=[];
+  const graph=completeInevitableGraph(collectGraph(),!learnMode()&&includeInevitable),nodes=[...graph.nodes.keys()],out=[];
   for(const [a,b,c] of combinations(nodes,3)){
     let edges=required(graph,[[a,b,'trine'],[a,c,'trine'],[b,c,'trine']]);if(edges)addPattern(out,'grand-trine',[a,b,c],edges);
     const triple=[[a,b,c],[a,c,b],[b,c,a]];
@@ -867,13 +902,15 @@ function detect(includeInevitable=inevitableEnabled){
   return{graph,patterns:out};
 }
 function patternScope(pattern){
+  if(pattern?.vertices?.every(learnVertex))return'signs';
   const skies=new Set((pattern?.vertices||[]).map(key=>String(key).split(':')[0]).filter(sky=>sky==='A'||sky==='B'));
   if(skies.size===1){const sky=[...skies][0];return sky+'-'+sky}
   return'A-B';
 }
 function configCells(scope,type){
-  const scopes=scope==='all'?activeScopes():activeScopes().includes(scope)?[scope]:[];
-  const types=type==='all'?TYPE_IDS:TYPE_IDS.includes(type)?[type]:[];
+  const available=configurationScopes(),scopes=scope==='all'?available:available.includes(scope)?[scope]:[];
+  const eligible=learnMode()?TYPE_IDS.filter(id=>id!=='thors-hammer'):TYPE_IDS;
+  const types=type==='all'?eligible:eligible.includes(type)?[type]:[];
   const out=[];scopes.forEach(scopeId=>types.forEach(typeId=>out.push([scopeId,typeId])));return out;
 }
 function configCellState(scope,type){
@@ -893,8 +930,8 @@ function configRow(type,labelText,master=false){
   const row=document.createElement('div');row.className='sky-chart-configuration-choice'+(master?' sky-chart-configuration-choice-master':'');row.dataset.configurationRow=type;
   const name=document.createElement('strong');name.className='sky-chart-configuration-name';name.textContent=labelText;
   const choices=document.createElement('div');choices.className='sky-chart-configuration-choices';choices.setAttribute('role','group');choices.setAttribute('aria-label',labelText);
-  const scopes=bActive()?SCOPES:[];
-  choices.append(configChoice('all',type,labelText+': all relationship scopes'),...scopes.map(scope=>configChoice(scope.id,type,labelText+': '+scope.label)));
+  const scopes=!learnMode()&&bActive()?SCOPES:[];
+  choices.append(configChoice('all',type,labelText+(learnMode()?' by sign':': all relationship scopes')),...scopes.map(scope=>configChoice(scope.id,type,labelText+': '+scope.label)));
   row.append(name,choices);return row;
 }
 function syncConfigInputs(){
@@ -905,23 +942,22 @@ function syncConfigInputs(){
 }
 function renderConfigurationSection(){
   const panel=ensureResultsPanel(),selector=panel?.querySelector('.sky-configuration-selector'),body=selector?.querySelector('.sky-configuration-selector-body');if(!body)return;
-  const signMode=window.RelphiSkyStartupMode?.usesSignAspects?.()===true;selector.hidden=signMode;
-  if(signMode)return;
-  const existing=body.querySelector('.sky-chart-configuration-section'),scopeCount=String(bActive()?4:1);
-  if(existing?.dataset.configurationScopeCount===scopeCount){syncConfigInputs();existing.querySelector('[data-configuration-inevitable]').checked=inevitableEnabled;return;}
-  if(!existing)selector.open=!configurationFocusActive();
+  const signMode=learnMode(),mode=signMode?'signs':'placements';selector.hidden=false;
+  const existing=body.querySelector('.sky-chart-configuration-section'),scopeCount=String(!signMode&&bActive()?4:1);
+  if(existing?.dataset.configurationScopeCount===scopeCount&&existing.dataset.configurationMode===mode){syncConfigInputs();const inevitable=existing.querySelector('[data-configuration-inevitable]');if(inevitable)inevitable.checked=inevitableEnabled;return;}
+  if(!existing||existing.dataset.configurationMode!==mode)selector.open=!configurationFocusActive();
   existing?.remove();
-  const section=document.createElement('section');section.className='sky-chart-configuration-section';section.dataset.configurationScopeCount=String(bActive()?4:1);section.setAttribute('aria-label','Configurations');
+  const section=document.createElement('section');section.className='sky-chart-configuration-section';section.dataset.configurationScopeCount=scopeCount;section.dataset.configurationMode=mode;section.setAttribute('aria-label','Configurations');
   const title=document.createElement('div');title.className='sky-chart-configuration-title';
   const heading=document.createElement('strong');heading.textContent='Configurations';
   const cols=document.createElement('div');cols.className='sky-chart-configuration-title-choices';
-  const labels=bActive()?['All','A↔A','B↔B','A↔B']:['All'];labels.forEach(text=>{const span=document.createElement('span');span.textContent=text;cols.appendChild(span)});
+  const labels=!signMode&&bActive()?['All','A↔A','B↔B','A↔B']:['All'];labels.forEach(text=>{const span=document.createElement('span');span.textContent=text;cols.appendChild(span)});
   title.append(heading,cols);section.appendChild(title);
-  const inevitable=document.createElement('label');inevitable.className='sky-chart-configuration-inevitable';inevitable.title=INEVITABLE_TOOLTIP;
+  if(!signMode){const inevitable=document.createElement('label');inevitable.className='sky-chart-configuration-inevitable';inevitable.title=INEVITABLE_TOOLTIP;
   const inevitableInput=document.createElement('input');inevitableInput.type='checkbox';inevitableInput.checked=inevitableEnabled;inevitableInput.dataset.configurationInevitable='true';inevitableInput.setAttribute('aria-label','Inevitable');inevitableInput.setAttribute('aria-description',INEVITABLE_TOOLTIP);
-  const inevitableText=document.createElement('span');inevitableText.textContent='Inevitable';inevitable.append(inevitableInput,inevitableText);section.appendChild(inevitable);
+  const inevitableText=document.createElement('span');inevitableText.textContent='Inevitable';inevitable.append(inevitableInput,inevitableText);section.appendChild(inevitable);}
   const list=document.createElement('div');list.className='sky-chart-configuration-list';
-  list.appendChild(configRow('all','All configurations',true));TYPES.forEach(type=>list.appendChild(configRow(type.id,type.label,false)));
+  list.appendChild(configRow('all','All configurations',true));TYPES.forEach(type=>{const row=configRow(type.id,type.label,false);if(signMode&&type.id==='thors-hammer'){const note=document.createElement('small');note.className='sky-configuration-sign-lattice-note';note.textContent='Not possible by sign: 135° is not a multiple of 30°.';row.append(note);}list.appendChild(row)});
   section.appendChild(list);body.appendChild(section);syncConfigInputs();
 }
 function relationIndex(edge){return String(edge?.row?.dataset?.relationIndex||'')}
@@ -933,10 +969,10 @@ function relationNodeKey(node){
 }
 function edgeNodeKey(edge){return relationNodeKey(edge?.row)||`${edgeKey(edge?.left,edge?.right)}:${edge?.aspect||''}`}
 function patternRequiresInevitable(pattern){return!!pattern?.edges?.some(edge=>edge?.entailed===true)}
-function selectedPatternsByConfiguration(){return window.RelphiSkyStartupMode?.usesSignAspects?.()?[]:patterns.filter(pattern=>configurationState[patternScope(pattern)]?.has(pattern.type))}
+function selectedPatternsByConfiguration(){return patterns.filter(pattern=>configurationState[patternScope(pattern)]?.has(pattern.type))}
 function selectedPatternsForVisibility(){return selectedPatternsByConfiguration().filter(pattern=>inevitableEnabled||!patternRequiresInevitable(pattern))}
 function hiddenInevitablePatterns(){return inevitableEnabled?[]:selectedPatternsByConfiguration().filter(pattern=>patternRequiresInevitable(pattern))}
-function selectedRelationshipKeys(){const keys=new Set();selectedPatternsForVisibility().forEach(pattern=>pattern.edges.forEach(edge=>{const edgeScope=relationshipMode(edge?.row);if(configurationState[edgeScope]?.has(pattern.type))keys.add(edgeNodeKey(edge))}));return keys}
+function selectedRelationshipKeys(){const keys=new Set();selectedPatternsForVisibility().forEach(pattern=>pattern.edges.forEach(edge=>{const edgeScope=patternScope(pattern)==='signs'?'signs':relationshipMode(edge?.row);if(configurationState[edgeScope]?.has(pattern.type))keys.add(edgeNodeKey(edge))}));return keys}
 function participates(node){const key=relationNodeKey(node);return!!key&&selectedRelationshipKeys().has(key)}
 function patternsForNode(node){const key=relationNodeKey(node);return key?selectedPatternsForVisibility().filter(pattern=>pattern.edges.some(edge=>edgeNodeKey(edge)===key)):[]}
 function markParticipants(){
@@ -957,6 +993,9 @@ function ensureOverlay(){
 function renderOverlay(){
   const layer=ensureOverlay();if(!layer)return;layer.replaceChildren();clearPeerHighlight();markParticipants();
   const chosen=selectedPatternsForVisibility(),linesByEdge=new Map();
+  // In Learn the ordinary 66 lines are the default picture; only the selected
+  // configuration's edges are overlaid when consulting a result.
+  layer.dataset.configurationMode=learnMode()?'signs':'placements';
   for(const pattern of chosen)for(const edge of pattern.edges){
     const key=edgeNodeKey(edge);let line=linesByEdge.get(key);
     if(!line){
@@ -970,7 +1009,7 @@ function renderOverlay(){
     }
     line._configurationPatterns.add(pattern.key);
   }
-  const selectedCount=activeScopes().reduce((sum,scope)=>sum+configurationState[scope].size,0);
+  const selectedCount=configurationScopes().reduce((sum,scope)=>sum+configurationState[scope].size,0);
   document.documentElement.dataset.skyConfigurationSelection=String(selectedCount);
   applyConfigurationFocusComposition();
 }
@@ -1029,9 +1068,9 @@ function refresh(){queued=false;if(applying)return;applying=true;try{
   const result=detect(true);patterns=result.patterns;renderConfigurationSection();renderResultsPanel();
   window.RelphiAspectConfigurations=Object.freeze({
     types:TYPES,patterns:patterns.slice(),harmonicWindow:result.graph.windowValue,refresh:schedule,participates,
-    selectedPatterns:()=>selectedPatternsForVisibility().slice(),matrix:()=>configurationMatrix(),scopeForPattern:patternScope
+    selectedPatterns:()=>selectedPatternsForVisibility().slice(),matrix:()=>configurationMatrix(),scopeForPattern:patternScope,signTypes:()=>[...configurationState.signs]
   });
-  renderOverlay();window.dispatchEvent(new CustomEvent('relphi:sky-configurations-detected',{detail:{patterns:patterns.slice(),harmonicWindow:result.graph.windowValue}}))
+  renderOverlay();if(learnMode()&&openConfigurationTile?.__configurationSelectedPattern)highlightPattern(openConfigurationTile.__configurationSelectedPattern);window.dispatchEvent(new CustomEvent('relphi:sky-configurations-detected',{detail:{patterns:patterns.slice(),harmonicWindow:result.graph.windowValue}}))
 }finally{applying=false}}
 function schedule(){if(queued)return;queued=true;requestAnimationFrame(refresh)}
 function handleChange(event){const inevitable=event.target.closest?.('[data-configuration-inevitable]');if(inevitable){event.stopPropagation();inevitableEnabled=inevitable.checked;try{window.RelphiSkyWorkingStorage.setItem(INEVITABLE_STORAGE_KEY,String(inevitableEnabled))}catch(_){}schedule();return}const input=event.target.closest?.('[data-configuration-scope][data-configuration-type]');if(!input)return;event.stopPropagation();setSelection(input.dataset.configurationScope,input.dataset.configurationType,input.checked)}
@@ -1039,6 +1078,7 @@ function start(){
   document.addEventListener('change',handleChange,true);
   window.addEventListener('relphi:sky-results-view-changed',event=>{if(event.detail?.view==='relationships'){clearPatternHighlight();clearPeerHighlight()}});
   window.addEventListener('relphi:sky-experience-changed',schedule);
+  window.addEventListener('relphi:relationship-display-changed',()=>{if(learnMode())renderResultsPanel()});
   window.addEventListener('relphi:sky-filter-wheel-focus-changed',receiveConfigurationFocus);
   window.addEventListener('relphi:sky-foundation-filter-changed',receiveConfigurationWheelFilter);
   window.addEventListener('relphi:sky-foundation-clear-selection',()=>{
