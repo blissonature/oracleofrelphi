@@ -1098,7 +1098,7 @@ body.relphi-attune-open{overflow:hidden!important}
   background:#fff5f3!important;
   color:#a61712!important;
 }
-#shortListPanel .relphi-board-sky-row{grid-area:sky;justify-self:end;min-width:0}
+#shortListPanel .relphi-board-sky-row{grid-area:sky;justify-self:end;min-width:0;max-width:100%}
 #shortListPanel .relphi-board-commandbar > [hidden]{display:none}
 #shortListPanel .drawing-board-top-actions.relphi-board-command-actions{
   grid-area:actions;
@@ -2597,13 +2597,16 @@ body.relphi-attune-open{overflow:hidden!important}
 
 /* Compact Sky Connector selectors: use the Sky Chart single-chevron language. */
 #shortListPanel .relphi-board-sky-row>.relphi-sky-connector{
-  justify-content:flex-start!important;
+  justify-content:flex-end!important;
+  flex-wrap:wrap;
+  max-width:100%;
   gap:.4rem!important;
 }
 #shortListPanel .relphi-board-sky-row>.relphi-sky-connector select{
   appearance:none!important;
   -webkit-appearance:none!important;
   width:auto!important;
+  flex:0 0 auto;
   max-width:min(46vw,12rem)!important;
   min-width:0!important;
   box-sizing:border-box;
