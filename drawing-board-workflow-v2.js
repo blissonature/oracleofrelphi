@@ -889,8 +889,6 @@
       bar.className='relphi-board-commandbar';
       bar.innerHTML='<div class="relphi-board-command-title"><strong>Drawing Board</strong><span class="relphi-board-command-count">0</span></div><div class="relphi-reading-methods" role="group" aria-label="Reading method">'+readingMethodMarkup()+'</div><div class="relphi-board-sky-row"></div><div class="relphi-board-command-left"><button type="button" id="relphiBoardSettingsButton" aria-expanded="false">Settings</button></div>';
       summary.insertAdjacentElement('afterend',bar);
-      const brand=boardDrawer.querySelector(':scope > .drawing-board-tool-header');
-      if(brand)bar.prepend(brand);
       bar.querySelectorAll('[data-reading-method]').forEach(button=>button.addEventListener('click',()=>chooseReadingMethod(root,button.dataset.readingMethod)));
     }
     const count=bar.querySelector('.relphi-board-command-count');
@@ -2856,11 +2854,13 @@
       const rad=angle*Math.PI/180,hw=(Math.abs(Math.cos(rad))*cw+Math.abs(Math.sin(rad))*ch)/2,hh=(Math.abs(Math.sin(rad))*cw+Math.abs(Math.cos(rad))*ch)/2;
       return {x:x+cw/2,y:y+ch/2,cw,ch,angle,hw,hh,z:Number(t.zIndex)||0,label:String(p.label||'').trim()||('Position '+p.drawOrder),covering:positions.some(other=>other.crosses===p.id)};
     }).sort((a,b)=>a.z-b.z);
-    if(!cards.length)return {markup:'',minCardWidth:Infinity};
-    const left=Math.min(...cards.map(c=>c.x-c.hw)),right=Math.max(...cards.map(c=>c.x+c.hw)),top=Math.min(...cards.map(c=>c.y-c.hh)),bottom=Math.max(...cards.map(c=>c.y+c.hh));
-    const fit=Math.min((width-24)/Math.max(1,right-left),(height-22)/Math.max(1,bottom-top));
-    // Inset the preview artwork only: canonical centers, rotations, z-order and fit stay intact.
+    if(!cards.length)return '';
+    // Fit the actual visible, rotated card artwork, not the larger logical
+    // envelopes. Preserve canonical centers, spacing, rotation and z-order.
     const artScale=.78;
+    const left=Math.min(...cards.map(c=>c.x-c.hw*artScale)),right=Math.max(...cards.map(c=>c.x+c.hw*artScale)),top=Math.min(...cards.map(c=>c.y-c.hh*artScale)),bottom=Math.max(...cards.map(c=>c.y+c.hh*artScale));
+    const gutter=Math.min(6,Math.max(2,Math.min(width,height)*.045));
+    const fit=Math.min((width-2*gutter)/Math.max(1,right-left),(height-2*gutter)/Math.max(1,bottom-top));
     // Measure in the same typeface as SVG at a stable reference size.
     const context=document.createElement('canvas').getContext('2d');
     if(context)context.font='700 100px system-ui, sans-serif';
@@ -2868,7 +2868,7 @@
     const markup=cards.map(c=>{const x=width/2+(c.x-(left+right)/2)*fit,y=height/2+(c.y-(top+bottom)/2)*fit,cw=c.cw*fit*artScale,ch=c.ch*fit*artScale;
       return '<g data-template-referent="'+escapeHtml(c.label)+'" transform="translate('+x+' '+y+') rotate('+c.angle+')"><title>'+escapeHtml(c.label)+'</title><rect x="'+(-cw/2)+'" y="'+(-ch/2)+'" width="'+cw+'" height="'+ch+'" rx="'+Math.min(2,cw*.06)+'" fill="#fff8e9" stroke="#d6ba88" stroke-width="'+Math.min(.65,cw*.035)+'"/>'+templateReferentArt(c.label,cw,ch,c.covering,measure)+'</g>';
     }).join('');
-    return {markup,minCardWidth:Math.min(...cards.map(c=>c.cw*fit*artScale))};
+    return markup;
   }
   function templateArt(template,detail=false){
     const positions=template.positions||[];
@@ -2878,12 +2878,8 @@
       return Number(t.y)===Number(first.y)&&!Number(t.rotation);
     });
     const height=singleRow?70:150;
-    let art='',minCardWidth=Infinity;
-    const renderCards=(items,w,h)=>{
-      const result=templateCardArt(items,w,h);
-      minCardWidth=Math.min(minCardWidth,result.minCardWidth);
-      return result.markup;
-    };
+    let art='';
+    const renderCards=(items,w,h)=>templateCardArt(items,w,h);
     if(template.id===RECURSION_ID||template.id===LEGACY_RECURSION_ID){
       const levels=Array.from({length:Math.max(...positions.map(p=>p.recursionLevel))},(_,i)=>i+1);
       const columns=levels.length===4?2:4,w=columns===2?140:68,h=63,pitch=w+5;
@@ -2891,7 +2887,7 @@
     }else if(template.methodOperations){
       art=template.methodOperations.map((op,i)=>'<g transform="translate('+(12+i*57)+' 41)"><rect width="48" height="64" rx="4" fill="#601820" stroke="#d6ba88"/><text x="24" y="28" text-anchor="middle" fill="#f2dfb8" font-size="13">'+op.number+'</text><text x="24" y="45" text-anchor="middle" fill="#f2dfb8" font-size="7">'+[4,12,12,36,10][i]+' piles</text></g>').join('');
     }else art=renderCards(positions,300,height);
-    const svg='<svg class="relphi-template-art" viewBox="0 0 300 '+height+'" role="img" aria-label="'+escapeHtml(template.name)+' layout"'+(detail?' style="--relphi-template-art-ratio:300 / '+height+';--relphi-template-art-min-width:'+Math.min(2400,Math.ceil(300*64/minCardWidth))+'px"':'')+'><rect width="300" height="'+height+'" fill="#7d1f28"/><rect x="4" y="4" width="292" height="'+(height-8)+'" rx="6" fill="none" stroke="#b88867" stroke-opacity=".4"/>'+art+'</svg>';
+    const svg='<svg class="relphi-template-art" viewBox="0 0 300 '+height+'" role="img" aria-label="'+escapeHtml(template.name)+' layout"'+(detail?' style="--relphi-template-art-ratio:300 / '+height+'"':'')+'><rect width="300" height="'+height+'" fill="#7d1f28"/><rect x="4" y="4" width="292" height="'+(height-8)+'" rx="6" fill="none" stroke="#b88867" stroke-opacity=".4"/>'+art+'</svg>';
     return detail?'<div class="relphi-template-art-scroll" tabindex="0" role="region" aria-label="Expanded template layout">'+svg+'</div>':svg;
   }
   function templatesMarkup(draft,hasCards) {

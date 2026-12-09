@@ -44,7 +44,7 @@ jobs:
                 await page.locator('#relphiFocusConsult').waitFor({state:'visible'});
                 assert.equal(await page.locator('#drawingBoardTitle').textContent(),'Drawing Board');
                 assert.equal(await page.locator('#oracleCommand,#runCommand,#tarotLedgerTitle,#browsePanel,iframe,.tarot-command-panel').count(),0);
-                const brand=page.locator('#shortListPanel .relphi-board-commandbar > .drawing-board-tool-header');
+                const brand=page.locator('main > .drawing-board-tool-header');
                 const chrome=page.locator('.relphi-board-commandbar');
                 const logo=page.locator('#nav-placeholder #menuButton');
                 const cards=page.locator('.card-row-board [data-row-card]');
@@ -71,6 +71,12 @@ jobs:
                 assert.equal(await page.locator('#menuContainer').evaluate(n=>getComputedStyle(n).position),'fixed');
                 assert.equal(await logo.evaluate(n=>!!n.closest('#shortListPanel')),false);
                 await brand.waitFor({state:'visible'});
+                const brandBox=await page.locator('.drawing-board-brand-copy').boundingBox();
+                const logoBox=await logo.boundingBox();
+                const panelBox=await page.locator('#shortListPanel').boundingBox();
+                assert.ok(brandBox.x>=logoBox.x+logoBox.width,'Brand must not obscure the floating logo');
+                assert.ok(Math.abs((brandBox.y+brandBox.height/2)-(logoBox.y+logoBox.height/2))<1.5,'Brand and logo should align vertically');
+                assert.ok(brandBox.y+brandBox.height<=panelBox.y,'Brand belongs above the board');
                 await logo.click();
                 await page.locator('#dropdownMenu').waitFor({state:'visible'});
                 await page.keyboard.press('Escape');
@@ -78,6 +84,40 @@ jobs:
                 await page.locator('#relphiBoardSettingsButton').click();
                 await page.locator('.relphi-board-settings-panel').waitFor({state:'visible'});
                 await page.locator('#relphiBoardSettingsButton').click();
+                await page.locator('.relphi-board-settings-panel').waitFor({state:'hidden'});
+                await page.locator('[data-reading-method="templates"]').click();
+                await page.locator('.relphi-template-grid').waitFor({state:'visible'});
+                const checkPreview=async(locator)=>{
+                  const result=await locator.evaluate(svg=>{
+                    const v=svg.viewBox.baseVal, m=svg.getScreenCTM().inverse();
+                    const groups=[...svg.querySelectorAll('[data-template-referent]')];
+                    const boxes=groups.map(n=>{
+                      const r=n.getBoundingClientRect();
+                      const p=new DOMPoint(r.left,r.top).matrixTransform(m),q=new DOMPoint(r.right,r.bottom).matrixTransform(m);
+                      return {left:p.x,top:p.y,right:q.x,bottom:q.y};
+                    });
+                    const fits=boxes.every(b=>b.left>=v.x-.75&&b.top>=v.y-.75&&b.right<=v.x+v.width+.75&&b.bottom<=v.y+v.height+.75);
+                    const parent=svg.parentElement;
+                    const noScroll=parent.scrollWidth<=parent.clientWidth+1&&parent.scrollHeight<=parent.clientHeight+1;
+                    const bounds=boxes.length?{left:Math.min(...boxes.map(b=>b.left)),top:Math.min(...boxes.map(b=>b.top)),right:Math.max(...boxes.map(b=>b.right)),bottom:Math.max(...boxes.map(b=>b.bottom))}:null;
+                    const regular=!!bounds&&!svg.querySelector('[data-recursion-preview-level]');
+                    const fills=regular?Math.min(bounds.left-v.x,v.x+v.width-bounds.right,bounds.top-v.y,v.y+v.height-bounds.bottom)<=7:true;
+                    return {fits,noScroll,fills,label:svg.getAttribute('aria-label'),bounds};
+                  });
+                  assert.ok(result.fits&&result.fills,'Template not at extents '+JSON.stringify(result));
+                  if(await locator.evaluate(svg=>svg.parentElement.classList.contains('relphi-template-art-scroll')))assert.ok(result.noScroll,'Template detail must not require scrolling '+JSON.stringify(result));
+                  return result.label;
+                };
+                const ids=await page.locator('[data-template-id]').evaluateAll(nodes=>nodes.map(n=>n.dataset.templateId));
+                assert.ok(ids.length>4);
+                for(const id of ids){
+                  const tile=page.locator('[data-template-id="'+id+'"]');
+                  await checkPreview(tile.locator('svg.relphi-template-art'));
+                  await tile.click();
+                  await checkPreview(page.locator('.relphi-template-detail svg.relphi-template-art'));
+                }
+                console.log('PASS zoom extents for '+ids.length+' template tiles and details at '+viewport.width+'px');
+                await page.locator('#relphiCancelOptions').click();
                 await page.locator('.relphi-board-settings-panel').waitFor({state:'hidden'});
                 await draw();
                 await checkRow(1);
@@ -146,7 +186,7 @@ jobs:
                 assert.equal(await cards.count(),0);
                 console.log('PASS legacy saved geometry migration and Conclude '+viewport.width+'px');
                 assert.deepEqual(errors,[]);
-                console.log('PASS native Ledger and Drawing Board '+viewport.width+'px: independent routes, search, draw, Focus, sacred card retention, reload, floating navigation, persistent controls, same-row draws, compact description.');
+                console.log('PASS native Ledger and Drawing Board '+viewport.width+'px: independent routes, search, draw, Focus, sacred card retention, reload, floating navigation, persistent controls, brand A, template zoom extents, same-row draws, compact description.');
                 await page.close();
               }
             }finally{await browser.close()}
