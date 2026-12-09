@@ -1116,7 +1116,17 @@ body.relphi-attune-open{overflow:hidden!important}
   pointer-events:auto;
   touch-action:manipulation;
 }
-#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>button{
+#shortListPanel .relphi-board-action-group:not([hidden]){
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  flex:0 0 auto;
+  flex-wrap:nowrap;
+  gap:.38rem;
+  max-width:100%;
+  min-width:0;
+}
+#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>.relphi-board-action-group>button{
   position:static!important;
   flex:0 0 auto;
   width:max-content;
@@ -1142,8 +1152,7 @@ body.relphi-attune-open{overflow:hidden!important}
   line-height:1!important;
   box-shadow:none!important;
 }
-#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>#clearShortListCardsOnly{order:3}
-#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>.board-history-icon:not([hidden]){
+#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>.relphi-board-action-group>.board-history-icon:not([hidden]){
   display:inline-grid;
   place-items:center;
   flex:0 0 2.25rem;
@@ -1153,17 +1162,13 @@ body.relphi-attune-open{overflow:hidden!important}
   height:var(--relphi-chrome-control-size)!important;
   padding:0!important;
 }
-#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>#undoShortList{order:1!important}
-#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>#redoShortList{order:2!important}
-#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>.relphi-free-draw-method{order:4;box-sizing:border-box;height:var(--relphi-chrome-control-size);min-height:var(--relphi-chrome-control-size);max-width:100%;border:1px solid var(--relphi-board-line);border-radius:8px;background:#fff;color:var(--relphi-board-ink);font:inherit;font-size:.72rem;padding:.25rem .45rem}
-#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>#relphiShuffleDeck{order:5}
-#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>#drawRandomRowCard{
-  order:6!important;
+#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>.relphi-board-action-group>.relphi-free-draw-method{box-sizing:border-box;height:var(--relphi-chrome-control-size);min-height:var(--relphi-chrome-control-size);max-width:100%;border:1px solid var(--relphi-board-line);border-radius:8px;background:#fff;color:var(--relphi-board-ink);font:inherit;font-size:.72rem;padding:.25rem .45rem}
+#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>.relphi-board-action-group>#drawRandomRowCard{
   border-color:#b81712!important;
   background:var(--relphi-board-red)!important;
   color:#fff!important;
 }
-#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>button:disabled{
+#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>.relphi-board-action-group>button:disabled{
   opacity:.38!important;
   cursor:default!important;
 }
@@ -2123,11 +2128,16 @@ body.relphi-attune-open{overflow:hidden!important}
   }
 }
 @media(max-width:360px){
+  #shortListPanel .relphi-board-commandbar:has(#relphiResetBoard:not([hidden])){
+    grid-template-areas:'title title' 'methods methods' 'settings settings' 'sky sky' 'actions actions';
+  }
+  #shortListPanel .relphi-reading-methods,
+  #shortListPanel .relphi-board-action-group:not([hidden]){gap:.15rem}
   #shortListPanel .relphi-board-commandbar{
     padding-left:.55rem!important;
     padding-right:.55rem!important;
   }
-  #shortListPanel .drawing-board-top-actions.relphi-board-command-actions>button:not(.board-history-icon){
+  #shortListPanel .drawing-board-top-actions.relphi-board-command-actions>.relphi-board-action-group>button:not(.board-history-icon){
     padding-left:.52rem!important;
     padding-right:.52rem!important;
   }
@@ -2935,7 +2945,7 @@ body.relphi-attune-open{overflow:hidden!important}
 @media(max-width:600px){.relphi-clarifier-card{padding:.9rem!important}.relphi-clarifier-actions{display:grid!important;grid-template-columns:1fr 1fr!important}.relphi-clarifier-actions button{width:100%!important}}
 
 /* Clarifier is a persistent command-bar button; center its label like Reset / Settings. */
-#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>.relphi-bespoke-ask-another{
+#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>.relphi-board-action-group>.relphi-bespoke-ask-another{
   display:inline-flex!important;
   align-items:center!important;
   justify-content:center!important;
