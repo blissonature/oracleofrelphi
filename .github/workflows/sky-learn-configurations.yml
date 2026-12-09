@@ -2,7 +2,7 @@ name: Learn configurations acceptance
 on:
   push:
     branches: [fix/sky-export-status-layout-20261209]
-    paths: [sky-chart-aspect-configurations-v1.js, sky-chart-aspect-configurations-v1.css, sky-chart.html, tests/sky-learn-configurations.mjs, .github/workflows/sky-learn-configurations.yml]
+    paths: [sky-chart-aspect-configurations-v1.js, sky-chart-aspect-configurations-v1.css, sky-chart.html, tests/sky-learn-configurations.mjs, tests/sky-configuration-own-tab.mjs, sky-chart-foundation-interactions-v1.css, .github/workflows/sky-learn-configurations.yml]
   workflow_dispatch:
 jobs:
   chromium:
