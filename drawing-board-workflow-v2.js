@@ -1667,16 +1667,17 @@
       dock.className='relphi-reading-dock';
       dock.innerHTML='<header class="relphi-dock-tabs" role="tablist" aria-label="Reading details"><button type="button" role="tab" data-dock-tab="focus" aria-controls="relphi-dock-focus">Focus</button><button type="button" role="tab" data-dock-tab="summary" aria-controls="relphi-dock-summary">Summary</button></header><div id="relphi-dock-focus" role="tabpanel" class="relphi-dock-focus"><p class="relphi-dock-empty">Select or draw a card to focus on it.</p></div><div id="relphi-dock-summary" role="tabpanel" class="relphi-dock-summary"></div>';
       dock.querySelectorAll('[data-dock-tab]').forEach(button=>button.onclick=()=>{readingDockTab=button.dataset.dockTab;syncReadingDock(dock);});
-      workspace.after(dock);
+      workspace.append(dock);
     }
-    if(dock.previousElementSibling!==workspace)workspace.after(dock);
+    if(dock.parentElement!==workspace)workspace.append(dock);
     syncReadingDock(dock);
     return dock;
   }
   function syncReadingDock(dock){
     if(!dock)return;
     const focus=dock.querySelector('.relphi-dock-focus'),summary=dock.querySelector('.relphi-dock-summary');
-    const busy=!!focus.querySelector('.relphi-deck-fan-dialog,.relphi-attune-reader');
+    const busy=!!focus.querySelector('.relphi-attune-reader')||!!dock.parentElement?.querySelector('.relphi-deck-fan-dialog');
+    dock.classList.toggle('is-drawing',!!dock.parentElement?.querySelector('.relphi-deck-fan-dialog'));
     if(busy)readingDockTab='focus';
     focus.hidden=readingDockTab!=='focus';summary.hidden=readingDockTab!=='summary';
     dock.querySelectorAll('[data-dock-tab]').forEach(b=>{b.setAttribute('aria-selected',String(b.dataset.dockTab===readingDockTab));b.disabled=busy&&b.dataset.dockTab==='summary';});
@@ -1686,7 +1687,8 @@
     const dock=ensureReadingDock();
     if(!dock)return false;
     readingDockTab='focus';
-    dock.querySelector('.relphi-dock-focus').append(node);
+    if(node.classList.contains('relphi-deck-fan-dialog'))dock.parentElement.append(node);
+    else dock.querySelector('.relphi-dock-focus').append(node);
     syncReadingDock(dock);
     return true;
   }
@@ -4822,24 +4824,9 @@
     const block=entry.querySelector('.full-entry-title-block');
     if (block) block.appendChild(section); else entry.prepend(section);
   }
-  function replaceFocusArt(reader, artSource, cardId, reversed) {
-    const frame=reader.querySelector('.relphi-focus-art-frame');
-    if (!frame) return;
-    const previous=frame.querySelector('.relphi-focus-art');
-    const art=document.createElement('img');
-    art.className='relphi-focus-art';
-    art.alt=((artSource?.alt || ledgerBridge()?.titleFor?.(cardId) || 'Tarot card') + (reversed ? ' — reversed' : ''));
-    art.decoding='async';
-    art.loading='eager';
-    art.classList.toggle('is-reversed',reversed);
-    if (previous) previous.replaceWith(art); else frame.appendChild(art);
-    const src=artSource?.dataset?.relphiFullSrc || artSource?.currentSrc || artSource?.src || '';
-    if (src) art.src=src;
-  }
   function renderFocusEntry(reader, index) {
     const card=cardAt(index);
     const cardId=String(card?.dataset?.rowCard || '');
-    const artSource=focusArtImage(card);
     const reversed=focusCardIsReversed(index);
     const entry=reader.querySelector('.relphi-focus-entry');
     const position=reader.querySelector('.relphi-focus-position');
@@ -4854,7 +4841,7 @@
       const count=Array.isArray((currentSnapshot()||{}).shortListPositionLabels)?(currentSnapshot()||{}).shortListPositionLabels.length:configuredPositionCount();
       unpack.hidden=!surfaceReadingSession || !card || count>=MAX_POSITIONS;
     }
-    replaceFocusArt(reader,artSource,cardId,reversed);
+
     if (entry) {
       entry.innerHTML=ledgerBridge()?.renderCardEntry?.(cardId,'Tarot Ledger entry') || '<p>Card entry unavailable.</p>';
       entry.querySelectorAll('.tarot-card-art,.full-entry-row-button').forEach(node=>node.remove());
@@ -4882,16 +4869,14 @@
     const interpretation=reversed
       ? String(reversedSection?.textContent || window.RelphiTarotReversedMeanings?.meaningFor?.(cardId) || source.interpretation || '').trim()
       : String(source.interpretation || upright?.textContent || '').trim();
-    const image=reader.querySelector('.relphi-focus-art');
+    const image=focusArtImage(cardAt(index));
     return {position:positionLabel(index),title,reversed,interpretation,image,cardId};
   }
   function focusExportText(data) {
     return [data.position,data.title+(data.reversed?' · reversed':''),data.interpretation].filter(Boolean).join('\n\n');
   }
   async function focusExportPng(data) {
-    if (!data?.image?.src) throw new Error('Card artwork is unavailable.');
-    if (!data.image.complete) await new Promise((resolve,reject)=>{data.image.addEventListener('load',resolve,{once:true});data.image.addEventListener('error',reject,{once:true});});
-    if (!data.image.naturalWidth) throw new Error('Card artwork could not be loaded.');
+
     // Always use the bundled full-resolution RWS artwork from this preview's own
     // branch, not a hotlink to production or a low-resolution board rendition.
     // Resolve relative to this page so nested branch previews use their own copy.
@@ -5202,7 +5187,7 @@
     reader.setAttribute('role','dialog');
     reader.setAttribute('aria-modal','true');
     reader.setAttribute('aria-label',positionLabel(index,root));
-    reader.innerHTML=`<div class="relphi-focus-shell"><section class="relphi-focus-position-panel" aria-label="Reading question or position"><span class="relphi-focus-reversed-badge" hidden>Reversed</span><strong class="relphi-focus-position"></strong><button type="button" class="relphi-focus-close" aria-label="Close focused card">×</button></section><nav class="relphi-recursion-depth" aria-label="Recursion depth" hidden></nav><div class="relphi-focus-main"><section class="relphi-focus-art-pane" aria-label="Card art"><div class="relphi-focus-art-frame"><img class="relphi-focus-art" alt=""></div><div class="relphi-focus-art-actions"><button type="button" class="relphi-focus-unpack" hidden>Unpack this card</button></div></section><article class="relphi-focus-entry tarot-detail" aria-label="Full Tarot Ledger entry"></article><section class="relphi-recursion-portal-focus" hidden></section></div><footer><button type="button" class="relphi-focus-prev" aria-label="Previous position">‹</button><div class="relphi-focus-navigator"><div class="relphi-focus-strip" aria-label="Reading positions"></div></div><button type="button" class="relphi-focus-next" aria-label="Next position">›</button></footer></div>`;
+    reader.innerHTML=`<div class="relphi-focus-shell"><section class="relphi-focus-position-panel" aria-label="Reading question or position"><span class="relphi-focus-reversed-badge" hidden>Reversed</span><strong class="relphi-focus-position"></strong><button type="button" class="relphi-focus-close" aria-label="Close focused card">×</button></section><nav class="relphi-recursion-depth" aria-label="Recursion depth" hidden></nav><div class="relphi-focus-main"><section class="relphi-focus-art-pane" aria-label="Card art"><div class="relphi-focus-art-actions"><button type="button" class="relphi-focus-unpack" hidden>Unpack this card</button></div></section><article class="relphi-focus-entry tarot-detail" aria-label="Full Tarot Ledger entry"></article><section class="relphi-recursion-portal-focus" hidden></section></div><footer><button type="button" class="relphi-focus-prev" aria-label="Previous position">‹</button><div class="relphi-focus-navigator"><div class="relphi-focus-strip" aria-label="Reading positions"></div></div><button type="button" class="relphi-focus-next" aria-label="Next position">›</button></footer></div>`;
     renderFocusEntry(reader,index);
     renderFocusStrip(reader,index,{preserveScroll:false});
     installFocusStripScrub(reader);
@@ -5326,7 +5311,9 @@
           dialog.dataset.picking='true';
           fan.querySelectorAll('button').forEach(b=>{b.disabled=true;});
           // Move the selected card into the topmost layer before disabling the fan.
-          const start=button.getBoundingClientRect();
+          const bounds=button.getBoundingClientRect();
+          const w=button.offsetWidth,h=button.offsetHeight;
+          const start={left:bounds.left+(bounds.width-w)/2,top:bounds.top+(bounds.height-h)/2,width:w,height:h};
           button.style.zIndex='1000';fan.append(button);
           buttons.forEach(entry=>{if(entry.button!==button)entry.button.style.opacity='.18';});
           const face=optionsBridge()?.fanFace?.(i);
@@ -5334,9 +5321,9 @@
           title.textContent='Turn the card';instruction.textContent='Your selected card';
           button.style.transformOrigin='50% 50%';
           const centered=fan.getBoundingClientRect();
-          const width=Math.min(110,centered.width*.34),height=width/.58;
+          const width=w,height=h;
           button.style.cssText='position:fixed;left:'+start.left+'px;top:'+start.top+'px;width:'+start.width+'px;height:'+start.height+'px;padding:0;border:0;background:transparent;z-index:1000;transform-origin:center;pointer-events:none';
-          dialog.append(button);
+          document.body.append(button);
           const endX=centered.left+(centered.width-width)/2,endY=centered.top+(centered.height-height)/2;
           const lifted='translate('+(endX-start.left)+'px,'+(endY-start.top)+'px) scale('+(width/start.width)+','+(height/start.height)+')';
           const motion=!reduce&&typeof button.animate==='function';
@@ -5347,45 +5334,20 @@
             Object.assign(button.style,{left:endX+'px',top:endY+'px',width:width+'px',height:height+'px',transform:'none'});
             img.style.transition='none';img.style.transform='';
           }
-          // Commit once, then mount the established Focus View under the modal.
-          // Its native art is the destination and the source of the revealed face.
-          if(!commit(i)){finish(false);return;}
-          // Replace the fan stage with Focus while retaining just the moving card.
-          dialog.style.height='0';dialog.style.padding='0';dialog.style.overflow='visible';
-          Array.from(dialog.children).forEach(child=>{if(child!==button)child.style.display='none';});
-          if(!openFocus(targetIndex)){finish(true);return;}
-          const reader=document.querySelector('.relphi-focus-reader');
-          const art=reader?.querySelector('.relphi-focus-art');
-          if(!motion||!art){finish(true);return;}
-          const entry=reader.querySelector('.relphi-focus-entry');
-          const oldArtOpacity=art.style.opacity,oldEntryOpacity=entry?.style.opacity||'';
-          art.style.opacity='0';
-          if(entry)entry.style.opacity='0';
+          // Turn the selected card at its existing aspect ratio, before the native
+          // board commits it. Focus is text-only and does not own a second image.
           try{
-            const src=art.currentSrc||art.src||face?.src;
-            if(src){const preload=new Image();preload.src=src;try{await preload.decode();}catch(_){}}
-            dialog.style.background='transparent';dialog.style.borderColor='transparent';dialog.style.overflow='visible';
-            Array.from(dialog.children).forEach(child=>{if(child!==button)child.style.visibility='hidden';});
-            dialog.classList.add('relphi-fan-landing');
-            await new Promise(requestAnimationFrame);
-            const rect=art.getBoundingClientRect(),from=button.getBoundingClientRect();
-            if(rect.width>0&&rect.height>0&&from.width>0&&from.height>0){
-              button.style.transformOrigin='top left';
-              const destination='translate('+(rect.left-from.left)+'px,'+(rect.top-from.top)+'px) scale('+(rect.width/from.width)+','+(rect.height/from.height)+')';
-              const travel=animate(button,[{transform:'none'},{transform:destination}],{duration:660,fill:'forwards',easing:'cubic-bezier(.25,.65,.25,1)'});
-              // The card travels face-down, turns edge-on, then opens into Focus.
-              await animate(img,[{transform:'perspective(600px) rotateY(0deg)'},{transform:'perspective(600px) rotateY(90deg)'}],{duration:300,fill:'forwards',easing:'ease-in'});
-              if(src)img.src=src;
-              img.style.rotate=art.classList.contains('is-reversed')?'180deg':'';
-              const reveal=animate(img,[{transform:'perspective(600px) rotateY(-90deg)'},{transform:'perspective(600px) rotateY(0deg)'}],{duration:360,fill:'forwards',easing:'ease-out'});
-              if(entry)entry.animate([{opacity:0},{opacity:1}],{duration:360,fill:'forwards',easing:'ease-out'});
-              await Promise.all([travel,reveal]);
+            if(motion&&face?.src){
+              const preload=new Image();preload.src=face.src;try{await preload.decode();}catch(_){}
+              await animate(img,[{transform:'perspective(600px) rotateY(0deg)'},{transform:'perspective(600px) rotateY(90deg)'}],{duration:260,fill:'forwards',easing:'ease-in'});
+              img.src=face.src;img.style.rotate=face.reversed?'180deg':'';
+              await animate(img,[{transform:'perspective(600px) rotateY(-90deg)'},{transform:'perspective(600px) rotateY(0deg)'}],{duration:320,fill:'forwards',easing:'ease-out'});
             }
-          }finally{
-            art.style.opacity=oldArtOpacity;
-            if(entry){entry.getAnimations().forEach(a=>a.cancel());entry.style.opacity=oldEntryOpacity;}
-          }
-          finish(true);
+            if(!commit(i)){finish(false);return;}
+            finish(true);
+            openFocus(targetIndex);
+          }finally{button.remove();}
+
         };
       }
       fan.style.touchAction='none';
@@ -5564,7 +5526,7 @@
       root.dataset.relphiFreeGridCount=String(count);
       root.dataset.relphiFreeGridManaged='true';
       root.dataset.relphiFreeGridCoordinates=JSON.stringify(snap.rowEnvelopeLayout);
-      bridge.applyGeometry({rowEnvelopeLayout:snap.rowEnvelopeLayout,rowCardTransforms:snap.rowCardTransforms,rowPanX:0,rowPanY:0,rowZoom:1});
+      bridge.applyGeometry({rowEnvelopeLayout:snap.rowEnvelopeLayout,rowCardTransforms:snap.rowCardTransforms,rowPanX:0,rowPanY:0,rowZoom:1,rowLayoutSpacingAccepted:true});
       requestAnimationFrame(()=>zoomExtents());
       return true;
     }finally{freeAutoLayoutBusy=false;}
