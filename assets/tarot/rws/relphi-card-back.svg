@@ -1,13 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 866" role="img" aria-label="Relphi card back">
-<rect width="500" height="866" rx="22" fill="#471c22"/>
-<rect x="23" y="23" width="454" height="820" rx="13" fill="none" stroke="#c6a36c" stroke-width="4"/>
-<rect x="36" y="36" width="428" height="794" rx="8" fill="none" stroke="#c6a36c" stroke-width="1.5"/>
-<g fill="none" stroke="#d6b77d" stroke-width="3">
-<path d="M250 211 388 433 250 655 112 433Z"/>
-<path d="M250 281 344 433 250 585 156 433Z"/>
-<circle cx="250" cy="433" r="68"/>
-<circle cx="250" cy="433" r="49"/>
-<path d="M250 365v136M182 433h136"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 866" role="img" aria-label="Relphi rotationally symmetric black and ivory card back">
+<defs>
+  <clipPath id="edge"><rect x="12" y="12" width="476" height="842" rx="18"/></clipPath>
+  <g id="half">
+    <path fill="#171719" d="M0 0H500V0C500 197 364 246 250 433C136 246 0 197 0 433Z"/>
+    <path d="M250 52C194 143 192 213 250 266C308 213 306 143 250 52Z" fill="#f6f0e3" stroke="#c6a46a" stroke-width="5"/>
+    <path d="M250 91C221 146 220 184 250 218C280 184 279 146 250 91Z" fill="#171719" stroke="#c6a46a" stroke-width="3"/>
+    <path d="M250 218V350M222 250H278M234 281H266" stroke="#c6a46a" stroke-width="7" stroke-linecap="round" fill="none"/>
+    <path d="M250 283C355 283 390 357 337 403C309 428 276 427 250 433" stroke="#c6a46a" stroke-width="14" fill="none" stroke-linecap="round"/>
+    <path d="M250 283C355 283 390 357 337 403C309 428 276 427 250 433" stroke="#171719" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M250 318C179 301 125 328 125 367C125 411 192 423 250 433" fill="none" stroke="#c6a46a" stroke-width="11" stroke-linecap="round"/>
+    <path d="M250 318C179 301 125 328 125 367C125 411 192 423 250 433" fill="none" stroke="#f6f0e3" stroke-width="4" stroke-linecap="round"/>
+    <path d="M64 70H124M64 70V130M77 83H108M77 83V114" stroke="#c6a46a" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M376 70H436M436 70V130M392 83H423M423 83V114" stroke="#c6a46a" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M250 33l8 8-8 8-8-8z" fill="#c9211e"/>
+  </g>
+</defs>
+<rect width="500" height="866" rx="22" fill="#171719"/>
+<g clip-path="url(#edge)">
+  <rect width="500" height="866" fill="#f6f0e3"/>
+  <use href="#half"/>
+  <use href="#half" transform="rotate(180 250 433)"/>
+  <circle cx="250" cy="433" r="31" fill="#171719" stroke="#c6a46a" stroke-width="4"/>
+  <path d="M250 412l13 21-13 21-13-21z" fill="#c9211e" stroke="#f6f0e3" stroke-width="2"/>
 </g>
-<g fill="#d6b77d"><circle cx="250" cy="211" r="5"/><circle cx="250" cy="655" r="5"/><circle cx="112" cy="433" r="5"/><circle cx="388" cy="433" r="5"/></g>
+<rect x="12" y="12" width="476" height="842" rx="18" fill="none" stroke="#c6a46a" stroke-width="3"/>
+<rect x="23" y="23" width="454" height="820" rx="13" fill="none" stroke="#c6a46a" stroke-width="1.5"/>
 </svg>
