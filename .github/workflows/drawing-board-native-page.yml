@@ -110,6 +110,40 @@ jobs:
                 assert.equal(await page.locator('#menuContainer').evaluate(n=>getComputedStyle(n).position),'fixed');
                 assert.equal(await chrome.getAttribute('data-chrome'),'retreated');
                 await page.screenshot({path:'test-results/native-board-'+viewport.width+'.png',fullPage:true});
+                // Reproduce the saved-reading regression: the old adaptive grid
+                // serialized three scaled positions but left later cards implicit.
+                const legacy=await page.evaluate(()=>{
+                  const s=window.RelphiDrawingBoardOptionsBridge.capture();
+                  const count=3,cols=3,scale=.88,w=174*scale;
+                  s.rowLayoutSpacingAccepted=true;s.rowEnvelopeLayout={};s.rowCardTransforms={};
+                  for(let i=0;i<count;i++){
+                    s.rowEnvelopeLayout[i]={x:4+i*w,y:4+68*scale};
+                    s.rowCardTransforms[i]={scale,rotation:0,zIndex:1};
+                  }
+                  return s;
+                });
+                const recovered=await page.context().newPage();
+                await recovered.addInitScript(snapshot=>localStorage.setItem('relphiDrawingBoardSessionV1',JSON.stringify(snapshot)),legacy);
+                await recovered.goto('http://127.0.0.1:8765/drawing-board.html');
+                await recovered.waitForFunction(()=>document.querySelectorAll('.card-row-board [data-row-card]').length===5);
+                const gate=recovered.locator('[data-sacred-reading-resume]');
+                if(await gate.isVisible())await gate.click();
+                const migrated=await recovered.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture());
+                assert.deepEqual(migrated.rowEnvelopeLayout,{});
+                assert.deepEqual(migrated.rowCardTransforms,{});
+                const recoveredBoxes=await recovered.locator('.card-row-board [data-row-card]').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width}}));
+                for(let i=1;i<recoveredBoxes.length;i++){
+                  assert.ok(Math.abs(recoveredBoxes[i].w-recoveredBoxes[0].w)<1.1);
+                  assert.ok(Math.abs(recoveredBoxes[i].y-recoveredBoxes[0].y)<1.1);
+                  assert.ok(Math.abs(recoveredBoxes[i].x-recoveredBoxes[i-1].x-recoveredBoxes[i-1].w)<2);
+                }
+                await recovered.close();
+                // Conclude is the intentional return to ordinary working mode.
+                await page.locator('#clearShortListCardsOnly').click();
+                await brand.waitFor({state:'visible'});
+                assert.equal(await chrome.getAttribute('data-chrome'),'expanded');
+                assert.equal(await cards.count(),0);
+                console.log('PASS legacy saved geometry migration and Conclude '+viewport.width+'px');
                 assert.deepEqual(errors,[]);
                 console.log('PASS native Ledger and Drawing Board '+viewport.width+'px: independent routes, search, draw, Focus, sacred card retention, reload, floating navigation, sacred retreat, same-row draws, compact description.');
                 await page.close();
