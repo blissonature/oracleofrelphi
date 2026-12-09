@@ -1,0 +1,27 @@
+name: Learn configurations acceptance
+on:
+  push:
+    branches: [fix/sky-export-status-layout-20261209]
+    paths: [sky-chart-aspect-configurations-v1.js, sky-chart-aspect-configurations-v1.css, sky-chart.html, tests/sky-learn-configurations.mjs, .github/workflows/sky-learn-configurations.yml]
+  workflow_dispatch:
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --check sky-chart-aspect-configurations-v1.js
+          npm install --no-save playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - run: |
+          mkdir -p test-results
+          node tests/sky-learn-configurations.mjs
+          node tests/sky-configuration-own-tab.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: learn-configurations
+          path: test-results/
