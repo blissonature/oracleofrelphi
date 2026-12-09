@@ -1023,3 +1023,12 @@
   background:#f6f0e8;
   color:#29231e;
 }
+
+/* Learn uses the same result tiles and overlay, but the twelve signs are not
+   fabricated Sky A/B placements. The full 66-line wheel stays quiet until focus. */
+[data-layer="configurations"][data-configuration-mode="signs"]>.sky-chart-configuration-line:not(.is-configuration-result-line){display:none}
+.sky-configuration-results-panel[data-configuration-mode="signs"] .sky-configuration-match-participant{min-width:0}
+.sky-configuration-results-panel[data-configuration-mode="signs"] .sky-configuration-match-glyph[hidden],.sky-configuration-sign-name[hidden]{display:none}
+.sky-configuration-sign-name,.sky-configuration-sign-house{font:750 .59rem/1.1 system-ui,sans-serif;text-align:center;overflow-wrap:anywhere}
+.sky-configuration-sign-house{color:#665e57}
+.sky-configuration-sign-lattice-note{grid-column:1/-1;display:block;padding:0 10px 8px;color:#665e57;font:600 .62rem/1.3 system-ui,sans-serif}
