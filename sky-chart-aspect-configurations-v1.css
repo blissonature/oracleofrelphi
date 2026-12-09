@@ -1026,18 +1026,22 @@
 [data-layer="configurations"][data-configuration-mode="signs"]>.sky-chart-configuration-line:not(.is-configuration-result-line){display:none}
 /* Option B: a sign and its contextual house occupy the same rail-bounded column. */
 .sky-configuration-results-panel[data-configuration-mode="signs"] .sky-configuration-match-participant{
-  display:flex;
+  display:grid;
   flex:1 1 38px;
-  flex-direction:column;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:3px minmax(32px,auto) 32px 3px;
   align-items:center;
-  justify-content:center;
-  gap:3px;
+  justify-items:center;
+  gap:2px;
   min-width:0;
   max-width:44px;
   height:auto;
   padding:1px 0;
 }
-.sky-configuration-results-panel[data-configuration-mode="signs"] .sky-configuration-match-rail{width:100%;flex:none}
+.sky-configuration-results-panel[data-configuration-mode="signs"] .sky-configuration-match-rail{width:100%}
+.sky-configuration-sign-identity{display:grid;justify-items:center;align-content:center;width:100%;min-width:0}
+.sky-configuration-sign-identity .sky-configuration-match-glyph{width:100%;min-width:0;height:32px;min-height:32px;justify-items:center;align-items:center}
+.sky-configuration-results-panel[data-configuration-mode="signs"] .sky-configuration-match-participant>.relphi-house-medallion{justify-self:center;align-self:center}
 .sky-configuration-results-panel[data-configuration-mode="signs"] .sky-configuration-match-glyph[hidden],.sky-configuration-sign-name[hidden]{display:none}
 .sky-configuration-sign-name{max-width:100%;font:750 .59rem/1.1 system-ui,sans-serif;text-align:center;white-space:normal;overflow-wrap:anywhere}
 .sky-configuration-sign-lattice-note{grid-column:1/-1;display:block;padding:0 10px 8px;color:#665e57;font:600 .62rem/1.3 system-ui,sans-serif}
