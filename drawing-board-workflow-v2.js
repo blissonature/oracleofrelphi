@@ -33,8 +33,6 @@
   let recursionSession = null;
   let recursionPortalLevel = 0;
   let attuneIndex = -1;
-  let attuneViewportLock = null;
-  let focusViewportLock = null;
   let settingsOpen = false;
   let settingsMode = 'free';
   let settingsBaseline = null;
@@ -1659,26 +1657,57 @@
       ${entry.skyHits?.length ? `<section class="relphi-reading-text-sky"><h3>Sky Connector</h3>${entry.skyHits.map(hit=>`<div class="relphi-reading-text-sky-hit"><p class="relphi-reading-text-association">${escapeHtml(hit.placement)}</p>${hit.referents.length?`<p class="relphi-reading-text-interpretation"><em>${escapeHtml(hit.referents.join(' · '))}</em></p>`:''}</div>`).join('')}</section>` : ''}
     </article>`;
   }
+  let readingDockTab='focus';
+  function ensureReadingDock(root=panel()){
+    const workspace=root?.querySelector('.card-row-workspace');
+    if(!workspace)return null;
+    let dock=root.querySelector('.relphi-reading-dock');
+    if(!dock){
+      dock=document.createElement('section');
+      dock.className='relphi-reading-dock';
+      dock.innerHTML='<header class="relphi-dock-tabs" role="tablist" aria-label="Reading details"><button type="button" role="tab" data-dock-tab="focus" aria-controls="relphi-dock-focus">Focus</button><button type="button" role="tab" data-dock-tab="summary" aria-controls="relphi-dock-summary">Summary</button></header><div id="relphi-dock-focus" role="tabpanel" class="relphi-dock-focus"><p class="relphi-dock-empty">Select or draw a card to focus on it.</p></div><div id="relphi-dock-summary" role="tabpanel" class="relphi-dock-summary"></div>';
+      dock.querySelectorAll('[data-dock-tab]').forEach(button=>button.onclick=()=>{readingDockTab=button.dataset.dockTab;syncReadingDock(dock);});
+      workspace.after(dock);
+    }
+    if(dock.previousElementSibling!==workspace)workspace.after(dock);
+    syncReadingDock(dock);
+    return dock;
+  }
+  function syncReadingDock(dock){
+    if(!dock)return;
+    const focus=dock.querySelector('.relphi-dock-focus'),summary=dock.querySelector('.relphi-dock-summary');
+    const busy=!!focus.querySelector('.relphi-deck-fan-dialog,.relphi-attune-reader');
+    if(busy)readingDockTab='focus';
+    focus.hidden=readingDockTab!=='focus';summary.hidden=readingDockTab!=='summary';
+    dock.querySelectorAll('[data-dock-tab]').forEach(b=>{b.setAttribute('aria-selected',String(b.dataset.dockTab===readingDockTab));b.disabled=busy&&b.dataset.dockTab==='summary';});
+    focus.querySelector('.relphi-dock-empty').hidden=!!focus.querySelector('.relphi-focus-reader,.relphi-attune-reader,.relphi-deck-fan-dialog');
+  }
+  function mountReadingStage(node){
+    const dock=ensureReadingDock();
+    if(!dock)return false;
+    readingDockTab='focus';
+    dock.querySelector('.relphi-dock-focus').append(node);
+    syncReadingDock(dock);
+    return true;
+  }
   function installReadingTextArea(root) {
     const workspace=root.querySelector('.card-row-workspace');
     if (!workspace) return;
     const entries=ledgerBridge()?.drawingBoardReadingEntries?.() || [];
     let section=root.querySelector('#drawing-board-reading-text');
-    const documentActions=root.querySelector('#drawing-board-document-actions');
-    const anchor=documentActions||workspace;
+    const host=ensureReadingDock(root)?.querySelector('.relphi-dock-summary');
+    if(!host)return;
     if (!section) {
       section=document.createElement('section');
       section.id='drawing-board-reading-text';
       section.className='relphi-board-reading-text';
-      anchor.insertAdjacentElement('afterend',section);
-    } else if (section.previousElementSibling !== anchor) {
-      anchor.insertAdjacentElement('afterend',section);
-    }
-    section.hidden=!entries.length;
+      host.append(section);
+    } else if(section.parentElement!==host)host.append(section);
+    section.hidden=false;
     section.innerHTML=`<header>
-      <div><strong>Reading text</strong><span>Question, card, correspondence, Sky Connector hits, and Relphi interpretation.</span></div>
+      <div><strong>Reading Summary</strong><span>Question, card, correspondence, Sky Connector hits, and Relphi interpretation.</span></div>
     </header>
-    <div class="relphi-reading-text-list">${entries.map(readingTextEntryMarkup).join('')}</div>`;
+    <div class="relphi-reading-text-list">${entries.length?entries.map(readingTextEntryMarkup).join(''):'<p class="relphi-dock-empty">Your reading will appear here as cards are drawn.</p>'}</div>`;
   }
 
   function installExportArea(root) {
@@ -1693,11 +1722,8 @@
       strip=document.createElement('section');
       strip.id='drawing-board-document-actions';
       strip.className='relphi-board-document-actions';
-      workspace.insertAdjacentElement('afterend',strip);
-    }else if(strip.previousElementSibling!==workspace){
-      workspace.insertAdjacentElement('afterend',strip);
-    }
-    if(readingText.previousElementSibling!==strip)strip.insertAdjacentElement('afterend',readingText);
+      readingText.before(strip);
+    }else if(strip.nextElementSibling!==readingText)readingText.before(strip);
 
     const nativeExportIds=['snapshotCardRowArrangement','downloadRowHtml','downloadRowTextHtml','downloadRowJson','printCardRowImage'];
     const preservedExports=new Map(nativeExportIds.map(id=>[id,root.querySelector('#'+id)]).filter(([,node])=>!!node));
@@ -3385,6 +3411,7 @@
     document.querySelector('.relphi-clarifier-modal')?.remove();
     root.querySelector('.relphi-board-toast')?.remove();
     closeAttune();closeFocus({acknowledge:false,advanceSurface:false});
+    readingDockTab='focus';
     removeSacredResumeGate(root);sacredResumeGateHandled=true;
     delete window.RELPHI_ASTROLOGICAL_TAROT_CONTEXT;
     const next={...previous,rowSacredMethod:'',shortList:[],shortListSelection:[],shortListSelectMode:false,shortListPositionLabels:[],shortListPositionCardIds:[],shortListName:'',shortListNotes:'',
@@ -3881,75 +3908,10 @@
     const id=String(cardAt(index)?.dataset?.rowCard || '');
     return (Array.isArray(window.RELPHI_TAROT_CARDS)?window.RELPHI_TAROT_CARDS:[]).find(card=>card?.card_id===id) || null;
   }
-  function lockFocusViewport() {
-    if (focusViewportLock) return;
-    const body=document.body;
-    const scrollX=window.scrollX || window.pageXOffset || 0;
-    const scrollY=window.scrollY || window.pageYOffset || 0;
-    focusViewportLock={
-      scrollX,scrollY,
-      position:body.style.position,
-      top:body.style.top,
-      left:body.style.left,
-      right:body.style.right,
-      width:body.style.width
-    };
-    body.style.position='fixed';
-    body.style.top=(-scrollY)+'px';
-    body.style.left=(-scrollX)+'px';
-    body.style.right='0';
-    body.style.width='100%';
-  }
-  function unlockFocusViewport() {
-    const lock=focusViewportLock;
-    const body=document.body;
-    if (!lock) return;
-    body.style.position=lock.position;
-    body.style.top=lock.top;
-    body.style.left=lock.left;
-    body.style.right=lock.right;
-    body.style.width=lock.width;
-    focusViewportLock=null;
-    window.scrollTo(lock.scrollX,lock.scrollY);
-  }
-
-  function lockAttuneViewport() {
-    if (attuneViewportLock) return;
-    const body=document.body;
-    const scrollX=window.scrollX || window.pageXOffset || 0;
-    const scrollY=window.scrollY || window.pageYOffset || 0;
-    attuneViewportLock={
-      scrollX,scrollY,
-      position:body.style.position,
-      top:body.style.top,
-      left:body.style.left,
-      right:body.style.right,
-      width:body.style.width
-    };
-    body.style.position='fixed';
-    body.style.top=(-scrollY)+'px';
-    body.style.left=(-scrollX)+'px';
-    body.style.right='0';
-    body.style.width='100%';
-    body.classList.add('relphi-attune-open');
-  }
-  function unlockAttuneViewport() {
-    const lock=attuneViewportLock;
-    const body=document.body;
-    body.classList.remove('relphi-attune-open');
-    if (!lock) return;
-    body.style.position=lock.position;
-    body.style.top=lock.top;
-    body.style.left=lock.left;
-    body.style.right=lock.right;
-    body.style.width=lock.width;
-    attuneViewportLock=null;
-    window.scrollTo(lock.scrollX,lock.scrollY);
-  }
   function closeAttune() {
     document.querySelector('.relphi-attune-reader')?.remove();
-    unlockAttuneViewport();
     attuneIndex=-1;
+    syncReadingDock(panel()?.querySelector('.relphi-reading-dock'));
   }
   function setRecordedCardOrientation(index,reversed) {
     const bridge=optionsBridge();
@@ -4052,8 +4014,7 @@
     reader.dataset.attuneCardSource=cardSource;
     reader.dataset.attuneSelectedCard='';
     reader.dataset.attuneOrientation=cardSource==='physical'?'':'upright';
-    reader.setAttribute('role','dialog');
-    reader.setAttribute('aria-modal','true');
+    reader.setAttribute('role','region');
     reader.setAttribute('aria-label','Attune to the Referent');
     const scopeLabel=SURFACE_PACK_LABELS[Object.keys(SURFACE_PACK_BY_KIND).find(key=>SURFACE_PACK_BY_KIND[key]===scope)] || (scope==='full'?'Full Pack':scope || 'Full Pack');
     const packLine='Assigned pack · '+escapeHtml(scopeLabel)+(keywordTags.length?' · '+escapeHtml(keywordTags.join(keywordMode==='all'?' + ':' / ')):'')+(questionCardCount>1?' · Card '+(questionCardIndex+1)+' of '+questionCardCount:'')+(linkedCard?' · shares Question '+(linkedIndex+1)+' card':'');
@@ -4117,8 +4078,7 @@
     }));
     reader.querySelector('.relphi-attune-search input[type="search"]')?.addEventListener('input',event=>renderAttuneSearch(reader,event.target.value));
 
-    document.body.appendChild(reader);
-    lockAttuneViewport();
+    if(!mountReadingStage(reader))return false;
     revealReaderQuestion(reader,'.relphi-attune-shell h2');
     return true;
   }
@@ -5232,8 +5192,7 @@
       existingReader.setAttribute('aria-label',positionLabel(index,root));
       renderFocusEntry(existingReader,index);
       renderFocusStrip(existingReader,index,{preserveScroll:true});
-      document.body.classList.add('relphi-focus-open');
-      lockFocusViewport();
+      readingDockTab='focus';syncReadingDock(panel()?.querySelector('.relphi-reading-dock'));
       revealReaderQuestion(existingReader,'.relphi-focus-position-panel');
       return true;
     }
@@ -5256,9 +5215,7 @@
     reader.querySelector('.relphi-focus-prev').addEventListener('click',()=>navigateFocusBy(-1));
     reader.querySelector('.relphi-focus-next').addEventListener('click',()=>navigateFocusBy(1));
     installFocusSwipe(reader);
-    document.body.appendChild(reader);
-    document.body.classList.add('relphi-focus-open');
-    lockFocusViewport();
+    if(!mountReadingStage(reader))return false;
     revealReaderQuestion(reader,'.relphi-focus-position-panel');
     return true;
   }
@@ -5270,8 +5227,7 @@
   function closeFocus({acknowledge=true,advanceSurface=true}={}) {
     const leaving=focusIndex;
     document.querySelector('.relphi-focus-reader')?.remove();
-    document.body.classList.remove('relphi-focus-open');
-    unlockFocusViewport();
+    syncReadingDock(panel()?.querySelector('.relphi-reading-dock'));
     focusIndex=-1;
     recursionPortalLevel=0;
     // Returning from Focus is a board reframe boundary. Recompute extents after
@@ -5323,13 +5279,14 @@
 
   function isEmptyItem(item) { return !!item && !item.querySelector('[data-row-card]') && item.classList.contains('card-row-placeholder-item'); }
   function pickFromDeck(commit, targetIndex) {
+    closeFocus({acknowledge:true,advanceSurface:false});
     const presentation=optionsBridge()?.fanPresentation?.();
     const count=presentation?.count||0;
     if(!count)return Promise.resolve(null);
     return new Promise(resolve=>{
-      const dialog=document.createElement('dialog');
+      const dialog=document.createElement('section');
       dialog.className='relphi-deck-fan-dialog';
-      dialog.style.cssText='width:min(720px,92vw);max-height:85dvh;overflow:auto;padding:16px;border:1px solid #b99b70;border-radius:12px;background:#7d1f28;color:#fff3de;box-sizing:border-box';
+      dialog.style.cssText='width:100%;padding:12px;background:#7d1f28;color:#fff3de;box-sizing:border-box';
       dialog.innerHTML='<h2 data-fan-title style="margin:0 0 8px;color:inherit">Choose a card</h2><p data-fan-instruction style="margin:0 0 12px">Select any face-down card from the fan.</p><div data-deck-fan style="position:relative;height:clamp(170px,42vw,310px);overflow:hidden;isolation:isolate"></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span aria-live="polite">'+count+' cards available</span><button type="button" data-fan-cancel>Cancel</button></div>';
       const fan=dialog.querySelector('[data-deck-fan]');
       const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -5345,7 +5302,7 @@
       const indexAt=(x,y)=>{const hit=document.elementFromPoint(x,y)?.closest('[data-fan-index]');return hit&&fan.contains(hit)?Number(hit.dataset.fanIndex):-1;};
       const title=dialog.querySelector('[data-fan-title]'),instruction=dialog.querySelector('[data-fan-instruction]');
       const animate=async(el,frames,options)=>{try{await el.animate(frames,options).finished;}catch(_){}};
-      const finish=result=>{if(finished)return;finished=true;dialog.close();dialog.remove();resolve(result);};
+      const finish=result=>{if(finished)return;finished=true;dialog.remove();syncReadingDock(panel()?.querySelector('.relphi-reading-dock'));resolve(result);};
       dialog.addEventListener('cancel',event=>{event.preventDefault();if(!dialog.dataset.picking)finish(null);});
       dialog.querySelector('[data-fan-cancel]').onclick=()=>finish(null);
       for(let i=0;i<count;i++){
@@ -5393,6 +5350,9 @@
           // Commit once, then mount the established Focus View under the modal.
           // Its native art is the destination and the source of the revealed face.
           if(!commit(i)){finish(false);return;}
+          // Replace the fan stage with Focus while retaining just the moving card.
+          dialog.style.height='0';dialog.style.padding='0';dialog.style.overflow='visible';
+          Array.from(dialog.children).forEach(child=>{if(child!==button)child.style.display='none';});
           if(!openFocus(targetIndex)){finish(true);return;}
           const reader=document.querySelector('.relphi-focus-reader');
           const art=reader?.querySelector('.relphi-focus-art');
@@ -5434,8 +5394,7 @@
       fan.onpointerdown=event=>{if(!ready||event.pointerType==='mouse'||dialog.dataset.picking)return;gesture=event.pointerId;fan.setPointerCapture(event.pointerId);highlight(indexAt(event.clientX,event.clientY));event.preventDefault();};
       fan.onpointerup=event=>{if(gesture!==event.pointerId)return;const index=indexAt(event.clientX,event.clientY);gesture=null;if(fan.hasPointerCapture(event.pointerId))fan.releasePointerCapture(event.pointerId);if(index>=0)buttons[index].button.click();else highlight(-1);};
       fan.onpointercancel=()=>{gesture=null;highlight(-1);};
-      document.body.append(dialog);
-      dialog.showModal();
+      if(!mountReadingStage(dialog)){finish(false);return;}
       dialog.querySelector('[data-fan-cancel]').focus();
       if(!reduce&&count>1&&buttons[0].button.animate){
         (async()=>{
