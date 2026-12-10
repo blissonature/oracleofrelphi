@@ -5,7 +5,7 @@ const known={name:'Known Time',metadata:{savedSkyId:'known-1',savedSkyName:'Know
 const unknown={name:'Unknown Time',metadata:{savedSkyId:'unknown-1',savedSkyName:'Unknown Time'},calcProfile:{dateTime:'2026-10-21',instant:'',location:'Boston, Massachusetts',timeZone:'America/New_York',latitude:42.36,longitude:-71.06,houseSystem:'none',timeUnknown:true,moonRange:{start:{longitude:120},end:{longitude:133}}},houseCusps:[],placements:{Sun:{name:'Sun',longitude:196},Mercury:{name:'Mercury',longitude:209},Venus:{name:'Venus',longitude:168},Mars:{name:'Mars',longitude:226}}};
 const browser=await chromium.launch({headless:true});
 try{
- for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
+ for(const viewport of [{width:1440,height:900},{width:1280,height:900},{width:1024,height:768},{width:390,height:844}]){
   const mobile=viewport.width===390;
   const context=await browser.newContext({viewport,hasTouch:mobile,isMobile:mobile});
   const page=await context.newPage();
@@ -17,9 +17,21 @@ try{
     sessionStorage.setItem('relphiSkyChartLastModeV1','comparison');
     localStorage.setItem('relphiSkyLibraryV1',JSON.stringify([known,unknown]));
   },{known,unknown});
-  await page.goto('http://127.0.0.1:4173/sky-chart.html',{waitUntil:'domcontentloaded'});
+  await page.goto(process.env.RELPHI_PREVIEW||'http://127.0.0.1:4173/sky-chart.html',{waitUntil:'domcontentloaded',timeout:60000});
   await page.waitForSelector('#skyFoundationRoot[aria-busy="false"]',{timeout:45000});
   await page.waitForFunction(()=>document.querySelector('#skyFoundationB .sky-foundation-row[data-placement="moon-range"]'));
+  const assertCardsFirst=async()=>{
+    await page.waitForSelector('#skyFoundationFocus .sky-chart-filter-bar',{state:'visible'});
+    const [a,b,focus,wheel]=await Promise.all(['#skyFoundationA','#skyFoundationB','#skyFoundationFocus','#skyFoundationWheelMount'].map(s=>page.locator(s).boundingBox()));
+    assert.ok(a&&b&&focus&&wheel,'Both cards, Focus and wheel visible');
+    assert.ok(Math.max(a.y+a.height,b.y+b.height)<=focus.y+1,'Both Sky Cards precede Focus '+JSON.stringify({a,b,focus}));
+    assert.ok(focus.y+focus.height<=wheel.y+1,'Focus precedes wheel');
+    if(mobile)assert.ok(a.y+a.height<=b.y+1,'Sky A then Sky B on mobile');
+    else assert.ok(Math.abs(a.y-b.y)<2&&Math.abs(a.width-b.width)<2&&a.x+a.width<=b.x+1,'Equal-width adjacent Sky Cards');
+    assert.equal(await page.locator('#skyFoundationRoot').evaluate(root=>[...root.children].filter(n=>['skyFoundationA','skyFoundationB','skyFoundationComparison'].includes(n.id)).map(n=>n.id).join(',')),'skyFoundationA,skyFoundationB,skyFoundationComparison');
+    console.log('PASS Sky Cards above Focus '+viewport.width+' '+JSON.stringify({a,b,focus,wheel}));
+  };
+  await assertCardsFirst();
   const library=await page.evaluate(()=>localStorage.getItem('relphiSkyLibraryV1'));
   const readIds=()=>page.evaluate(()=>['A','B'].map(slot=>JSON.parse(window.RelphiSkyWorkingStorage.getItem('relphiSkyChart'+slot)).metadata.savedSkyId));
   assert.deepEqual(await readIds(),['known-1','unknown-1']);
@@ -36,6 +48,7 @@ try{
     await page.waitForFunction(({u,k})=>document.querySelector('#skyFoundationWheelMount [data-placement="moon-range"][data-sky="'+u+'"]')&&document.querySelector('#skyFoundationWheelMount [data-placement="vertex"][data-sky="'+k+'"]'),{u:unknownSlot,k:knownSlot});
     assert.deepEqual(await readIds(),expected,'Exactly one swap per activation');
     assert.equal(await page.evaluate(()=>localStorage.getItem('relphiSkyLibraryV1')),library,'Saved library is unchanged');
+    await assertCardsFirst();
   }
   console.log('PASS card-local swap and swap back, known/unknown placements, wheel, saved identities, '+viewport.width);
   await context.close();
