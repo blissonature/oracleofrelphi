@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+const url=process.env.RELPHI_PREVIEW||(process.env.RELPHI_BASE||'http://127.0.0.1:8765')+'/drawing-board.html';
+const browser=await chromium.launch();
+try{
+for(const viewport of [{width:1440,height:900},{width:1280,height:720},{width:390,height:844},{width:320,height:568}]){
+ const page=await browser.newPage({viewport,hasTouch:viewport.width<700,reducedMotion:'reduce',acceptDownloads:true});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(url);
+ await page.locator('#drawRandomRowCard').click();
+ await page.getByRole('button',{name:'Finish shuffling'}).click();
+ const fan=page.locator('.relphi-deck-fan-dialog [data-fan-index]');
+ for(const i of [1,2,3])await fan.nth(i).press('Enter');
+ await page.getByRole('button',{name:'Reveal',exact:true}).click();
+ await page.locator('.relphi-deck-fan-dialog').waitFor({state:'detached'});
+ await page.locator('#relphiFocusConsult').click();
+ const reader=page.locator('.relphi-focus-reader');
+ await reader.locator('.relphi-focus-shell').waitFor({state:'visible'});
+ await page.evaluate(async()=>{await document.fonts.ready});
+ await reader.locator('.relphi-focus-art').evaluate(img=>img.decode().catch(()=>{}));
+ const inspect=()=>reader.evaluate(r=>{
+   const box=n=>{const b=n.getBoundingClientRect(),s=getComputedStyle(n);return {x:b.x,y:b.y,right:b.right,bottom:b.bottom,w:b.width,h:b.height,color:s.backgroundColor,cols:s.gridTemplateColumns,scroll:n.scrollHeight,client:n.clientHeight}};
+   const sel=s=>box(r.querySelector(s));
+   const img=r.querySelector('.relphi-focus-art');
+   return {shell:sel('.relphi-focus-shell'),header:sel('.relphi-focus-position-panel'),main:sel('.relphi-focus-main'),art:sel('.relphi-focus-art'),entry:sel('.relphi-focus-entry'),exports:sel('.relphi-focus-export-actions'),footer:sel('footer'),title:sel('.full-entry-title-block'),ingredients:r.querySelector('.locked-ingredients')?sel('.locked-ingredients'):null,tiles:[...r.querySelectorAll('.locked-ingredient-card')].map(box),current:sel('.relphi-focus-strip button.is-current'),loaded:img.complete&&img.naturalWidth>0,thumbs:r.querySelectorAll('.relphi-focus-strip button').length,red:getComputedStyle(r.querySelector('.relphi-focus-strip button.is-current')).borderTopColor,overflow:r.querySelector('.relphi-focus-entry').scrollWidth-r.querySelector('.relphi-focus-entry').clientWidth};
+ });
+ let a=await inspect();assert.ok(a.main.h>60,JSON.stringify(a));assert.ok(a.footer.bottom<=viewport.height+1,JSON.stringify(a));assert.ok(a.main.bottom<=a.exports.y+1,JSON.stringify(a));assert.ok(a.exports.bottom<=a.footer.y+1,JSON.stringify(a));assert.ok(a.art.w>60&&a.art.h>100,JSON.stringify(a));assert.equal(a.shell.color,'rgb(255, 253, 248)');assert.equal(a.red,'rgb(220, 31, 24)');assert.equal(a.thumbs,3);assert.ok(a.loaded);assert.ok(a.overflow<=2,JSON.stringify(a));
+ if(viewport.width>=1000 && a.ingredients){assert.ok(a.ingredients.x>=a.title.right-1,JSON.stringify(a));assert.ok(a.ingredients.y<a.entry.bottom,JSON.stringify(a));assert.ok(a.tiles[0].bottom<=a.entry.bottom+1,JSON.stringify(a));}
+ if(viewport.width<700){await reader.locator('.relphi-focus-main').evaluate(n=>n.scrollTop=n.scrollHeight);assert.ok(await reader.locator('.relphi-focus-main').evaluate(n=>n.scrollTop>0));}
+ const strip=reader.locator('.relphi-focus-strip button');await strip.first().click();assert.ok(await strip.first().evaluate(n=>n.classList.contains('is-current')));
+ await reader.locator('.relphi-focus-next').click();assert.ok(await strip.nth(1).evaluate(n=>n.classList.contains('is-current')));
+ await reader.locator('.relphi-focus-prev').click();assert.ok(await strip.first().evaluate(n=>n.classList.contains('is-current')));
+ const download=page.waitForEvent('download');await reader.getByRole('button',{name:'Download PNG'}).click();assert.match((await download).suggestedFilename(),/\.png$/);
+ await reader.locator('.relphi-focus-close').click();await reader.waitFor({state:'detached'});
+ assert.equal(await page.locator('#relphiFocusConsult').isEnabled(),true);
+ assert.deepEqual(errors,[]);console.log('PASS Focus tiles '+viewport.width+'x'+viewport.height+' '+JSON.stringify(a));await page.close();
+}
+}finally{await browser.close();}
