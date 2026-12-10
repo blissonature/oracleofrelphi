@@ -3824,6 +3824,8 @@
     const position=reader.querySelector('.relphi-focus-position');
     const reversedBadge=reader.querySelector('.relphi-focus-reversed-badge');
     if (position) position.textContent='Level '+level+' · Earth';
+    const chapter=reader.querySelector('.relphi-focus-chapter-number');
+    if(chapter)chapter.textContent=String(level).padStart(2,'0')+' / '+String(recursionDepthCount()).padStart(2,'0');
     if (reversedBadge) reversedBadge.hidden=true;
     const portal=reader.querySelector('.relphi-recursion-portal-focus');
     if (portal) {
