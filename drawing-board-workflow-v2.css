@@ -129,9 +129,9 @@
 .relphi-focus-region--context .ruler-interaction,.relphi-focus-region--context .relphi-layer{margin:0 0 .4rem}
 .relphi-focus-regions{grid-template-areas:"identity" "zodiac" "meaning" "ingredients" "traditional" "context" "notes"}
 @media(min-width:1000px){
-  .relphi-focus-entry:has(.relphi-focus-regions){--entry-main-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,.92fr);--focus-entry-overflow:hidden}
-  .relphi-focus-entry:has(.relphi-focus-regions) .full-entry-consolidated{height:100%;min-height:0}
-  .relphi-focus-regions{height:100%;min-height:0;grid-template-rows:4.2rem minmax(0,1.15fr) minmax(0,1fr) 4.2rem;grid-template-areas:"identity identity identity" "meaning ingredients zodiac" "traditional ingredients context" "notes notes notes"}
+  .relphi-focus-entry:has(.relphi-focus-regions){container-type:size;--entry-main-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,.92fr);--focus-entry-overflow:hidden}
+  .relphi-focus-entry:has(.relphi-focus-regions) .full-entry-consolidated{height:100cqh;min-height:0}
+  .relphi-focus-regions{height:100cqh;min-height:0;align-items:stretch;grid-template-rows:4.2rem minmax(0,1.15fr) minmax(0,1fr) 4.2rem;grid-template-areas:"identity identity identity" "meaning ingredients zodiac" "traditional ingredients context" "notes notes notes"}
   .relphi-focus-regions .relphi-focus-region{display:flex;flex-direction:column;border:1px solid #111;border-radius:.7rem;background:#fffdf8;overflow:hidden}
   .relphi-focus-region-body{flex:1 1 auto;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:.45rem .55rem}
   .relphi-focus-region--title .relphi-focus-region-body{display:flex;align-items:center;overflow:auto;padding:.3rem .55rem}
