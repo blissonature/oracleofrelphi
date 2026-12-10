@@ -9890,15 +9890,15 @@ html body .tarot-detail .detail-glyph-panel .or-chip {
 }
 html body .full-entry-hero .locked-relphi-priority,
 html body .full-entry-hero .interpretation-card--priority.locked-relphi-priority {
-  margin: .75rem 0 .25rem !important;
+  margin: var(--relphi-entry-meaning-margin,.75rem 0 .25rem) !important;
   max-width: 62rem !important;
-  padding: .8rem .95rem !important;
-  border-left: 4px solid var(--red, #dc1f18) !important;
+  padding: var(--relphi-entry-meaning-padding,.8rem .95rem) !important;
+  border-left: var(--relphi-entry-meaning-border,4px solid var(--red, #dc1f18)) !important;
   border-top: 0 !important;
   border-right: 0 !important;
   border-bottom: 0 !important;
-  border-radius: .75rem !important;
-  background: rgba(255,250,240,.72) !important;
+  border-radius: var(--relphi-entry-meaning-radius,.75rem) !important;
+  background: var(--relphi-entry-meaning-background,rgba(255,250,240,.72)) !important;
 }
 html body .full-entry-hero .locked-relphi-priority h3 {
   font-size: .78rem !important;
@@ -9907,8 +9907,9 @@ html body .full-entry-hero .locked-relphi-priority h3 {
   margin: 0 0 .45rem !important;
 }
 html body .full-entry-hero .locked-relphi-priority p {
-  font-size: clamp(1.08rem, 1.8vw, 1.32rem) !important;
-  line-height: 1.42 !important;
+  font-family: var(--relphi-entry-meaning-font,inherit);
+  font-size: var(--relphi-entry-meaning-size,clamp(1.08rem, 1.8vw, 1.32rem)) !important;
+  line-height: var(--relphi-entry-meaning-leading,1.42) !important;
   max-width: 58rem !important;
 }
 html body .full-entry-hero .locked-ingredients {
