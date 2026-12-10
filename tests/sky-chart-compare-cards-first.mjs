@@ -31,9 +31,9 @@ try{
  await page.locator('#skyFoundationLearnCore').waitFor({state:'visible'});
  await nav.locator('[data-sky-experience="comparison"]').click();
  await check();
- const card=page.locator('#skyFoundationA'),where=card.locator('[data-sky-drawer="where"]');
- if(!await where.evaluate(el=>el.open))await card.locator('[data-sky-drawer-tab="where"]').click();
- await card.locator('[data-sky-card-swap]').click();
+ const swap=page.locator('#skyComparisonSwap');
+ await swap.waitFor({state:'visible'});
+ await swap.click();
  await page.waitForFunction(()=>JSON.parse(window.RelphiSkyWorkingStorage.getItem('relphiSkyChartA')).name==='B');
  await check();
  await context.close();
