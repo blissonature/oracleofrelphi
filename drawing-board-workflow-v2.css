@@ -125,33 +125,61 @@
 .relphi-focus-region--context{grid-area:context}
 .relphi-focus-region--notes{grid-area:notes}
 .relphi-focus-region--zodiac .zodiac-range-graphic{margin:0}
+.relphi-focus-region--zodiac .zodiac-range-readout{font-weight:800;font-size:.82rem;margin:.15rem 0;text-align:center}
+.relphi-focus-region--zodiac .zodiac-range-dial-ticks{stroke:#111;stroke-width:.75;fill:none}
+.relphi-focus-region--zodiac .zodiac-range-dial-ticks .is-sign-boundary{stroke-width:1.5}
+.relphi-focus-region--zodiac .zodiac-range-dial-endpoints{stroke:#dc1f18;stroke-width:1.5;fill:none}
+.relphi-focus-region--zodiac .zodiac-range-span-value{font-size:12px}
+.relphi-focus-region--zodiac .zodiac-range-span-caption{font-size:5px;letter-spacing:.11em}
 .relphi-focus-region--ingredients .locked-ingredients{margin:0}
 .relphi-focus-region--context .ruler-interaction,.relphi-focus-region--context .relphi-layer{margin:0 0 .4rem}
 .relphi-focus-regions{grid-template-areas:"identity" "zodiac" "meaning" "ingredients" "traditional" "context" "notes"}
 @media(min-width:1000px){
-  .relphi-focus-entry:has(.relphi-focus-regions){container-type:size;--entry-main-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,.92fr);--focus-entry-overflow:hidden}
+  .relphi-focus-entry:has(.relphi-focus-regions){container-type:size;--entry-main-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.04fr);--focus-entry-overflow:hidden}
   .relphi-focus-entry:has(.relphi-focus-regions) .full-entry-consolidated{height:100cqh;min-height:0}
-  .relphi-focus-regions{height:100cqh;min-height:0;align-items:stretch;grid-template-rows:4.2rem minmax(0,1.15fr) minmax(0,1fr) 4.2rem;grid-template-areas:"identity identity identity" "meaning ingredients zodiac" "traditional ingredients context" "notes notes notes"}
-  .relphi-focus-regions .relphi-focus-region{display:flex;flex-direction:column;border:1px solid #111;border-radius:.7rem;background:#fffdf8;overflow:hidden}
+  .relphi-focus-regions{height:100cqh;min-height:0;align-items:stretch;grid-template-rows:3.5rem minmax(0,1.08fr) minmax(0,1fr) 3.75rem;grid-template-areas:"identity identity zodiac" "meaning meaning zodiac" "traditional ingredients context" "notes notes notes"}
+  .relphi-focus-regions .relphi-focus-region{display:flex;flex-direction:column;border:1px solid #111;border-radius:.65rem;background:#fff;overflow:hidden}
   .relphi-focus-region-body{flex:1 1 auto;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:.45rem .55rem}
-  .relphi-focus-region--title .relphi-focus-region-body{display:flex;align-items:center;overflow:auto;padding:.3rem .55rem}
+  .relphi-focus-regions .relphi-focus-region--title{border:0;border-radius:0;border-bottom:2px solid #111;background:transparent}
+  .relphi-focus-region--title .relphi-focus-region-body{display:flex;align-items:center;overflow:auto;padding:.15rem .2rem}
+  .relphi-focus-regions .relphi-focus-region--meaning{border:0;border-left:3px solid var(--red,#dc1f18);border-radius:0;background:#fff8ee}
+  .relphi-focus-regions .relphi-focus-region--notes{border-color:#d9d5cf;background:transparent}
+  .relphi-focus-region--title .full-entry-title-row{justify-content:space-between;gap:.4rem}
+  .relphi-focus-region--meaning .full-entry-title-block{display:block}
+  .relphi-focus-region--meaning .full-entry-hero.system-card{background:transparent;padding:0}
+  .relphi-focus-region--meaning .full-entry-title-block .locked-relphi-priority{background:transparent}
+  .relphi-focus-region--ingredients .locked-ingredient-card{background:#fffdf8;border-color:#ddd}
+  .relphi-focus-region--ingredients .locked-ingredient-card header{border-bottom-color:#ddd}
+  .relphi-focus-region--ingredients .locked-ingredient-type{color:#a61712}
+  .relphi-focus-region--ingredients .locked-ingredient-card h4{color:#111}
+  .relphi-focus-region--ingredients .locked-ingredient-grid{gap:.4rem}
+  .relphi-focus-region--ingredients .locked-ingredient-card header{margin-bottom:.28rem;padding-bottom:.28rem}
+  .relphi-focus-region--traditional .locked-traditional-meta{margin-bottom:.4rem;padding-bottom:.4rem}
+  .relphi-focus-region--traditional .locked-common-lines{gap:.35rem}
+  .relphi-focus-region--traditional .locked-common-lines p,.relphi-focus-region--traditional .locked-traditional-meta p{margin:.2rem 0}
+  .relphi-focus-region--context .ruler-interaction{border:0;border-radius:0;border-top:1px solid #ddd;padding:.45rem 0;background:transparent}
+  .relphi-focus-region--context .system-card{border:0;border-top:1px solid #ddd;border-radius:0;padding:.45rem 0;background:transparent}
   .relphi-focus-region--zodiac .relphi-focus-region-body{display:grid;overflow:hidden;padding:0}
-  .relphi-focus-region--zodiac .zodiac-range-graphic{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;height:100%;box-sizing:border-box;border:0;padding:.35rem}
-  .relphi-focus-region--zodiac .zodiac-range-graphic svg{width:100%;height:100%;min-height:0;max-height:100%;object-fit:contain}
+  .relphi-focus-region--zodiac .zodiac-range-graphic{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;height:100%;box-sizing:border-box;border:0;padding:.4rem .55rem;background:#fff}
+  .relphi-focus-region--zodiac .zodiac-range-graphic>svg{width:100%;height:100%;min-height:0;max-height:100%;object-fit:contain}
+  .relphi-focus-region--zodiac .zodiac-range-graphic h3{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;margin:0;color:#111;justify-self:start;border-bottom:1px solid #111;width:100%;padding-bottom:.35rem}
+  .relphi-focus-region--zodiac .zodiac-range-readout{font-size:.76rem;font-weight:800;text-align:center;line-height:1.25;margin:0;padding:.25rem 0 .1rem;color:#111;font-variant-numeric:tabular-nums}
+  .relphi-focus-region--zodiac .zodiac-range-graphic:has(.zodiac-range-readout) .zodiac-range-center{fill:#fff}
+  .relphi-focus-region--zodiac .zodiac-range-graphic:has(.zodiac-range-readout) .zodiac-range-base{fill:#fffdf8}
   .relphi-focus-region--notes .relphi-focus-region-body{padding:.2rem .55rem}
   .relphi-focus-region--notes .card-user-notes{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.5rem;border:0;padding:0;margin:0}
   .relphi-focus-region--notes .card-user-notes h3,.relphi-focus-region--notes .card-note-status{margin:0}
-  .relphi-focus-region--notes .card-user-notes textarea{height:3rem;min-height:0;resize:none;padding:.3rem .5rem}
+  .relphi-focus-region--notes .card-user-notes textarea{height:2.8rem;min-height:0;resize:none;padding:.3rem .5rem}
   .relphi-focus-region--meaning .full-entry-hero,.relphi-focus-region--traditional .system-card{border:0;box-shadow:none}
   .relphi-focus-region--title .full-entry-title-row{align-items:center}
-  .relphi-focus-region--title .full-entry-title-row h2{font-size:clamp(1.4rem,2.25vw,2rem)!important}
+  .relphi-focus-region--title{--focus-title-size:clamp(1.25rem,1.65vw,1.75rem)}
   .relphi-focus-region--context .relphi-focus-context-heading{margin:0 0 .4rem;font-size:.9rem}
 }
 .relphi-focus-entry .full-entry-hero .full-entry-title-block{grid-area:title!important;max-width:none!important}
 .relphi-focus-entry .full-entry-hero .locked-ingredients{grid-area:ingredients!important}
 .relphi-focus-entry .full-entry-title-row,.relphi-focus-entry .full-entry-hero .locked-relphi-priority{max-width:100%!important}
 .relphi-focus-entry .detail-glyph-panel{max-width:100%!important}
-.relphi-focus-entry .full-entry-title-row h2,.relphi-focus-entry .full-entry-hero .full-entry-title-block h2,.relphi-focus-entry.tarot-detail h2{font-size:clamp(1.75rem,3vw,2.65rem)!important;line-height:1.02!important}
+.relphi-focus-entry .full-entry-title-row h2,.relphi-focus-entry .full-entry-hero .full-entry-title-block h2,.relphi-focus-entry.tarot-detail h2{font-size:var(--focus-title-size,clamp(1.75rem,3vw,2.65rem))!important;line-height:1.02!important}
 .relphi-focus-entry .relphi-focus-reversed{margin:.75rem 0 .25rem!important;padding:.8rem .95rem!important;border-left:4px solid var(--red,#dc1f18)!important;border-radius:.75rem!important;background:rgba(255,250,240,.72)!important}
 .relphi-focus-entry .relphi-focus-reversed h3{margin:0 0 .45rem!important;font-size:.78rem!important;letter-spacing:.1em!important;text-transform:uppercase!important}
 .relphi-focus-entry .relphi-focus-reversed p{margin:0!important;font-size:1.05rem!important;line-height:1.45!important}

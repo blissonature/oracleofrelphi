@@ -4947,7 +4947,7 @@
 
     replaceFocusArt(reader,focusArtImage(card),cardId,reversed);
     if (entry) {
-      entry.innerHTML=ledgerBridge()?.renderCardEntry?.(cardId,'Tarot Ledger entry') || '<p>Card entry unavailable.</p>';
+      entry.innerHTML=ledgerBridge()?.renderCardEntry?.(cardId,'Tarot Ledger entry',{focus:true}) || '<p>Card entry unavailable.</p>';
       entry.querySelectorAll('.tarot-card-art,.full-entry-row-button').forEach(node=>node.remove());
       addFocusReversedMeaning(entry,cardId,reversed);
       addFocusSurfaceContext(entry,index,cardId);
