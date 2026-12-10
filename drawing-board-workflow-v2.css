@@ -152,7 +152,7 @@
   .relphi-focus-shell{overflow:hidden!important}
    .relphi-focus-art-pane{place-items:center!important;overflow:hidden!important;container-type:size;justify-content:center}
   .relphi-focus-art-frame{
-    width:min(100%,calc(100cqh * 500 / 866),20.78rem)!important;
+    width:min(100%,calc((100cqh - var(--focus-art-action-height,0px)) * 500 / 866),20.78rem)!important;
     height:auto!important;
     max-width:100%!important;
     max-height:36rem!important;
@@ -160,7 +160,7 @@
     aspect-ratio:500/866!important;
     overflow:visible!important
   }
-  .relphi-focus-art-pane:has(.relphi-focus-unpack:not([hidden])) .relphi-focus-art-frame{width:min(100%,calc((100cqh - 3rem) * 500 / 866),20.78rem)}
+  .relphi-focus-art-pane:has(.relphi-focus-unpack:not([hidden])){--focus-art-action-height:3rem}
   .relphi-focus-reader.has-long-referent .relphi-focus-shell{overflow-x:hidden!important;overflow-y:auto!important}
   .relphi-focus-reader.has-long-referent .relphi-focus-main{min-height:min(38rem,calc(100dvh - 11rem))!important}
   .relphi-focus-reader.has-long-referent .relphi-focus-art-pane{min-height:min(36rem,calc(100dvh - 13rem))!important}
