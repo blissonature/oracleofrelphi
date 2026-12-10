@@ -4884,6 +4884,43 @@
     const src=artSource?.dataset?.relphiFullSrc || artSource?.currentSrc || artSource?.src || '';
     if (src) art.src=src;
   }
+  // Arrange the canonical Ledger entry once, without copying data, art or bindings.
+  function arrangeFocusEntry(entry) {
+    const main=entry.querySelector('.full-entry-main');
+    const hero=main?.querySelector(':scope > .full-entry-hero');
+    const title=hero?.querySelector('.full-entry-title-block');
+    const heading=title?.querySelector('.full-entry-title-row');
+    if(!main || !hero || !title || !heading) return;
+    const ingredients=hero.querySelector('.locked-ingredients');
+    const traditional=main.querySelector(':scope > .locked-interpretation-comparison');
+    const zodiac=main.querySelector(':scope > .zodiac-range-graphic');
+    const notes=main.querySelector(':scope > .card-user-notes');
+    const context=Array.from(main.children).filter(node=>![hero,traditional,zodiac,notes].includes(node));
+    const region=(name,label,nodes,empty)=>{
+      const section=document.createElement('section');
+      section.className='relphi-focus-region relphi-focus-region--'+name;
+      section.setAttribute('aria-label',label);
+      const body=document.createElement('div');
+      body.className='relphi-focus-region-body';
+      for(const node of nodes) if(node) body.appendChild(node);
+      if(!body.childElementCount && empty){
+        const h=document.createElement('h3');h.textContent=label;
+        const p=document.createElement('p');p.textContent=empty;
+        body.append(h,p);
+      }
+      section.appendChild(body);
+      return section;
+    };
+    const titleRegion=region('title','Card identity',[heading]);
+    const ingredientRegion=region('ingredients','Ingredients',[ingredients],'No ingredients recorded for this card.');
+    const meaningRegion=region('meaning','Relphi interpretation',[hero],'No interpretation recorded for this card.');
+    const traditionalRegion=region('traditional','Common / Traditional interpretation',[traditional],'No traditional interpretation recorded for this card.');
+    const zodiacRegion=region('zodiac','Zodiac range',[zodiac],'No zodiac range applies to this card.');
+    const contextRegion=region('context','Correspondences',context,'No additional correspondences recorded for this card.');
+    const notesRegion=region('notes','Your notes',[notes]);
+    main.replaceChildren(titleRegion,zodiacRegion,meaningRegion,ingredientRegion,traditionalRegion,contextRegion,notesRegion);
+    main.classList.add('relphi-focus-regions');
+  }
   function renderFocusEntry(reader, index) {
     const card=cardAt(index);
     const cardId=String(card?.dataset?.rowCard || '');
@@ -4908,6 +4945,7 @@
       entry.querySelectorAll('.tarot-card-art,.full-entry-row-button').forEach(node=>node.remove());
       addFocusReversedMeaning(entry,cardId,reversed);
       addFocusSurfaceContext(entry,index,cardId);
+      arrangeFocusEntry(entry);
       ledgerBridge()?.bindCardEntry?.(entry);
       entry.scrollTop=0;
     }

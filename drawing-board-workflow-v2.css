@@ -105,24 +105,45 @@
 .relphi-focus-reversed-badge{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:1.85rem!important;padding:.28rem .55rem!important;border:1.5px solid #b81712!important;border-radius:999px!important;background:#fff3f1!important;color:#a51612!important;font-size:.68rem!important;font-weight:950!important;letter-spacing:.07em!important;text-transform:uppercase!important;line-height:1!important}
 .relphi-focus-reversed-badge[hidden]{display:none!important}
 .relphi-focus-close{display:grid!important;place-items:center!important;width:2.2rem!important;height:2.2rem!important;margin:0!important;padding:0!important;border:1px solid #bbb1a8!important;border-radius:50%!important;background:#fff!important;color:#111!important;font-size:1.35rem!important}
-.relphi-focus-main{display:grid!important;grid-template-columns:minmax(10rem,.29fr) minmax(0,.71fr)!important;gap:.7rem!important;min-height:0!important;padding:.65rem!important;overflow:hidden!important;touch-action:pan-y!important;background:#fffdf8!important}
+.relphi-focus-main{display:grid!important;grid-template-columns:minmax(10rem,.22fr) minmax(0,.78fr)!important;gap:.7rem!important;min-height:0!important;padding:.65rem!important;overflow:hidden!important;touch-action:pan-y!important;background:#fffdf8!important}
 .relphi-focus-art-pane{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;box-sizing:border-box!important;min-width:0!important;min-height:0!important;padding:.2rem!important;overflow:auto!important}
 .relphi-focus-art-frame{position:relative!important;display:block!important;box-sizing:border-box!important;width:min(100%,23rem)!important;height:auto!important;aspect-ratio:500/866!important;min-width:0!important;min-height:0!important;max-height:none!important;padding:0!important;overflow:hidden!important}
 .relphi-focus-art{position:absolute!important;inset:0!important;display:block!important;box-sizing:border-box!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;clip-path:none!important;transform:none!important;transform-origin:50% 50%!important}
 .relphi-focus-art.is-reversed{transform:rotate(180deg)!important}
-.relphi-focus-entry{container-type:inline-size;--entry-main-gap:.65rem;--entry-hero-padding:.7rem;--entry-hero-gap:.65rem;--ingredient-grid-gap:.55rem;--ingredient-grid-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));--ingredient-card-padding:.6rem .7rem;min-width:0!important;min-height:0!important;margin:0!important;padding:.2rem .4rem .9rem!important;overflow:auto!important;overscroll-behavior:contain!important;background:#fffdf8!important;color:#111!important;text-align:left!important}
+.relphi-focus-entry{--entry-main-gap:.5rem;--entry-hero-padding:.55rem;--entry-hero-gap:.5rem;--ingredient-grid-gap:.4rem;--ingredient-grid-columns:1fr;--ingredient-card-padding:.45rem .55rem;min-width:0!important;min-height:0!important;margin:0!important;padding:.2rem .4rem .25rem!important;overflow:var(--focus-entry-overflow,auto)!important;overscroll-behavior:contain!important;background:#fffdf8!important;color:#111!important;text-align:left!important}
 .relphi-focus-entry>.eyebrow{margin:.1rem 0 .45rem!important}
 .relphi-focus-entry .tarot-card-art{display:none!important}
 .relphi-focus-entry .full-entry-row-button{display:none!important}
-.relphi-focus-entry .full-entry-hero.system-card{grid-column:1/-1;grid-template-columns:var(--focus-hero-columns,minmax(0,1fr))!important;grid-template-areas:var(--focus-hero-areas,"title" "ingredients")!important}
-.relphi-focus-entry .full-entry-main> *{min-width:0;overflow-wrap:anywhere}
-.relphi-focus-entry .full-entry-main> .relphi-layer,.relphi-focus-entry .full-entry-main> .card-user-notes{grid-column:1/-1}
-@container (min-width: 40rem){
-  .relphi-focus-entry .full-entry-consolidated{--entry-main-columns:repeat(2,minmax(0,1fr));--focus-hero-columns:minmax(0,.42fr) minmax(0,.58fr);--focus-hero-areas:"title ingredients"}
-  .relphi-focus-entry .full-entry-hero .locked-ingredients{align-self:start}
-}
-@container (min-width: 54rem){
-  .relphi-focus-entry .full-entry-consolidated{--focus-hero-columns:minmax(0,.36fr) minmax(0,.64fr)}
+.relphi-focus-entry .full-entry-hero.system-card{grid-template-columns:1fr!important;grid-template-areas:"title"!important}
+.relphi-focus-regions .relphi-focus-region{min-width:0;min-height:0;overflow-wrap:anywhere}
+.relphi-focus-region-body{min-width:0;min-height:0}
+.relphi-focus-region--title{grid-area:identity}
+.relphi-focus-region--meaning{grid-area:meaning}
+.relphi-focus-region--traditional{grid-area:traditional}
+.relphi-focus-region--ingredients{grid-area:ingredients}
+.relphi-focus-region--zodiac{grid-area:zodiac}
+.relphi-focus-region--context{grid-area:context}
+.relphi-focus-region--notes{grid-area:notes}
+.relphi-focus-region--zodiac .zodiac-range-graphic{margin:0}
+.relphi-focus-region--ingredients .locked-ingredients{margin:0}
+.relphi-focus-region--context .ruler-interaction,.relphi-focus-region--context .relphi-layer{margin:0 0 .4rem}
+.relphi-focus-regions{grid-template-areas:"identity" "zodiac" "meaning" "ingredients" "traditional" "context" "notes"}
+@media(min-width:1000px){
+  .relphi-focus-entry:has(.relphi-focus-regions){--entry-main-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,.92fr);--focus-entry-overflow:hidden}
+  .relphi-focus-entry:has(.relphi-focus-regions) .full-entry-consolidated{height:100%;min-height:0}
+  .relphi-focus-regions{height:100%;min-height:0;grid-template-rows:auto minmax(0,1.15fr) minmax(0,1fr) minmax(4.2rem,.42fr);grid-template-areas:"identity identity identity" "meaning ingredients zodiac" "traditional ingredients context" "notes notes notes"}
+  .relphi-focus-regions .relphi-focus-region{display:flex;flex-direction:column;border:1px solid #111;border-radius:.7rem;background:#fffdf8;overflow:hidden}
+  .relphi-focus-region-body{flex:1 1 auto;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:.45rem .55rem}
+  .relphi-focus-region--title .relphi-focus-region-body{overflow:visible;padding:.3rem .55rem}
+  .relphi-focus-region--zodiac .relphi-focus-region-body{display:grid;overflow:hidden;padding:0}
+  .relphi-focus-region--zodiac .zodiac-range-graphic{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;height:100%;box-sizing:border-box;border:0;padding:.35rem}
+  .relphi-focus-region--zodiac .zodiac-range-graphic svg{width:100%;height:100%;min-height:0;max-height:100%;object-fit:contain}
+  .relphi-focus-region--notes .relphi-focus-region-body{padding:.2rem .55rem}
+  .relphi-focus-region--notes .card-user-notes{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.5rem;border:0;padding:0;margin:0}
+  .relphi-focus-region--notes .card-user-notes h3,.relphi-focus-region--notes .card-note-status{margin:0}
+  .relphi-focus-region--notes .card-user-notes textarea{height:3rem;min-height:0;resize:none;padding:.3rem .5rem}
+  .relphi-focus-region--meaning .full-entry-hero,.relphi-focus-region--traditional .system-card{border:0;box-shadow:none}
+  .relphi-focus-region--title .full-entry-title-row{align-items:center}
 }
 .relphi-focus-entry .full-entry-hero .full-entry-title-block{grid-area:title!important;max-width:none!important}
 .relphi-focus-entry .full-entry-hero .locked-ingredients{grid-area:ingredients!important}
