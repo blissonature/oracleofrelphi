@@ -35,8 +35,6 @@ const boot=async(page,compare,harmonicWindow=1)=>{
   ()=>!!document.querySelector('#skyFoundationWheelMount > svg[data-single-sky="A"] [data-layer="a-houses"] path[data-house-cusp-start]'),null,{timeout:20000});
 };
 async function locationFor(page,slot,house){
- // Compare intentionally starts with the Sky Cards; scroll to the actual wheel before hit testing.
- await page.locator('#skyFoundationWheelMount > svg').scrollIntoViewIfNeeded();
  return page.evaluate(({slot,house})=>{
   const layer=slot==='A'?'a-houses':'b-houses';
   const path=document.querySelector('#skyFoundationWheelMount [data-layer="'+layer+'"] > path[data-house="'+house+'"]');
