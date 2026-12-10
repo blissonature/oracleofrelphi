@@ -48,21 +48,29 @@ const authoredEnd=source.indexOf('  function launchConfiguredReading(root,draft)
 assert.ok(authoredStart>=0 && authoredEnd>authoredStart,'reading paths use shared adaptive geometry');
 const authoredCode=source.slice(authoredStart,authoredEnd);
 const authoredContext={
-  RECURSION_ID:'relphi-recursion-13',
-  LEGACY_RECURSION_ID:'relphi-recursion-22',
   genericPositions:mobile.genericPositions,
   ...{Set}
 };
-const {adaptiveReadingPrefab}=vm.runInNewContext(authoredCode+'\n({adaptiveReadingPrefab})',authoredContext);
+const authoredConstants=['POLARITIES_ID','RECURSION_ID','LEGACY_RECURSION_ID'].map(name=>{
+  const declaration=source.split('\n').find(line=>new RegExp('^  const '+name+'\\s*=').test(line));
+  assert.ok(declaration,name+' canonical declaration exists');
+  return declaration;
+}).join('\n');
+const shapeStart=source.indexOf('  const SHAPED_SPREADS=');
+const shapeEnd=source.indexOf('  function shippedSpreadPositions',shapeStart);
+assert.ok(shapeStart>=0 && shapeEnd>shapeStart,'canonical shaped spread definitions exist');
+const {adaptiveReadingPrefab,protectedIds}=vm.runInNewContext(authoredConstants+'\n'+source.slice(shapeStart,shapeEnd)+authoredCode+'\n({adaptiveReadingPrefab,protectedIds:[POLARITIES_ID,RECURSION_ID,LEGACY_RECURSION_ID,...Object.keys(SHAPED_SPREADS)]})',authoredContext);
 for(const name of ['building-blocks','astrological-tarot','see-what-surfaces','custom-active']){
   const prefab={id:name,positions:labels(3).map((label,i)=>({id:'q'+i,label,drawOrder:i+1,transform:{x:i/3,y:0,scale:.3}}))};
   const adapted=adaptiveReadingPrefab(prefab);
   assert.equal(new Set(adapted.positions.map(p=>p.transform.y.toFixed(6))).size,2,
     name+' should use the shared adaptive 2-row mobile layout');
 }
-for(const id of ['saturn-square-9','celtic-cross-10','relphi-recursion-13','relphi-recursion-22']){
+for(const id of ['saturn-square-9','celtic-cross-10',...protectedIds]){
   const prefab={id,positions:[{id:'q1',label:'Question',drawOrder:1,transform:{x:.123,y:.456,scale:.5}}]};
   assert.equal(adaptiveReadingPrefab(prefab),prefab,id+' should retain authored geometry');
+  const derived={...prefab,id:'custom-active',basedOn:id};
+  assert.equal(adaptiveReadingPrefab(derived),derived,id+' derived spread should retain authored geometry');
 }
 
 const old=desktop.legacyGenericPositions(labels(12));
