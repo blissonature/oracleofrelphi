@@ -4896,6 +4896,10 @@
     reader.classList.toggle('has-long-referent',positionText.length>320);
     const polarity=polarityRound(index);
     if (position) position.textContent=polarity?polarityHeading(polarity)+' · '+positionText:positionText;
+    const chapter=reader.querySelector('.relphi-focus-chapter-number');
+    const chapterOrder=orderedNativePositionIndices();
+    const logicalIndex=chapterOrder.indexOf(index);
+    if(chapter)chapter.textContent=logicalIndex>=0?String(logicalIndex+1).padStart(2,'0')+' / '+String(chapterOrder.length).padStart(2,'0'):'';
     if (reversedBadge) reversedBadge.hidden=!reversed;
     if (unpack) {
       const count=Array.isArray((currentSnapshot()||{}).shortListPositionLabels)?(currentSnapshot()||{}).shortListPositionLabels.length:configuredPositionCount();
@@ -5271,7 +5275,7 @@
     reader.setAttribute('role','dialog');
     reader.setAttribute('aria-modal','true');
     reader.setAttribute('aria-label',positionLabel(index,root));
-    reader.innerHTML=`<div class="relphi-focus-shell"><section class="relphi-focus-position-panel" aria-label="Reading question or position"><span class="relphi-focus-reversed-badge" hidden>Reversed</span><strong class="relphi-focus-position"></strong><button type="button" class="relphi-focus-close" aria-label="Close focused card">×</button></section><nav class="relphi-recursion-depth" aria-label="Recursion depth" hidden></nav><div class="relphi-focus-main"><section class="relphi-focus-art-pane" aria-label="Card art"><div class="relphi-focus-art-frame"></div><div class="relphi-focus-art-actions"><button type="button" class="relphi-focus-unpack" hidden>Unpack this card</button></div></section><article class="relphi-focus-entry tarot-detail" aria-label="Full Tarot Ledger entry"></article><section class="relphi-recursion-portal-focus" hidden></section></div><footer><button type="button" class="relphi-focus-prev" aria-label="Previous position">‹</button><div class="relphi-focus-navigator"><div class="relphi-focus-strip" aria-label="Reading positions"></div></div><button type="button" class="relphi-focus-next" aria-label="Next position">›</button></footer></div>`;
+    reader.innerHTML=`<div class="relphi-focus-shell"><section class="relphi-focus-position-panel" aria-label="Reading question or position"><div class="relphi-focus-masthead"><span class="relphi-focus-wordmark">Oracle of <b>Relphi</b></span><span class="relphi-focus-reversed-badge" hidden>Reversed</span><button type="button" class="relphi-focus-close" aria-label="Close focused card">×</button></div><div class="relphi-focus-chapter-heading"><div class="relphi-focus-chapter-index"><span>Chapter</span><span class="relphi-focus-chapter-number"></span></div><strong class="relphi-focus-position"></strong></div></section><nav class="relphi-recursion-depth" aria-label="Recursion depth" hidden></nav><div class="relphi-focus-main"><section class="relphi-focus-art-pane" aria-label="Card art"><div class="relphi-focus-art-frame"></div><div class="relphi-focus-art-actions"><button type="button" class="relphi-focus-unpack" hidden>Unpack this card</button></div></section><article class="relphi-focus-entry tarot-detail" aria-label="Full Tarot Ledger entry"></article><section class="relphi-recursion-portal-focus" hidden></section></div><footer><button type="button" class="relphi-focus-prev" aria-label="Previous position">‹</button><div class="relphi-focus-navigator"><div class="relphi-focus-strip" aria-label="Reading positions"></div></div><button type="button" class="relphi-focus-next" aria-label="Next position">›</button></footer></div>`;
     renderFocusEntry(reader,index);
     renderFocusStrip(reader,index,{preserveScroll:false});
     installFocusStripScrub(reader);
