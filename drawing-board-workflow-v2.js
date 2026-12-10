@@ -4917,6 +4917,12 @@
     const traditionalRegion=region('traditional','Common / Traditional interpretation',[traditional],'No traditional interpretation recorded for this card.');
     const zodiacRegion=region('zodiac','Zodiac range',[zodiac],'No zodiac range applies to this card.');
     const contextRegion=region('context','Correspondences',context,'No additional correspondences recorded for this card.');
+    if(context.length){
+      const contextHeading=document.createElement('h3');
+      contextHeading.className='relphi-focus-context-heading';
+      contextHeading.textContent='Correspondences';
+      contextRegion.querySelector('.relphi-focus-region-body').prepend(contextHeading);
+    }
     const notesRegion=region('notes','Your notes',[notes]);
     main.replaceChildren(titleRegion,zodiacRegion,meaningRegion,ingredientRegion,traditionalRegion,contextRegion,notesRegion);
     main.classList.add('relphi-focus-regions');
