@@ -212,9 +212,9 @@ body.sky-chart-page.sky-foundation-active #chartPanel > :not(#skyFoundationRoot)
 @media(max-width:620px) {
   #skyFoundationRoot {
     grid-template-columns:1fr;
-    grid-template-areas:"comparison" "a" "b";
+    grid-template-areas:"a" "b" "comparison";
   }
-  html[data-sky-last-mode="comparison"] #skyFoundationRoot:has(#skyComparisonSwap:not([hidden])){grid-template-areas:"comparison" "a" "swap" "b"}
+  html[data-sky-last-mode="comparison"] #skyFoundationRoot:has(#skyComparisonSwap:not([hidden])){grid-template-areas:"a" "swap" "b" "comparison"}
   #skyComparisonSwap{grid-area:swap;justify-self:center;transform:none;margin:0;width:32px;height:32px}
   #skyComparisonSwap svg{transform:rotate(90deg)}
   #skyFoundationWheelMount { min-height:300px; padding:4px; }
