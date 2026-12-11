@@ -188,7 +188,7 @@ function renderPlacementProfiles(slot,focus=false){
   const top=profileElement('div','sky-rulership-toolbar');
   if(state.mode==='profile'){
     top.append(profileButton('Matrix',()=>{state.mode='matrix';state.trail=[];renderPlacementProfiles(slot,true)}));
-    const back=profileButton('← Back',()=>{state.trail.pop();if(!state.trail.length)state.mode='matrix';renderPlacementProfiles(slot,true)});
+    const back=profileButton('← Back',()=>{state.trail.pop();if(!state.trail.length)state.mode='matrix';renderPlacementProfiles(slot,true);if(state.trail.length)window.RelphiSkyFoundationInteractions?.selectProfilePlacement?.(slot,state.trail.at(-1).id)});
     top.append(back);
   }
   const heading=profileElement('h3','sky-rulership-heading',state.mode==='matrix'?'Rulership matrix':'Placement profile');heading.tabIndex=-1;
@@ -211,7 +211,7 @@ function renderPlacementProfiles(slot,focus=false){
     state.trail.forEach((item,i)=>{
       if(i)trail.append(profileElement('span','',item.office==null?'›':OFFICE_NAMES[item.office]+(item.reverse?' ↤ ':' → ')));
       const record=model.byId.get(item.id);if(!record)return;
-      const link=profileButton('',()=>{state.trail=state.trail.slice(0,i+1);renderPlacementProfiles(slot,true)});
+      const link=profileButton('',()=>{state.trail=state.trail.slice(0,i+1);renderPlacementProfiles(slot,true);window.RelphiSkyFoundationInteractions?.selectProfilePlacement?.(slot,item.id)});
       link.append(profileGlyph(item.id));link.setAttribute('aria-label',record.entry.name);
       if(i===state.trail.length-1)link.setAttribute('aria-current','page');trail.append(link);
     });
