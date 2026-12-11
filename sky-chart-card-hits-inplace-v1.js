@@ -165,8 +165,6 @@ function ensureStyles(){
   document.getElementById('skyCardHitsInplaceV1Styles')?.remove();
   const style=document.createElement('style');style.id='skyCardHitsInplaceV4Styles';
   style.textContent=`
-.sky-card-rulers-grid>.sky-card-ruler-detail.sky-card-ruler-detail-inline{grid-column:1/-1;margin:0;min-width:0;animation:skyCardHitsInlineOpen .14s ease-out}
-@keyframes skyCardHitsInlineOpen{from{opacity:.35;transform:translateY(-3px)}to{opacity:1;transform:none}}
 .sky-card-house-row[data-ruler-spans-enhanced="true"]{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important;padding:0!important;overflow:hidden!important;align-items:stretch!important}
 .sky-card-house-toggle{appearance:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.55rem;width:100%;min-height:42px;padding:.55rem .65rem;border:0;background:#fffdfa;color:#211d19;cursor:pointer;text-align:left}
 .sky-card-house-toggle:hover,.sky-card-house-toggle:focus-visible{background:#f8f4ee;outline:none}
@@ -188,12 +186,6 @@ function ensureStyles(){
   document.head.appendChild(style);
 }
 
-function placeRulerDetail(root){
-  const grid=root.querySelector('.sky-card-rulers-grid'),detail=root.querySelector('.sky-card-ruler-detail');if(!grid||!detail)return;
-  const active=grid.querySelector('.sky-card-ruler.is-active');if(!active)return;
-  if(detail.parentElement!==grid||detail.previousElementSibling!==active)active.insertAdjacentElement('afterend',detail);
-  detail.classList.add('sky-card-ruler-detail-inline');
-}
 function signOfDecan(node){return node.querySelector('[data-relphi-card-sign]')?.dataset.relphiCardSign||''}
 function decanIndex(node){const text=String(node?.querySelector?.('.sky-card-house-decan-label')?.textContent||node?.title||''),match=text.match(/(\d+)\s*[–-]/);return match?Math.max(0,Math.min(2,Math.floor(Number(match[1])/10))):-1}
 function progressiveCopy(name,meaning,glyphId,cardLabel){
@@ -316,7 +308,7 @@ function toggleProgressive(button){
   const referent=group.querySelector(':scope > [data-card-house-progressive-referent]');if(!referent)return;
   const expanded=button.getAttribute('aria-expanded')==='true';button.setAttribute('aria-expanded',expanded?'false':'true');referent.hidden=expanded;markTipSeen();
 }
-function enhanceRoot(root){if(!root)return;placeRulerDetail(root);groupHouseSpans(root);hydrateHouseGlyphs(root)}
+function enhanceRoot(root){if(!root)return;groupHouseSpans(root);hydrateHouseGlyphs(root)}
 function enhanceAll(){queued=false;document.querySelectorAll('.sky-card-hits-structure').forEach(enhanceRoot)}
 function schedule(){if(queued)return;queued=true;requestAnimationFrame(enhanceAll)}
 function watchMount(mount){if(!mount||watched.has(mount))return;watched.add(mount);new MutationObserver(records=>{if(records.some(r=>r.type==='childList'))schedule()}).observe(mount,{childList:true,subtree:true})}

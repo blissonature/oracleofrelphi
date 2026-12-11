@@ -40,6 +40,7 @@ jobs:
       - name: Assert Card Hits fingerprint and drawer
         run: |
           python3 -m http.server 4173 > /tmp/sky-chart-card-hits-server.log 2>&1 &
+          node tests/sky-chart-ruler-derivation-browser.mjs
           cat > sky-card-hits-check.mjs <<'EOF'
           import { chromium } from 'playwright';
           import assert from 'node:assert/strict';
