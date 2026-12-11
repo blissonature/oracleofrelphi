@@ -766,6 +766,11 @@
     captureFocus,
     restoreFocus,
     getSelectionOrigin,
+    selectProfilePlacement(slot,id){
+      const node=[...document.querySelectorAll('.sky-foundation-row[data-interactive="placement"]')].find(row=>row.dataset.sky===slot&&row.dataset.placement===id);
+      if(!node)return false;
+      toggleInteractiveNode(node,{force:true,profileNavigation:true});return true;
+    },
     selectRelationshipRow,
     clearRelationshipRow,
     learnSignContext,
@@ -854,14 +859,15 @@
   // Every input method uses the same selection state transition. Touch invokes
   // it directly rather than dispatching a second click through unrelated
   // capture-phase listeners (which can retarget or consume that click).
-  function toggleInteractiveNode(node){
+  function toggleInteractiveNode(node,{force=false,profileNavigation=false}={}){
     if(!node||(node.dataset.interactive==='aspect'&&!aspectInteractive(node)))return;
     wheelOnlyExternal=false;
     rowLockedState=null;rowHoverState=null;
     const next=specFrom(node);
     if(!next||next.kind==='aspect'&&!next.value)return;
     if(next?.kind==='aspect'&&window.RelphiSkyStartupMode?.readMode?.()==='learn')next.learnAnchor=learnSignForState(lockedState);
-    if(next.kind!=='aspect'&&same(lockedState,next)){lockedState=null;selectionOrigin=null}
+    const profileLink=!!node.dataset.rulershipTarget;
+    if(!force&&!profileLink&&next.kind!=='aspect'&&same(lockedState,next)){lockedState=null;selectionOrigin=null}
     else{lockedState=next;selectionOrigin=originFromNode(node,next);if(next.kind==='sign'||next.kind==='house')playCoreTone(next)}
     hoverState=null;applyState();
     showSectorDescription(node,lockedState);
@@ -871,6 +877,8 @@
       // Explicit selection changes close the previous tile; hover never does.
       window.RelphiInlineRelationship?.collapse?.();
     }
+    if(profileLink)window.RelphiSkyPlacementProfiles?.navigate?.(node);
+    else if(next.kind==='placement'&&lockedState&&!profileNavigation)window.RelphiSkyPlacementProfiles?.selectFromChart?.(next.sky,next.value);
   }
   // One touch-to-click adapter owned by the foundation controller. Touch hover is
   // never selection state; one completed tap produces exactly one click.
