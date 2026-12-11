@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import path from 'node:path';
-const a=168+22/60, mc=76+16/60, ic=mc+180, dsc=a+180;
+const a=168.5, mc=76.5, ic=mc+180, dsc=a+180;
 const cusp=[a,a+(ic-a)/3,a+2*(ic-a)/3,ic,ic+(dsc-ic)/3,ic+2*(dsc-ic)/3,dsc,(dsc+(mc+360-dsc)/3)%360,(dsc+2*(mc+360-dsc)/3)%360,mc,mc+(a-mc)/3,mc+2*(a-mc)/3];
-const coords={Sun:195,Moon:118+25/60,Mercury:206+10/60,Venus:169+53/60,Mars:167+52/60,Jupiter:307+9/60,Saturn:235+34/60,Uranus:254+51/60,Neptune:271+1/60,Pluto:213+53/60,Ascendant:a,Midheaven:mc};
-const sky={name:'Rulership fixture',metadata:{savedSkyId:'rulers-test',savedSkyName:'Rulership fixture'},calcProfile:{dateTime:'1985-10-08T04:37',instant:'1985-10-08T08:37:00.000Z',location:'Malden, Massachusetts',timeZone:'America/New_York',latitude:42.42,longitude:-71.07,houseSystem:'porphyry',timeUnknown:false},houseCusps:cusp,placements:Object.fromEntries(Object.entries(coords).map(([name,longitude])=>[name,{name,longitude}]))};
+const coords={Sun:195.5,Moon:118.5,Mercury:206.5,Venus:169.5,Mars:167.5,Jupiter:307.5,Saturn:235.5,Uranus:254.5,Neptune:271.5,Pluto:213.5,Ascendant:a,Midheaven:mc};
+const sky={name:'Rulership fixture',metadata:{savedSkyId:'rulers-test',savedSkyName:'Rulership fixture'},calcProfile:{dateTime:'2000-01-01T12:00',instant:'2000-01-01T12:00:00.000Z',location:'Synthetic test location',timeZone:'UTC',latitude:0,longitude:0,houseSystem:'porphyry',timeUnknown:false},houseCusps:cusp,placements:Object.fromEntries(Object.entries(coords).map(([name,longitude])=>[name,{name,longitude}]))};
 const unknown={...sky,name:'Unknown time',metadata:{savedSkyId:'unknown-rulers'},calcProfile:{...sky.calcProfile,timeUnknown:true,houseSystem:'none',instant:''},houseCusps:[],placements:Object.fromEntries(Object.entries(coords).filter(([name])=>!['Moon','Ascendant','Midheaven'].includes(name)).map(([name,longitude])=>[name,{name,longitude}]))};
 const browser=await chromium.launch({headless:true});
 try{
