@@ -84,7 +84,7 @@
       document.querySelectorAll('.menu-container a[href]').forEach(a=>{
         const href=a.getAttribute('href');
         if(href==='planetaryhours.html'){const url=new URL(location.href);url.hash='';a.href=url.href;}
-        else if(href==='sky-chart.html'){a.href='/sky-chart-preview/sky-chart.html?ref=cb33e87ebc9c63f481cda251454c80e86a5da295';}
+        else if(href==='sky-chart.html'){a.href='/sky-chart-preview/sky-chart.html?ref=d6dab66154a0d4ce59e7d8045dd71c8d2de07fab';}
         else if(!/^(?:https?:|#|\/)/i.test(href)){a.href=new URL(href,location.origin+'/').href;}
       });
     }
@@ -194,7 +194,7 @@
       loadCanonicalGlyphRuntime(function () {
         appendScript('standardize-zodiac-wheels.js?v=7');
         appendScript('relphi-inline-glyph-consumer-v1.js?v=3');
-        appendScript('planetary-hours-sect-v1.js?v=5');
+        appendScript('planetary-hours-sect-v1.js?v=6');
       });
       appendScript('planetary-hours-location-prompt.js?v=5');
       appendScript('planetary-hours-moon-position-v1.js?v=2');
