@@ -1,0 +1,36 @@
+name: Relationship tile centered Copy browser
+on:
+  pull_request:
+    paths:
+      - 'sky-chart-inline-expanded-header-v1.js'
+      - 'sky-chart-inline-relationship-v5.js'
+      - 'tests/sky-chart-relationship-copy-center.mjs'
+      - '.github/workflows/sky-chart-relationship-copy-center.yml'
+jobs:
+  acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --check sky-chart-inline-relationship-v5.js
+          node --check sky-chart-inline-expanded-header-v1.js
+          node --test tests/sky-chart-relationship-timing-aspect-referent.test.mjs
+          npm install --no-save playwright@1.52.0 luxon@3 suncalc@1.9.0
+          npx playwright install --with-deps chromium
+      - run: |
+          mkdir -p test-results
+          python3 -m http.server 4173 >/tmp/center-copy-http.log 2>&1 &
+          node tests/sky-chart-relationship-copy-center.mjs
+      - name: Verify exact self-hosted preview
+        env:
+          RELPHI_EXACT_PREVIEW: https://oracleofrelphi.com/sky-chart-preview/sky-chart.html?ref=${{ github.event.pull_request.head.sha }}
+        run: node tests/sky-chart-relationship-copy-center.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: centered-copy-screenshots
+          path: test-results/relationship-copy-*.png
