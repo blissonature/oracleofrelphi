@@ -107,12 +107,6 @@ function ensureStyles(){
   document.head.appendChild(style);
 }
 
-function placeRulerDetail(root){
-  const grid=root.querySelector('.sky-card-rulers-grid'),detail=root.querySelector('.sky-card-ruler-detail');if(!grid||!detail)return;
-  const active=grid.querySelector('.sky-card-ruler.is-active');if(!active)return;
-  if(detail.parentElement!==grid||detail.previousElementSibling!==active)active.insertAdjacentElement('afterend',detail);
-  detail.classList.add('sky-card-ruler-detail-inline');
-}
 function signOfDecan(node){return node.querySelector('[data-relphi-card-sign]')?.dataset.relphiCardSign||''}
 function decanIndex(node){const text=String(node?.querySelector?.('.sky-card-house-decan-label')?.textContent||node?.title||''),match=text.match(/(\d+)\s*[–-]/);return match?Math.max(0,Math.min(2,Math.floor(Number(match[1])/10))):-1}
 function progressiveCopy(name,meaning,glyphId,cardLabel){
@@ -232,7 +226,7 @@ function toggleProgressive(button){
   const referent=group.querySelector(':scope > [data-card-house-progressive-referent]');if(!referent)return;
   const expanded=button.getAttribute('aria-expanded')==='true';button.setAttribute('aria-expanded',expanded?'false':'true');referent.hidden=expanded;markTipSeen();
 }
-function enhanceRoot(root){if(!root)return;placeRulerDetail(root);groupHouseSpans(root);hydrateHouseGlyphs(root)}
+function enhanceRoot(root){if(!root)return;groupHouseSpans(root);hydrateHouseGlyphs(root)}
 function enhanceAll(){queued=false;document.querySelectorAll('.sky-card-hits-structure').forEach(enhanceRoot)}
 function schedule(){if(queued)return;queued=true;requestAnimationFrame(enhanceAll)}
 function watchMount(mount){if(!mount||watched.has(mount))return;watched.add(mount);new MutationObserver(records=>{if(records.some(r=>r.type==='childList'))schedule()}).observe(mount,{childList:true,subtree:true})}
