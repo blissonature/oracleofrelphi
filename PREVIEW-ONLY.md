@@ -1,0 +1,2 @@
+# Preview transport only
+This branch is never to be merged. Source: cb33e87ebc9c63f481cda251454c80e86a5da295 (PR #437, passed desktop/mobile Chromium). The deployed first-party loader fetches sky-chart.html at the requested ref. Here that filename is a preview entry for the Planetary Hours document from the tested source. The clock algorithm is unchanged. The preview entry predeclares its existing enhancement scripts for the loader, and the preview-only routing selects the correct document context. Main and PR #437 are untouched.

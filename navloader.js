@@ -4,7 +4,7 @@
 
   function appendScript(src, onload, onerror) {
     const base = src.split('?')[0];
-    const existing = document.querySelector('script[src^="' + base + '"]');
+    const existing = document.querySelector('script[src^="' + base + '"],script[data-preview-js^="' + base + '"]');
     if (existing) {
       if (onload) setTimeout(onload, 0);
       return existing;
@@ -27,7 +27,7 @@
   }
 
   function isSkyChartContext() {
-    return /(^|\/)sky-chart\.html$/.test(location.pathname) && !isTarotPreviewDocument();
+    return /(^|\/)sky-chart\.html$/.test(location.pathname) && !isTarotPreviewDocument() && document.documentElement.dataset.relphiPreviewPage !== 'planetaryhours';
   }
 
   function isPlanetaryHoursContext() {
@@ -79,6 +79,14 @@
       const holder = document.createElement('div');
       holder.innerHTML = html;
       document.body.insertBefore(holder, document.body.firstChild);
+    }
+    if (document.documentElement.dataset.relphiPreviewPage === 'planetaryhours') {
+      document.querySelectorAll('.menu-container a[href]').forEach(a=>{
+        const href=a.getAttribute('href');
+        if(href==='planetaryhours.html'){const url=new URL(location.href);url.hash='';a.href=url.href;}
+        else if(href==='sky-chart.html'){a.href='/sky-chart-preview/sky-chart.html?ref=cb33e87ebc9c63f481cda251454c80e86a5da295';}
+        else if(!/^(?:https?:|#|\/)/i.test(href)){a.href=new URL(href,location.origin+'/').href;}
+      });
     }
     ensureNavStyles();
     initMenu();

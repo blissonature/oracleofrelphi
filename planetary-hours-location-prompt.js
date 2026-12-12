@@ -1,7 +1,7 @@
 // Planetary Hours location handoff, mobile settings cleanup, and hour-24 countdown correction.
 (function () {
   'use strict';
-  if (!/(^|\/)planetaryhours\.html$/.test(location.pathname)) return;
+  if (!/(^|\/)planetaryhours\.html$/.test(location.pathname) && document.documentElement.dataset.relphiPreviewPage!=='planetaryhours') return;
 
   const DISMISS_KEY = 'relphiPlanetaryHoursLocationPromptDismissed';
 

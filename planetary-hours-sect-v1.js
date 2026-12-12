@@ -2,7 +2,7 @@
 // Planet glyphs are rendered only through the canonical Relphi glyph component.
 (function () {
   'use strict';
-  if (!/(^|\/)planetaryhours\.html$/.test(location.pathname) || window.__relphiPlanetaryHoursSectV1) return;
+  if ((!/(^|\/)planetaryhours\.html$/.test(location.pathname) && document.documentElement.dataset.relphiPreviewPage!=='planetaryhours') || window.__relphiPlanetaryHoursSectV1) return;
   window.__relphiPlanetaryHoursSectV1 = true;
 
   const PLANETS = Object.freeze([
