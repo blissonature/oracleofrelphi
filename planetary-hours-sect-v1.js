@@ -32,47 +32,9 @@
   function isPreviewing() { return /^Previewing\b/i.test(document.getElementById('heptagramHourLabel')?.textContent?.trim() || ''); }
   function zone() { return document.getElementById('tzSelect')?.value || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; }
 
-  function parseZonedDateTime(value, timeZone) {
-    if (!value) return null;
-    if (window.luxon?.DateTime) {
-      const dt = window.luxon.DateTime.fromISO(String(value), { zone:timeZone || zone() });
-      if (dt.isValid) return dt.toJSDate();
-    }
-    const fallback = new Date(value);
-    return Number.isNaN(fallback.getTime()) ? null : fallback;
-  }
-
-  function wheelContext() {
-    const card = document.getElementById('phCurrentWheelCard');
-    if (!card?.href) return null;
-    try {
-      const url = new URL(card.href, location.href);
-      const latitude = Number(url.searchParams.get('lat'));
-      const longitude = Number(url.searchParams.get('lon'));
-      const timeZone = url.searchParams.get('tz') || zone();
-      const instant = parseZonedDateTime(url.searchParams.get('datetime'), timeZone);
-      return instant && Number.isFinite(latitude) && Number.isFinite(longitude) ? { instant, latitude, longitude, timeZone } : null;
-    } catch (_) { return null; }
-  }
-
-  function controlsContext() {
-    const latitude = Number(document.getElementById('lat')?.value);
-    const longitude = Number(document.getElementById('lon')?.value);
-    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
-    const timeZone = zone();
-    if (document.getElementById('useSystem')?.checked !== false) return { instant:new Date(), latitude, longitude, timeZone };
-    const date = document.getElementById('datePick')?.value;
-    const time = document.getElementById('timePick')?.value;
-    const instant = parseZonedDateTime(date && time ? date + 'T' + time : '', timeZone);
-    return instant ? { instant, latitude, longitude, timeZone } : null;
-  }
-
   function activeContext() {
-    const linked = wheelContext();
-    const controls = controlsContext();
-    if (isPreviewing() && linked) return linked;
-    if (document.getElementById('useSystem')?.checked !== false && controls) return controls;
-    return linked || controls;
+    const context = window.RelphiPlanetaryHoursMoment?.read();
+    return context ? {instant:new Date(context.instant),latitude:context.latitude,longitude:context.longitude,timeZone:context.timeZone} : null;
   }
 
   function eclipticLongitude(body, instant) {

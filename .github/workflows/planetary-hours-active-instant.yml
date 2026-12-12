@@ -1,0 +1,23 @@
+name: Planetary Hours exact active instant
+on:
+  pull_request:
+    paths:
+      - 'planetaryhours.html'
+      - 'planetary-hours*.js'
+      - 'navloader.js'
+      - 'tests/planetary-hours-active-instant.mjs'
+      - '.github/workflows/planetary-hours-active-instant.yml'
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.52.0 luxon@3 suncalc@1.9.0
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 4173 >/tmp/planetary-hours-http.log 2>&1 &
+          node tests/planetary-hours-active-instant.mjs

@@ -19,18 +19,9 @@
   }
 
   function selectedDate() {
-    const useSystem = document.getElementById('useSystem');
-    if (!useSystem || useSystem.checked) return new Date();
-    const dateValue = document.getElementById('datePick')?.value;
-    const timeValue = document.getElementById('timePick')?.value || '00:00';
-    const zone = document.getElementById('tzSelect')?.value || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-    if (!dateValue) return new Date();
-    if (window.luxon?.DateTime) {
-      const zoned = window.luxon.DateTime.fromISO(dateValue + 'T' + timeValue, { zone:zone });
-      if (zoned.isValid) return zoned.toJSDate();
-    }
-    const fallback = new Date(dateValue + 'T' + timeValue);
-    return Number.isNaN(fallback.getTime()) ? new Date() : fallback;
+    const context = window.RelphiPlanetaryHoursMoment?.read();
+    if (!context) throw new Error('Planetary Hours moment unavailable');
+    return new Date(context.instant);
   }
 
   function moonLongitude(date) {
