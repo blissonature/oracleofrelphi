@@ -4,7 +4,6 @@ import fs from 'node:fs';
 const page=fs.readFileSync('planetaryhours.html','utf8');
 const standardizer=fs.readFileSync('standardize-zodiac-wheels.js','utf8');
 const nav=fs.readFileSync('navloader.js','utf8');
-const integrity=fs.readFileSync('planetary-hours-active-time-integrity-v1.js','utf8');
 const whereWhen=fs.readFileSync('sky-chart-where-when-v3.js','utf8');
 const skyChart=fs.readFileSync('sky-chart.html','utf8');
 const heptagramArt=page.slice(page.indexOf('const heptagramCanonicalArt'),page.indexOf('function canonicalPlanetGlyphMarkup'));
@@ -24,7 +23,8 @@ assert.match(page,/const glyphColor=isHour\?color:'#ffffff', fill=isHour\?'#ffff
 assert.doesNotMatch(page,/const glyphColor=isHour\?'#ffffff':color, fill=isHour\?color:'#ffffff'/);
 assert.match(page,/data-direct-heptagram-ready|directHeptagramReady/);
 assert.doesNotMatch(nav,/relphi-ph-visual-boot-mask|ensurePlanetaryHoursVisualBootStyle/);
-assert.doesNotMatch(integrity,/correctHour24|ph-heptagram-node/);
+assert.doesNotMatch(nav,/planetary-hours-active-time-integrity/);
+assert.doesNotMatch(page,/activePreviewMoment/);
 assert.doesNotMatch(standardizer,/installPlanetaryHoursBootMask|relphi-ph-visual-boot-mask/);
 assert.match(standardizer,/isPlanetaryHoursOwnedSvg/);
 assert.doesNotMatch(standardizer,/planetary-hours-sky-chart-visual-parity|loadPlanetaryHoursParity/);
