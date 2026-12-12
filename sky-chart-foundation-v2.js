@@ -184,7 +184,7 @@ function renderPlacementProfiles(slot,focus=false){
   const state=placementProfiles[slot];if(!state||!state.ledger.isConnected)return;
   const {host,ledger,model}=state;
   const step=state.trail.at(-1),p=model.byId.get(step?.id),row=p?profileRow(state,p.id):null;
-  ledger.querySelectorAll(':scope > .sky-foundation-row[data-canonical-ledger-identity]').forEach(node=>node.setAttribute('aria-expanded',String(node===row)));
+  ledger.querySelectorAll(':scope > .sky-foundation-row[data-canonical-ledger-identity]').forEach(node=>{node.setAttribute('aria-expanded',String(node===row));if(node!==row)node.removeAttribute('aria-controls')});
   if(!row){host.remove();host.replaceChildren();return}
   // The original coordinate row is the profile header. Keep every other
   // placement and the Chart Angles/house system section in their original DOM.
