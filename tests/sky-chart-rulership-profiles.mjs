@@ -8,9 +8,14 @@ const cusp=[a,a+(ic-a)/3,a+2*(ic-a)/3,ic,ic+(dsc-ic)/3,ic+2*(dsc-ic)/3,dsc,(dsc+
 const coords={Sun:195.5,Moon:118.5,Mercury:206.5,Venus:169.5,Mars:167.5,Jupiter:307.5,Saturn:235.5,Uranus:254.5,Neptune:271.5,Pluto:213.5,Ascendant:a,Midheaven:mc};
 const sky={name:'Rulership fixture',metadata:{savedSkyId:'rulers-test',savedSkyName:'Rulership fixture'},calcProfile:{dateTime:'2000-01-01T12:00',instant:'2000-01-01T12:00:00.000Z',location:'Synthetic test location',timeZone:'UTC',latitude:0,longitude:0,houseSystem:'porphyry',timeUnknown:false},houseCusps:cusp,placements:Object.fromEntries(Object.entries(coords).map(([name,longitude])=>[name,{name,longitude}]))};
 const unknown={...sky,name:'Unknown time',metadata:{savedSkyId:'unknown-rulers'},calcProfile:{...sky.calcProfile,timeUnknown:true,houseSystem:'none',instant:''},houseCusps:[],placements:Object.fromEntries(Object.entries(coords).filter(([name])=>!['Moon','Ascendant','Midheaven'].includes(name)).map(([name,longitude])=>[name,{name,longitude}]))};
+const event=process.env.GITHUB_EVENT_PATH?JSON.parse(await fs.readFile(process.env.GITHUB_EVENT_PATH,'utf8')):null;
+const ref=event?.pull_request?.head?.sha||process.env.PREVIEW_REF;
+if(event?.pull_request)assert.match(ref||'',/^[0-9a-f]{40}$/);
+const targets=[['local','http://127.0.0.1:4173/sky-chart.html']];
+if(ref)targets.push(['hosted','https://oracleofrelphi.com/sky-chart-preview/sky-chart.html?ref='+ref]);
 const browser=await chromium.launch({headless:true});
 try{
- for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
+ for(const [target,url] of targets) for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
    const mobile=viewport.width<620;
    const context=await browser.newContext({viewport,hasTouch:mobile,isMobile:mobile});
    const page=await context.newPage();
@@ -20,7 +25,11 @@ try{
      sessionStorage.setItem('relphiSkyChartA',JSON.stringify(sky));sessionStorage.setItem('relphiSkyChartB',JSON.stringify(unknown));
      sessionStorage.setItem('relphiSkyChartLastModeV1','comparison');
    },{sky,unknown});
-   await page.goto('http://127.0.0.1:4173/sky-chart.html',{waitUntil:'domcontentloaded'});
+   await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000});
+   if(target==='hosted'){
+     await page.waitForFunction(ref=>document.baseURI.includes(ref)&&!!document.querySelector('script[data-preview-js^="sky-chart-foundation-v2.js"]'),ref,{timeout:60000});
+     console.log('HOSTED REVISION',await page.evaluate(()=>({url:location.href,base:document.baseURI,source:document.querySelector('script[data-preview-js^="sky-chart-foundation-v2.js"]')?.dataset.previewJs})));
+   }
    await page.waitForSelector('#skyFoundationRoot[aria-busy="false"]',{timeout:45000});
    await page.waitForFunction(()=>document.querySelector('#skyFoundationA .sky-foundation-row[data-placement="mars"]'));
    const act=async locator=>mobile?locator.tap():locator.click();
@@ -39,7 +48,7 @@ try{
    const view=A.locator('.sky-rulership-view');
    const current=()=>view.evaluate(el=>el.previousElementSibling.dataset.placement);
    const ruler=office=>view.locator('.sky-rulership-matrix [data-rulership-office="'+office+'"]');
-   await A.screenshot({path:'test-results/placements-original-'+viewport.width+'.png'});
+   await A.screenshot({path:'test-results/placements-'+target+'-original-'+viewport.width+'.png'});
    await act(original('mars'));
    await view.waitFor({state:'visible'});
    assert.equal(await current(),'mars','profile follows original Mars row');
@@ -50,7 +59,7 @@ try{
    assert.deepEqual(await view.locator('.sky-rulership-matrix [data-rulership-office]').evaluateAll(ns=>ns.map(n=>n.dataset.rulershipTarget)),['sun','mercury','venus']);
    assert.equal(await view.locator('.sky-rulership-matrix .relphi-house-medallion').count(),3,'reuses colored house medallions');
    assert(await page.locator('#skyFoundationWheelMount [data-sky="A"][data-placement="mars"].is-selected').count()>0,'Mars selected on wheel');
-   await A.screenshot({path:'test-results/placements-inline-'+viewport.width+'.png'});
+   await A.screenshot({path:'test-results/placements-'+target+'-inline-'+viewport.width+'.png'});
    if(!mobile){await ruler(0).hover();await page.waitForFunction(()=>document.querySelector('#skyFoundationWheelMount [data-sky="A"][data-placement="sun"].is-hovered'));}
    await act(ruler(0));assert.equal(await current(),'sun');
    await act(ruler(1));assert.equal(await current(),'venus');
@@ -80,7 +89,7 @@ try{
    assert.equal(await unknownRow.locator('td').nth(1).locator('button').getAttribute('data-rulership-target'),'mercury');
    assert.equal(await unknownRow.locator('.relphi-house-medallion').count(),0);
    assert(await B.locator('.sky-rulership-matrix').evaluate(el=>el.scrollWidth<=el.clientWidth+2),'no matrix overflow');
-   console.log('PASS original placements ledger, inline profile, medallions, angles, recursive circuit, inverse offices, wheel selection, known/unknown sky isolation, '+viewport.width);
+   console.log(target,'PASS original placements ledger, inline profile, medallions, angles, recursive circuit, inverse offices, wheel selection, known/unknown sky isolation, '+viewport.width);
    await context.close();
  }
 }finally{await browser.close()}
