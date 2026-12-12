@@ -26,14 +26,14 @@ try{
    await panel.locator('[data-card-ruler="Venus"]').click();
    const detail=panel.locator('[data-card-ruler-detail="Venus"]');
    await detail.waitFor({state:'visible'});
-   await detail.locator('[data-relphi-card-sign] svg').first().waitFor({state:'visible'});
+   await page.waitForFunction(slot=>{const nodes=[...document.querySelectorAll('#skyFoundation'+slot+' [data-card-ruler-detail="Venus"] [data-relphi-card-sign]')];return nodes.length>0&&nodes.every(n=>n.dataset.relphiCardSignHydrated==='true'&&n.querySelector('svg'))},slot);
    const glyphs=await detail.locator('[data-relphi-card-sign]').evaluateAll(nodes=>nodes.map(n=>({host:n.getBoundingClientRect().width,svg:n.querySelector('svg')?.getBoundingClientRect().width})));
    assert.ok(glyphs.length>0&&glyphs.every(g=>g.host>=27&&g.svg>=27),JSON.stringify(glyphs));
    const singleRuler=await copied(detail.locator('[data-card-scheme-copy="rulers"][data-card-scheme-value="Venus"]'));
    assert.match(singleRuler,/## Venus/);assert.match(singleRuler,/Signs: Taurus, Libra/);
    assert.equal((singleRuler.match(/^## /gm)||[]).length,1);
    assert.equal(await page.evaluate(()=>document.documentElement.dataset.skyCardRulerFocus),'Venus');
-   assert.ok((await copied(allRulers)).includes(singleRuler.split('\\n\\n').slice(1).join('\\n\\n')));
+   assert.ok((await copied(allRulers)).includes(singleRuler.split('\n\n').slice(1).join('\n\n')));
    assert.equal(await page.evaluate(()=>document.documentElement.dataset.skyCardRulerFocus),'Venus');
    console.log('PASS ruler glyphs, individual and complete clipboard, stable focus '+slot+' '+viewport.width);
    await panel.locator('[data-card-hits-view="houses"]').click();
@@ -68,7 +68,7 @@ try{
     const singleHouse=await copied(ninth.locator('[data-card-scheme-copy="houses"][data-card-scheme-value="9"]'));
     assert.match(singleHouse,/## House 9/);assert.match(singleHouse,/House ruler: Venus/);assert.match(singleHouse,/Cusp sign: Taurus/);assert.match(singleHouse,/Sign ruler: Mercury/);assert.match(singleHouse,/Nine of Swords/);assert.match(singleHouse,/Face lord: Mars/);
     assert.equal((singleHouse.match(/^## House /gm)||[]).length,1);
-    assert.ok(allHouseText.includes(singleHouse.split('\\n\\n').slice(1).join('\\n\\n')));
+    assert.ok(allHouseText.includes(singleHouse.split('\n\n').slice(1).join('\n\n')));
     assert.equal(await ninth.locator('[data-card-house-toggle="9"]').getAttribute('aria-expanded'),'true');
     await copied(allHouses);
     assert.equal(await ninth.locator('[data-card-house-toggle="9"]').getAttribute('aria-expanded'),'true');
@@ -77,6 +77,14 @@ try{
     await cusp.locator('[data-card-house-detail-role="ruler"] .sky-card-house-progressive-referent').waitFor({state:'visible'});
     await ninth.locator('[data-card-house-toggle="9"]').click();
     await ninth.locator('.sky-card-house-detail').waitFor({state:'hidden'});
+   }
+   if(slot==='B'){
+    const first=panel.locator('[data-house-number="1"]');
+    await first.locator('[data-card-house-toggle="1"]').click();
+    const single=await copied(first.locator('[data-card-scheme-copy="houses"][data-card-scheme-value="1"]'));
+    assert.match(single,/^# Sky B/);assert.match(single,/## House 1/);
+    assert.ok(allHouseText.includes(single.split('\n\n').slice(1).join('\n\n')));
+    assert.equal(await first.locator('[data-card-house-toggle="1"]').getAttribute('aria-expanded'),'true');
    }
    console.log('PASS cusp ruler parity, all 12 houses, '+slot+' '+viewport.width);
   }
