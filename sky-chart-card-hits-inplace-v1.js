@@ -11,7 +11,6 @@ const NS='http://www.w3.org/2000/svg';
 const SIGN_RULERS={aries:'Mars',taurus:'Venus',gemini:'Mercury',cancer:'Moon',leo:'Sun',virgo:'Mercury',libra:'Venus',scorpio:'Mars',sagittarius:'Jupiter',capricorn:'Saturn',aquarius:'Saturn',pisces:'Jupiter'};
 const SIGNS=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
 const FALLBACK={Sun:'the_sun',Moon:'the_high_priestess',Mercury:'the_magician',Venus:'the_empress',Mars:'the_tower',Jupiter:'wheel_of_fortune',Saturn:'the_world'};
-const FACE_SEQUENCE=['Mars','Sun','Venus','Mercury','Moon','Saturn','Jupiter'];
 const TIP_KEY='relphiSkyCardHitsHouseProgressiveTipV1';
 const HOUSE_MEANINGS={
   1:'self, body, identity, appearance, and the way one enters life',
@@ -67,13 +66,6 @@ function thumb(card){
   return new URL(`assets/tarot/rws/${id}.webp`,document.baseURI).href;
 }
 function titleCase(v){const s=String(v||'');return s?s[0].toUpperCase()+s.slice(1):''}
-function formatLongitude(value){
-  let minutes=Math.round(norm(value)*60)%(360*60);
-  if(minutes<0)minutes+=360*60;
-  const si=Math.floor(minutes/(30*60))%12;
-  const within=minutes-si*30*60;
-  return `${Math.floor(within/60)}°${String(within%60).padStart(2,'0')}′ ${SIGNS[si]}`;
-}
 function formatDegree(value){
   let minutes=Math.round(norm(value)*60)%(360*60);
   if(minutes<0)minutes+=360*60;
@@ -81,30 +73,9 @@ function formatDegree(value){
   return `${Math.floor(within/60)}°${String(within%60).padStart(2,'0')}′`;
 }
 function signIndexAt(value){return Math.floor(norm(value)/30)%12}
-function houseLegs(cusp,nextCusp){
-  if(!Number.isFinite(cusp)||!Number.isFinite(nextCusp))return[];
-  const start=norm(cusp);
-  let end=norm(nextCusp);
-  if(end<=start)end+=360;
-  const legs=[];
-  let cursor=start,guard=0;
-  while(cursor<end-1e-8&&guard++<14){
-    const normalized=norm(cursor+1e-8);
-    const signIndex=Math.floor(normalized/30)%12;
-    const cycle=Math.floor(cursor/360)*360;
-    let signEnd=cycle+(signIndex+1)*30;
-    if(signIndex===11&&signEnd<=cursor+1e-8)signEnd+=360;
-    while(signEnd<=cursor+1e-8)signEnd+=360;
-    const legEnd=Math.min(end,signEnd);
-    legs.push({sign:SIGNS[signIndex].toLowerCase(),start:cursor,end:legEnd});
-    cursor=legEnd;
-  }
-  return legs;
-}
 function ordinalHouse(house){const n=Number(house),mod100=n%100,suffix=(mod100>=11&&mod100<=13)?'th':n%10===1?'st':n%10===2?'nd':n%10===3?'rd':'th';return `${n}${suffix} House`}
-function faceLord(sign,decan){const si=SIGNS.findIndex(s=>s.toLowerCase()===String(sign||'').toLowerCase()),d=Number(decan);if(si<0||!Number.isFinite(d))return'';return FACE_SEQUENCE[(si*3+Math.max(0,Math.min(2,Math.trunc(d))))%FACE_SEQUENCE.length]}
 
-const {glyphHost,hydrateHouseGlyphs}=window.RelphiSkyCardHitsStructure;
+const {glyphHost,hydrateHouseGlyphs,formatLongitude,visibleHouseLegs,faceLord,schemeCopyButton}=window.RelphiSkyCardHitsStructure;
 
 function ensureStyles(){
   if(document.getElementById('skyCardHitsInplaceV4Styles'))return;
@@ -248,9 +219,8 @@ function groupHouseSpans(root){
     });
     // Governance follows the actual cusp, not the distribution of decan hits.
     // Always keep the first leg; preserve the existing occupied-leg policy for later signs.
-    const legs=houseLegs(cusp,nextCusp);
-    const displayLegs=legs.filter((leg,index)=>index===0||total===0||(occupiedBySign.get(leg.sign)||[]).length);
-    const list=document.createElement('div');list.className='sky-card-house-detail sky-card-house-span-list';list.appendChild(makeHouseMeaning(house));displayLegs.forEach((leg,index)=>list.appendChild(makeSpan(leg,occupiedBySign.get(leg.sign)||[],index===0)));
+    const displayLegs=visibleHouseLegs(cusp,nextCusp,total,occupiedBySign);
+    const list=document.createElement('div');list.className='sky-card-house-detail sky-card-house-span-list';const header=document.createElement('div');header.className='sky-card-house-detail-header';header.appendChild(makeHouseMeaning(house));const copy=document.createElement('template');copy.innerHTML=schemeCopyButton('houses',String(house));header.appendChild(copy.content);list.appendChild(header);displayLegs.forEach((leg,index)=>list.appendChild(makeSpan(leg,occupiedBySign.get(leg.sign)||[],index===0)));
     const toggle=makeHouseToggle(house,cusp,nextCusp,total);
     row.querySelector(':scope > .sky-card-house-label')?.remove();original.replaceWith(list);row.prepend(toggle);
     row.dataset.houseNumber=String(house);row.dataset.houseHitCount=String(total);row.dataset.rulerSpansEnhanced='true';

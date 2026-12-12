@@ -7,7 +7,7 @@ const b=sky('Pisces wrap',75,330,{Uranus:4,Moon:120});
 const browser=await chromium.launch({headless:true});
 try{
  for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
-  const mobile=viewport.width<620,context=await browser.newContext({viewport,isMobile:mobile,hasTouch:mobile});
+  const mobile=viewport.width<620,context=await browser.newContext({viewport,isMobile:mobile,hasTouch:mobile,permissions:['clipboard-read','clipboard-write']});
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route('https://cdn.jsdelivr.net/npm/luxon@3/build/global/luxon.min.js',r=>r.fulfill({path:path.resolve('node_modules/luxon/build/global/luxon.min.js'),contentType:'application/javascript'}));
   await page.route('https://unpkg.com/suncalc@1.9.0/suncalc.js',r=>r.fulfill({path:path.resolve('node_modules/suncalc/suncalc.js'),contentType:'application/javascript'}));
@@ -18,6 +18,24 @@ try{
    const panel=page.locator('#skyFoundation'+slot);
    const drawer=panel.locator('[data-sky-drawer="card-hits"]');
    if(!await drawer.evaluate(n=>n.open))await panel.locator('[data-sky-drawer-tab="card-hits"]').click();
+   const copied=async button=>{await page.evaluate(()=>navigator.clipboard.writeText(''));await button.click();await page.waitForFunction(()=>navigator.clipboard.readText().then(t=>t.length>0));return page.evaluate(()=>navigator.clipboard.readText())};
+   await panel.locator('[data-card-hits-view="rulers"]').click();
+   const allRulers=panel.locator('[data-card-scheme-copy="rulers"][data-card-scheme-value="all"]');
+   const allText=await copied(allRulers);
+   assert.equal((allText.match(/^## /gm)||[]).length,7);
+   await panel.locator('[data-card-ruler="Venus"]').click();
+   const detail=panel.locator('[data-card-ruler-detail="Venus"]');
+   await detail.waitFor({state:'visible'});
+   await detail.locator('[data-relphi-card-sign] svg').first().waitFor({state:'visible'});
+   const glyphs=await detail.locator('[data-relphi-card-sign]').evaluateAll(nodes=>nodes.map(n=>({host:n.getBoundingClientRect().width,svg:n.querySelector('svg')?.getBoundingClientRect().width})));
+   assert.ok(glyphs.length>0&&glyphs.every(g=>g.host>=27&&g.svg>=27),JSON.stringify(glyphs));
+   const singleRuler=await copied(detail.locator('[data-card-scheme-copy="rulers"][data-card-scheme-value="Venus"]'));
+   assert.match(singleRuler,/## Venus/);assert.match(singleRuler,/Signs: Taurus, Libra/);
+   assert.equal((singleRuler.match(/^## /gm)||[]).length,1);
+   assert.equal(await page.evaluate(()=>document.documentElement.dataset.skyCardRulerFocus),'Venus');
+   assert.ok((await copied(allRulers)).includes(singleRuler.split('\\n\\n').slice(1).join('\\n\\n')));
+   assert.equal(await page.evaluate(()=>document.documentElement.dataset.skyCardRulerFocus),'Venus');
+   console.log('PASS ruler glyphs, individual and complete clipboard, stable focus '+slot+' '+viewport.width);
    await panel.locator('[data-card-hits-view="houses"]').click();
    await panel.locator('[data-card-house-toggle="9"]').waitFor({state:'visible'});
    // Every expanded row must begin on the very same cusp as the wheel and its toggle.
@@ -29,6 +47,10 @@ try{
    const signs=['aries','taurus','gemini','cancer','leo','virgo','libra','scorpio','sagittarius','capricorn','aquarius','pisces'],rulers=['Mars','Venus','Mercury','Moon','Sun','Mercury','Venus','Mars','Jupiter','Saturn','Saturn','Jupiter'];
    assert.equal(rows.length,12);
    for(const row of rows){assert.ok(row.wheel!==null&&Math.abs(row.wheel-row.cusp)<1e-5,JSON.stringify(row));assert.equal(row.sign,signs[Math.floor(row.cusp/30)]);assert.equal(row.role,rulers[Math.floor(row.cusp/30)]);assert.equal(row.first,'true');assert.equal(row.rulers,1);assert.equal(row.heading.split(' → ')[0],row.range.split(' to ')[0]);}
+   const allHouses=panel.locator('[data-card-scheme-copy="houses"][data-card-scheme-value="all"]');
+   const allHouseText=await copied(allHouses);
+   assert.equal((allHouseText.match(/^## House /gm)||[]).length,12);
+   assert.equal(await panel.locator('[data-card-house-toggle][aria-expanded="true"]').count(),0);
    if(slot==='A'){
     const ninth=panel.locator('[data-house-number="9"]');
     await ninth.locator('[data-card-house-toggle="9"]').click();
@@ -43,6 +65,14 @@ try{
     assert.equal(await gemini.locator('[data-card-house-detail-role="sign-ruler"] .sky-card-house-progressive-name').innerText(),'Mercury');
     assert.match(await gemini.locator('.sky-card-house-detail-row-decan').innerText(),/Nine of Swords/);
     assert.match(await gemini.locator('.sky-card-house-detail-row-decan').innerText(),/Mars/);
+    const singleHouse=await copied(ninth.locator('[data-card-scheme-copy="houses"][data-card-scheme-value="9"]'));
+    assert.match(singleHouse,/## House 9/);assert.match(singleHouse,/House ruler: Venus/);assert.match(singleHouse,/Cusp sign: Taurus/);assert.match(singleHouse,/Sign ruler: Mercury/);assert.match(singleHouse,/Nine of Swords/);assert.match(singleHouse,/Face lord: Mars/);
+    assert.equal((singleHouse.match(/^## House /gm)||[]).length,1);
+    assert.ok(allHouseText.includes(singleHouse.split('\\n\\n').slice(1).join('\\n\\n')));
+    assert.equal(await ninth.locator('[data-card-house-toggle="9"]').getAttribute('aria-expanded'),'true');
+    await copied(allHouses);
+    assert.equal(await ninth.locator('[data-card-house-toggle="9"]').getAttribute('aria-expanded'),'true');
+    console.log('PASS house individual and complete clipboard, stable disclosure '+viewport.width);
     await cusp.locator('[data-card-house-detail-role="ruler"] .sky-card-house-progressive-name').click();
     await cusp.locator('[data-card-house-detail-role="ruler"] .sky-card-house-progressive-referent').waitFor({state:'visible'});
     await ninth.locator('[data-card-house-toggle="9"]').click();
