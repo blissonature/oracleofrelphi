@@ -15,7 +15,7 @@ const RULER_SIGNS={Sun:['Leo'],Moon:['Cancer'],Mercury:['Gemini','Virgo'],Venus:
 const DECAN_CARDS=[['two_of_wands','three_of_wands','four_of_wands'],['five_of_pentacles','six_of_pentacles','seven_of_pentacles'],['eight_of_swords','nine_of_swords','ten_of_swords'],['two_of_cups','three_of_cups','four_of_cups'],['five_of_wands','six_of_wands','seven_of_wands'],['eight_of_pentacles','nine_of_pentacles','ten_of_pentacles'],['two_of_swords','three_of_swords','four_of_swords'],['five_of_cups','six_of_cups','seven_of_cups'],['eight_of_wands','nine_of_wands','ten_of_wands'],['two_of_pentacles','three_of_pentacles','four_of_pentacles'],['five_of_swords','six_of_swords','seven_of_swords'],['eight_of_cups','nine_of_cups','ten_of_cups']];
 const PLANET_FALLBACK={Sun:'the_sun',Moon:'the_high_priestess',Mercury:'the_magician',Venus:'the_empress',Mars:'the_tower',Jupiter:'wheel_of_fortune',Saturn:'the_world'};
 const ALIASES={sun:'Sun',moon:'Moon',mercury:'Mercury',venus:'Venus',mars:'Mars',jupiter:'Jupiter',saturn:'Saturn',uranus:'Uranus',neptune:'Neptune',pluto:'Pluto',asc:'Ascendant',rising:'Ascendant',ascendant:'Ascendant',dsc:'Descendant',descendant:'Descendant',mc:'Midheaven',midheaven:'Midheaven',ic:'Imum Coeli','north-node':'North Node','north node':'North Node',node:'North Node','south-node':'South Node','south node':'South Node',chiron:'Chiron',lilith:'Lilith',vertex:'Vertex','part-of-fortune':'Part of Fortune','part of fortune':'Part of Fortune',fortune:'Part of Fortune'};
-const state={A:{tab:'rulers',ruler:''},B:{tab:'rulers',ruler:''}};
+const state={A:{tab:'rulers',ruler:'',houseView:'houses'},B:{tab:'rulers',ruler:'',houseView:'houses'}};
 const FINGERPRINT_COLORS=['#e53935','#f06b32','#f39a2e','#f5be3d','#f1dc43','#a9cf46','#43a85b','#2ca69b','#3285c7','#5961c8','#8c4fb4','#bd438e'];
 let queued=false,savedObserver=null,priorFoundationFocus=null;
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -115,8 +115,9 @@ function styles(){if(document.getElementById('skyCardHitsStructureV3Styles'))ret
 .sky-card-house-detail-glyph{--card-glyph-size:var(--sky-card-house-detail-glyph-size)}
 .sky-card-hits-structure :is(.sky-card-house-toggle-glyph,.sky-card-house-detail-glyph) svg{display:block;width:100%;height:100%;overflow:visible}
 @media(max-width:520px){.sky-card-hits-structure{--sky-card-house-glyph-size:29px;--sky-card-house-detail-glyph-size:31px}}
-.sky-card-hits-structure{--accent:var(--slot-color,#655d56);display:grid;gap:1rem;padding:14px 12px 20px;min-width:0}.sky-card-hits-structure-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:min(360px,100%);padding:3px;border:1px solid rgba(31,27,24,.12);border-radius:999px;background:#f5f0e9}.sky-card-hits-structure-tab{appearance:none;min-height:34px;border:0;border-radius:999px;background:transparent;color:#5d554e;cursor:pointer;font:850 .68rem/1 system-ui,sans-serif}.sky-card-hits-structure-tab[aria-selected="true"]{background:#fff;color:#211d19;box-shadow:0 1px 3px rgba(31,27,24,.12)}
+.sky-card-hits-structure{--accent:var(--slot-color,#655d56);display:grid;gap:1rem;padding:14px 12px 20px;min-width:0}.sky-card-hits-structure-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:min(360px,100%);padding:3px;border:1px solid rgba(31,27,24,.12);border-radius:999px;background:#f5f0e9}.sky-card-hits-structure-tab{appearance:none;min-height:34px;border:0;border-radius:999px;background:transparent;color:#5d554e;cursor:pointer;font:850 .68rem/1 system-ui,sans-serif}.sky-card-hits-structure-tab:is([aria-selected="true"],[aria-pressed="true"]){background:#fff;color:#211d19;box-shadow:0 1px 3px rgba(31,27,24,.12)}
 .sky-card-chart-ruler-placeholder{position:relative;display:grid;place-items:center;width:72px;aspect-ratio:3/5;border:1px solid rgba(31,27,24,.14);background:rgba(255,255,255,.42);box-shadow:0 1px 4px rgba(31,27,24,.05)}.sky-card-chart-ruler-question{font:300 3rem/1 Georgia,serif;color:rgba(31,27,24,.28)}.sky-card-time-unknown-note{color:#81776e;font:750 .58rem/1.25 system-ui,sans-serif}.sky-card-time-unknown-panel{display:grid;gap:.35rem;padding:1rem;border:1px solid rgba(31,27,24,.12);border-radius:10px;background:#fffdf8;color:#5f574f;font:700 .68rem/1.35 system-ui,sans-serif}.sky-card-time-unknown-panel strong{color:#29231e;font-size:.76rem}
+.sky-card-sign-list{display:grid;gap:4px;min-width:0}.sky-card-sign-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:4px;align-items:center;padding:5px;border-bottom:1px solid rgba(31,27,24,.1);font:700 .68rem/1.2 system-ui,sans-serif}.sky-card-sign-row>span{display:flex;gap:3px;align-items:center;min-width:0;overflow-wrap:anywhere}.sky-card-sign-houses{flex-wrap:wrap;justify-content:flex-end}
 /* Core shows jurisdiction, not planetary residence. Full keeps its existing gallery. */
 .sky-core-ruler-list{--core-planet-size:44px;--core-jurisdiction-size:24px;display:grid;gap:5px;min-width:0}
 .sky-core-ruler-item{min-width:0;border:1px solid rgba(31,27,24,.15);border-radius:9px;background:#fff}
@@ -188,12 +189,29 @@ function templateHousesView(asc,bySign=false){
   }).join('')}</div>`;
 }
 function housesView(p){if(profile(p).timeUnknown===true)return'<div class="sky-card-time-unknown-panel"><strong>Houses unavailable</strong><span>House cusps require an exact time of day.</span></div>';const houses=houseDecans(p);if(!houses.length)return'<p class="sky-card-hits-empty">House cusps are needed to map decan cards by house.</p>';return`<div class="sky-card-houses">${houses.map(h=>`<section class="sky-card-house-row" data-house-number="${h.house}">${houseLabel(h)}<div class="sky-card-house-decans">${h.cards.map(x=>{const name=cardName(x.card);return`<div class="sky-card-house-decan" title="${esc(name)} · ${esc(SIGNS[x.signIndex])} ${x.decan*10}°–${x.decan*10+10}° · ${x.count} placement${x.count===1?'':'s'}"><span class="sky-card-house-decan-art">${x.card?`<img class="sky-card-house-art-native" src="${esc(fingerprintCardSrc(x.card))}" alt="" loading="lazy" decoding="async" data-card-media="local-house-art">`:''}</span><span class="sky-card-house-decan-label">${glyphMarkup(x.signIndex,'sky-card-inline-glyph')}<span>${x.decan*10}–${x.decan*10+10}°</span><span class="sky-card-house-decan-count${x.count===0?' is-zero':''}">${x.count}</span></span></div>`}).join('')}</div></section>`).join('')}</div>`}
-function render(slot){const target=mount(slot),p=read(slot);if(!target||!p)return;const tab=state[slot].tab,skySignature=JSON.stringify([p.instant||p.dateTime||'',profile(p).timeUnknown===true,source(p).length]);target.innerHTML=`<section class="sky-card-hits-structure" data-card-hits-structure-slot="${slot}" data-card-hits-sky-signature="${esc(skySignature)}" style="--slot-color:${slot==='A'?'#c9211e':'#2462d0'}"><div class="sky-card-hits-structure-tabs" role="tablist" aria-label="Card Hits views"><button type="button" class="sky-card-hits-structure-tab" data-card-hits-view="rulers" role="tab" aria-selected="${tab==='rulers'}">Rulers</button><button type="button" class="sky-card-hits-structure-tab" data-card-hits-view="houses" role="tab" aria-selected="${tab==='houses'}">Houses</button></div>${tab==='rulers'?rulersView(slot,p):housesView(p)}</section>`; hydrateCanonicalGlyphs(target);hydrateHouseMedallions(target)}
+function signsView(p){
+  const known=profile(p).timeUnknown!==true,geometry=known?houseDecans(p):[];
+  return '<div class="sky-card-sign-list">'+SIGNS.map((name,index)=>{
+    const houses=geometry.filter(h=>h.cards.some(c=>c.signIndex===index));
+    const ruler=SIGN_RULERS[index];
+    return '<section class="sky-card-sign-row"><span>'+glyphMarkup(index)+' <strong>'+esc(name)+'</strong></span><span><span class="sky-card-inline-glyph" data-relphi-card-sign="'+canonical(ruler)+'"></span> '+esc(ruler)+'</span><span class="sky-card-sign-houses">'+(known?houses.map(h=>houseMedallionMarkup(h.house)).join(''):'—')+'</span></section>';
+  }).join('')+'</div>';
+}
+function housePerspective(slot,p){
+  const sign=state[slot].houseView==='signs';
+  return '<div class="sky-card-hits-structure-tabs" role="group" aria-label="Houses and Signs perspectives"><button type="button" class="sky-card-hits-structure-tab" data-card-house-perspective="houses" aria-pressed="'+!sign+'">Houses</button><button type="button" class="sky-card-hits-structure-tab" data-card-house-perspective="signs" aria-pressed="'+sign+'">Signs</button></div>'+(sign?signsView(p):housesView(p));
+}
+function render(slot){const target=mount(slot),p=read(slot);if(!target||!p)return;const tab=state[slot].tab,skySignature=JSON.stringify([p.instant||p.dateTime||'',profile(p).timeUnknown===true,source(p).length]);target.innerHTML=`<section class="sky-card-hits-structure" data-card-hits-structure-slot="${slot}" data-card-hits-view-current="${tab}" data-card-hits-sky-signature="${esc(skySignature)}" style="--slot-color:${slot==='A'?'#c9211e':'#2462d0'}">${tab==='rulers'?rulersView(slot,p):housePerspective(slot,p)}</section>`;hydrateCanonicalGlyphs(target);hydrateHouseMedallions(target);window.RelphiSkyCardShell?.syncNavigation?.(slot)}
+function activateView(slot,tab){
+  if(!KEYS[slot])return;
+  const focus=activeFocus();if(focus)dismissRulerFocus(focus.slot,{restore:true});
+  state[slot].tab=tab==='houses'?'houses':'rulers';render(slot);
+}
 function refreshOpen(){['A','B'].forEach(slot=>{
   if(!open(slot))return;
   const target=mount(slot),p=read(slot);if(!target||!p)return;
   const structure=target.querySelector(':scope>.sky-card-hits-structure');
-  const renderedTab=structure?.querySelector('.sky-card-hits-structure-tab[aria-selected="true"]')?.dataset.cardHitsView||'';
+  const renderedTab=structure?.dataset.cardHitsViewCurrent||'';
   const wantedTab=state[slot].tab;
   const renderedSky=structure?.dataset.cardHitsSkySignature||'';
   const wantedSky=JSON.stringify([p.instant||p.dateTime||'',profile(p).timeUnknown===true,source(p).length]);
@@ -263,17 +281,8 @@ function dismissRulerFocus(slot,{restore=true}={}){
 }
 function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;refreshOpen();patchCurrent();patchSaved();const f=activeFocus();if(f)applyFocus(f.slot,f.ruler)})}
 function click(e){
-  const tab=e.target.closest?.('[data-card-hits-view]');
-  if(tab){
-    const root=tab.closest('[data-card-hits-structure-slot]'),slot=root?.dataset.cardHitsStructureSlot;
-    if(!KEYS[slot])return;
-    const focus=activeFocus();
-    if(focus)dismissRulerFocus(focus.slot,{restore:true});
-    state[slot].tab=tab.dataset.cardHitsView==='houses'?'houses':'rulers';
-    render(slot);
-    return;
-  }
-
+  const perspective=e.target.closest?.('[data-card-house-perspective]');
+  if(perspective){const slot=perspective.closest('[data-card-hits-structure-slot]')?.dataset.cardHitsStructureSlot;if(KEYS[slot]){state[slot].houseView=perspective.dataset.cardHousePerspective==='signs'?'signs':'houses';render(slot)}return}
   const ruler=e.target.closest?.('[data-card-ruler]');
   if(ruler){
     const root=ruler.closest('[data-card-hits-structure-slot]'),slot=root?.dataset.cardHitsStructureSlot;
@@ -314,6 +323,6 @@ function renderTemplate(target,asc,ruler,tab,selectedSign=null){
   const clear=target.querySelector('[data-card-ruler-clear]');if(clear){delete clear.dataset.cardRulerClear;clear.dataset.coreClearRuler='true'}
   hydrateCanonicalGlyphs(target);hydrateHouseMedallions(target);hydrateHouseGlyphs(target);
 }
-window.RelphiSkyCardHitsStructure=Object.freeze({render:schedule,chartRulerInfo,fingerprint,houseDecans,clearRulerFocus:clearFocus,renderTemplate,glyphMarkup,glyphHost,hydrateHouseGlyphs,houseMedallionMarkup,hydrateCanonicalGlyphs,hydrateHouseMedallions,templateRulerSigns:ruler=>(RULER_SIGNS[ruler]||[]).map(name=>SIGNS.indexOf(name)),rulerForSign:index=>SIGN_RULERS[index]?.toLowerCase()||null,rulerForDecan:(index,decan)=>{const card=decanCard(index,decan);return String(card?.astrology?.decan_ruler||'').toLowerCase()||null}});
+window.RelphiSkyCardHitsStructure=Object.freeze({render:schedule,activateView,getView:slot=>state[slot]?.tab,chartRulerInfo,fingerprint,houseDecans,clearRulerFocus:clearFocus,renderTemplate,glyphMarkup,glyphHost,hydrateHouseGlyphs,houseMedallionMarkup,hydrateCanonicalGlyphs,hydrateHouseMedallions,templateRulerSigns:ruler=>(RULER_SIGNS[ruler]||[]).map(name=>SIGNS.indexOf(name)),rulerForSign:index=>SIGN_RULERS[index]?.toLowerCase()||null,rulerForDecan:(index,decan)=>{const card=decanCard(index,decan);return String(card?.astrology?.decan_ruler||'').toLowerCase()||null}});
 document.readyState==='loading'?document.addEventListener('DOMContentLoaded',start,{once:true}):start();
 })();

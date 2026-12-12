@@ -228,7 +228,7 @@
       const tabs=[['saved','Saved',records.length],['entities','Entities',people.length],['recovery','Recovery',recoveryState.recent.length],['eviction','Eviction',recoveryState.eviction.length]].map(([key,label,count])=>'<button type="button" data-library-view="'+key+'" aria-pressed="'+String(libraryView===key)+'">'+label+' ('+count+')</button>').join('');
       const selectedEntity=people.find(x=>x.id===entityFilter);
       const groupOptions=['All',...allGroups].map(name=>'<option value="'+escapeHtml(name)+'"'+(groupFilter===name?' selected':'')+'>'+escapeHtml(name)+'</option>').join('');
-      menu.innerHTML='<div class="sky-library-browser-head"><strong>Sky Library</strong><span data-library-match-count></span>'+(hasSky?'<button type="button" class="sky-saved-picker-save" data-sky-picker-save data-sky-command="save">'+(active.saved?'Save Changes':'Save Sky')+'</button>':'')+'<button type="button" data-library-close aria-label="Close Sky Library">×</button></div><div class="sky-library-tabs">'+tabs+'</div>'+(selectedEntity&&libraryView==='saved'?'<div class="sky-library-entity-filter">Associated with '+escapeHtml(selectedEntity.name)+' <button type="button" data-library-clear-entity>Clear</button></div>':'')+'<div class="sky-library-search-row"><input type="search" data-library-query aria-label="Search Sky Library" placeholder="Search name, date, location or Entity" value="'+escapeHtml(libraryQuery)+'"><select data-library-group aria-label="Filter by Group"'+(libraryView==='saved'?'':' hidden')+'>'+groupOptions+'</select></div><div class="sky-saved-list">'+displayed+'<p data-library-no-results hidden>No matching skies.</p></div>';
+      menu.innerHTML='<div class="sky-library-browser-head"><strong>Load a Sky</strong><span data-library-match-count></span>'+(hasSky?'<button type="button" class="sky-saved-picker-save" data-sky-picker-save data-sky-command="save">'+(active.saved?'Save Changes':'Save Sky')+'</button>':'')+'<button type="button" data-library-close aria-label="Close Sky Library">×</button></div><div class="sky-library-tabs">'+tabs+'</div>'+(selectedEntity&&libraryView==='saved'?'<div class="sky-library-entity-filter">Associated with '+escapeHtml(selectedEntity.name)+' <button type="button" data-library-clear-entity>Clear</button></div>':'')+'<div class="sky-library-search-row"><input type="search" data-library-query aria-label="Search Sky Library" placeholder="Search name, date, location or Entity" value="'+escapeHtml(libraryQuery)+'"><select data-library-group aria-label="Filter by Group"'+(libraryView==='saved'?'':' hidden')+'>'+groupOptions+'</select></div><div class="sky-saved-list">'+displayed+'<p data-library-no-results hidden>No matching skies.</p></div>';
       applyLibraryFilter();
       window.RelphiSkyPrivateLoad?.redactNow?.();
       positionPopover();return;
@@ -247,6 +247,7 @@
     if(!SLOT_KEYS[slot])return;
     const refs=window.RelphiSkyCardShell?.get?.(slot);if(!refs)return;
     if(openSlot===slot&&!popover?.hidden){positionPopover();return}
+    if(openSlot&&openSlot!==slot)window.RelphiSkyCardShell?.closeLibrary?.(openSlot);
     window.RelphiSkyCardShell.openDrawer(slot,'where');
     openSlot=slot;deletePendingRef='';entityDeletePending='';entityFilter='';libraryQuery='';groupFilter='All';menuView='load';libraryView='saved';
     const menu=ensurePopover();menu.setAttribute('role','region');menu.setAttribute('aria-label','Saved skies and Entities');menu.hidden=false;positionPopover();renderPopover();
@@ -259,20 +260,7 @@
   function refreshOpenPopover(){if(openSlot&&!popover?.hidden)renderPopover();else if(openSlot)positionPopover()}
   function schedule(){if(queued)return;queued=true;requestAnimationFrame(sync)}
 
-  function renderQuick(input){
-    const host=input.closest('.sky-loaded-row');if(!host)return;
-    let list=host.nextElementSibling;if(!list?.classList.contains('sky-quick-library')){list=document.createElement('div');list.className='sky-quick-library';host.after(list)}
-    const query=normalize(input.value),records=library().filter(record=>query?normalize([record.name,record.calcProfile?.location,record.calcProfile?.dateTime].filter(Boolean).join(' ')).includes(query):record.metadata?.pinned===true);
-    list.replaceChildren();for(const record of records){const button=document.createElement('button');button.type='button';button.dataset.quickSky=recordRef(record);button.dataset.slot=input.dataset.slot;button.textContent=record.name;list.append(button)}
-    const full=document.createElement('button');full.type='button';full.dataset.quickFull=input.dataset.slot;full.textContent='Open full library';list.append(full);list.hidden=false;input.setAttribute('aria-expanded','true');
-  }
-  function closeQuick(){document.querySelectorAll('.sky-quick-library').forEach(list=>{list.hidden=true;const input=list.previousElementSibling?.querySelector('[data-sky-quick-search]');if(input){input.value='';input.setAttribute('aria-expanded','false')}})}
-  document.addEventListener('focusin',event=>{const input=event.target.closest?.('[data-sky-quick-search]');if(input){closeQuick();renderQuick(input)}});
   document.addEventListener('click',event=>{
-    const quick=event.target.closest?.('[data-quick-sky]');if(quick){const record=library().find(r=>recordRef(r)===quick.dataset.quickSky);closeQuick();if(record)loadRecord(quick.dataset.slot,record);return}
-    const full=event.target.closest?.('[data-quick-full]');if(full){closeQuick();open(full.dataset.quickFull);return}
-    const input=event.target.closest?.('[data-sky-quick-search]');if(input){renderQuick(input);return}
-    if(!event.target.closest?.('.sky-quick-library'))closeQuick();
     const trigger=event.target.closest?.('[data-sky-library-browse]');
     if(trigger){event.preventDefault();event.stopPropagation();const slot=trigger.dataset.slot||trigger.dataset.savedSkyTrigger;if(openSlot===slot&&!popover?.hidden)close();else open(slot);return}
     if(event.target.closest?.('[data-saved-close]')){close();return}
@@ -302,14 +290,14 @@
       if(recoveryLoad.hasAttribute('data-library-save-recovery'))window.RelphiSkySaveNameDialog?.open?.(slot);
       return;
     }
-    const manage=event.target.closest?.('[data-library-manage-ref]');if(manage){event.preventDefault();event.stopPropagation();close();window.RelphiSkySaveNameDialog?.openRecord?.(manage.dataset.libraryManageRef);return}
+    const manage=event.target.closest?.('[data-library-manage-ref]');if(manage){event.preventDefault();event.stopPropagation();window.RelphiSkySaveNameDialog?.openRecord?.(manage.dataset.libraryManageRef);return}
     const pin=event.target.closest?.('[data-library-pin-ref]');if(pin){event.preventDefault();event.stopPropagation();const rec=library().find(x=>recordRef(x)===pin.dataset.libraryPinRef);if(rec&&window.RelphiSkyLibraryRecords?.pin?.(recordRef(rec),rec?.metadata?.pinned!==true)){renderPopover()}return}
     if(event.target.closest?.('[data-sky-menu-back]')&&openSlot){menuView='commands';deletePendingRef='';renderPopover();return}
     const command=event.target.closest?.('[data-sky-command]');
     if(command&&openSlot){
       event.preventDefault();event.stopPropagation();const action=command.dataset.skyCommand,slot=openSlot;
       if(action==='load'){menuView='load';renderPopover();return}
-      if(action==='save'){close();window.RelphiSkySaveNameDialog?.open?.(slot);return}
+      if(action==='save'){window.RelphiSkySaveNameDialog?.open?.(slot);return}
       if(action==='new'){close();newSky(slot);schedule();return}
       if(action==='remove'){close();removeSky(slot);schedule();return}
       if(action==='swap'){close();window.RelphiSkySlotControls?.swapSkies?.();schedule();return}
@@ -323,11 +311,11 @@
     if(item&&openSlot){event.preventDefault();event.stopPropagation();deletePendingRef='';const record=library().find(entry=>recordRef(entry)===item.dataset.savedSkyRef);if(record&&loadRecord(openSlot,record)){close();schedule()}return}
   },true);
 
-  document.addEventListener('input',event=>{const quick=event.target.closest?.('[data-sky-quick-search]');if(quick){renderQuick(quick);return}const target=event.target.closest?.('[data-library-query]');if(!target)return;libraryQuery=target.value;applyLibraryFilter()});
+  document.addEventListener('input',event=>{const target=event.target.closest?.('[data-library-query]');if(!target)return;libraryQuery=target.value;applyLibraryFilter()});
   document.addEventListener('change',event=>{const target=event.target.closest?.('[data-library-group]');if(!target)return;groupFilter=target.value;applyLibraryFilter()});
   window.addEventListener('relphi:sky-drawer-opened',event=>{const {slot,drawer}=event.detail||{};if(drawer==='where')open(slot)});
   window.addEventListener('relphi:sky-drawer-closed',event=>{const {slot,drawer}=event.detail||{};if(drawer==='where'&&slot===openSlot)close()});
-  document.addEventListener('keydown',event=>{if(event.key==='Escape')closeQuick();if(event.key==='Escape'&&openSlot){const slot=openSlot,trigger=triggerFor(slot);close();window.RelphiSkyCardShell?.closeLibrary?.(slot);trigger?.focus()}});
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&openSlot){const slot=openSlot,trigger=triggerFor(slot);close();window.RelphiSkyCardShell?.closeLibrary?.(slot);trigger?.focus()}});
   window.addEventListener('resize',positionPopover,{passive:true});window.visualViewport?.addEventListener('resize',positionPopover,{passive:true});window.visualViewport?.addEventListener('scroll',positionPopover,{passive:true});window.addEventListener('scroll',positionPopover,{passive:true,capture:true});
   window.addEventListener('storage',event=>{if(!event.key||event.key===LIBRARY_KEY||Object.values(SLOT_KEYS).includes(event.key))schedule();if(event.key===LIBRARY_KEY)refreshOpenPopover()});
   ['relphi:sky-foundation-ready','relphi:sky-name-updated','relphi:sky-where-when-committed'].forEach(name=>window.addEventListener(name,schedule));

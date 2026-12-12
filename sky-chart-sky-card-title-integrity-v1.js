@@ -133,7 +133,7 @@
       host.replaceChildren();button=document.createElement('button');button.type='button';button.className='sky-saved-name-trigger';button.dataset.savedSkyTrigger=slot;
       button.addEventListener('click',()=>window.RelphiSkyCardShell?.toggleLibrary?.(slot));
       button.setAttribute('aria-controls','skyDrawerBody'+slot+'Where');button.setAttribute('aria-expanded','false');
-      const label=document.createElement('span');label.className='sky-saved-name-label';
+      const label=document.createElement('span');label.className='sky-saved-name-label';const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('width','18');icon.setAttribute('height','18');icon.setAttribute('aria-hidden','true');icon.classList.add('sky-library-explore-icon');const use=document.createElementNS('http://www.w3.org/2000/svg','use');use.setAttribute('href',location.href.split('#')[0]+'#relphi-sky-single');icon.append(use);button.append(icon);
       const chevron=document.createElement('span');chevron.className='sky-saved-name-chevron';chevron.setAttribute('aria-hidden','true');button.append(label,chevron);host.appendChild(button);
     }
     return button;
@@ -144,7 +144,7 @@
     const isSaved=!editingWhereWhen(slot)&&((matched?.saved===true)||saved(value));
     if(label&&label.textContent!==name)label.textContent=name;
     button.setAttribute('aria-expanded',String(!!window.RelphiSkyCardShell?.get?.(slot)?.root.querySelector('[data-sky-drawer="where"][open]')));
-    button.classList.toggle('is-saved',isSaved);
+    button.classList.toggle('is-saved',isSaved);const icon=button.querySelector('.sky-library-explore-icon');if(icon)icon.style.display=hasPlacements(value)?'none':'';
     button.classList.toggle('is-dirty',!!matched?.dirty);
     button.title=name;
   }

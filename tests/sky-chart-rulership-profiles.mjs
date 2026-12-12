@@ -42,7 +42,7 @@ try{
    const originalCount=await originalRows.count();
    const originalText=await originalRows.allTextContents();
    assert(await ledger.isVisible(),'original coordinates visible');
-   assert.equal(await A.locator('[data-sky-drawer-tab]').count(),2,'Where and When is in header, not a peer tab');
+   assert.deepEqual(await A.locator('[data-sky-drawer-tab]').evaluateAll(ns=>ns.map(n=>n.dataset.skyDrawerTab)),['placements','houses','rulers','vocab'],'four aligned primary views');
    assert.equal(await A.getByRole('button',{name:'Rulerships',exact:true}).count(),0,'no separate mode control');
    const original=id=>ledger.locator(':scope > .sky-foundation-row[data-placement="'+id+'"]');
    const view=A.locator('.sky-rulership-view');
@@ -90,6 +90,11 @@ try{
    assert.equal(await unknownRow.locator('.relphi-house-medallion').count(),0);
    assert(await B.locator('.sky-rulership-matrix').evaluate(el=>el.scrollWidth<=el.clientWidth+2),'no matrix overflow');
    console.log(target,'PASS original placements ledger, inline profile, medallions, angles, recursive circuit, inverse offices, wheel selection, known/unknown sky isolation, '+viewport.width);
+   await act(A.locator('[data-sky-drawer-tab="vocab"]'));await A.locator('[data-sky-vocab-panel]').waitFor({state:'visible'});
+   await act(A.locator('[data-sky-drawer-tab="houses"]'));await A.locator('[data-card-house-perspective="signs"]').waitFor({state:'visible'});await act(A.locator('[data-card-house-perspective="signs"]'));assert.equal(await A.locator('.sky-card-sign-row').count(),12);
+   await act(A.locator('[data-sky-drawer-tab="rulers"]'));await A.locator('.sky-card-rulers-grid').waitFor({state:'visible'});
+   await act(A.locator('[data-sky-drawer-tab="placements"]'));await ledger.waitFor({state:'visible'});
+   await act(A.locator('[data-saved-sky-trigger]'));await A.locator('#skySavedSkiesPopover [data-library-view="saved"]').waitFor({state:'visible'});await act(A.locator('[data-saved-sky-trigger]'));await ledger.waitFor({state:'visible'});
    await context.close();
    const fresh=await browser.newContext({viewport,hasTouch:mobile,isMobile:mobile});
    const learn=await fresh.newPage();

@@ -1576,14 +1576,6 @@ function progressive(event){
 }
 function installSubtabs(slot,view){
   const row=view.querySelector('.sky-placement-copy-row');if(!row)return;
-  let tabs=row.querySelector('[data-sky-vocab-tabs]');
-  if(!tabs){
-    const title=row.querySelector('.sky-placement-copy-title');if(title)title.hidden=true;
-    tabs=document.createElement('div');tabs.className='sky-placement-vocab-tabs';tabs.dataset.skyVocabTabs=slot;tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Placement views');
-    tabs.innerHTML='<button type="button" class="sky-placement-vocab-tab" data-sky-vocab-view-button="placements" role="tab">Placements</button><button type="button" class="sky-placement-vocab-tab" data-sky-vocab-view-button="vocab" role="tab">Vocab</button>';
-    row.insertBefore(tabs,row.querySelector('[data-copy-placements]')||null);
-    tabs.addEventListener('click',event=>{const button=event.target.closest('[data-sky-vocab-view-button]');if(button)activate(slot,button.dataset.skyVocabViewButton)});
-  }
   if(!row.querySelector('[data-copy-vocab]')){
     const copy=document.createElement('button');copy.type='button';copy.className='sky-quick-copy-button sky-vocab-copy';copy.dataset.copyVocab=slot;copy.textContent='Copy';copy.hidden=true;copy.setAttribute('aria-label','Copy visible Vocab for Sky '+slot);row.appendChild(copy);
   }
@@ -1594,6 +1586,8 @@ function activate(slot,mode){
   if(placement)placement.hidden=next==='vocab';panel.hidden=next!=='vocab';if(copy)copy.hidden=next==='vocab';if(vocabCopy)vocabCopy.hidden=next!=='vocab';
   view.querySelectorAll('[data-sky-vocab-view-button]').forEach(button=>{const active=button.dataset.skyVocabViewButton===next;button.classList.toggle('is-active',active);button.setAttribute('aria-selected',active?'true':'false');button.tabIndex=active?0:-1});
   view.dataset.skyVocabView=next;saveView(slot,next);
+  const title=view.querySelector('.sky-placement-copy-title');if(title){title.hidden=false;title.textContent=next==='vocab'?'Vocab':'Placements'}
+  window.RelphiSkyCardShell?.syncNavigation?.(slot);
   if(next==='vocab')renderParagraph(slot,panel);else if(vocabWheelContextLine?.closest?.('[data-sky-vocab-panel]')===panel){vocabWheelTouchLine=null;clearVocabWheelContext()}
 }
 function ensureSlot(slot){
