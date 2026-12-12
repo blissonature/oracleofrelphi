@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import path from 'node:path';
+import fs from 'node:fs/promises';
+await fs.mkdir('test-results',{recursive:true});
 const a=168.5, mc=76.5, ic=mc+180, dsc=a+180;
 const cusp=[a,a+(ic-a)/3,a+2*(ic-a)/3,ic,ic+(dsc-ic)/3,ic+2*(dsc-ic)/3,dsc,(dsc+(mc+360-dsc)/3)%360,(dsc+2*(mc+360-dsc)/3)%360,mc,mc+(a-mc)/3,mc+2*(a-mc)/3];
 const coords={Sun:195.5,Moon:118.5,Mercury:206.5,Venus:169.5,Mars:167.5,Jupiter:307.5,Saturn:235.5,Uranus:254.5,Neptune:271.5,Pluto:213.5,Ascendant:a,Midheaven:mc};
@@ -26,6 +28,7 @@ try{
    const open=async card=>{const drawer=card.locator('[data-sky-drawer="placements"]');if(!await drawer.evaluate(el=>el.open))await act(card.locator('[data-sky-drawer-tab="placements"]'));};
    await open(A);
    const ledger=A.locator('.sky-foundation-ledger');
+   await ledger.locator('.sky-foundation-ledger-angle-heading [data-placement-house-system]').waitFor({state:'visible'});
    const originalRows=ledger.locator(':scope > .sky-foundation-row');
    const originalCount=await originalRows.count();
    const originalText=await originalRows.allTextContents();
@@ -36,6 +39,7 @@ try{
    const view=A.locator('.sky-rulership-view');
    const current=()=>view.evaluate(el=>el.previousElementSibling.dataset.placement);
    const ruler=office=>view.locator('.sky-rulership-matrix [data-rulership-office="'+office+'"]');
+   await A.screenshot({path:'test-results/placements-original-'+viewport.width+'.png'});
    await act(original('mars'));
    await view.waitFor({state:'visible'});
    assert.equal(await current(),'mars','profile follows original Mars row');
@@ -46,6 +50,7 @@ try{
    assert.deepEqual(await view.locator('.sky-rulership-matrix [data-rulership-office]').evaluateAll(ns=>ns.map(n=>n.dataset.rulershipTarget)),['sun','mercury','venus']);
    assert.equal(await view.locator('.sky-rulership-matrix .relphi-house-medallion').count(),3,'reuses colored house medallions');
    assert(await page.locator('#skyFoundationWheelMount [data-sky="A"][data-placement="mars"].is-selected').count()>0,'Mars selected on wheel');
+   await A.screenshot({path:'test-results/placements-inline-'+viewport.width+'.png'});
    if(!mobile){await ruler(0).hover();await page.waitForFunction(()=>document.querySelector('#skyFoundationWheelMount [data-sky="A"][data-placement="sun"].is-hovered'));}
    await act(ruler(0));assert.equal(await current(),'sun');
    await act(ruler(1));assert.equal(await current(),'venus');
