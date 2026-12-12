@@ -276,6 +276,43 @@ window.RelphiSkyPlacementProfiles=Object.freeze({
   clear:clearPlacementProfiles
 });
 
+
+// Learn constituents are identities, not fabricated placements. Reuse the
+// canonical ledger row and the rulership glyph/medallion primitives.
+const CORE_PAIRS={asc:'dsc',dsc:'asc',mc:'ic',ic:'mc','north-node':'south-node','south-node':'north-node',vertex:'anti-vertex','anti-vertex':'vertex'};
+function coreConstituentIds(){return ORDER.filter(id=>masterAvailable(window.RelphiGlyphRegistry?.get?.(id)||window.RelphiGlyphRegistry?.resolve?.(id)))}
+function coreRulerSigns(id){const name=window.RelphiGlyphRegistry?.get?.(id)?.name||id;return window.RelphiSkyCardHitsStructure?.templateRulerSigns?.(name)||[]}
+function coreExpandable(id){return !!CORE_PAIRS[id]||coreRulerSigns(id).length>0}
+function renderLearnConstituents(target,asc,selected){
+  const ledger=profileElement('div','sky-foundation-ledger sky-core-constituents');
+  for(const id of coreConstituentIds()){
+    const vocab=window.RelphiSkyVocab?.describeFocus?.('placement',id),entry=window.RelphiGlyphRegistry.get(id),expandable=coreExpandable(id),active=expandable&&id===selected;
+    const {row}=createPlacementRow({id,name:vocab?.name||entry?.name||id,text:vocab?.description||'',tag:expandable?'button':'div'});
+    if(expandable){row.dataset.coreConstituent=id;row.setAttribute('aria-expanded',String(active));row.classList.toggle('is-selected',active)}
+    ledger.append(row);
+    if(!active)continue;
+    const profile=profileElement('section','sky-rulership-view');profile.setAttribute('aria-label',(vocab?.name||id)+' constituents');
+    const signs=coreRulerSigns(id);
+    if(signs.length){
+      const table=profileElement('table','sky-rulership-matrix');table.setAttribute('aria-label','Domicile jurisdiction');
+      const h=table.createTHead().insertRow();for(const label of ['Signs','Houses']){const th=profileElement('th','',label);th.scope='col';h.append(th)}
+      for(const sign of signs){
+        const tr=table.createTBody().insertRow(),house=(sign-asc+12)%12+1;
+        const signLink=profileElement('button','sky-rulership-link');signLink.type='button';signLink.dataset.coreJumpSign=String(sign);signLink.dataset.coreJumpView='signs';signLink.setAttribute('aria-label',SIGN_NAMES[sign]);signLink.append(profileSign(sign));tr.insertCell().append(signLink);
+        const houseLink=profileElement('button','sky-rulership-link');houseLink.type='button';houseLink.dataset.coreJumpSign=String(sign);houseLink.dataset.coreJumpView='houses';houseLink.setAttribute('aria-label','House '+house);houseLink.append(placementHouseMarker(house));tr.insertCell().append(houseLink);
+      }
+      profile.append(table);
+    }
+    const pair=CORE_PAIRS[id];
+    if(pair){
+      const line=profileElement('div','sky-core-pair');line.append(profileElement('span','','Opposite point'));
+      const button=profileElement('button','sky-rulership-link');button.type='button';button.dataset.coreConstituent=pair;button.setAttribute('aria-label',window.RelphiSkyVocab?.describeFocus?.('placement',pair)?.name||pair);button.append(profileGlyph(pair));line.append(button);profile.append(line);
+    }
+    ledger.append(profile);
+  }
+  target.replaceChildren(ledger);
+}
+window.RelphiSkyLearnConstituents=Object.freeze({render:renderLearnConstituents,expandable:coreExpandable});
 function renderCard(slot,payload,list,cusps){const panel=document.getElementById(`skyFoundation${slot}`);if(!panel)return[];const label=window.RelphiSkyStartupMode?.compareMode?.()?`Sky ${slot}`:'Sky Card';panel.querySelector('.sky-foundation-slot').textContent=label;panel.setAttribute('aria-label',label);panel.querySelector('.sky-foundation-name').textContent=payload?.name||'';const refs=window.RelphiSkyCardShell?.ensure?.(slot,payload),mount=refs?.placements||panel.querySelector('.sky-foundation-body');mount.replaceChildren();const moonRange=moonRangeRecords(payload);if(!list.length&&!moonRange){mount.innerHTML='<p class="sky-foundation-empty">No approved canonical placements are available for this sky.</p>';return[]}const ledger=document.createElement('div');ledger.className='sky-foundation-ledger';mount.appendChild(ledger);const color=spec()?.SKY?.[slot]||'#333',jobs=[],hasHouses=profile(payload).timeUnknown!==true;list.forEach(record=>{const position=window.RelphiSkyCoordinatePrecision.formatPlacement(record.value),house=hasHouses?houseFor(record.value,cusps):null,{row,ready}=createPlacementRow({id:record.id,name:record.entry.name,text:position.full,house,color,retrograde:recordRetrograde(record,payload)});ledger.appendChild(row);jobs.push(ready)});if(moonRange){const entry=window.RelphiGlyphRegistry?.resolve?.('moon')||window.RelphiGlyphRegistry?.get?.('moon'),row=document.createElement('div');row.className='sky-foundation-row sky-foundation-row--range';row.dataset.placement='moon-range';row.innerHTML=`<svg viewBox="-20 -20 40 40" aria-label="Moon"></svg><span class="sky-foundation-row-name">Moon</span><span class="sky-foundation-coordinate">${esc(moonRangeText(payload))}</span><span class="sky-foundation-range-note">Without a known time, the Moon’s position can only be narrowed to this range.</span>`;const mercuryRow=[...ledger.children].find(node=>String(node.querySelector?.('.sky-foundation-row-name')?.textContent||'').trim()==='Mercury');if(mercuryRow)ledger.insertBefore(row,mercuryRow);else ledger.appendChild(row);const host=row.querySelector('svg');if(entry?.id)jobs.push(drawCanonical(host,entry.id,{radius:16,padding:1,color}).catch(error=>glyphFailure(host,error)))}mountPlacementProfiles(slot,mount,ledger,list,hasHouses?cusps:[],payload);return jobs}
 function relationships(a,b){const harmonic=window.RelphiHarmonicOrb,aspects=harmonic?.aspects||[],limit=harmonic?.maxWindow??12,result=[];for(const left of a)for(const right of b)for(const aspect of aspects){const relation=harmonic?.relation?.(left,right,aspect,separation(left.value,right.value),limit);if(relation)result.push(relation)}return result.sort((x,y)=>x.phaseError-y.phaseError||x.harmonicOrder-y.harmonicOrder||x.orb-y.orb)}
 function redundantIntraskyPair(left,right){return REDUNDANT_INTRASKY_PAIRS.has([String(left||''),String(right||'')].sort().join('|'))}

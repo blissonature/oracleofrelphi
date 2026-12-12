@@ -42,7 +42,7 @@ try{
    const originalCount=await originalRows.count();
    const originalText=await originalRows.allTextContents();
    assert(await ledger.isVisible(),'original coordinates visible');
-   assert.equal(await A.locator('[data-sky-drawer-tab]').count(),3,'only original tabs');
+   assert.equal(await A.locator('[data-sky-drawer-tab]').count(),2,'Where and When is in header, not a peer tab');
    assert.equal(await A.getByRole('button',{name:'Rulerships',exact:true}).count(),0,'no separate mode control');
    const original=id=>ledger.locator(':scope > .sky-foundation-row[data-placement="'+id+'"]');
    const view=A.locator('.sky-rulership-view');
@@ -91,5 +91,34 @@ try{
    assert(await B.locator('.sky-rulership-matrix').evaluate(el=>el.scrollWidth<=el.clientWidth+2),'no matrix overflow');
    console.log(target,'PASS original placements ledger, inline profile, medallions, angles, recursive circuit, inverse offices, wheel selection, known/unknown sky isolation, '+viewport.width);
    await context.close();
+   const fresh=await browser.newContext({viewport,hasTouch:mobile,isMobile:mobile});
+   const learn=await fresh.newPage();
+   await learn.route('https://unpkg.com/suncalc@1.9.0/suncalc.js',r=>r.fulfill({path:path.resolve('node_modules/suncalc/suncalc.js'),contentType:'application/javascript'}));
+   await learn.route('https://cdn.jsdelivr.net/npm/luxon@3/build/global/luxon.min.js',r=>r.fulfill({path:path.resolve('node_modules/luxon/build/global/luxon.min.js'),contentType:'application/javascript'}));
+   await learn.goto(url,{waitUntil:'domcontentloaded',timeout:60000});
+   const core=learn.locator('#skyFoundationLearnCore');
+   await core.locator('[data-core-tab="constituents"]').waitFor({state:'visible',timeout:45000});
+   await act(core.locator('[data-core-tab="constituents"]'));
+   const venus=core.locator('.sky-core-constituents > [data-core-constituent="venus"]');
+   await venus.waitFor({state:'visible'});await act(venus);
+   await core.locator('.sky-rulership-view[aria-label="Venus constituents"]').waitFor({state:'visible'});
+   assert.deepEqual(await core.locator('.sky-rulership-view .relphi-house-medallion').evaluateAll(ns=>ns.map(n=>Number(n.dataset.house))),[2,7]);
+   await act(core.locator('[data-ascendant-step="1"]'));
+   await learn.waitForFunction(()=>[...document.querySelectorAll('#skyFoundationLearnCore .sky-rulership-view .relphi-house-medallion')].map(n=>Number(n.dataset.house)).join(',')==='1,6');
+   await act(core.locator('[data-core-tab="houses"]').first());
+   await act(core.locator('[data-core-tab="signs"]'));
+   assert(await core.locator('[data-core-view="signs"]').isVisible());
+   await act(core.locator('[data-core-explore]'));
+   const headerDrawer=learn.locator('#skyFoundationA [data-sky-drawer="where"]');
+   await headerDrawer.waitFor({state:'visible'});
+   assert(await headerDrawer.evaluate(el=>el.open));
+   await headerDrawer.locator('#skySavedSkiesPopover [data-library-view="saved"]').waitFor({state:'visible'});
+   await act(headerDrawer.locator('.sky-library-text-button'));
+   await headerDrawer.locator('.sky-where-when-editor').waitFor({state:'visible'});
+   await act(headerDrawer.locator('[data-ww-action="cancel"]'));
+   await act(learn.locator('#skyFoundationA [data-saved-sky-trigger]'));
+   await core.locator('[data-core-explore]').waitFor({state:'visible'});
+   console.log(target,'PASS Learn Planets & Points, dynamic medallions, Houses & Signs, header library, Where and When and cancel',viewport.width);
+   await fresh.close();
  }
 }finally{await browser.close()}

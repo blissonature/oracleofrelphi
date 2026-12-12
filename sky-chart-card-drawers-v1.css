@@ -1,6 +1,6 @@
 /* Native Sky-card drawers. One stylesheet owns the compact fingerprint strip geometry. */
 .sky-card-drawers{display:block;width:100%;min-width:0;border-top:1px solid rgba(31,27,24,.11)}
-.sky-card-fingerprint-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;min-width:0;border-bottom:1px solid rgba(31,27,24,.11);background:#fffdfa}
+.sky-card-fingerprint-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;min-width:0;border-bottom:1px solid rgba(31,27,24,.11);background:#fffdfa}
 .sky-card-drawers[data-where-editor-expanded="true"]>.sky-card-fingerprint-tabs{display:none}
 .sky-card-fingerprint-tab{appearance:none;position:relative;display:grid;place-items:center;min-width:0;min-height:62px;margin:0;padding:0;border:0;border-right:1px solid rgba(31,27,24,.11);border-radius:0;background:transparent;color:inherit;box-shadow:none;cursor:pointer}
 .sky-card-fingerprint-tab:last-child{border-right:0}
@@ -165,3 +165,7 @@
 .sky-rulership-group h4{font:750 .64rem/1.2 system-ui,sans-serif;margin:0 0 3px;color:#5d554e}
 .sky-rulership-group-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:2px}
 @media(max-width:620px){.sky-rulership-link{min-height:44px}.sky-rulership-control{min-height:32px}.sky-rulership-inverse>summary{min-height:30px;box-sizing:border-box;padding:8px 0}}
+
+/* The header library retains the current view behind it. */
+.sky-card-drawers:has(> [data-sky-drawer="where"][open]) > .sky-card-fingerprint-tabs,.sky-card-drawers:has(> [data-sky-drawer="where"][open]) > .sky-card-drawer:not([data-sky-drawer="where"]){visibility:hidden;position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
+.sky-card-drawers[data-where-editor-expanded="true"] [data-sky-library-browser-mount]{display:none}

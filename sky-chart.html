@@ -9,7 +9,7 @@
   <link rel="icon" href="favicon.ico" type="image/x-icon">
   <style id="sky-library-inline-style">
   #skyFoundationRoot{margin-top:0}
-  .sky-foundation-panel>.sky-one-click-outer{display:block;width:calc(100% - 20px);margin:8px 10px 5px;position:relative;min-height:32px;border:1px solid #c8bdb2;border-radius:999px;background:#fffdf8;color:#28211c;font:750 .69rem/1.2 system-ui,sans-serif;cursor:pointer}
+  .sky-where-library-controls>.sky-one-click-outer{display:block;width:calc(100% - 20px);margin:8px 10px 5px;position:relative;min-height:32px;border:1px solid #c8bdb2;border-radius:999px;background:#fffdf8;color:#28211c;font:750 .69rem/1.2 system-ui,sans-serif;cursor:pointer}
   
   html:not([data-sky-b-present="true"]):not([data-sky-b-editing="true"]) #skyFoundationB>.sky-one-click-outer[data-sky-oneclick-external="B"]{display:none}
 
@@ -35,7 +35,7 @@
   <script src="sky-chart-text-editing-priority-v1.js?v=5"></script>
   <link rel="stylesheet" href="style.css?v=367">
   <link rel="stylesheet" href="sky-chart-foundation-v1.css?v=20261210-mobile-cards-first">
-  <link rel="stylesheet" href="sky-chart-foundation-interactions-v1.css?v=20261209-mode-alignment">
+  <link rel="stylesheet" href="sky-chart-foundation-interactions-v1.css?v=20261212-sky-card-library-core">
   <link rel="stylesheet" href="sky-chart-filter-wheel-focus-v1.css?v=5">
   <link rel="stylesheet" href="sky-chart-where-when-v1.css?v=9">
   <link rel="stylesheet" href="sky-chart-time-control-v1.css?v=20261203-optional-seconds">
@@ -45,13 +45,13 @@
   <link rel="stylesheet" href="sky-chart-placement-compact-v1.css?v=20261203-scope-layout-owner">
   <link rel="stylesheet" href="sky-chart-single-sky-mode-v1.css?v=20261205-results-tabs-aspect-step">
   <link rel="stylesheet" href="sky-chart-slot-card-controls-v1.css?v=20261204-detach-slot-contract">
-  <link rel="stylesheet" href="sky-chart-saved-skies-v1.css?v=10">
+  <link rel="stylesheet" href="sky-chart-saved-skies-v1.css?v=20261212-sky-card-library-core">
   <link rel="stylesheet" href="sky-chart-house-multiselect-v1.css?v=6">
   <link rel="stylesheet" href="sky-chart-final-integrated-v1.css?v=20261203-visible-aspect-hit-owner">
   <link rel="stylesheet" href="sky-chart-highlight-without-filtering-v1.css?v=2">
   <link rel="stylesheet" href="sky-chart-heptagram-geometry-v1.css?v=3">
   <link rel="stylesheet" href="sky-chart-heptagram-canonical-v1.css?v=9">
-  <link rel="stylesheet" href="sky-chart-card-drawers-v1.css?v=20261211-inline-rulers">
+  <link rel="stylesheet" href="sky-chart-card-drawers-v1.css?v=20261212-sky-card-library-core">
   <link rel="stylesheet" href="sky-chart-where-when-layout-density-v1.css?v=7">
 <link rel="stylesheet" href="sky-chart-where-when-modes-v1.css?v=4">
   <link rel="stylesheet" href="sky-chart-drawer-collapse-v1.css?v=1">
@@ -80,10 +80,10 @@
     <section id="chartPanel" class="tarot-tool-panel" aria-label="Sky Chart">
       <section id="skyFoundationRoot" aria-label="Sky Chart foundation" aria-busy="true">
          <section id="skyFoundationFocus" class="sky-foundation-focus-panel" aria-label="Focus"><header class="sky-foundation-focus-heading"><span class="sky-focus-heading-controls" aria-label="Focus display controls"><span class="sky-focus-presentation"></span></span></header></section>
-        <aside id="skyFoundationA" class="sky-foundation-panel" aria-label="Sky A"><header class="sky-foundation-heading"><span class="sky-foundation-slot" style="--slot-color:#c9211e">Sky A</span><span class="sky-foundation-name">Sky A</span></header><button type="button" class="sky-one-click-outer" data-sky-oneclick-external="A">1-Click Here and Now</button><div class="sky-foundation-body"></div></aside>
+        <aside id="skyFoundationA" class="sky-foundation-panel" aria-label="Sky A"><header class="sky-foundation-heading"><span class="sky-foundation-slot" style="--slot-color:#c9211e">Sky A</span><span class="sky-foundation-name">Sky A</span></header><div class="sky-foundation-body"></div></aside>
         <section id="skyFoundationComparison" class="sky-foundation-panel" aria-label="Sky comparison"><div id="skyFoundationWheelMount"></div></section>
         <button type="button" id="skyComparisonSwap" aria-label="Swap Sky A and Sky B" title="Swap Sky A and Sky B" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg></button>
-        <aside id="skyFoundationB" class="sky-foundation-panel" aria-label="Sky B"><header class="sky-foundation-heading"><span class="sky-foundation-slot" style="--slot-color:#2462d0">Sky B</span><span class="sky-foundation-name">Sky B</span></header><button type="button" class="sky-one-click-outer" data-sky-oneclick-external="B">1-Click Here and Now</button><div class="sky-foundation-body"></div></aside>
+        <aside id="skyFoundationB" class="sky-foundation-panel" aria-label="Sky B"><header class="sky-foundation-heading"><span class="sky-foundation-slot" style="--slot-color:#2462d0">Sky B</span><span class="sky-foundation-name">Sky B</span></header><div class="sky-foundation-body"></div></aside>
       </section>
     </section>
   </main>
@@ -109,12 +109,12 @@
   <script src="sky-chart-harmonic-window-ceiling-v1.js?v=1"></script>
   <script src="sky-chart-render-stability-v2.js?v=3"></script>
   <script src="sky-chart-placement-collision-order-v1.js?v=19"></script>
-  <script src="sky-chart-card-shell-v2.js?v=20261206-library-caution"></script>
+  <script src="sky-chart-card-shell-v2.js?v=20261212-sky-card-library-core"></script>
   <script src="sky-chart-quick-copy-v2.js?v=20261202-card-actions"></script>
-  <script src="sky-chart-foundation-v2.js?v=20261211-inline-rulers"></script>
+  <script src="sky-chart-foundation-v2.js?v=20261212-sky-card-library-core"></script>
   <script src="sky-chart-single-sky-layout-v1.js?v=7"></script>
   <script src="sky-chart-core-tones-v1.js?v=20261201-selection-audio"></script>
-  <script src="sky-chart-foundation-interactions-v2.js?v=20261211-inline-rulers"></script>
+  <script src="sky-chart-foundation-interactions-v2.js?v=20261212-sky-card-library-core"></script>
   <script src="sky-chart-placement-foreground-v1.js?v=4"></script>
   <script src="sky-chart-intrasky-a-v1.js?v=20261204-detach-slot-contract"></script>
   <script src="sky-chart-hover-motion-priority-v1.js?v=2"></script>
@@ -125,7 +125,7 @@
   <script src="sky-chart-relationship-copy-v1.js?v=20261205-relationship-toolbar"></script>
   <script src="sky-chart-heptagram-geometry-v1.js?v=9"></script>
   <script src="sky-chart-heptagram-canonical-v1.js?v=17"></script>
-  <script src="sky-chart-where-when-v3.js?v=20261206-library-caution-city"></script>
+  <script src="sky-chart-where-when-v3.js?v=20261212-sky-card-library-core"></script>
   <script src="sky-chart-where-when-draft-heptagram-v4.js?v=20261206-ph-origin-route"></script>
   <script src="sky-chart-where-when-paste-inference-v2.js?v=20261206-learn-back"></script>
   <script src="sky-chart-where-when-viewport-v3.js?v=2"></script>
@@ -163,9 +163,9 @@
   <script src="sky-chart-library-records-v1.js?v=20261203-optional-seconds"></script>
   <script src="sky-chart-saved-sky-name-dialog-v1.js?v=20261206-refined-save-dialog"></script>
   <script src="sky-chart-working-sky-relationship-clear-v1.js?v=20261203-sign-degree-contract"></script>
-  <script src="sky-chart-saved-skies-v1.js?v=20261205-quick-library"></script>
+  <script src="sky-chart-saved-skies-v1.js?v=20261212-sky-card-library-core"></script>
   <script src="sky-chart-saved-skies-private-load-v1.js?v=8"></script>
-  <script src="sky-chart-sky-card-title-integrity-v1.js?v=20261205-results-tabs-aspect-step"></script>
+  <script src="sky-chart-sky-card-title-integrity-v1.js?v=20261212-sky-card-library-core"></script>
   <script src="sky-chart-filter-glyphs-v1.js?v=3"></script>
   <script src="sky-chart-zodiac-filter-v1.js?v=15"></script>
   <script src="sky-chart-filter-wheel-focus-v1.js?v=20261202-ownership-pass-two"></script>

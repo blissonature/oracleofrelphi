@@ -29,7 +29,7 @@
       }
       #skyFoundationA>.sky-foundation-heading>.sky-card-title-stable>.sky-saved-name-trigger,
       #skyFoundationB>.sky-foundation-heading>.sky-card-title-stable>.sky-saved-name-trigger{
-        display:block;width:100%;min-width:0;pointer-events:none;cursor:default
+        display:flex;width:100%;min-width:0;cursor:pointer
       }
     `;
     document.head.appendChild(style);
@@ -103,7 +103,7 @@
     return[moment,place].filter(Boolean).join(' · ');
   }
   function nameFor(slot,value){
-    if(!hasPlacements(value))return settingsName(value)||'Build or Load a Sky';
+    if(!hasPlacements(value))return slot==='A'?'Explore or compare real moments':'Build or load a sky';
     const matched=resolvedSavedIdentity(slot);
     if(matched?.saved&&matched.name)return matched.name;
     const m=metadata(value),p=profile(value),savedName=String(m.savedSkyName||'').trim();
@@ -131,10 +131,10 @@
     let button=host.querySelector(':scope > [data-saved-sky-trigger]');
     if(!button){
       host.replaceChildren();button=document.createElement('button');button.type='button';button.className='sky-saved-name-trigger';button.dataset.savedSkyTrigger=slot;
-      button.addEventListener('click',()=>window.RelphiSkyCardShell?.openDrawer?.(slot,'where'));
-      button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-expanded','false');
+      button.addEventListener('click',()=>window.RelphiSkyCardShell?.toggleLibrary?.(slot));
+      button.setAttribute('aria-controls','skyDrawerBody'+slot+'Where');button.setAttribute('aria-expanded','false');
       const label=document.createElement('span');label.className='sky-saved-name-label';
-      button.append(label);host.appendChild(button);
+      const chevron=document.createElement('span');chevron.className='sky-saved-name-chevron';chevron.setAttribute('aria-hidden','true');button.append(label,chevron);host.appendChild(button);
     }
     return button;
   }
@@ -143,6 +143,7 @@
     const value=read(slot),matched=resolvedSavedIdentity(slot),name=nameFor(slot,value),label=button.querySelector('.sky-saved-name-label');
     const isSaved=!editingWhereWhen(slot)&&((matched?.saved===true)||saved(value));
     if(label&&label.textContent!==name)label.textContent=name;
+    button.setAttribute('aria-expanded',String(!!window.RelphiSkyCardShell?.get?.(slot)?.root.querySelector('[data-sky-drawer="where"][open]')));
     button.classList.toggle('is-saved',isSaved);
     button.classList.toggle('is-dirty',!!matched?.dirty);
     button.title=name;

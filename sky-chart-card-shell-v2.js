@@ -14,6 +14,8 @@ function installStyles(){
   style.textContent=`
     .sky-where-library-controls{display:grid;gap:.33rem;padding:.5rem .62rem .25rem;border-bottom:1px solid rgba(31,27,24,.12)}
     .sky-where-library-heading{display:flex;align-items:center;justify-content:space-between;gap:.3rem}
+    .sky-library-text-button{border:1px solid #c8bdb2;border-radius:7px;background:#fffdf8;color:inherit;padding:6px 8px;font:750 .7rem/1.2 system-ui,sans-serif;cursor:pointer}
+    .sky-library-fingerprint-source{position:absolute;width:0;height:0;overflow:hidden}
     .sky-where-library-heading strong{font:850 .76rem/1.15 system-ui,sans-serif}
     .sky-library-inline-actions,.sky-loaded-actions,.sky-where-reference-actions{display:flex;align-items:center;gap:.25rem;flex:none}
     .sky-library-icon-button{appearance:none;display:grid;place-items:center;flex:none;width:var(--relphi-icon-control-size);height:var(--relphi-icon-control-size);padding:0;border:1px solid rgba(31,27,24,.2);border-radius:50%;background:#fff;color:#2d2824;box-sizing:border-box;cursor:pointer}
@@ -63,24 +65,24 @@ function body(slot){return panel(slot)?.querySelector(':scope > .sky-foundation-
 function fingerprint(slot,name,label){return `<span class="sky-drawer-fingerprint sky-drawer-fingerprint-${name}" data-sky-drawer-fingerprint="${name}" data-sky-slot="${slot}" role="img" aria-label="${label}" hidden></span>`}
 function markup(slot,hasProfile){
   return `<div class="sky-card-drawers" data-sky-card-drawers="${slot}" data-sky-initial-drawer="${hasProfile?'placements':'where'}" data-where-editor-expanded="false">
-    <div class="sky-card-fingerprint-tabs" data-sky-fingerprint-tabs="${slot}" role="group" aria-label="Sky ${slot} views">
-      <button type="button" class="sky-card-fingerprint-tab" data-sky-drawer-tab="where" aria-label="Where and When" title="Where and When" aria-controls="skyDrawerBody${slot}Where">${fingerprint(slot,'where','Where and When fingerprint')}</button>
-      <button type="button" class="sky-card-fingerprint-tab" data-sky-drawer-tab="placements" aria-label="Placements" title="Placements" aria-controls="skyDrawerBody${slot}Placements">${fingerprint(slot,'placements','Placements fingerprint')}</button>
-      <button type="button" class="sky-card-fingerprint-tab" data-sky-drawer-tab="card-hits" aria-label="Card Hits" title="Card Hits" aria-controls="skyDrawerBody${slot}CardHits">${fingerprint(slot,'card-hits','Card Hits fingerprint')}</button>
-    </div>
     <details class="sky-card-drawer" data-sky-drawer="where">
-      <summary class="sky-card-drawer-summary" tabindex="-1" aria-hidden="true"><span>Build or Load a Sky</span></summary>
+      <summary class="sky-card-drawer-summary" tabindex="-1" aria-hidden="true"><span>Sky Library</span></summary>
       <div class="sky-card-drawer-body" id="skyDrawerBody${slot}Where" data-sky-drawer-mount="where">
         <div class="sky-where-library-controls">
-          <div class="sky-where-library-heading"><strong>Sky Library</strong></div>
+          <div class="sky-where-library-heading"><strong>Sky Library</strong><button type="button" data-sky-where-edit data-slot="${slot}" class="sky-library-text-button">Where &amp; When</button></div><button type="button" class="sky-one-click-outer" data-sky-oneclick-external="${slot}">1-Click Here and Now</button><div class="sky-library-fingerprint-source" aria-hidden="true">${fingerprint(slot,'where','Where and When fingerprint')}</div>
           
           <div class="sky-loaded-row"><label class="sky-loaded-search"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="${iconDocumentHref()}#relphi-browse"/></svg><input type="search" data-sky-loaded-name data-sky-quick-search data-slot="${slot}" placeholder="Load a sky…" aria-label="Search Sky Library" autocomplete="off" aria-expanded="false"></label><div class="sky-loaded-actions"><button type="button" class="sky-library-icon-button sky-library-save-warning" data-sky-library-save data-slot="${slot}" title="Unsaved sky — Save to Library" aria-label="Save Sky ${slot} to Library" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 22 20H2Z"/><path d="M12 9v5m0 3v.5"/></svg></button><button type="button" class="sky-library-icon-button" data-sky-loaded-detach data-slot="${slot}" title="Detach sky without deleting it" aria-label="Detach loaded sky from Sky ${slot}" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="${iconDocumentHref()}#relphi-close"/></svg></button></div></div>
           <div class="sky-where-reference" data-sky-where-reference hidden><div class="sky-where-reference-row"><button type="button" class="sky-where-reference-value" data-sky-where-reference-value data-sky-where-edit data-slot="${slot}" title="Edit Where and When" aria-label="Edit Where and When"></button><div class="sky-where-reference-actions"><button type="button" class="sky-quick-copy-button sky-library-icon-button" data-copy-where-when aria-label="Copy Where and When" title="Copy Where and When">Copy</button></div></div></div>
         </div>
+        <div data-sky-library-browser-mount></div>
         <section class="sky-where-when-summary" data-sky-where-summary="${slot}"${hasProfile?'':' hidden'}><a class="sky-ph-jump" aria-label="Open this time in Planetary Hours" data-sky-heptagram-frame="${slot}"><svg class="sky-ph-heptagram" data-sky-heptagram="${slot}" data-canonical-source-ready="pending" viewBox="8 8 344 344" role="img" aria-label="Planetary Hours heptagram for Sky ${slot}"></svg></a></section>
         <div class="sky-where-when-editor-mount" id="skyWhereWhenEditor${slot}" data-ww-editor-mount="${slot}" hidden></div>
       </div>
     </details>
+    <div class="sky-card-fingerprint-tabs" data-sky-fingerprint-tabs="${slot}" role="group" aria-label="Sky ${slot} views">
+      <button type="button" class="sky-card-fingerprint-tab" data-sky-drawer-tab="placements" aria-label="Placements" title="Placements" aria-controls="skyDrawerBody${slot}Placements">${fingerprint(slot,'placements','Placements fingerprint')}</button>
+      <button type="button" class="sky-card-fingerprint-tab" data-sky-drawer-tab="card-hits" aria-label="Card Hits" title="Card Hits" aria-controls="skyDrawerBody${slot}CardHits">${fingerprint(slot,'card-hits','Card Hits fingerprint')}</button>
+    </div>
     <details class="sky-card-drawer" data-sky-drawer="placements" open>
       <summary class="sky-card-drawer-summary" tabindex="-1" aria-hidden="true"><span>Placements</span></summary>
       <div class="sky-card-drawer-body sky-where-when-placement-view" id="skyDrawerBody${slot}Placements" data-sky-drawer-mount="placements-view">
@@ -112,14 +114,16 @@ function refs(slot){
 }
 function drawer(root,name){return root?.querySelector(`:scope > .sky-card-drawer[data-sky-drawer="${name}"]`)||null}
 function syncTabs(root){
+  const slot=root.dataset.skyCardDrawers,library=drawer(root,'where'),trigger=panel(slot)?.querySelector('[data-saved-sky-trigger]');
+  trigger?.setAttribute('aria-expanded',String(!!library?.open));
   root.querySelectorAll(':scope > .sky-card-fingerprint-tabs > [data-sky-drawer-tab]').forEach(button=>{
     const target=drawer(root,button.dataset.skyDrawerTab||''),active=!!target?.open;
     button.dataset.active=active?'true':'false';button.setAttribute('aria-expanded',active?'true':'false');
   });
 }
-function closeOthers(root,target){root.querySelectorAll(':scope > .sky-card-drawer[open]').forEach(other=>{if(other!==target)other.open=false})}
+function closeOthers(root,target){if(target?.dataset.skyDrawer==='where')return;root.querySelectorAll(':scope > .sky-card-drawer[open]').forEach(other=>{if(other!==target)other.open=false})}
 function activateDrawer(root,target){
-  if(!target||target.open)return;
+  if(!target)return;if(target.open){closeOthers(root,target);syncTabs(root);return;}
   const slot=String(root.dataset.skyCardDrawers||''),name=String(target.dataset.skyDrawer||'');
   if(name==='where')window.dispatchEvent(new CustomEvent('relphi:sky-drawer-preparing',{detail:{slot,drawer:'where'}}));
   closeOthers(root,target);
@@ -141,7 +145,6 @@ function installDrawerBehavior(slot,root){
     if(details.dataset.skyDrawerBound==='true')return;details.dataset.skyDrawerBound='true';
     details.addEventListener('toggle',()=>{
       const name=details.dataset.skyDrawer||'';
-      if(details.open)closeOthers(root,details);
       syncTabs(root);
       window.dispatchEvent(new CustomEvent(details.open?'relphi:sky-drawer-opened':'relphi:sky-drawer-closed',{detail:{slot,drawer:name}}));
     });
@@ -184,8 +187,10 @@ function ensure(slot,payload){
 }
 function setEditorExpanded(slot,expanded){const current=refs(slot);if(!current)return;current.editor.hidden=!expanded;current.summary?.classList.toggle('is-editor-expanded',!!expanded);current.root.dataset.whereEditorExpanded=expanded?'true':'false'}
 function openDrawer(slot,name){const current=refs(slot);if(!current)return;activateDrawer(current.root,drawer(current.root,name))}
+function closeLibrary(slot){const current=refs(slot);const target=drawer(current?.root,'where');if(target)target.open=false;if(current)syncTabs(current.root)}
+function toggleLibrary(slot){const current=refs(slot),target=drawer(current?.root,'where');if(!target)return;if(target.open)closeLibrary(slot);else activateDrawer(current.root,target)}
 function repair(){['A','B'].forEach(slot=>{const current=refs(slot);if(!current)return;installDrawerBehavior(slot,current.root);current.root.removeAttribute('inert');current.root.dataset.whereEditorExpanded=current.editor&&!current.editor.hidden?'true':'false'})}
-window.RelphiSkyCardShell=Object.freeze({ensure,get:refs,sync,setEditorExpanded,openDrawer,profile,complete,repair});
+window.RelphiSkyCardShell=Object.freeze({ensure,get:refs,sync,setEditorExpanded,openDrawer,closeLibrary,toggleLibrary,profile,complete,repair});
 window.addEventListener('relphi:sky-session-recovered',repair);
 window.addEventListener('relphi:saved-sky-library-changed',()=>{for(const slot of ['A','B']){try{sync(slot,JSON.parse(window.RelphiSkyWorkingStorage.getItem('relphiSkyChart'+slot)||'null'))}catch(_){}}});
 installStyles();
