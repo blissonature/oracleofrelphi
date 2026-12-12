@@ -1,7 +1,7 @@
 name: Drawing Board seeded shuffle acceptance
 on:
   push:
-    branches: [drawing-board-seeded-shuffle-20261209, drawing-board-seeded-shuffle-preview-20261209]
+    branches: [drawing-board-seeded-shuffle-20261209, drawing-board-seeded-shuffle-preview-20261209, focus-responsive-tiles-20261210, focus-responsive-tiles-preview-20261210]
   pull_request:
     paths:
       - 'style.css'
@@ -30,14 +30,16 @@ jobs:
       - name: Desktop and mobile actual native Drawing Board
         run: |
           python3 -m http.server 8765 >/tmp/relphi-http.log 2>&1 &
+          node tests/drawing-board-focus-tiles.mjs
           node tests/drawing-board-checkbox-convention.mjs
           node tests/drawing-board-chrome-grid.mjs
           node tests/drawing-board-seeded-shuffle.mjs
       - name: Desktop and mobile exact hosted preview
-        if: startsWith(github.ref_name, 'drawing-board-seeded-shuffle-preview')
+        if: startsWith(github.ref_name, 'drawing-board-seeded-shuffle-preview') || startsWith(github.ref_name, 'focus-responsive-tiles-preview')
         env:
           RELPHI_PREVIEW: https://oracleofrelphi.com/drawing-board-preview/tarot.html?ref=${{ github.sha }}&board=workflow-v2&standaloneDrawingBoard=1#tarot
         run: |
+          node tests/drawing-board-focus-tiles.mjs
           node tests/drawing-board-checkbox-convention.mjs
           node tests/drawing-board-chrome-grid.mjs
           node tests/drawing-board-seeded-shuffle.mjs

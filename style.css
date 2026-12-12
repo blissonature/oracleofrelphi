@@ -9115,12 +9115,12 @@ html body .chart-house-grid .or-card:focus-within .or-card-badges.relphi-sticker
 /* full entry: art in upper-right corner, copy uses the open space, Relphi above notes */
 .full-entry-consolidated .full-entry-main {
   display: grid !important;
-  grid-template-columns: 1fr !important;
-  gap: 1rem !important;
+  grid-template-columns: var(--entry-main-columns,1fr) !important;
+  gap: var(--entry-main-gap,1rem) !important;
 }
 .full-entry-hero.system-card {
   position: relative !important;
-  padding: 1rem !important;
+  padding: var(--entry-hero-padding,1rem) !important;
   overflow: visible !important;
 }
 .full-entry-hero.system-card::after {
@@ -9314,13 +9314,13 @@ html body .chart-house-grid .or-card.tarot-card-surface.relphi-surface--card .or
 }
 .locked-ingredient-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: .85rem;
+  grid-template-columns: var(--ingredient-grid-columns,repeat(2, minmax(0, 1fr)));
+  gap: var(--ingredient-grid-gap,.85rem);
   align-items: stretch;
 }
 .locked-ingredient-card {
   min-width: 0;
-  padding: .9rem .95rem 1rem;
+  padding: var(--ingredient-card-padding,.9rem .95rem 1rem);
   border: 1px solid rgba(101,70,30,.16);
   border-radius: 1rem;
   background: rgba(255,253,248,.78);
@@ -9370,7 +9370,7 @@ html body .chart-house-grid .or-card.tarot-card-surface.relphi-surface--card .or
   font-size: .79rem;
 }
 @media (max-width: 760px) {
-  .locked-ingredient-grid { grid-template-columns: 1fr; }
+  .locked-ingredient-grid { grid-template-columns: var(--ingredient-grid-columns,1fr); }
 }
 .locked-interpretation-comparison {
   display: grid;
@@ -9826,7 +9826,7 @@ html body .full-entry-hero.system-card {
   grid-template-areas:
     "title art"
     "ingredients ingredients" !important;
-  gap: 1rem 1.1rem !important;
+  gap: var(--entry-hero-gap,1rem 1.1rem) !important;
   align-items: start !important;
   overflow: visible !important;
 }

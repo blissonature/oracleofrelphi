@@ -4808,7 +4808,7 @@
 
   function systemNamesHtml(card) { return ''; }
 
-  function zodiacRangeGraphicHtml(card) {
+  function zodiacRangeGraphicHtml(card, instrument = false) {
     const a = card?.astrology || {};
     const shared = acePrincessRangeForCard(card);
     const range = shared ? shared.label : (a.degree_span || a.zodiac_range || '');
@@ -4845,7 +4845,16 @@
     const spanPath = ringWedge(start,end,54,72);
     const primarySign = shared?.startSign || a.sign || Object.keys(signIndex).find(sign => start >= signIndex[sign]*30 && start < signIndex[sign]*30+30) || '';
     const color = elementColor[signData(primarySign).element || card.element] || '#dc1f18';
-    return `<section class="zodiac-range-graphic"><h3>Zodiac range</h3><svg viewBox="0 0 240 240" role="img" aria-label="${escapeHtml(label)}"><circle class="zodiac-range-base" cx="120" cy="120" r="80"></circle>${signs}<path class="zodiac-range-active" d="${spanPath}" style="--range-color:#dc1f18"></path><circle class="zodiac-range-center" cx="120" cy="120" r="20"></circle></svg></section>`;
+    const tick = (deg,inner,outer,cls='') => {
+      const [x1,y1]=polar(deg,inner),[x2,y2]=polar(deg,outer);
+      return `<line class="${cls}" x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}"></line>`;
+    };
+    const ticks = instrument ? `<g class="zodiac-range-dial-ticks" aria-hidden="true">${Array.from({length:36},(_,i)=>tick(i*10,i%3===0?107:111,116,i%3===0?'is-sign-boundary':'')).join('')}</g>` : '';
+    const endpoints = instrument ? `<g class="zodiac-range-dial-endpoints" aria-hidden="true">${tick(start,46,86)}${tick(end,46,86)}</g>` : '';
+    const span = Math.round((end-start)*100)/100;
+    const dialValue = instrument ? `<text class="zodiac-range-span-value" x="120" y="119" text-anchor="middle" dominant-baseline="middle">${span}°</text><text class="zodiac-range-span-caption" x="120" y="129" text-anchor="middle">SPAN</text>` : '';
+    const readout = instrument ? `<p class="zodiac-range-readout">${escapeHtml(label)}</p>` : '';
+    return `<section class="zodiac-range-graphic"><h3>Zodiac range</h3><svg viewBox="0 0 240 240" role="img" aria-label="${escapeHtml(label)}"><circle class="zodiac-range-base" cx="120" cy="120" r="80"></circle>${signs}${ticks}<path class="zodiac-range-active" d="${spanPath}" style="--range-color:#dc1f18"></path>${endpoints}<circle class="zodiac-range-center" cx="120" cy="120" r="20"></circle>${dialValue}</svg>${readout}</section>`;
   }
   const CARD_NOTES_KEY = 'relphiTarotCardNotesV1';
   function readCardNotesStore() {
@@ -4943,7 +4952,7 @@
     if (!hits.length) return '';
     return `<section class="system-card"><h3>Sky Connector</h3><p>${escapeHtml(sky.name || sky.metadata?.savedSkyName || 'Connected sky')}</p><ul>${hits.map(hit => `<li>${escapeHtml(hit.placement)}${hit.referents.length?'<br><small>'+escapeHtml(hit.referents.join(' · '))+'</small>':''}</li>`).join('')}</ul></section>`;
   }
-  function cardDetailHtml(card, eyebrow = 'Selected card') {
+  function cardDetailHtml(card, eyebrow = 'Selected card', options = {}) {
     if (!card) return '<h2>No card selected</h2><p>Search, show all, or draw a spread to inspect cards.</p>';
     const inShortList = state.shortList.includes(card.card_id);
     const rowButtonLabel = inShortList ? 'Remove from Drawing Board' : 'Add to Drawing Board';
@@ -4965,7 +4974,7 @@
             ${lockedIngredientsHtml(card)}
           </section>
           ${lockedInterpretationComparisonHtml(card)}
-          ${zodiacRangeGraphicHtml(card)}
+          ${zodiacRangeGraphicHtml(card,options.focus===true)}
           ${skyConnectorDetailHtml(card)}
           ${signList(card.astrology?.sign).length === 1 && SIGN_DATA[card.astrology?.sign] ? `<p class="generated-note">${escapeHtml(dignityLine(card.astrology.sign))}</p>` : ''}
           ${card.card_type === 'Pip' ? `<section class="ruler-interaction"><p class="eyebrow">Ruler interaction</p><p>${escapeHtml(decanRulerInteraction(card))}</p></section>` : ''}
@@ -5013,9 +5022,9 @@
   }
   const bindRenderedCardEntry = bindCardEntry;
   window.RelphiTarotLedgerBridge = Object.freeze({
-    renderCardEntry(cardId, eyebrow = 'Tarot Ledger entry') {
+    renderCardEntry(cardId, eyebrow = 'Tarot Ledger entry', options = {}) {
       const card = cardById(String(cardId || ''));
-      return card ? cardDetailHtml(card, eyebrow) : '';
+      return card ? cardDetailHtml(card, eyebrow, options) : '';
     },
     titleFor(cardId) {
       const card = cardById(String(cardId || ''));

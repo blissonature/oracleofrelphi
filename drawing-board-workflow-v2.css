@@ -95,7 +95,7 @@
 
 .relphi-focus-open{overflow:hidden!important}
 .relphi-focus-reader{position:fixed!important;inset:0!important;z-index:100000!important;display:grid!important;place-items:center!important;padding:1.25rem!important;background:rgba(17,12,10,.72)!important;backdrop-filter:blur(8px)!important}
-.relphi-focus-shell{display:grid!important;grid-template-rows:auto minmax(0,1fr) auto!important;width:min(76rem,calc(100vw - 2rem))!important;height:min(54rem,calc(100dvh - 2rem))!important;max-height:calc(100dvh - 2rem)!important;border:1px solid rgba(255,255,255,.5)!important;border-radius:18px!important;background:#fffdf8!important;box-shadow:0 24px 70px rgba(0,0,0,.42)!important;overflow-x:hidden!important;overflow-y:auto!important}
+.relphi-focus-shell{display:grid!important;grid-template-rows:auto minmax(0,1fr) auto auto!important;width:min(94rem,calc(100vw - 2.5rem))!important;height:min(60rem,calc(100dvh - 2.5rem))!important;max-height:calc(100dvh - 2rem)!important;border:1px solid rgba(255,255,255,.5)!important;border-radius:18px!important;background:#fffdf8!important;box-shadow:0 24px 70px rgba(0,0,0,.42)!important;overflow-x:hidden!important;overflow-y:auto!important}
 .relphi-focus-position-panel{display:grid!important;grid-template-columns:2.2rem minmax(0,1fr) 2.2rem!important;align-items:center!important;gap:.6rem!important;box-sizing:border-box!important;min-width:0!important;min-height:0!important;max-height:none!important;padding:.55rem .8rem!important;border-top:2px solid rgba(220,31,24,.48)!important;border-bottom:1px solid #ddd4cb!important;background:#fff8ee!important;text-align:center!important;overflow:visible!important}.relphi-focus-position{grid-column:2!important;grid-row:1!important;min-width:0!important;justify-self:center!important;text-align:center!important}.relphi-focus-position-panel>.relphi-focus-close{grid-column:3!important;grid-row:1!important;justify-self:end!important;display:grid!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;z-index:5!important}
 .relphi-focus-art-actions{display:flex!important;justify-content:center!important;align-items:center!important;width:100%!important;min-height:2.35rem!important;margin:.55rem 0 0!important}
 .relphi-focus-art-actions:has(.relphi-focus-unpack[hidden]){display:none!important}
@@ -105,21 +105,81 @@
 .relphi-focus-reversed-badge{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:1.85rem!important;padding:.28rem .55rem!important;border:1.5px solid #b81712!important;border-radius:999px!important;background:#fff3f1!important;color:#a51612!important;font-size:.68rem!important;font-weight:950!important;letter-spacing:.07em!important;text-transform:uppercase!important;line-height:1!important}
 .relphi-focus-reversed-badge[hidden]{display:none!important}
 .relphi-focus-close{display:grid!important;place-items:center!important;width:2.2rem!important;height:2.2rem!important;margin:0!important;padding:0!important;border:1px solid #bbb1a8!important;border-radius:50%!important;background:#fff!important;color:#111!important;font-size:1.35rem!important}
-.relphi-focus-main{display:grid!important;grid-template-columns:minmax(16rem,.82fr) minmax(0,1.45fr)!important;gap:1rem!important;min-height:0!important;padding:.85rem!important;overflow:hidden!important;touch-action:pan-y!important;background:#fffdf8!important}
+.relphi-focus-main{display:grid!important;grid-template-columns:minmax(10rem,.22fr) minmax(0,.78fr)!important;gap:.7rem!important;min-height:0!important;padding:.65rem!important;overflow:hidden!important;touch-action:pan-y!important;background:#fffdf8!important}
 .relphi-focus-art-pane{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;box-sizing:border-box!important;min-width:0!important;min-height:0!important;padding:.2rem!important;overflow:auto!important}
 .relphi-focus-art-frame{position:relative!important;display:block!important;box-sizing:border-box!important;width:min(100%,23rem)!important;height:auto!important;aspect-ratio:500/866!important;min-width:0!important;min-height:0!important;max-height:none!important;padding:0!important;overflow:hidden!important}
 .relphi-focus-art{position:absolute!important;inset:0!important;display:block!important;box-sizing:border-box!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;clip-path:none!important;transform:none!important;transform-origin:50% 50%!important}
 .relphi-focus-art.is-reversed{transform:rotate(180deg)!important}
-.relphi-focus-entry{min-width:0!important;min-height:0!important;margin:0!important;padding:.2rem .4rem .9rem!important;overflow:auto!important;overscroll-behavior:contain!important;background:#fffdf8!important;color:#111!important;text-align:left!important}
+.relphi-focus-entry{--entry-main-gap:.5rem;--entry-hero-padding:.55rem;--entry-hero-gap:.5rem;--ingredient-grid-gap:.4rem;--ingredient-grid-columns:1fr;--ingredient-card-padding:.45rem .55rem;min-width:0!important;min-height:0!important;margin:0!important;padding:.2rem .4rem .25rem!important;overflow:var(--focus-entry-overflow,auto)!important;overscroll-behavior:contain!important;background:#fffdf8!important;color:#111!important;text-align:left!important}
 .relphi-focus-entry>.eyebrow{margin:.1rem 0 .45rem!important}
 .relphi-focus-entry .tarot-card-art{display:none!important}
 .relphi-focus-entry .full-entry-row-button{display:none!important}
-.relphi-focus-entry .full-entry-hero.system-card{grid-template-columns:1fr!important;grid-template-areas:"title" "ingredients"!important}
+.relphi-focus-entry .full-entry-hero.system-card{grid-template-columns:1fr!important;grid-template-areas:"title"!important}
+.relphi-focus-regions .relphi-focus-region{min-width:0;min-height:0;overflow-wrap:anywhere}
+.relphi-focus-region-body{min-width:0;min-height:0}
+.relphi-focus-region--title{grid-area:identity}
+.relphi-focus-region--meaning{grid-area:meaning}
+.relphi-focus-region--traditional{grid-area:traditional}
+.relphi-focus-region--ingredients{grid-area:ingredients}
+.relphi-focus-region--zodiac{grid-area:zodiac}
+.relphi-focus-region--context{grid-area:context}
+.relphi-focus-region--notes{grid-area:notes}
+.relphi-focus-region--zodiac .zodiac-range-graphic{margin:0}
+.relphi-focus-region--zodiac .zodiac-range-readout{font-weight:800;font-size:.82rem;margin:.15rem 0;text-align:center}
+.relphi-focus-region--zodiac .zodiac-range-dial-ticks{stroke:#111;stroke-width:.75;fill:none}
+.relphi-focus-region--zodiac .zodiac-range-dial-ticks .is-sign-boundary{stroke-width:1.5}
+.relphi-focus-region--zodiac .zodiac-range-dial-endpoints{stroke:#dc1f18;stroke-width:1.5;fill:none}
+.relphi-focus-region--zodiac .zodiac-range-span-value{font-size:12px}
+.relphi-focus-region--zodiac .zodiac-range-span-caption{font-size:5px;letter-spacing:.11em}
+.relphi-focus-region--ingredients .locked-ingredients{margin:0}
+.relphi-focus-region--context .ruler-interaction,.relphi-focus-region--context .relphi-layer{margin:0 0 .4rem}
+.relphi-focus-regions{grid-template-areas:"identity" "zodiac" "meaning" "ingredients" "traditional" "context" "notes"}
+@media(min-width:1000px){
+  .relphi-focus-entry:has(.relphi-focus-regions){container-type:size;--entry-main-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.04fr);--focus-entry-overflow:hidden}
+  .relphi-focus-entry:has(.relphi-focus-regions) .full-entry-consolidated{height:100cqh;min-height:0}
+  .relphi-focus-regions{height:100cqh;min-height:0;align-items:stretch;grid-template-rows:3.5rem minmax(0,1.08fr) minmax(0,1fr) 3.75rem;grid-template-areas:"identity identity zodiac" "meaning meaning zodiac" "traditional ingredients context" "notes notes notes"}
+  .relphi-focus-regions .relphi-focus-region{display:flex;flex-direction:column;border:1px solid #111;border-radius:.65rem;background:#fff;overflow:hidden}
+  .relphi-focus-region-body{flex:1 1 auto;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:.45rem .55rem}
+  .relphi-focus-regions .relphi-focus-region--title{border:0;border-radius:0;border-bottom:2px solid #111;background:transparent}
+  .relphi-focus-region--title .relphi-focus-region-body{display:flex;align-items:center;overflow:auto;padding:.15rem .2rem}
+  .relphi-focus-regions .relphi-focus-region--meaning{border:0;border-left:3px solid var(--red,#dc1f18);border-radius:0;background:#fff8ee}
+  .relphi-focus-regions .relphi-focus-region--notes{border-color:#d9d5cf;background:transparent}
+  .relphi-focus-region--title .full-entry-title-row{justify-content:space-between;gap:.4rem}
+  .relphi-focus-region--meaning .full-entry-title-block{display:block}
+  .relphi-focus-region--meaning .full-entry-hero.system-card{background:transparent;padding:0}
+  .relphi-focus-region--meaning .full-entry-title-block .locked-relphi-priority{background:transparent}
+  .relphi-focus-region--ingredients .locked-ingredient-card{background:#fffdf8;border-color:#ddd}
+  .relphi-focus-region--ingredients .locked-ingredient-card header{border-bottom-color:#ddd}
+  .relphi-focus-region--ingredients .locked-ingredient-type{color:#a61712}
+  .relphi-focus-region--ingredients .locked-ingredient-card h4{color:#111}
+  .relphi-focus-region--ingredients .locked-ingredient-grid{gap:.4rem}
+  .relphi-focus-region--ingredients .locked-ingredient-card header{margin-bottom:.28rem;padding-bottom:.28rem}
+  .relphi-focus-region--traditional .locked-traditional-meta{margin-bottom:.4rem;padding-bottom:.4rem}
+  .relphi-focus-region--traditional .locked-common-lines{gap:.35rem}
+  .relphi-focus-region--traditional .locked-common-lines p,.relphi-focus-region--traditional .locked-traditional-meta p{margin:.2rem 0}
+  .relphi-focus-region--context .ruler-interaction{border:0;border-radius:0;border-top:1px solid #ddd;padding:.45rem 0;background:transparent}
+  .relphi-focus-region--context .system-card{border:0;border-top:1px solid #ddd;border-radius:0;padding:.45rem 0;background:transparent}
+  .relphi-focus-region--zodiac .relphi-focus-region-body{display:grid;overflow:hidden;padding:0}
+  .relphi-focus-region--zodiac .zodiac-range-graphic{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;height:100%;box-sizing:border-box;border:0;padding:.4rem .55rem;background:#fff}
+  .relphi-focus-region--zodiac .zodiac-range-graphic>svg{width:100%;height:100%;min-height:0;max-height:100%;object-fit:contain}
+  .relphi-focus-region--zodiac .zodiac-range-graphic h3{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;margin:0;color:#111;justify-self:start;border-bottom:1px solid #111;width:100%;padding-bottom:.35rem}
+  .relphi-focus-region--zodiac .zodiac-range-readout{font-size:.76rem;font-weight:800;text-align:center;line-height:1.25;margin:0;padding:.25rem 0 .1rem;color:#111;font-variant-numeric:tabular-nums}
+  .relphi-focus-region--zodiac .zodiac-range-graphic:has(.zodiac-range-readout) .zodiac-range-center{fill:#fff}
+  .relphi-focus-region--zodiac .zodiac-range-graphic:has(.zodiac-range-readout) .zodiac-range-base{fill:#fffdf8}
+  .relphi-focus-region--notes .relphi-focus-region-body{padding:.2rem .55rem}
+  .relphi-focus-region--notes .card-user-notes{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.5rem;border:0;padding:0;margin:0}
+  .relphi-focus-region--notes .card-user-notes h3,.relphi-focus-region--notes .card-note-status{margin:0}
+  .relphi-focus-region--notes .card-user-notes textarea{height:2.8rem;min-height:0;resize:none;padding:.3rem .5rem}
+  .relphi-focus-region--meaning .full-entry-hero,.relphi-focus-region--traditional .system-card{border:0;box-shadow:none}
+  .relphi-focus-region--title .full-entry-title-row{align-items:center}
+  .relphi-focus-region--title{--focus-title-size:clamp(1.25rem,1.65vw,1.75rem)}
+  .relphi-focus-region--context .relphi-focus-context-heading{margin:0 0 .4rem;font-size:.9rem}
+}
 .relphi-focus-entry .full-entry-hero .full-entry-title-block{grid-area:title!important;max-width:none!important}
 .relphi-focus-entry .full-entry-hero .locked-ingredients{grid-area:ingredients!important}
 .relphi-focus-entry .full-entry-title-row,.relphi-focus-entry .full-entry-hero .locked-relphi-priority{max-width:100%!important}
 .relphi-focus-entry .detail-glyph-panel{max-width:100%!important}
-.relphi-focus-entry .full-entry-title-row h2,.relphi-focus-entry .full-entry-hero .full-entry-title-block h2,.relphi-focus-entry.tarot-detail h2{font-size:clamp(1.75rem,3vw,2.65rem)!important;line-height:1.02!important}
+.relphi-focus-entry .full-entry-title-row h2,.relphi-focus-entry .full-entry-hero .full-entry-title-block h2,.relphi-focus-entry.tarot-detail h2{font-size:var(--focus-title-size,clamp(1.75rem,3vw,2.65rem))!important;line-height:1.02!important}
 .relphi-focus-entry .relphi-focus-reversed{margin:.75rem 0 .25rem!important;padding:.8rem .95rem!important;border-left:4px solid var(--red,#dc1f18)!important;border-radius:.75rem!important;background:rgba(255,250,240,.72)!important}
 .relphi-focus-entry .relphi-focus-reversed h3{margin:0 0 .45rem!important;font-size:.78rem!important;letter-spacing:.1em!important;text-transform:uppercase!important}
 .relphi-focus-entry .relphi-focus-reversed p{margin:0!important;font-size:1.05rem!important;line-height:1.45!important}
@@ -141,19 +201,21 @@
 
 @media(min-width:701px){
   .relphi-focus-shell{overflow:hidden!important}
-  .relphi-focus-art-pane{place-items:center!important;overflow:hidden!important}
+   .relphi-focus-art-pane{place-items:center!important;overflow:hidden!important;container-type:size;justify-content:center}
   .relphi-focus-art-frame{
-    width:auto!important;
-    height:100%!important;
+    width:min(100%,calc((100cqh - var(--focus-art-action-height,0px)) * 500 / 866),20.78rem)!important;
+    height:auto!important;
     max-width:100%!important;
     max-height:36rem!important;
+    flex:0 0 auto;
     aspect-ratio:500/866!important;
     overflow:visible!important
   }
+  .relphi-focus-art-pane:has(.relphi-focus-unpack:not([hidden])){--focus-art-action-height:3rem}
   .relphi-focus-reader.has-long-referent .relphi-focus-shell{overflow-x:hidden!important;overflow-y:auto!important}
   .relphi-focus-reader.has-long-referent .relphi-focus-main{min-height:min(38rem,calc(100dvh - 11rem))!important}
   .relphi-focus-reader.has-long-referent .relphi-focus-art-pane{min-height:min(36rem,calc(100dvh - 13rem))!important}
-  .relphi-focus-reader.has-long-referent .relphi-focus-art-frame{height:min(36rem,calc(100dvh - 13rem))!important}
+  
 }
 
 @media(max-width:700px){
@@ -172,7 +234,7 @@
   #shortListPanel .relphi-draw-options>label:not(:first-child){width:100%!important;white-space:normal!important}
   #shortListPanel .relphi-template-save{grid-template-columns:1fr!important}
   .relphi-focus-reader{padding:0!important;background:#fffdf8!important}
-  .relphi-focus-shell{grid-template-rows:auto minmax(0,1fr) auto!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+  .relphi-focus-shell{grid-template-rows:auto minmax(0,1fr) auto auto!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;border:0!important;border-radius:0!important;box-shadow:none!important}
     .relphi-focus-position-panel{min-height:0!important;grid-template-columns:2rem minmax(0,1fr) 2rem!important;gap:.45rem!important;padding:.5rem .55rem!important}
   .relphi-focus-position{font-size:clamp(1.05rem,4.8vw,1.3rem)!important}
   .relphi-focus-main{display:block!important;padding:.55rem!important;overflow-y:auto!important;overflow-x:hidden!important;touch-action:pan-y!important}
@@ -726,7 +788,7 @@ body.relphi-attune-open{overflow:hidden!important}
 }
 
 
-.relphi-focus-reader.is-recursion-reading .relphi-focus-shell{grid-template-rows:auto auto minmax(0,1fr) auto!important}
+.relphi-focus-reader.is-recursion-reading .relphi-focus-shell{grid-template-rows:auto auto minmax(0,1fr) auto auto!important}
 .relphi-recursion-depth{position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:clamp(.45rem,2vw,1rem)!important;min-height:2.55rem!important;padding:.38rem 1rem!important;border-bottom:1px solid #e5d9cf!important;background:#fffaf3!important}
 .relphi-recursion-depth[hidden]{display:none!important}
 .relphi-recursion-depth .relphi-recursion-depth-line{position:absolute!important;left:calc(50% - min(15rem,38vw))!important;right:calc(50% - min(15rem,38vw))!important;top:50%!important;height:1px!important;background:#d9c9bd!important;pointer-events:none!important}
