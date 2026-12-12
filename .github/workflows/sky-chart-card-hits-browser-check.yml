@@ -6,16 +6,23 @@ on:
       - 'sky-chart.html'
       - 'sky-chart-card-shell-v2.js'
       - 'sky-chart-card-hits-drawer-v3.js'
+      - 'sky-chart-card-hits-inplace-v1.js'
+      - 'sky-chart-card-hits-copy-v1.js'
+      - 'tests/sky-chart-cusp-governance.mjs'
       - 'sky-chart-drawer-fingerprints-v1.js'
       - 'sky-chart-card-drawers-v1.css'
       - '.github/workflows/sky-chart-card-hits-browser-check.yml'
   push:
     branches:
       - main
+      - fix/house-cusp-governance-20261212
     paths:
       - 'sky-chart.html'
       - 'sky-chart-card-shell-v2.js'
       - 'sky-chart-card-hits-drawer-v3.js'
+      - 'sky-chart-card-hits-inplace-v1.js'
+      - 'sky-chart-card-hits-copy-v1.js'
+      - 'tests/sky-chart-cusp-governance.mjs'
       - 'sky-chart-drawer-fingerprints-v1.js'
       - 'sky-chart-card-drawers-v1.css'
       - '.github/workflows/sky-chart-card-hits-browser-check.yml'
@@ -383,3 +390,22 @@ jobs:
           EOF
           node ./sky-card-hits-check.mjs
           rm sky-card-hits-check.mjs
+  cusp-governance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.52.0 luxon@3 suncalc@1.9.0
+      - run: npx playwright install --with-deps chromium
+      - name: Verify house cusp authority and occupied decans
+        run: |
+          python3 -m http.server 4173 >/tmp/cusp-http.log 2>&1 &
+          node tests/sky-chart-cusp-governance.mjs
+      - name: Verify exact hosted preview
+        if: always() && github.event_name == 'push' && github.ref_name == 'fix/house-cusp-governance-20261212'
+        env:
+          RELPHI_PREVIEW: https://oracleofrelphi.com/sky-chart-preview/sky-chart.html?ref=${{ github.sha }}
+        run: node tests/sky-chart-cusp-governance.mjs
