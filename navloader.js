@@ -186,7 +186,7 @@
       loadCanonicalGlyphRuntime(function () {
         appendScript('standardize-zodiac-wheels.js?v=7');
         appendScript('relphi-inline-glyph-consumer-v1.js?v=3');
-        appendScript('planetary-hours-sect-v1.js?v=5');
+        appendScript('planetary-hours-sect-v1.js?v=6');
       });
       appendScript('planetary-hours-location-prompt.js?v=5');
       appendScript('planetary-hours-moon-position-v1.js?v=2');

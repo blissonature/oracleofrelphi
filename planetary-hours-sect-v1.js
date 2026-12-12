@@ -109,53 +109,102 @@
     const style = document.createElement('style');
     style.id = 'ph-sect-style-v1';
     style.textContent = [
-      '.ph-sect-line{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:.5em;width:100%;max-width:100%;margin:.25rem 0 .1rem;padding:.38em .1em;box-sizing:border-box;white-space:nowrap;overflow:hidden;font-size:12.5px;line-height:1.15;color:#2f2a27}',
-      '.ph-sect-heading{font-weight:950;flex:0 0 auto}',
-      '.ph-sect-planet{display:inline-flex;align-items:center;gap:.22em;flex:0 0 auto}',
-      '.ph-sect-planet::before{content:"·";margin-right:.28em;color:#8a817a;font-weight:900}',
-      '.ph-sect-glyph-host{display:inline-grid;place-items:center;width:1.4em;height:1.4em;flex:0 0 1.4em}',
+      '.ph-sect-line{grid-column:1/-1;min-width:0;width:100%;box-sizing:border-box;margin:.25rem 0 .1rem;color:#2f2a27;font-size:.85rem;line-height:1.35}',
+      '.ph-sect-summary{display:grid;gap:.55rem;padding:.45rem .2rem;cursor:pointer;list-style:none}',
+      '.ph-sect-summary::-webkit-details-marker{display:none}',
+      '.ph-sect-summary:focus-visible{outline:2px solid #dc1f18;outline-offset:3px;border-radius:6px}',
+      '.ph-sect-header{display:flex;align-items:center;justify-content:space-between;gap:.5rem}',
+      '.ph-sect-heading{font-weight:900}',
+      '.ph-sect-guide-label{font-weight:700;font-size:.8rem;display:flex;align-items:center;gap:.35rem}',
+      '.ph-sect-guide-label::after{content:"";width:.45rem;height:.45rem;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin-bottom:.2rem}',
+      '.ph-sect-line[open] .ph-sect-guide-label::after{transform:rotate(225deg);margin-bottom:-.15rem}',
+      '.ph-sect-tokens{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.45rem .35rem}',
+      '.ph-sect-planet{display:flex;align-items:center;justify-content:center;gap:.3rem;min-width:0;min-height:1.7rem}',
+      '.ph-sect-glyph-host{display:inline-grid;place-items:center;width:1.35rem;height:1.35rem;flex:0 0 1.35rem}',
       '.ph-sect-glyph{display:block;width:100%;height:100%;overflow:visible}',
-      '.ph-sect-statuses{display:inline-flex;align-items:center;gap:.22em;font-weight:820}',
+      '.ph-sect-planet-name{display:none;font-weight:850}',
+      '.ph-sect-statuses{display:flex;flex-wrap:wrap;align-items:center;gap:.2em .4em;font-weight:800;min-width:0}',
       '.ph-sect-status{white-space:nowrap}',
-      '.ph-sect-status-short{display:none}',
-      '@media(max-width:760px){.ph-sect-line{font-size:11px;gap:.28em;padding:.3em 0}.ph-sect-planet{gap:.12em}.ph-sect-planet::before{margin-right:.12em}.ph-sect-status-full{display:none}.ph-sect-status-short{display:inline}.ph-sect-statuses{gap:.12em}.ph-sect-glyph-host{width:1.28em;height:1.28em;flex-basis:1.28em}}',
-      '@media(max-width:420px){.ph-sect-line{font-size:10px;gap:.18em}.ph-sect-planet::before{margin-right:.08em}.ph-sect-statuses{gap:.08em}}'
+      '.ph-sect-status-full{display:none}',
+      '.ph-sect-status-short{display:inline}',
+      '.ph-sect-line[open] .ph-sect-tokens{grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.35rem .8rem}',
+      '.ph-sect-line[open] .ph-sect-planet{display:grid;grid-template-columns:1.35rem minmax(0,1fr);justify-content:start;gap:.1rem .4rem;border-bottom:1px solid rgba(31,27,24,.10);padding:.35rem 0}',
+      '.ph-sect-line[open] .ph-sect-glyph-host{grid-row:1/3;align-self:center}',
+      '.ph-sect-line[open] .ph-sect-planet-name{display:block}',
+      '.ph-sect-line[open] .ph-sect-statuses{grid-column:2;font-size:.8rem}',
+      '.ph-sect-line[open] .ph-sect-status-full{display:inline}',
+      '.ph-sect-line[open] .ph-sect-status-short{display:none}',
+      '.ph-sect-guide{padding:.65rem .2rem .25rem;border-top:1px solid rgba(31,27,24,.16);font-size:.85rem}',
+      '.ph-sect-guide p{margin:0 0 .6rem;line-height:1.5}',
+      '.ph-sect-key{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.5rem 1rem;margin:0}',
+      '.ph-sect-key div{min-width:0}',
+      '.ph-sect-key dt{font-weight:850;margin:0}',
+      '.ph-sect-key dd{margin:.12rem 0 0;font-weight:400;line-height:1.45}',
+      '@media(max-width:760px){.ph-sect-tokens{grid-template-columns:repeat(4,minmax(0,1fr))}.ph-sect-planet{justify-content:flex-start}}',
+      '@media(max-width:340px){.ph-sect-tokens{grid-template-columns:repeat(3,minmax(0,1fr))}}'
     ].join('');
     document.head.appendChild(style);
   }
+
+  const GUIDE = Object.freeze([
+    ['L','Light','The governing luminary: Sun by day, Moon by night.'],
+    ['B','Benefic','The benefic of sect: Jupiter by day, Venus by night.'],
+    ['M','Malefic','The malefic of sect: Saturn by day, Mars by night.'],
+    ['D','Diurnal','Mercury belongs to the day sect when oriental (morning star).'],
+    ['N','Nocturnal','Mercury belongs to the night sect when occidental (evening star).'],
+    ['S','Of sect','The planet belongs to the same sect as the chart.'],
+    ['C','Contrary to sect','The planet belongs to the opposite sect.'],
+    ['H','Halb','The planet occupies its preferred hemisphere: diurnal planets on the Sun’s side of the horizon; nocturnal planets on the opposite side.'],
+    ['Y','Hayz','Of sect, in Halb, and in a sign of the planet’s traditional gender.']
+  ]);
 
   function ensureLine() {
     let line = document.getElementById('phSectLine');
     const grid = document.querySelector('.ph-summary-grid-consolidated');
     if (!grid) return null;
     if (!line) {
-      line = document.createElement('div');
+      line = document.createElement('details');
       line.id = 'phSectLine';
       line.className = 'ph-sect-line';
       line.dataset.method = 'al-biruni';
-      line.setAttribute('aria-live', 'polite');
+      const summary = document.createElement('summary');
+      summary.className = 'ph-sect-summary';
+      const header = document.createElement('span');
+      header.className = 'ph-sect-header';
+      const heading = document.createElement('span');
+      heading.className = 'ph-sect-heading';
+      heading.textContent = 'Sect';
+      const label = document.createElement('span');
+      label.className = 'ph-sect-guide-label';
+      label.textContent = 'Key & guide';
+      header.append(heading,label);
+      const tokens = document.createElement('span');
+      tokens.className = 'ph-sect-tokens';
+      summary.append(header,tokens);
+      const guide = document.createElement('div');
+      guide.className = 'ph-sect-guide';
+      const intro = document.createElement('p');
+      intro.textContent = 'Sect describes day and night teams. Day sect begins when the Sun is above the local horizon; night sect applies below it. The Sun, Jupiter and Saturn are diurnal; the Moon, Venus and Mars are nocturnal. Mercury changes sect.';
+      const key = document.createElement('dl');
+      key.className = 'ph-sect-key';
+      GUIDE.forEach(([short,full,meaning])=>{
+        const item = document.createElement('div');
+        const term = document.createElement('dt');
+        term.textContent = short + ' — ' + full;
+        const definition = document.createElement('dd');
+        definition.textContent = meaning;
+        item.append(term,definition);
+        key.append(item);
+      });
+      guide.append(intro,key);
+      line.append(summary,guide);
     }
     const table = document.getElementById('tableSection');
-    if (table && table.parentElement === grid) grid.insertBefore(line, table);
-    else if (line.parentElement !== grid) grid.appendChild(line);
+    if (line.parentElement !== grid) {
+      if (table && table.parentElement === grid) grid.insertBefore(line,table);
+      else grid.appendChild(line);
+    }
     return line;
-  }
-
-  function fitLine(line) {
-    if (!line?.parentElement) return;
-    line.style.removeProperty('font-size');
-    requestAnimationFrame(() => {
-      const available = Math.max(1, line.clientWidth - 2);
-      const natural = Math.max(1, line.scrollWidth);
-      if (natural <= available) return;
-      const current = parseFloat(getComputedStyle(line).fontSize) || 11;
-      line.style.fontSize = Math.max(6, current * available / natural).toFixed(2) + 'px';
-      requestAnimationFrame(() => {
-        if (line.scrollWidth <= line.clientWidth) return;
-        const again = parseFloat(getComputedStyle(line).fontSize) || 6;
-        line.style.fontSize = Math.max(4.5, again * line.clientWidth / Math.max(1, line.scrollWidth)).toFixed(2) + 'px';
-      });
-    });
   }
 
   function glyph(container, id, title, generation) {
@@ -216,7 +265,7 @@
 
   function selectionIntersectsSectLine() {
     const selection = window.getSelection?.();
-    const line = document.getElementById('phSectLine');
+    const line = document.querySelector('#phSectLine > summary');
     if (!selection || selection.isCollapsed || !selection.rangeCount || !line) return false;
     try { return selection.getRangeAt(0).intersectsNode(line); }
     catch (_) { return false; }
@@ -251,6 +300,10 @@
     const token = document.createElement('span');
     token.className = 'ph-sect-planet';
     const jobs = [glyph(token, position.id, position.body, generation)];
+    const name = document.createElement('span');
+    name.className = 'ph-sect-planet-name';
+    name.textContent = position.body;
+    token.appendChild(name);
     const statuses = document.createElement('span');
     statuses.className = 'ph-sect-statuses';
     token.appendChild(statuses);
@@ -289,22 +342,20 @@
     try {
       const result = calculate(context);
       lastResult = result;
-      line.replaceChildren();
+      const tokens = line.querySelector('.ph-sect-tokens');
+      tokens.replaceChildren();
       line.removeAttribute('title');
-      const heading = document.createElement('span');
-      heading.className = 'ph-sect-heading';
+      const heading = line.querySelector('.ph-sect-heading');
       heading.textContent = result.chartSect === 'diurnal' ? 'Day Sect' : 'Night Sect';
       heading.title = result.sunAbove ? 'Sun above the local horizon' : 'Sun below the local horizon';
-      line.appendChild(heading);
-
       const jobs = [];
       PLANETS.forEach(definition => {
         const built = planetToken(result.positions.get(definition.id), result, generation);
-        line.appendChild(built.token);
+        tokens.appendChild(built.token);
         jobs.push(...built.jobs);
       });
 
-      line.setAttribute('aria-label', (result.chartSect === 'diurnal' ? 'Day sect. ' : 'Night sect. ') + PLANETS.map(definition => {
+      line.querySelector('summary').setAttribute('aria-label', 'Key and guide. ' + (result.chartSect === 'diurnal' ? 'Day sect. ' : 'Night sect. ') + PLANETS.map(definition => {
         const p = result.positions.get(definition.id);
         const parts = [p.body];
         if (p.isLight) parts.push('sect light');
@@ -318,11 +369,12 @@
       }).join('. '));
 
       await Promise.allSettled(jobs);
-      if (generation === renderGeneration) fitLine(line);
+      // The responsive grid wraps; never shrink glyphs or labels to fit.
     } catch (error) {
       console.error('[Relphi Planetary Hours Sect]', error);
       if (generation === renderGeneration) {
-        line.textContent = 'Sect unavailable';
+        line.querySelector('.ph-sect-heading').textContent = 'Sect unavailable';
+        line.querySelector('.ph-sect-tokens').replaceChildren();
         line.title = String(error?.message || error);
       }
     }
@@ -354,7 +406,6 @@
     document.addEventListener('change', event => { if (WATCH_IDS.has(event.target?.id)) schedule(true); }, true);
     document.addEventListener('input', event => { if (WATCH_IDS.has(event.target?.id)) schedule(false); }, true);
     document.addEventListener('click', event => { if (WATCH_IDS.has(event.target?.id)) setTimeout(() => schedule(true), 40); }, true);
-    window.addEventListener('resize', () => { const line = document.getElementById('phSectLine'); if (line) fitLine(line); });
     schedule(true);
     setInterval(() => {
       if (document.getElementById('useSystem')?.checked !== false && !isPreviewing()) schedule(false);
