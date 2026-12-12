@@ -35,10 +35,9 @@ function installStyle(){
     }
     .sky-foundation-relationship-row.is-inline-expanded .inline-rel-tile-copy{
       appearance:none;
-      position:absolute;
-      top:-34px;
-      right:4px;
-      z-index:5;
+      position:relative;
+      justify-self:center;
+      margin:0 0 4px;
       min-height:28px;
       padding:0 10px;
       border:1px solid rgba(31,27,24,.16);
@@ -168,14 +167,6 @@ function installStyle(){
     @media(max-width:620px){
       #skyFoundationRelationshipList:has(> .sky-foundation-relationship-row.is-inline-expanded){
         max-height:none!important;
-      }
-      /* Keep Copy on its own row above the expanded art, clear of Sky B's medallion. */
-      .sky-foundation-relationship-row.is-inline-expanded>.inline-rel-detail{
-        padding-top:45px!important;
-      }
-      .sky-foundation-relationship-row.is-inline-expanded .inline-rel-tile-copy{
-        top:7px!important;right:8px!important;
-        min-height:30px!important;
       }
       .sky-foundation-relationship-row.is-inline-expanded .sky-foundation-relationship-symbol-pair{gap:2px!important}
     }

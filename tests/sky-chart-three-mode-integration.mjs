@@ -241,6 +241,10 @@ try{
  await mercury.click();
  await page.waitForSelector('#skyFoundationLearnCore .sky-core-ruler-expanded[data-card-ruler-detail="Mercury"]');
  assert.equal(await coreRulers.locator('.sky-core-ruler-list img').count(),3);
+ assert.equal(await coreRulers.locator('.sky-core-ruler-jurisdiction').count(),12,'Expansion must not duplicate jurisdictions');
+ assert.equal(await coreRulers.locator('.sky-core-ruler-list .relphi-house-medallion').count(),12,'One medallion per jurisdiction in either state');
+ assert.equal(await mercury.locator('.sky-core-ruler-jurisdiction > img').count(),2,'Sign artwork belongs to the existing jurisdiction rows');
+ assert.deepEqual((await mercury.locator('.sky-core-ruler-sign-name').allTextContents()).sort(),['Gemini','Virgo']);
  assert.equal(await coreRulers.locator('.sky-core-ruler-major').textContent(),'','No redundant planetary Tarot caption');
  assert.ok(!(await coreRulers.locator('.sky-core-ruler-expanded').textContent()).match(/The Magician|The Lovers|The Hermit/),'No redundant zodiacal Tarot captions');
  await page.waitForFunction(()=>document.querySelector('#skyFoundationLearnCore .sky-core-ruler-trigger>.sky-card-inline-glyph svg'));
@@ -253,6 +257,19 @@ try{
 
  assert.equal(await coreRulers.locator('.sky-core-ruler-item:not(.is-active) img').count(),0);
  await mercury.click();
+ assert.equal(await coreRulers.locator('.sky-core-ruler-list img').count(),0);
+ for(const [ruler,expected] of [['Jupiter',2],['Moon',1],['Saturn',2]]){
+   const trigger=coreRulers.locator('[data-core-ruler="'+ruler+'"]');
+   await (mobile?trigger.tap():trigger.click());
+   assert.equal(await trigger.getAttribute('aria-expanded'),'true');
+   assert.equal(await coreRulers.locator('.sky-core-ruler-expanded').count(),1);
+   assert.equal(await coreRulers.locator('.sky-core-ruler-jurisdiction').count(),12);
+   assert.equal(await trigger.locator('.sky-core-ruler-jurisdiction > img').count(),expected);
+   assert.equal(await coreRulers.locator('.sky-core-ruler-list img').count(),expected+1);
+   assert.ok(await trigger.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Expanded row fits viewport');
+ }
+ const saturn=coreRulers.locator('[data-core-ruler="Saturn"]');
+ await (mobile?saturn.tap():saturn.click());
  assert.equal(await coreRulers.locator('.sky-core-ruler-list img').count(),0);
  await coreRulers.locator('[data-core-tab="houses"]').click();
  console.log('PASS Core ruler jurisdiction and expanded-only artwork',viewport.width);
