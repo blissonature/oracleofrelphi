@@ -102,6 +102,29 @@ try {
   assert.equal(await sextile.locator('.sky-configuration-result-structure,.sky-configuration-structure-toggle').count(),0);
   await sextileRows.last().scrollIntoViewIfNeeded();
   await page.screenshot({path:'test-results/grand-sextile-medallions-'+viewport.width+'.png'});
+  const displayState=await page.evaluate(()=>window.RelphiSkyRelationshipDisplay.getState());
+  for(const glyphs of [true,false]){
+    await page.evaluate(glyphs=>window.RelphiSkyRelationshipDisplay.setState({glyphs,names:true,referents:false}),glyphs);
+    await page.waitForFunction(()=>document.querySelectorAll('.sky-configuration-match-row .sky-configuration-sign-name:not([hidden])').length===12);
+    const names=await sextileRows.locator('.sky-configuration-sign-name').allTextContents();
+    assert.deepEqual([...new Set(names)].sort(),[...signs].sort());
+    const fits=await sextileRows.evaluateAll(rows=>rows.every(row=>{
+      const placements=row.querySelector('.sky-configuration-match-placements');
+      const bounds=placements.getBoundingClientRect();
+      const meta=row.querySelector('.sky-configuration-match-meta').getBoundingClientRect();
+      return [...placements.querySelectorAll('.sky-configuration-sign-name')].every(name=>{
+        const participant=name.closest('.sky-configuration-match-participant').getBoundingClientRect();
+        const range=document.createRange();range.selectNodeContents(name);
+        const text=range.getBoundingClientRect();
+        return range.getClientRects().length===1&&text.left>=participant.left-.5&&text.right<=participant.right+.5&&participant.right<=bounds.right+.5&&participant.right<=meta.left+.5;
+      });
+    }));
+    assert.ok(fits,'All twelve sign names must fit on one line inside their columns, without overlapping the scope');
+    await sextileRows.last().click();
+    assert.ok(await sextileRows.last().evaluate(n=>n.classList.contains('is-selected')));
+  }
+  await page.screenshot({path:'test-results/grand-sextile-full-names-'+viewport.width+'.png'});
+  await page.evaluate(state=>window.RelphiSkyRelationshipDisplay.setState(state),displayState);
   await page.locator('#skyResultsRelationshipsTab').click();
   assert.equal(await wheel.evaluate(n=>n.classList.contains('has-configuration-result-focus')),false);
   assert.deepEqual(errors,[]);
