@@ -131,3 +131,37 @@
 .sky-card-house-hit-count[aria-label^="13 hits"]{--tally-start:6px;--tally-1-w:14px;--tally-1-d:14px;--tally-2-w:14px;--tally-2-d:14px;--tally-3-w:10px;font-size:0!important}
 .sky-card-house-hit-count[aria-label^="14 hits"]{--tally-start:2px;--tally-1-w:14px;--tally-1-d:14px;--tally-2-w:14px;--tally-2-d:14px;--tally-3-w:14px;font-size:0!important}
 .sky-card-house-hit-count[aria-label^="15 hits"]{--tally-start:2px;--tally-1-w:14px;--tally-1-d:14px;--tally-2-w:14px;--tally-2-d:14px;--tally-3-w:14px;--tally-3-d:14px;font-size:0!important}
+
+
+/* Inline Placements disclosure: same flat ledger rhythm, slot ink and house
+   medallions as the original coordinate rows. No alternate tab or list. */
+.sky-rulership-view{box-sizing:border-box;min-width:0;padding:4px 8px 6px;border-bottom:1px solid rgba(31,27,24,.12);background:#fffdfa;color:#211d19;font:650 .67rem/1.2 system-ui,sans-serif}
+.sky-rulership-toolbar{display:flex;align-items:center;gap:5px;min-width:0;margin:0 0 4px}
+.sky-rulership-heading{flex:1;min-width:0;margin:0;font:850 .64rem/1.15 system-ui,sans-serif;letter-spacing:.035em;text-transform:uppercase;color:#5d554e}
+.sky-rulership-control,.sky-rulership-link{appearance:none;background:transparent;color:inherit;border:0;border-radius:3px;cursor:pointer;font:inherit;box-sizing:border-box}
+.sky-rulership-control{min-height:26px;padding:3px 5px}
+.sky-rulership-control[aria-current="page"]{background:#eee9e0}
+.sky-rulership-control:is(:hover,:focus-visible),.sky-rulership-link:is(:hover,:focus-visible){background:#f1ebe2;outline:1px solid #9b8472;outline-offset:-1px}
+.sky-rulership-matrix{width:100%;table-layout:fixed;border-collapse:collapse;font-size:.67rem}
+.sky-rulership-matrix th{background:#eee9e0;color:#5d554e;font:800 .62rem/1.2 system-ui,sans-serif;text-align:center;padding:4px 1px;border-bottom:1px solid rgba(31,27,24,.075)}
+.sky-rulership-matrix td{padding:3px 1px;vertical-align:middle;border-bottom:1px solid rgba(31,27,24,.075)}
+.sky-rulership-matrix td+td,.sky-rulership-matrix th+th{border-left:1px solid rgba(31,27,24,.075)}
+.sky-rulership-link{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:32px;padding:2px}
+.sky-rulership-placement{display:flex;align-items:center;justify-content:center;gap:2px;min-width:0;flex-wrap:wrap}
+.sky-rulership-glyph{display:block;width:19px;height:19px;flex:none;pointer-events:none}
+.sky-rulership-sign,.sky-rulership-basis{display:inline-flex;align-items:center;justify-content:center;gap:1px;white-space:nowrap}
+.sky-rulership-face{font:700 .67rem/1 system-ui,sans-serif}
+.sky-rulership-basis{color:#5d554e;font:650 .67rem/1.2 system-ui,sans-serif}
+.sky-rulership-basis .sky-rulership-glyph{width:15px;height:15px}
+.sky-rulership-edge{display:grid;justify-items:center;gap:1px;min-width:0}
+.sky-rulership-unavailable{display:block;text-align:center;color:#5d554e}
+.sky-rulership-trail{display:flex;align-items:center;flex-wrap:wrap;gap:2px;margin:3px 0;font-size:.62rem;color:#5d554e}
+.sky-rulership-trail .sky-rulership-control{padding:2px;min-height:24px}
+.sky-rulership-cycle{font-weight:750;color:#a62926;margin:4px 0}
+.sky-rulership-inverse{margin:4px 0 0;border:0;background:transparent}
+.sky-rulership-inverse>summary{cursor:pointer;color:#5d554e;font:750 .67rem/1.2 system-ui,sans-serif;padding:4px 0}
+.sky-rulership-inverse>summary:focus-visible{outline:1px solid #9b8472}
+.sky-rulership-group{margin:4px 0}
+.sky-rulership-group h4{font:750 .64rem/1.2 system-ui,sans-serif;margin:0 0 3px;color:#5d554e}
+.sky-rulership-group-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:2px}
+@media(max-width:620px){.sky-rulership-link{min-height:44px}.sky-rulership-control{min-height:32px}.sky-rulership-inverse>summary{min-height:30px;box-sizing:border-box;padding:8px 0}}

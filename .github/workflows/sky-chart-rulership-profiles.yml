@@ -1,0 +1,35 @@
+name: Sky Chart rulership profiles browser
+on:
+  pull_request:
+    paths:
+      - 'sky-chart-foundation-v2.js'
+      - 'sky-chart-foundation-interactions-v2.js'
+      - 'sky-chart-card-hits-drawer-v3.js'
+      - 'sky-chart-card-drawers-v1.css'
+      - 'tests/sky-chart-rulership-profiles.mjs'
+      - '.github/workflows/sky-chart-rulership-profiles.yml'
+jobs:
+  acceptance:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --check sky-chart-foundation-v2.js
+          node --check sky-chart-foundation-interactions-v2.js
+          node --check sky-chart-card-hits-drawer-v3.js
+          node --check tests/sky-chart-rulership-profiles.mjs
+          npm install --no-save playwright@1.52.0 luxon@3 suncalc@1.9.0
+          npx playwright install --with-deps chromium
+      - name: Exercise desktop and mobile placements and rulership navigation
+        run: |
+          python3 -m http.server 4173 >/tmp/sky-rulership-http.log 2>&1 &
+          node tests/sky-chart-rulership-profiles.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: placements-inline-desktop-mobile
+          path: test-results/placements-*.png
+          if-no-files-found: ignore

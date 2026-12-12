@@ -229,7 +229,7 @@
     tabs.addEventListener('click',event=>{const tab=event.target.closest('[data-result-tab]');if(tab)showResultsView(tab.dataset.resultTab)});
     tabs.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;const tab=event.target.closest('[data-result-tab]');if(!tab)return;event.preventDefault();const next=event.key==='Home'?'relationships':event.key==='End'?'configurations':tab.dataset.resultTab==='relationships'?'configurations':'relationships';showResultsView(next);tabs.querySelector('[data-result-tab="'+next+'"]').focus()});
     panel=document.createElement('section');panel.id='skyFoundationRelationships';panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby','skyResultsRelationshipsTab');panel.innerHTML='<header class="sky-foundation-relationships-heading" aria-label="Relationship controls"><div class="sky-relationship-heading-actions"><span id="skyFoundationRelationshipCount">0/0</span></div><button id="skyFoundationClearIsolation" type="button" hidden>Clear</button></header><div id="skyFoundationRelationshipList"></div><p id="skyFoundationRelationshipEmpty" hidden>No relationships involve this selection.</p>';results.appendChild(panel);comparison.appendChild(results);showResultsView('relationships');
-    panel.querySelector('#skyFoundationClearIsolation').addEventListener('click',event=>{event.preventDefault();event.stopPropagation();lockedState=null;hoverState=null;rowLockedState=null;rowHoverState=null;selectionOrigin=null;applyState()});return panel;
+    panel.querySelector('#skyFoundationClearIsolation').addEventListener('click',event=>{event.preventDefault();event.stopPropagation();lockedState=null;hoverState=null;rowLockedState=null;rowHoverState=null;selectionOrigin=null;window.RelphiSkyPlacementProfiles?.clear?.();applyState()});return panel;
   }
   function glyphSlot(role,label){
     const slot=document.createElement('span');
@@ -618,6 +618,7 @@
   }
   function clearSelectionMarks(){document.querySelectorAll('.sky-foundation-relationship-row[aria-current]').forEach(row=>row.removeAttribute('aria-current'));document.querySelectorAll('.sky-foundation-aspect[data-selected-relation]').forEach(line=>delete line.dataset.selectedRelation)}
   function clearFromWhitespace(){
+    window.RelphiSkyPlacementProfiles?.clear?.();
     document.querySelector('.sky-wheel-sector-description')?.setAttribute('hidden','');
     lockedState=null;hoverState=null;rowLockedState=null;rowHoverState=null;selectionOrigin=null;const root=document.getElementById('skyFoundationRoot');if(root)root.dataset.relationshipSelectionCleared='true';applyState();clearSelectionMarks();clearWheelTargets();window.RelphiInlineRelationship?.collapse?.();
     selectionClearObserver?.disconnect();selectionClearObserver=new MutationObserver(()=>{if(root?.dataset.relationshipSelectionCleared==='true')clearSelectionMarks();else{selectionClearObserver.disconnect();selectionClearObserver=null}});if(root)selectionClearObserver.observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-current','data-selected-relation']});
@@ -766,6 +767,12 @@
     captureFocus,
     restoreFocus,
     getSelectionOrigin,
+    selectProfilePlacement(slot,id){
+      const node=[...document.querySelectorAll('.sky-foundation-row[data-interactive="placement"]')].find(row=>row.dataset.sky===slot&&row.dataset.placement===id);
+      if(!node)return false;
+      toggleInteractiveNode(node,{force:true,profileNavigation:true});return true;
+    },
+    clearProfileSelection:clearFromWhitespace,
     selectRelationshipRow,
     clearRelationshipRow,
     learnSignContext,
@@ -854,14 +861,15 @@
   // Every input method uses the same selection state transition. Touch invokes
   // it directly rather than dispatching a second click through unrelated
   // capture-phase listeners (which can retarget or consume that click).
-  function toggleInteractiveNode(node){
+  function toggleInteractiveNode(node,{force=false,profileNavigation=false}={}){
     if(!node||(node.dataset.interactive==='aspect'&&!aspectInteractive(node)))return;
     wheelOnlyExternal=false;
     rowLockedState=null;rowHoverState=null;
     const next=specFrom(node);
     if(!next||next.kind==='aspect'&&!next.value)return;
     if(next?.kind==='aspect'&&window.RelphiSkyStartupMode?.readMode?.()==='learn')next.learnAnchor=learnSignForState(lockedState);
-    if(next.kind!=='aspect'&&same(lockedState,next)){lockedState=null;selectionOrigin=null}
+    const profileLink=!!node.dataset.rulershipTarget;
+    if(!force&&!profileLink&&next.kind!=='aspect'&&same(lockedState,next)){lockedState=null;selectionOrigin=null}
     else{lockedState=next;selectionOrigin=originFromNode(node,next);if(next.kind==='sign'||next.kind==='house')playCoreTone(next)}
     hoverState=null;applyState();
     showSectorDescription(node,lockedState);
@@ -870,6 +878,11 @@
       clearWheelTargets();
       // Explicit selection changes close the previous tile; hover never does.
       window.RelphiInlineRelationship?.collapse?.();
+    }
+    if(profileLink)window.RelphiSkyPlacementProfiles?.navigate?.(node);
+    else if(!profileNavigation){
+      if(next.kind==='placement'&&lockedState)window.RelphiSkyPlacementProfiles?.selectFromChart?.(next.sky,next.value);
+      else window.RelphiSkyPlacementProfiles?.clear?.();
     }
   }
   // One touch-to-click adapter owned by the foundation controller. Touch hover is
@@ -1070,8 +1083,8 @@
   function schedule(){if(refreshQueued)return;refreshQueued=true;requestAnimationFrame(refresh)}
   function start(){
     window.addEventListener('relphi:sky-foundation-ready',schedule);
-    window.addEventListener('relphi:sky-experience-changed',()=>{window.RelphiSkyCoreTones?.stop();lockedState=null;hoverState=null;rowLockedState=null;rowHoverState=null;selectionOrigin=null;wheelOnlyExternal=false;window.RelphiInlineRelationship?.collapse?.();applyState();});
-    window.addEventListener('relphi:sky-b-removed',()=>{lockedState=null;hoverState=null;rowLockedState=null;rowHoverState=null;selectionOrigin=null;wheelOnlyExternal=false;window.RelphiInlineRelationship?.collapse?.();applyState();schedule()});
+    window.addEventListener('relphi:sky-experience-changed',()=>{window.RelphiSkyPlacementProfiles?.clear?.();window.RelphiSkyCoreTones?.stop();lockedState=null;hoverState=null;rowLockedState=null;rowHoverState=null;selectionOrigin=null;wheelOnlyExternal=false;window.RelphiInlineRelationship?.collapse?.();applyState();});
+    window.addEventListener('relphi:sky-b-removed',()=>{window.RelphiSkyPlacementProfiles?.clear?.();lockedState=null;hoverState=null;rowLockedState=null;rowHoverState=null;selectionOrigin=null;wheelOnlyExternal=false;window.RelphiInlineRelationship?.collapse?.();applyState();schedule()});
     window.addEventListener('relphi:sky-orb-limit-changed',schedule);
     [
       'relphi:sky-aspect-multiselect-changed',
