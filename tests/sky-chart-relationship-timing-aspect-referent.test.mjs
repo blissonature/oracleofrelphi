@@ -17,12 +17,15 @@ test('expanded relationship timing shares aspect referent token rather than head
   assert.match(transit,/row\.querySelector\(':scope>\.inline-rel-detail \[data-inline-relationship-timing\]'\)/);
 });
 
-test('compact layout removes timing band and moves Copy to available header space',()=>{
+test('compact layout reserves Copy in the mini-wheel column without overlapping endpoint houses',()=>{
   assert.match(header,/grid-template-rows:38px 18px auto!important/);
   assert.match(header,/padding-top:8px!important/);
-  assert.match(header,/\.inline-rel-tile-copy\{[\s\S]*?top:-34px;/);
+  const owner=fs.readFileSync('sky-chart-inline-relationship-v5.js','utf8');
+  assert.match(owner,/wheel\.prepend\(button\)/);
+  assert.match(header,/\.inline-rel-tile-copy\{[\s\S]*?position:relative;[\s\S]*?justify-self:center;/);
+  assert.doesNotMatch(header,/top:-34px|padding-top:45px/);
   assert.match(header,/\[data-inline-progressive-token="aspect"\] \.inline-rel-transit-window/);
   assert.match(header,/width:min\(100%,112px\)!important/);
   assert.match(header,/max-width:62px!important/);
-  assert.ok(html.includes('sky-chart-inline-expanded-header-v1.js?v=12'));
+  assert.ok(html.includes('sky-chart-inline-expanded-header-v1.js?v=20261212-center-copy'));
 });

@@ -1,0 +1,29 @@
+name: Learn consolidated ruler board browser
+on:
+  pull_request:
+    paths:
+      - 'sky-chart-card-hits-drawer-v3.js'
+      - 'tests/sky-chart-core-ruler-consolidated.mjs'
+      - '.github/workflows/sky-chart-core-ruler-consolidated.yml'
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --check sky-chart-card-hits-drawer-v3.js
+          npm install --no-save playwright@1.52.0 luxon@3 suncalc@1.9.0
+          npx playwright install --with-deps chromium
+      - run: |
+          mkdir -p test-results
+          python3 -m http.server 4173 >/tmp/ruler-board-http.log 2>&1 &
+          node tests/sky-chart-core-ruler-consolidated.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: consolidated-ruler-desktop-mobile
+          path: test-results/mercury-consolidated-*.png

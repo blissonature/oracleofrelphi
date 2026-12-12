@@ -118,14 +118,16 @@ function serializeExpandedRelationship(row,rel){
   return lines.join('\n');
 }
 function bindInlineTileCopy(row,detail,rel){
-  let button=detail.querySelector(':scope>.inline-rel-tile-copy');
+  const wheel=detail.querySelector(':scope>.inline-rel-visual>.inline-rel-wheel');
+  if(!wheel)return;
+  let button=wheel.querySelector(':scope>.inline-rel-tile-copy');
   if(!button){
     button=document.createElement('button');
     button.type='button';
     button.className='inline-rel-tile-copy';
     button.textContent='Copy';
     button.setAttribute('aria-label','Copy this expanded relationship');
-    detail.prepend(button);
+    wheel.prepend(button);
   }
   if(button.dataset.bound)return;
   button.dataset.bound='true';
