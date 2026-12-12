@@ -134,10 +134,12 @@ function styles(){if(document.getElementById('skyCardHitsStructureV3Styles'))ret
 .sky-core-ruler-jurisdiction .relphi-house-medallion{width:var(--core-jurisdiction-size);height:var(--core-jurisdiction-size)}
 .sky-core-ruler-chevron{width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);justify-self:center}
 .sky-core-ruler-trigger[aria-expanded="true"] .sky-core-ruler-chevron{transform:rotate(225deg)}
-.sky-core-ruler-expanded{grid-template-columns:56px minmax(0,1fr) 12px;grid-template-rows:auto 1fr;align-items:start}
+.sky-core-ruler-expanded{grid-template-columns:56px minmax(0,1fr) 12px;grid-template-rows:auto auto;align-items:center;row-gap:5px}
 .sky-core-ruler-expanded>.sky-card-inline-glyph{grid-column:1;grid-row:1}
-.sky-core-ruler-expanded>.sky-core-ruler-summary{grid-column:2;grid-row:1/3;align-self:center;gap:7px}
-.sky-core-ruler-expanded>.sky-core-ruler-chevron{grid-column:3;grid-row:1/3;align-self:center}
+.sky-core-ruler-expanded>.sky-core-ruler-summary{display:contents}
+.sky-core-ruler-expanded .sky-core-ruler-title{grid-column:2;grid-row:1}
+.sky-core-ruler-expanded .sky-core-ruler-jurisdictions{grid-column:2/4;grid-row:2}
+.sky-core-ruler-expanded>.sky-core-ruler-chevron{grid-column:3;grid-row:1;align-self:center}
 .sky-core-ruler-major{grid-column:1;grid-row:2;min-width:0;align-self:center}
 .sky-core-ruler-major img,.sky-core-ruler-sign-art{display:block;width:100%;aspect-ratio:3/5;object-fit:contain}
 .sky-core-ruler-expanded .sky-core-ruler-jurisdictions{gap:7px}
