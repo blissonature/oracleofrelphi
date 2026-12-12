@@ -10,9 +10,7 @@ window.__relphiSkyCardHitsInplaceV1=true;
 const NS='http://www.w3.org/2000/svg';
 const SIGN_RULERS={aries:'Mars',taurus:'Venus',gemini:'Mercury',cancer:'Moon',leo:'Sun',virgo:'Mercury',libra:'Venus',scorpio:'Mars',sagittarius:'Jupiter',capricorn:'Saturn',aquarius:'Saturn',pisces:'Jupiter'};
 const SIGNS=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
-const KEYS={A:'relphiSkyChartA',B:'relphiSkyChartB'};
 const FALLBACK={Sun:'the_sun',Moon:'the_high_priestess',Mercury:'the_magician',Venus:'the_empress',Mars:'the_tower',Jupiter:'wheel_of_fortune',Saturn:'the_world'};
-const FACE_SEQUENCE=['Mars','Sun','Venus','Mercury','Moon','Saturn','Jupiter'];
 const TIP_KEY='relphiSkyCardHitsHouseProgressiveTipV1';
 const HOUSE_MEANINGS={
   1:'self, body, identity, appearance, and the way one enters life',
@@ -68,64 +66,6 @@ function thumb(card){
   return new URL(`assets/tarot/rws/${id}.webp`,document.baseURI).href;
 }
 function titleCase(v){const s=String(v||'');return s?s[0].toUpperCase()+s.slice(1):''}
-function json(key){try{const raw=localStorage.getItem(key);return raw?JSON.parse(raw):null}catch(_){return null}}
-function numericCusps(raw){
-  if(!raw)return null;
-  let a=null;
-  if(Array.isArray(raw))a=raw.map(v=>Number(typeof v==='object'?(v.longitude??v.value??v.degree):v));
-  else if(typeof raw==='object'){
-    const keyed=[];
-    for(let h=1;h<=12;h++){
-      const v=raw[h]??raw[String(h)]??raw[`h${h}`]??raw[`house${h}`];
-      keyed.push(Number(typeof v==='object'?(v?.longitude??v?.value??v?.degree):v));
-    }
-    a=keyed.every(Number.isFinite)?keyed:Object.values(raw).map(v=>Number(typeof v==='object'?(v?.longitude??v?.value??v?.degree):v)).filter(Number.isFinite);
-  }
-  return a&&a.length>=12&&a.slice(0,12).every(Number.isFinite)?a.slice(0,12).map(norm):null;
-}
-function source(payload){
-  if(!payload||typeof payload!=='object')return[];
-  const raw=[payload.placements,payload.positions,payload.points,payload.bodies].find(v=>v&&typeof v==='object')||payload;
-  if(Array.isArray(raw))return raw.map((v,i)=>[String(v?.name||v?.label||v?.id||i),v]);
-  return Object.entries(raw).filter(([k,v])=>v&&typeof v==='object'&&!Array.isArray(v)&&!/^(calcProfile|metadata|profile|location|notes|houseCusps|cusps|houses)$/i.test(k));
-}
-function longitude(v){
-  if(Number.isFinite(Number(v?.longitude)))return norm(v.longitude);
-  const i=SIGNS.findIndex(s=>s.toLowerCase()===String(v?.sign||v?.zodiac||'').trim().toLowerCase());
-  if(i<0)return NaN;
-  return norm(i*30+Number(v?.degree||v?.degrees||0)+Number(v?.minute||v?.minutes||0)/60+Number(v?.second||v?.seconds||0)/3600);
-}
-function ascLongitude(payload){
-  for(const [key,item] of source(payload)){
-    const candidates=[item?.name,item?.label,item?.body,item?.planet,item?.point,item?.id,item?.glyphId,key].map(v=>String(v||'').trim().toLowerCase().replace(/[_\s-]+/g,''));
-    if(candidates.some(v=>v==='asc'||v==='ascendant'||v==='rising')){const lon=longitude(item);if(Number.isFinite(lon))return lon}
-  }
-  return NaN;
-}
-function cuspArrayForSlot(slot){
-  const payload=json(KEYS[slot]);
-  if(!payload)return null;
-  const profile=payload.calcProfile&&typeof payload.calcProfile==='object'?payload.calcProfile:{};
-  for(const raw of[profile.houseCusps,profile.cusps,payload.houseCusps,payload.cusps,payload.houses]){
-    const c=numericCusps(raw);if(c)return c;
-  }
-  const asc=ascLongitude(payload);
-  if(!Number.isFinite(asc))return null;
-  const system=String(profile.houseSystem||payload.houseSystem||'').toLowerCase();
-  if(system.includes('whole')){
-    const start=Math.floor(asc/30)*30;
-    return Array.from({length:12},(_,i)=>norm(start+i*30));
-  }
-  if(system.includes('equal'))return Array.from({length:12},(_,i)=>norm(asc+i*30));
-  return null;
-}
-function formatLongitude(value){
-  let minutes=Math.round(norm(value)*60)%(360*60);
-  if(minutes<0)minutes+=360*60;
-  const si=Math.floor(minutes/(30*60))%12;
-  const within=minutes-si*30*60;
-  return `${Math.floor(within/60)}°${String(within%60).padStart(2,'0')}′ ${SIGNS[si]}`;
-}
 function formatDegree(value){
   let minutes=Math.round(norm(value)*60)%(360*60);
   if(minutes<0)minutes+=360*60;
@@ -133,30 +73,9 @@ function formatDegree(value){
   return `${Math.floor(within/60)}°${String(within%60).padStart(2,'0')}′`;
 }
 function signIndexAt(value){return Math.floor(norm(value)/30)%12}
-function houseLegs(cusps,house){
-  if(!cusps||!Number.isFinite(house)||house<1||house>12)return[];
-  const start=norm(cusps[house-1]);
-  let end=norm(cusps[house%12]);
-  if(end<=start)end+=360;
-  const legs=[];
-  let cursor=start,guard=0;
-  while(cursor<end-1e-8&&guard++<14){
-    const normalized=norm(cursor+1e-8);
-    const signIndex=Math.floor(normalized/30)%12;
-    const cycle=Math.floor(cursor/360)*360;
-    let signEnd=cycle+(signIndex+1)*30;
-    if(signIndex===11&&signEnd<=cursor+1e-8)signEnd+=360;
-    while(signEnd<=cursor+1e-8)signEnd+=360;
-    const legEnd=Math.min(end,signEnd);
-    legs.push({sign:SIGNS[signIndex].toLowerCase(),start:cursor,end:legEnd});
-    cursor=legEnd;
-  }
-  return legs;
-}
 function ordinalHouse(house){const n=Number(house),mod100=n%100,suffix=(mod100>=11&&mod100<=13)?'th':n%10===1?'st':n%10===2?'nd':n%10===3?'rd':'th';return `${n}${suffix} House`}
-function faceLord(sign,decan){const si=SIGNS.findIndex(s=>s.toLowerCase()===String(sign||'').toLowerCase()),d=Number(decan);if(si<0||!Number.isFinite(d))return'';return FACE_SEQUENCE[(si*3+Math.max(0,Math.min(2,Math.trunc(d))))%FACE_SEQUENCE.length]}
 
-const {glyphHost,hydrateHouseGlyphs}=window.RelphiSkyCardHitsStructure;
+const {glyphHost,hydrateHouseGlyphs,formatLongitude,visibleHouseLegs,faceLord,schemeCopyButton}=window.RelphiSkyCardHitsStructure;
 
 function ensureStyles(){
   if(document.getElementById('skyCardHitsInplaceV4Styles'))return;
@@ -188,12 +107,6 @@ function ensureStyles(){
   document.head.appendChild(style);
 }
 
-function placeRulerDetail(root){
-  const grid=root.querySelector('.sky-card-rulers-grid'),detail=root.querySelector('.sky-card-ruler-detail');if(!grid||!detail)return;
-  const active=grid.querySelector('.sky-card-ruler.is-active');if(!active)return;
-  if(detail.parentElement!==grid||detail.previousElementSibling!==active)active.insertAdjacentElement('afterend',detail);
-  detail.classList.add('sky-card-ruler-detail-inline');
-}
 function signOfDecan(node){return node.querySelector('[data-relphi-card-sign]')?.dataset.relphiCardSign||''}
 function decanIndex(node){const text=String(node?.querySelector?.('.sky-card-house-decan-label')?.textContent||node?.title||''),match=text.match(/(\d+)\s*[–-]/);return match?Math.max(0,Math.min(2,Math.floor(Number(match[1])/10))):-1}
 function progressiveCopy(name,meaning,glyphId,cardLabel){
@@ -204,7 +117,7 @@ function progressiveCopy(name,meaning,glyphId,cardLabel){
   const referent=document.createElement('span');referent.className='sky-card-house-progressive-referent';referent.dataset.cardHouseProgressiveReferent='true';referent.hidden=true;referent.textContent=meaning;copy.appendChild(referent);return copy;
 }
 function makeMajorRow(role,label,card,glyphId,meaning){
-  const row=document.createElement('div');row.className='sky-card-house-detail-row';row.dataset.cardHouseDetailRole=role.toLowerCase();
+  const row=document.createElement('div');row.className='sky-card-house-detail-row';row.dataset.cardHouseDetailRole=role.toLowerCase().replace(/ /g,'-');
   const roleLabel=document.createElement('span');roleLabel.className='sky-card-house-detail-role';roleLabel.textContent=role;
   const art=document.createElement('span');art.className='sky-card-house-span-major-art';art.title=card?cardName(card):label;
   if(card){const img=document.createElement('img');img.className='sky-card-house-art-native';img.src=thumb(card);img.alt='';img.loading='lazy';img.decoding='async';img.dataset.cardMedia='local-house-major-art';art.appendChild(img)}
@@ -230,14 +143,14 @@ function makeDecanRow(node,sign){
   }
   row.append(role,art,copy);return row;
 }
-function makeSpan(leg,nodes){
+function makeSpan(leg,nodes,isCusp){
   const sign=leg.sign,ruler=SIGN_RULERS[sign]||'',signName=titleCase(sign);
-  const span=document.createElement('section');span.className='sky-card-house-span';span.dataset.houseSignSpan=sign;
+  const span=document.createElement('section');span.className='sky-card-house-span';span.dataset.houseSignSpan=sign;span.dataset.houseCuspSpan=String(isCusp);
   const start=Number.isFinite(leg.start)?formatLongitude(leg.start):signName,end=Number.isFinite(leg.end)?formatLongitude(leg.end):signName;
-  span.setAttribute('aria-label',`${start} to ${end}: ${ruler} ruler, ${signName} sign${nodes.length?', and occupied decan cards':''}`);
+  span.setAttribute('aria-label',`${start} to ${end}: ${ruler} ${isCusp?'house ruler':'sign ruler'}, ${signName} sign${nodes.length?', and occupied decan cards':''}`);
   const heading=document.createElement('div');heading.className='sky-card-house-span-heading';heading.textContent=Number.isFinite(leg.start)&&Number.isFinite(leg.end)?`${start} → ${end}`:signName;span.appendChild(heading);
   const stack=document.createElement('div');stack.className='sky-card-house-detail-stack';
-  stack.append(makeMajorRow('Ruler',ruler,planetCard(ruler),ruler.toLowerCase(),PLANET_MEANINGS[ruler]||''),makeMajorRow('Sign',signName,signCard(sign),sign,SIGN_MEANINGS[signName]||''));
+  stack.append(makeMajorRow(isCusp?'Ruler':'Sign ruler',ruler,planetCard(ruler),ruler.toLowerCase(),PLANET_MEANINGS[ruler]||''),makeMajorRow('Sign',signName,signCard(sign),sign,SIGN_MEANINGS[signName]||''));
   const decans=document.createElement('section');decans.className='sky-card-house-decans-zone';
   const decanHeading=document.createElement('span');decanHeading.className='sky-card-house-decans-heading';decanHeading.textContent='Decan Hits';decans.appendChild(decanHeading);
   if(nodes.length){const list=document.createElement('div');list.className='sky-card-house-decans-list';nodes.forEach(node=>list.appendChild(makeDecanRow(node,sign)));decans.appendChild(list)}
@@ -256,17 +169,12 @@ function houseNumberFromRow(row){
   return validHouseNumber(marker?.dataset?.house);
 }
 function rangePart(value){const frag=document.createDocumentFragment(),text=document.createElement('span');text.className='sky-card-house-toggle-range-text';text.textContent=formatDegree(value);frag.append(text,glyphHost(SIGNS[signIndexAt(value)].toLowerCase(),'sky-card-house-toggle-glyph'));return frag}
-function makeHouseToggle(house,cusps,total,fallbackSigns){
+function makeHouseToggle(house,start,end,total){
   const button=document.createElement('button');button.type='button';button.className='sky-card-house-toggle';button.dataset.cardHouseToggle=String(house);
   const marker=houseMedallion(house);
   const range=document.createElement('span');range.className='sky-card-house-toggle-range';
-  let rangeLabel='';
-  if(cusps){
-    const start=cusps[house-1],end=cusps[house%12];range.append(rangePart(start));const arrow=document.createElement('span');arrow.className='sky-card-house-toggle-arrow';arrow.textContent='→';range.appendChild(arrow);range.append(rangePart(end));rangeLabel=`${formatLongitude(start)} to ${formatLongitude(end)}`;
-  }else{
-    fallbackSigns.forEach((sign,index)=>{if(index){const arrow=document.createElement('span');arrow.className='sky-card-house-toggle-arrow';arrow.textContent='→';range.appendChild(arrow)}const si=SIGNS.indexOf(sign);if(si>=0)range.appendChild(glyphHost(sign.toLowerCase(),'sky-card-house-toggle-glyph'))});rangeLabel=fallbackSigns.join(' to ');
-  }
-  range.setAttribute('aria-label',rangeLabel||`House ${house} zodiac span`);
+  range.append(rangePart(start));const arrow=document.createElement('span');arrow.className='sky-card-house-toggle-arrow';arrow.textContent='→';range.appendChild(arrow);range.append(rangePart(end));
+  range.setAttribute('aria-label',`${formatLongitude(start)} to ${formatLongitude(end)}`);
   const count=document.createElement('span');count.className=`sky-card-house-hit-count${total===0?' is-zero':''}`;count.textContent=String(total);count.setAttribute('aria-label',`${total} hit${total===1?'':'s'} in House ${house}`);
   button.setAttribute('aria-label',`House ${house}, ${total} hit${total===1?'':'s'}. Open House details.`);if(marker)button.append(marker,range,count);else button.append(range,count);return button;
 }
@@ -291,21 +199,23 @@ function applyHouseDisclosure(root){
   });
 }
 function groupHouseSpans(root){
-  const slot=root?.dataset.cardHitsStructureSlot||'',cuspValues=slot?cuspArrayForSlot(slot):null;
+  const slot=root?.dataset.cardHitsStructureSlot||'';
   root.querySelectorAll('.sky-card-house-row').forEach(row=>{
     if(row.dataset.rulerSpansEnhanced==='true')return;
     const original=row.querySelector(':scope > .sky-card-house-decans');if(!original)return;
     const items=Array.from(original.querySelectorAll(':scope > .sky-card-house-decan'));
-    const house=houseNumberFromRow(row);if(!items.length||!house){row.dataset.rulerSpansEnhanced='true';return}
-    const total=items.reduce((sum,item)=>sum+decanHitCount(item),0),occupiedBySign=new Map(),fallbackSigns=[];
+    const house=houseNumberFromRow(row),cusp=Number(row.dataset.houseCusp),nextCusp=Number(row.dataset.houseNextCusp);
+    if(!house||!Number.isFinite(cusp)||!Number.isFinite(nextCusp))return;
+    const total=items.reduce((sum,item)=>sum+decanHitCount(item),0),occupiedBySign=new Map();
     items.forEach(item=>{
-      const sign=signOfDecan(item);if(!sign)return;const signName=titleCase(sign);if(!fallbackSigns.includes(signName))fallbackSigns.push(signName);
+      const sign=signOfDecan(item);if(!sign)return;
       const hits=decanHitCount(item);if(hits<=0)return;if(!occupiedBySign.has(sign))occupiedBySign.set(sign,[]);occupiedBySign.get(sign).push(item);
     });
-    const legs=cuspValues?houseLegs(cuspValues,house):fallbackSigns.map(sign=>({sign:sign.toLowerCase(),start:NaN,end:NaN}));
-    const displayLegs=total===0?legs:legs.filter(leg=>(occupiedBySign.get(leg.sign)||[]).length);
-    const list=document.createElement('div');list.className='sky-card-house-detail sky-card-house-span-list';list.appendChild(makeHouseMeaning(house));displayLegs.forEach(leg=>list.appendChild(makeSpan(leg,occupiedBySign.get(leg.sign)||[])));
-    const toggle=makeHouseToggle(house,cuspValues,total,fallbackSigns);
+    // Governance follows the actual cusp, not the distribution of decan hits.
+    // Always keep the first leg; preserve the existing occupied-leg policy for later signs.
+    const displayLegs=visibleHouseLegs(cusp,nextCusp,total,occupiedBySign);
+    const list=document.createElement('div');list.className='sky-card-house-detail sky-card-house-span-list';const header=document.createElement('div');header.className='sky-card-house-detail-header';header.appendChild(makeHouseMeaning(house));const copy=document.createElement('template');copy.innerHTML=schemeCopyButton('houses',String(house));header.appendChild(copy.content);list.appendChild(header);displayLegs.forEach((leg,index)=>list.appendChild(makeSpan(leg,occupiedBySign.get(leg.sign)||[],index===0)));
+    const toggle=makeHouseToggle(house,cusp,nextCusp,total);
     row.querySelector(':scope > .sky-card-house-label')?.remove();original.replaceWith(list);row.prepend(toggle);
     row.dataset.houseNumber=String(house);row.dataset.houseHitCount=String(total);row.dataset.rulerSpansEnhanced='true';
   });
@@ -316,7 +226,7 @@ function toggleProgressive(button){
   const referent=group.querySelector(':scope > [data-card-house-progressive-referent]');if(!referent)return;
   const expanded=button.getAttribute('aria-expanded')==='true';button.setAttribute('aria-expanded',expanded?'false':'true');referent.hidden=expanded;markTipSeen();
 }
-function enhanceRoot(root){if(!root)return;placeRulerDetail(root);groupHouseSpans(root);hydrateHouseGlyphs(root)}
+function enhanceRoot(root){if(!root)return;groupHouseSpans(root);hydrateHouseGlyphs(root)}
 function enhanceAll(){queued=false;document.querySelectorAll('.sky-card-hits-structure').forEach(enhanceRoot)}
 function schedule(){if(queued)return;queued=true;requestAnimationFrame(enhanceAll)}
 function watchMount(mount){if(!mount||watched.has(mount))return;watched.add(mount);new MutationObserver(records=>{if(records.some(r=>r.type==='childList'))schedule()}).observe(mount,{childList:true,subtree:true})}

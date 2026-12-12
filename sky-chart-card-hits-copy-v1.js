@@ -4,7 +4,7 @@
   if(!/(^|\/)sky-chart\.html$/.test(location.pathname))return;
   if(document.querySelector('script[data-card-hits-inplace-loader]'))return;
   const script=document.createElement('script');
-  script.src='sky-chart-card-hits-inplace-v1.js?v=14-shared-glyph-size';
+  script.src='sky-chart-card-hits-inplace-v1.js?v=20261212-scheme-copy-stable';
   script.async=false;
   script.dataset.cardHitsInplaceLoader='true';
   document.head.appendChild(script);
@@ -25,6 +25,14 @@
     style.id='skyCardHitsCopyV1Styles';
     style.textContent=`
       .sky-card-hits-tab-header{flex-wrap:wrap!important}
+      .sky-card-hits-structure-toolbar{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;min-width:0}
+      .sky-card-hits-structure-toolbar .sky-card-hits-structure-tabs{flex:1 1 105px;width:auto;min-width:0;box-sizing:border-box}
+      .sky-card-scheme-copy{appearance:none;flex:none;min-height:30px;padding:.28rem .55rem;border:1px solid rgba(31,27,24,.18);border-radius:999px;background:#fff;color:#241f1b;cursor:pointer;font:850 .65rem/1.1 system-ui,sans-serif;white-space:nowrap}
+      .sky-card-scheme-copy:hover,.sky-card-scheme-copy:focus-visible{background:#fffdfa;border-color:#6b625a}
+      .sky-card-scheme-copy[data-copy-state="done"]{border-color:var(--slot-color,#555);color:var(--slot-color,#555)}
+      .sky-card-ruler-detail-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;padding:8px 9px}
+      .sky-card-house-detail-header{display:flex;align-items:flex-start;justify-content:space-between;gap:.35rem;min-width:0}
+      @media(pointer:coarse){.sky-card-scheme-copy{min-height:44px}}
       .sky-card-hits-copy-all{appearance:none;border:1px solid rgba(31,27,24,.18);border-radius:999px;background:#fff;color:#241f1b;padding:.4rem .62rem;font:850 .62rem/1 system-ui,sans-serif;white-space:nowrap;cursor:pointer}
       .sky-card-hits-copy-all:hover,.sky-card-hits-copy-all:focus-visible{background:#f4efe8;border-color:rgba(31,27,24,.38);outline:none}
       .sky-card-hits-copy-all[data-copy-state="done"]{border-color:color-mix(in srgb,var(--sky-hit-color,#555) 42%,rgba(31,27,24,.18));background:color-mix(in srgb,var(--sky-hit-color,#555) 8%,#fff);color:var(--sky-hit-color,#555)}
@@ -117,6 +125,15 @@
     }
   }
 
+  async function copyScheme(button){
+    const root=button.closest('[data-card-hits-structure-slot]'),slot=root?.dataset.cardHitsStructureSlot;
+    const markdown=window.RelphiSkyCardHitsStructure?.schemeMarkdown(slot,button.dataset.cardSchemeCopy,button.dataset.cardSchemeValue);
+    if(!markdown)return;
+    const label=button.dataset.cardSchemeValue==='all'?'Copy all':'Copy';
+    try{await writeClipboard(markdown);button.dataset.copyState='done';button.textContent='Copied'}
+    catch(error){console.error('[Sky Chart] Scheme copy failed',error);button.textContent='Copy failed'}
+    window.setTimeout(()=>{if(button.isConnected){button.dataset.copyState='';button.textContent=label}},1400)
+  }
   function installButton(section){
     const header=section.querySelector('.sky-card-hits-tab-header');
     if(!header||!cardGrid(section)||header.querySelector('[data-copy-all-card-hits]'))return;
@@ -135,7 +152,7 @@
     installStyles();hydrate();
     const root=document.getElementById('skyFoundationRoot')||document.body;
     observer=new MutationObserver(()=>hydrate());observer.observe(root,{childList:true,subtree:true});
-    document.addEventListener('click',event=>{const button=event.target.closest('[data-copy-all-card-hits]');if(button){event.preventDefault();event.stopPropagation();copyAll(button)}},false);
+    document.addEventListener('click',event=>{const scheme=event.target.closest('[data-card-scheme-copy]');if(scheme){event.preventDefault();event.stopPropagation();copyScheme(scheme);return}const button=event.target.closest('[data-copy-all-card-hits]');if(button){event.preventDefault();event.stopPropagation();copyAll(button)}},false);
   }
 
   document.readyState==='loading'?document.addEventListener('DOMContentLoaded',start,{once:true}):start();
