@@ -320,22 +320,77 @@ const CORE_CONSTITUENT_ORDER=Object.freeze(['sun','moon','mercury','venus','mars
 function coreConstituentIds(){return CORE_CONSTITUENT_ORDER.filter(id=>masterAvailable(window.RelphiGlyphRegistry?.get?.(id)||window.RelphiGlyphRegistry?.resolve?.(id)))}
 function coreRulerSigns(id){const name=window.RelphiGlyphRegistry?.get?.(id)?.name||id;return window.RelphiSkyCardHitsStructure?.templateRulerSigns?.(name)||[]}
 function coreExpandable(id){return coreConstituentIds().includes(id)}
+
+// A sign's intrinsic identity, its chart-dependent house, and its opposite
+// ruler are distinct. All hand navigation uses the existing constituent lock.
+function metathesisIcon(kind){
+  const host=svg('svg',{viewBox:'0 0 64 64',class:'sky-core-metathesis-icon','aria-hidden':'true',focusable:'false'});
+  const group=svg('g',{stroke:'currentColor','stroke-width':2.5,fill:'none','stroke-linecap':'round','stroke-linejoin':'round'});
+  const circle=(x,y,filled,r=6)=>svg('circle',{cx:x,cy:y,r,fill:filled?'currentColor':'none'});
+  if(kind==='exchange'){
+    group.append(svg('path',{d:'M16 16 L48 48 M16 48 L27 37 M37 27 L48 16'}),circle(11,11,true),circle(11,53,false),circle(53,11,false),circle(53,53,true));
+  }else if(kind==='repetition'){
+    group.append(svg('path',{d:'M17 11 H47 M17 53 H47'}),circle(11,11,true),circle(53,11,true),circle(11,53,false),circle(53,53,false));
+  }else{
+    group.append(svg('path',{d:'M16 16 L32 32 L16 48 M32 32 H46'}),circle(11,11,true),circle(11,53,false),circle(53,32,false,7),svg('path',{d:'M46 32 A7 7 0 0 0 60 32 Z',stroke:'none',fill:'currentColor'}));
+  }
+  host.append(group);return host;
+}
+function metathesisFamily(id){
+  if(['mars','venus'].includes(id))return 'exchange';
+  if(['mercury','jupiter'].includes(id))return 'repetition';
+  return 'convergence';
+}
+function coreMajorArt(kind,key){
+  const card=window.RelphiSkyCardHitsStructure?.templateMajorCard?.(kind,key);
+  if(!card)return profileElement('span','sky-core-hand-art sky-core-art-unavailable','Art unavailable');
+  const img=profileElement('img','sky-core-hand-art');img.src=card.src;img.alt=card.title;img.decoding='async';return img;
+}
+function coreHandButton(className,label){
+  const button=profileElement('button',className);button.type='button';button.setAttribute('aria-label',label);button.title=label;return button;
+}
+function corePlanetHands(id,asc,signs){
+  const shared=window.RelphiSkyCardHitsStructure,entry=window.RelphiGlyphRegistry.get(id),name=entry?.name||id;
+  const stage=profileElement('div','sky-core-hands');stage.setAttribute('aria-label',name+' domicile hands');
+  const makeHand=(polarity)=>{
+    const side=polarity==='yin'?'left':'right',sign=signs.find(i=>i%2===(polarity==='yin'?1:0));
+    const hand=profileElement('div','sky-core-hand');hand.dataset.hand=polarity;
+    hand.append(profileElement('span','sky-core-hand-label',side==='left'?'Yin':'Yang'));
+    if(sign===undefined){
+      const partner=id==='sun'?'moon':'sun',partnerName=window.RelphiGlyphRegistry.get(partner)?.name||partner;
+      const ghost=coreHandButton('sky-core-sign-unit sky-core-hand-partner','Complementary luminary: '+partnerName);
+      ghost.dataset.coreConstituent=partner;ghost.dataset.coreLuminaryPartner=partner;
+      const placeholder=profileElement('span','sky-core-hand-art sky-core-hand-placeholder');
+      placeholder.append(profileGlyph(partner),profileElement('span','',partnerName));
+      ghost.append(placeholder,profileElement('span','sky-core-hand-caption','Go to '+partnerName));
+      hand.append(ghost);return hand;
+    }
+    const signName=SIGN_NAMES[sign],house=(sign-asc+12)%12+1;
+    const unit=coreHandButton('sky-core-sign-unit','Explore '+signName);
+    unit.dataset.coreJumpSign=String(sign);unit.dataset.coreJumpView='signs';unit.dataset.coreHandSign=String(sign);
+    const identity=profileElement('span','sky-core-hand-caption');identity.append(profileSign(sign),profileElement('span','',signName));
+    unit.append(coreMajorArt('sign',sign),identity);hand.append(unit);
+    const houseLink=coreHandButton('sky-core-hand-house','House '+house+' ruled through '+signName);
+    houseLink.dataset.coreJumpSign=String(sign);houseLink.dataset.coreJumpView='houses';
+    houseLink.append(profileElement('span','','House'),placementHouseMarker(house));hand.append(houseLink);
+    const opposite=(sign+6)%12,target=shared.rulerForSign(opposite),targetName=window.RelphiGlyphRegistry.get(target)?.name||target;
+    const family=metathesisFamily(id),label=family.charAt(0).toUpperCase()+family.slice(1)+': '+signName+' opposite '+SIGN_NAMES[opposite]+' — '+targetName;
+    const relation=coreHandButton('sky-core-metathesis',label);relation.dataset.coreConstituent=target;relation.dataset.metathesis=family;
+    relation.append(metathesisIcon(family));hand.append(relation);return hand;
+  };
+  const planet=profileElement('div','sky-core-hand sky-core-hand-planet');
+  planet.append(profileElement('span','sky-core-hand-label','Planet'),coreMajorArt('planet',name));
+  const identity=profileElement('span','sky-core-hand-caption');identity.append(profileGlyph(id),profileElement('span','',name));planet.append(identity);
+  if(shared.rulerForSign(asc)===id)planet.append(profileElement('span','sky-core-chart-ruler-tag','Chart Ruler'));
+  stage.append(makeHand('yin'),planet,makeHand('yang'));return stage;
+}
 function learnConstituentProfile(id,asc){
     const vocab=window.RelphiSkyVocab?.describeFocus?.('placement',id),entry=window.RelphiGlyphRegistry.get(id);
     const profile=profileElement('section','sky-rulership-view sky-core-constituent-profile');profile.setAttribute('aria-label',(vocab?.name||entry?.name||id)+' constituents');
     profile.id='skyCoreConstituentProfile-'+id;
     if(vocab?.description)profile.append(profileElement('p','sky-core-constituent-referent',vocab.description));
     const signs=coreRulerSigns(id);
-    if(signs.length){
-      const table=profileElement('table','sky-rulership-matrix');table.setAttribute('aria-label','Domicile jurisdiction');
-      const h=table.createTHead().insertRow();for(const label of ['Signs','Houses']){const th=profileElement('th','',label);th.scope='col';h.append(th)}
-      for(const sign of signs){
-        const tr=table.createTBody().insertRow(),house=(sign-asc+12)%12+1;
-        const signLink=profileElement('button','sky-rulership-link');signLink.type='button';signLink.dataset.coreJumpSign=String(sign);signLink.dataset.coreJumpView='signs';signLink.setAttribute('aria-label',SIGN_NAMES[sign]);signLink.append(profileSign(sign));tr.insertCell().append(signLink);
-        const houseLink=profileElement('button','sky-rulership-link');houseLink.type='button';houseLink.dataset.coreJumpSign=String(sign);houseLink.dataset.coreJumpView='houses';houseLink.setAttribute('aria-label','House '+house);houseLink.append(placementHouseMarker(house));tr.insertCell().append(houseLink);
-      }
-      profile.append(table);
-    }
+    if(signs.length)profile.append(corePlanetHands(id,asc,signs));
     const pair=CORE_PAIRS[id];
     if(pair){
       const other=window.RelphiSkyVocab?.describeFocus?.('placement',pair),line=profileElement('div','sky-core-pair');
@@ -351,7 +406,7 @@ function renderLearnConstituents(target,asc,selected){
     const vocab=window.RelphiSkyVocab?.describeFocus?.('placement',id),entry=window.RelphiGlyphRegistry.get(id),active=id===selected;
     const {row}=createPlacementRow({id,name:vocab?.name||entry?.name||id,tag:'button'});
     row.querySelector('.sky-foundation-coordinate').remove();
-    row.dataset.coreConstituent=id;row.setAttribute('aria-expanded',String(active));row.classList.toggle('is-selected',active);
+    row.dataset.coreConstituent=id;if(coreRulerSigns(id).length)row.dataset.coreRuler=entry.name;row.setAttribute('aria-expanded',String(active));row.classList.toggle('is-selected',active);
     row.setAttribute('aria-label',vocab?.name||entry?.name||id);
     const tile=profileElement('div','sky-core-constituent-tile');
     tile.dataset.constituentTile=id;tile.dataset.expanded=String(active);

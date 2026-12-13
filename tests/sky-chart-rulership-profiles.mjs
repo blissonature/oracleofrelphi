@@ -185,7 +185,7 @@ try{
      for(const key of Object.keys(stable))for(let i=0;i<4;i++)assert(Math.abs(measured[key][i]-stable[key][i])<=1.5,label+' shifted '+key+': '+JSON.stringify({stable,measured}));
      assert(await body.evaluate(n=>n.scrollWidth<=n.clientWidth+2),label+' body must fit without horizontal scroll');
    };
-   for(const tab of ['houses','rulers','vocab','constituents','houses']){
+   for(const tab of ['houses','vocab','constituents','houses']){
      await act(core.locator('.sky-core-tabs [data-core-tab="'+tab+'"]'));
      await body.locator(':scope > *').first().waitFor({state:'visible'});
      await assertStable(tab);

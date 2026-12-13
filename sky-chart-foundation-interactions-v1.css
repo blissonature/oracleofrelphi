@@ -576,7 +576,7 @@ html[data-sky-last-mode="learn"] #skyFoundationResults{grid-area:relations;min-w
 #skyFoundationLearnCore{grid-area:core;display:flex;flex-direction:column;box-sizing:border-box;width:100%;min-width:0;height:clamp(460px,calc(100svh - 100px),880px);overflow:hidden;padding:0 10px 10px;color:#332e2a;border-top:4px solid var(--sky-a)}
 #skyFoundationLearnCore > :not([data-core-structure]){flex:none}
 html:not([data-sky-last-mode="learn"]) #skyFoundationLearnCore,#skyFoundationLearnCore [hidden]{display:none}
-#skyFoundationLearnCore .sky-core-tabs{grid-template-columns:repeat(4,minmax(0,1fr));width:100%;box-sizing:border-box;min-width:0;margin-bottom:8px}
+#skyFoundationLearnCore .sky-core-tabs{grid-template-columns:repeat(3,minmax(0,1fr));width:100%;box-sizing:border-box;min-width:0;margin-bottom:8px}
 #skyFoundationLearnCore [data-core-structure]{flex:1 1 auto;min-height:0;min-width:0;width:100%;box-sizing:border-box;grid-template-columns:minmax(0,1fr);align-content:start;overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable;padding:0;gap:8px;margin:0}
 #skyFoundationLearnCore .sky-core-house-tiles{gap:5px;padding:0}
 #skyFoundationLearnCore .sky-core-house-card{position:relative;min-width:0;padding-left:7px;box-sizing:border-box;border:1px solid rgba(31,27,24,.15);border-radius:8px;background:#fff;overflow:hidden}
@@ -664,3 +664,24 @@ html[data-sky-last-mode="learn"]:has(#skyFoundationA [data-sky-drawer="where"][o
 .sky-core-pair{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
 .sky-core-pair>.sky-rulership-link{justify-content:flex-start;gap:5px;padding:0;min-height:28px}
 @media(max-width:620px){.sky-core-constituents .sky-foundation-row{min-height:32px}}
+
+/* One equal-scale, intrinsic identity unit per planet or sign; house and
+   complementary navigation are independent controls, never inside that unit. */
+.sky-core-hands{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:start;min-width:0;margin:6px 0 2px}
+.sky-core-hand{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.sky-core-hand-label{font:650 .62rem/1.2 system-ui,sans-serif;color:#655d56}
+.sky-core-hand-art{display:block;width:100%;max-width:92px;aspect-ratio:3/5;object-fit:contain;box-sizing:border-box}
+.sky-core-sign-unit,.sky-core-hand-house,.sky-core-metathesis{appearance:none;border:0;background:transparent;color:inherit;cursor:pointer;padding:0;min-width:0;font:inherit}
+.sky-core-sign-unit{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%}
+.sky-core-sign-unit:focus-visible,.sky-core-hand-house:focus-visible,.sky-core-metathesis:focus-visible{outline:2px solid #9b8472;outline-offset:1px;border-radius:3px}
+.sky-core-hand-caption{display:flex;align-items:center;justify-content:center;gap:2px;min-width:0;font:700 .66rem/1.2 system-ui,sans-serif;overflow-wrap:anywhere;text-align:center}
+.sky-core-hand-caption .sky-rulership-glyph{width:16px;height:16px;flex:none}
+.sky-core-hand-house{display:flex;align-items:center;justify-content:center;gap:3px;min-height:28px;font:650 .62rem/1 system-ui,sans-serif}
+.sky-core-hand-house .relphi-house-medallion{width:22px;height:22px}
+.sky-core-metathesis{display:grid;place-items:center;min-width:36px;min-height:32px;border-radius:5px}
+.sky-core-metathesis:hover,.sky-core-hand-house:hover,.sky-core-sign-unit:hover{background:#eee9e0}
+.sky-core-metathesis-icon{display:block;width:27px;height:27px}
+.sky-core-hand-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:1px solid #cfc8bf;border-radius:4px;background:#f0ede8;color:#77716a;font:650 .65rem/1.2 system-ui,sans-serif}
+.sky-core-hand-placeholder .sky-rulership-glyph{width:24px;height:24px;opacity:.55}
+.sky-core-hand-partner{color:#77716a}
+.sky-core-art-unavailable{display:grid;place-items:center;text-align:center;font-size:.65rem}

@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'sky-chart-card-hits-drawer-v3.js'
+      - 'sky-chart-foundation-v2.js'
+      - 'sky-chart-foundation-interactions-v2.js'
+      - 'sky-chart-foundation-interactions-v1.css'
       - 'tests/sky-chart-core-ruler-consolidated.mjs'
       - '.github/workflows/sky-chart-core-ruler-consolidated.yml'
 jobs:
@@ -16,6 +19,9 @@ jobs:
           node-version: '22'
       - run: |
           node --check sky-chart-card-hits-drawer-v3.js
+          node --check sky-chart-foundation-v2.js
+          node --check sky-chart-foundation-interactions-v2.js
+          node --check tests/sky-chart-core-ruler-consolidated.mjs
           npm install --no-save playwright@1.52.0 luxon@3 suncalc@1.9.0
           npx playwright install --with-deps chromium
       - run: |
