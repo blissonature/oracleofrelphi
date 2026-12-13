@@ -386,6 +386,10 @@
     if(state.kind==='aspect')return relationshipIdentity(row)===String(state.value);
     const learnSigns=learnFocusSigns(state);
     if(learnSigns)return learnSigns.includes(Number(row.dataset.leftSign))||learnSigns.includes(Number(row.dataset.rightSign));
+    if(state.kind==='ruler'){
+      const signs=window.RelphiSkyCardHitsStructure.templateRulerSigns(state.value);
+      return (slots.left===state.sky&&signs.includes(Number(row.dataset.leftSign)))||(slots.right===state.sky&&signs.includes(Number(row.dataset.rightSign)));
+    }
     if(state.kind==='sign')return Number(row.dataset.leftSign)===state.value||Number(row.dataset.rightSign)===state.value;
     if(state.kind==='house')return (slots.left===state.sky&&Number(row.dataset.leftHouse)===state.value)||
       (slots.right===state.sky&&Number(row.dataset.rightHouse)===state.value)||
@@ -468,6 +472,12 @@
         }
       });
     }
+    if(state?.kind==='ruler'&&state.sky){
+      const domicile=window.RelphiSkyCardHitsStructure.templateRulerSigns(state.value),list=state.sky==='A'?current.listA:current.listB,cusps=state.sky==='A'?current.cuspsA:current.cuspsB;
+      signs.clear();domicile.forEach(sign=>signs.add(sign));
+      list.filter(record=>domicile.includes(record.sign)).forEach(record=>placements.add(state.sky+':'+record.id));
+      cusps.forEach((lon,i)=>{if(domicile.includes(Math.floor(norm(lon)/30)))houses.add(state.sky+':'+(i+1))});
+    }
     if(window.RelphiSkyStartupMode?.readMode?.()==='learn'){
       if(state?.kind==='ruler'){signs.clear();(learnFocusSigns(state)||[]).forEach(sign=>signs.add(sign));}
       houses.clear();
@@ -476,7 +486,7 @@
     return{matched,relationships,placements,houses,signs,houseKeys};
   }
   function kept(node,keep){const type=node.dataset.focusPiece;if(type==='aspect')return keep.relationships.has(relationshipIdentity(node));if(type==='house')return keep.houses.has(`${node.dataset.sky}:${node.dataset.house}`);if(type==='sign')return keep.signs.has(Number(node.dataset.sign));if(type==='placement'||type==='leader')return keep.placements.has(`${node.dataset.sky}:${node.dataset.placement}`);return false}
-  function matchesNode(node,state){if(!state)return false;const type=node.dataset.interactive;if(state.kind==='aspect')return type==='aspect'&&relationshipIdentity(node)===String(state.value);if(state.kind==='house')return type==='house'&&node.dataset.sky===state.sky&&Number(node.dataset.house)===state.value;if(state.kind==='sign')return type==='sign'&&Number(node.dataset.sign)===state.value;if(state.kind==='placement')return type==='placement'&&node.dataset.sky===state.sky&&node.dataset.placement===state.value;return false}
+  function matchesNode(node,state){if(!state)return false;const type=node.dataset.interactive;if(state.kind==='aspect')return type==='aspect'&&relationshipIdentity(node)===String(state.value);if(state.kind==='house')return type==='house'&&node.dataset.sky===state.sky&&Number(node.dataset.house)===state.value;if(state.kind==='sign')return type==='sign'&&Number(node.dataset.sign)===state.value;if(state.kind==='placement')return type==='placement'&&node.dataset.sky===state.sky&&node.dataset.placement===state.value;if(state.kind==='ruler'&&state.sky)return type==='placement'&&node.dataset.sky===state.sky&&node.dataset.placement===String(state.value).toLowerCase();return false}
   function intraskyRow(row){const mode=String(row?.dataset?.relationshipMode||'').toUpperCase();return mode==='A-A'||mode==='B-B'}
   function rowEndpointSky(row,side){
     const explicit=String(row?.dataset?.[side==='left'?'leftSky':'rightSky']||'').toUpperCase();
@@ -584,6 +594,7 @@
     }
     if(empty&&!window.RelphiSkyStartupMode?.usesSignAspects?.())empty.hidden=visibleCount!==0;
     if(clear)clear.hidden=!(lockedState||rowLockedState);
+    document.querySelectorAll('[data-full-ruler-focus]').forEach(button=>button.setAttribute('aria-pressed',String(lockedState?.kind==='ruler'&&lockedState.sky===button.dataset.sky&&String(lockedState.value).toLowerCase()===button.dataset.fullRulerFocus)));
     const relationshipIndexes=focusState?.kind==='aspect'?Array.from(filterKeep.matched):filterState?Array.from(filterKeep.matched):allRows.map(row=>String(row.dataset.relationIndex||'')).filter(Boolean);
     window.dispatchEvent(new CustomEvent('relphi:sky-foundation-filter-changed',{detail:{state:focusState?{...focusState,mode:lockedState?'selected':'hover'}:null,origin:lockedState&&selectionOrigin?{...selectionOrigin}:null,relationshipIndexes,learnFocusSigns:learnFocusSigns(lockedState)}}));
   }
@@ -781,6 +792,14 @@
       const node=[...document.querySelectorAll('.sky-foundation-row[data-interactive="placement"]')].find(row=>row.dataset.sky===slot&&row.dataset.placement===id);
       if(!node)return false;
       toggleInteractiveNode(node,{force:true,profileNavigation:true});return true;
+    },
+    toggleProfileRuler(slot,id){
+      const name=window.RelphiGlyphRegistry?.get(id)?.name;
+      if(!name||!window.RelphiSkyCardHitsStructure.templateRulerSigns(name).length)return false;
+      const next={kind:'ruler',sky:slot,value:name};
+      if(same(lockedState,next))return this.selectProfilePlacement(slot,id);
+      lockedState=next;hoverState=null;rowLockedState=null;rowHoverState=null;wheelOnlyExternal=false;
+      selectionOrigin={source:'Placements',...next};clearWheelTargets();window.RelphiInlineRelationship?.collapse?.();applyState();return true;
     },
     clearProfileSelection:clearFromWhitespace,
     selectRelationshipRow,

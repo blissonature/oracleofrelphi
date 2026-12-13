@@ -1,6 +1,6 @@
 /* Native Sky-card drawers. One stylesheet owns the compact fingerprint strip geometry. */
 .sky-card-drawers{display:block;width:100%;min-width:0;border-top:1px solid rgba(31,27,24,.11)}
-.sky-card-fingerprint-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;min-width:0;border-bottom:1px solid rgba(31,27,24,.11);background:#fffdfa}
+.sky-card-fingerprint-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;min-width:0;border-bottom:1px solid rgba(31,27,24,.11);background:#fffdfa}
 .sky-card-drawers[data-where-editor-expanded="true"]>.sky-card-fingerprint-tabs{display:none}
 .sky-card-fingerprint-tab{appearance:none;position:relative;display:grid;place-items:center;min-width:0;min-height:40px;margin:0;padding:5px 2px;border:0;border-right:1px solid rgba(31,27,24,.11);border-radius:0;background:transparent;color:inherit;box-shadow:none;cursor:pointer;font:800 .68rem/1.15 system-ui,sans-serif;text-align:center;overflow-wrap:normal}
 .sky-card-fingerprint-tab:last-child{border-right:0}
@@ -135,7 +135,7 @@
 
 /* Inline Placements disclosure: same flat ledger rhythm, slot ink and house
    medallions as the original coordinate rows. No alternate tab or list. */
-.sky-rulership-view{box-sizing:border-box;min-width:0;padding:4px 8px 6px;border-bottom:1px solid rgba(31,27,24,.12);background:#fffdfa;color:#211d19;font:650 .67rem/1.2 system-ui,sans-serif}
+.sky-rulership-view{box-sizing:border-box;min-width:0;padding:10px 8px 6px;border-bottom:1px solid rgba(31,27,24,.12);background:#fffdfa;color:#211d19;font:650 .67rem/1.2 system-ui,sans-serif}
 .sky-rulership-toolbar{display:flex;align-items:center;gap:5px;min-width:0;margin:0 0 4px}
 .sky-rulership-heading{flex:1;min-width:0;margin:0;font:850 .64rem/1.15 system-ui,sans-serif;letter-spacing:.035em;text-transform:uppercase;color:#5d554e}
 .sky-rulership-dignities{display:inline-flex;align-items:center;gap:4px;flex:none;color:#000}

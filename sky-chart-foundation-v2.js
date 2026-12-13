@@ -217,13 +217,26 @@ function renderPlacementProfiles(slot,focus=false){
   const state=placementProfiles[slot];if(!state||!state.ledger.isConnected)return;
   const {host,ledger,model}=state;
   const step=state.trail.at(-1),p=model.byId.get(step?.id),row=p?profileRow(state,p.id):null;
-  ledger.querySelectorAll(':scope > .sky-foundation-row[data-canonical-ledger-identity]').forEach(node=>{node.setAttribute('aria-expanded',String(node===row));if(node!==row)node.removeAttribute('aria-controls')});
+  ledger.querySelectorAll(':scope > .sky-foundation-row[data-canonical-ledger-identity]').forEach(node=>{
+    node.setAttribute('aria-expanded',String(node===row));node.querySelector(':scope>.sky-core-metathesis')?.remove();
+    if(node!==row)node.removeAttribute('aria-controls');
+    else if(coreRulerSigns(p.id).length)node.append(coreMetathesisHeader(p.id));
+  });
   if(!row){host.remove();host.replaceChildren();return}
   // The original coordinate row is the profile header. Keep every other
   // placement and the Chart Angles/house system section in their original DOM.
   host.id='skyRulershipProfile'+slot;row.setAttribute('aria-controls',host.id);
   host.style.order=row.style.order||'0';
   row.after(host);host.replaceChildren();host.setAttribute('aria-label',p.entry.name+' rulerships');
+  const referent=window.RelphiSkyVocab?.describeFocus?.('placement',p.id)?.description;
+  if(referent)host.append(profileElement('p','sky-core-constituent-referent',referent));
+  const signs=coreRulerSigns(p.id);
+  if(signs.length)host.append(corePlanetHands(p.id,signs,{
+    slot,state,
+    chartRuler:state.cusps.length===12?window.RelphiSkyCardHitsStructure.rulerForSign(Math.floor(norm(state.cusps[0])/30)):null,
+    housesForSign:sign=>state.cusps.map((lon,i)=>Math.floor(norm(lon)/30)===sign?i+1:null).filter(h=>h!==null),
+    knownHouses:state.cusps.length===12
+  }));
   const top=profileElement('div','sky-rulership-toolbar');
   const heading=profileElement('h3','sky-rulership-heading','Rulerships');heading.tabIndex=-1;top.append(heading);
   const dignity=profileDignities(p);if(dignity)top.append(dignity);
@@ -264,6 +277,13 @@ function renderPlacementProfiles(slot,focus=false){
   inverse.open=state.inverseOpen===true;
   const summary=profileElement('summary','','Governs');inverse.append(summary);
   inverse.addEventListener('toggle',()=>{if(inverse.isConnected)state.inverseOpen=inverse.open});
+  if(signs.length){
+    const focus=profileButton('Focus governed placements',()=>window.RelphiSkyFoundationInteractions?.toggleProfileRuler?.(slot,p.id));
+    focus.dataset.fullRulerFocus=p.id;focus.dataset.sky=slot;
+    const locked=window.RelphiSkyFoundationInteractions?.captureFocus?.()?.lockedState;
+    focus.setAttribute('aria-pressed',String(locked?.kind==='ruler'&&locked.sky===slot&&locked.value===p.entry.name));
+    inverse.append(focus);
+  }
   const edges=model.inverse(p.id);
   for(let office=0;office<3;office++){
     const group=profileElement('section','sky-rulership-group');
@@ -282,7 +302,7 @@ function mountPlacementProfiles(slot,mount,ledger,list,cusps,payload){
   const previous=placementProfiles[slot],key=JSON.stringify([payload?.metadata?.savedSkyId,payload?.name,list.map(p=>[p.id,p.value]),cusps]);
   const sameSky=previous?.key===key;
   const host=profileElement('section','sky-rulership-view');
-  placementProfiles[slot]={key,host,ledger,model:placementProfileModel(list,cusps,ruler),trail:sameSky?previous.trail:[],inverseOpen:sameSky?previous.inverseOpen:false};
+  placementProfiles[slot]={key,host,ledger,model:placementProfileModel(list,cusps,ruler),cusps,trail:sameSky?previous.trail:[],inverseOpen:sameSky?previous.inverseOpen:false};
   renderPlacementProfiles(slot);
 }
 function clearPlacementProfiles(except=null){
@@ -356,7 +376,7 @@ function coreMetathesisHeader(id){
   mark.setAttribute('role','img');mark.setAttribute('aria-label',label);mark.title=label;
   mark.append(metathesisIcon(family));return mark;
 }
-function corePlanetHands(id,asc,signs){
+function corePlanetHands(id,signs,context){
   const shared=window.RelphiSkyCardHitsStructure,entry=window.RelphiGlyphRegistry.get(id),name=entry?.name||id;
   const stage=profileElement('div','sky-core-hands');stage.setAttribute('aria-label',name+' domicile hands');
   const makeHand=(polarity)=>{
@@ -365,27 +385,38 @@ function corePlanetHands(id,asc,signs){
     hand.append(profileElement('span','sky-core-hand-label',side==='left'?'Yin':'Yang'));
     if(sign===undefined){
       const partner=id==='sun'?'moon':'sun',partnerName=window.RelphiGlyphRegistry.get(partner)?.name||partner;
-      const ghost=coreHandButton('sky-core-sign-unit sky-core-hand-partner','Complementary luminary: '+partnerName);
-      ghost.dataset.coreConstituent=partner;ghost.dataset.coreLuminaryPartner=partner;
+      const destination=context.state?.model.byId.get(partner);
+      const ghost=context.slot?(destination?profileTarget(context.slot,destination,id,null):profileElement('span')):coreHandButton('','Complementary luminary: '+partnerName);
+      ghost.className='sky-core-sign-unit sky-core-hand-partner';
+      ghost.replaceChildren();
+      if(!context.slot)ghost.dataset.coreConstituent=partner;
+      ghost.dataset.coreLuminaryPartner=partner;
+      if(context.slot&&!destination)ghost.setAttribute('aria-label',partnerName+' placement unavailable');
       const placeholder=profileElement('span','sky-core-hand-art sky-core-hand-placeholder');
       placeholder.append(profileGlyph(partner),profileElement('span','',partnerName));
-      ghost.append(placeholder,profileElement('span','sky-core-hand-caption','Go to '+partnerName));
+      ghost.append(placeholder,profileElement('span','sky-core-hand-caption',context.slot&&!destination?partnerName+' unavailable':'Go to '+partnerName));
       hand.append(ghost);return hand;
     }
-    const signName=SIGN_NAMES[sign],house=(sign-asc+12)%12+1;
+    const signName=SIGN_NAMES[sign],houses=context.housesForSign(sign);
     const unit=coreHandButton('sky-core-sign-unit','Explore '+signName);
-    unit.dataset.coreJumpSign=String(sign);unit.dataset.coreJumpView='signs';unit.dataset.coreHandSign=String(sign);
+    unit.dataset.coreHandSign=String(sign);
+    if(context.slot)Object.assign(unit.dataset,{interactive:'sign',sign:String(sign)});
+    else Object.assign(unit.dataset,{coreJumpSign:String(sign),coreJumpView:'signs'});
     const identity=profileElement('span','sky-core-hand-caption');identity.append(profileSign(sign),profileElement('span','',signName));
     unit.append(coreMajorArt('sign',sign),identity);hand.append(unit);
-    const houseLink=coreHandButton('sky-core-hand-house','House '+house+' ruled through '+signName);
-    houseLink.dataset.coreJumpSign=String(sign);houseLink.dataset.coreJumpView='houses';
-    houseLink.append(profileElement('span','','House'),placementHouseMarker(house));hand.append(houseLink);
+    for(const house of houses){
+      const houseLink=coreHandButton('sky-core-hand-house','House '+house+' ruled through '+signName);
+      if(context.slot)Object.assign(houseLink.dataset,{interactive:'house',sky:context.slot,house:String(house)});
+      else Object.assign(houseLink.dataset,{coreJumpSign:String(sign),coreJumpView:'houses'});
+      houseLink.append(profileElement('span','','House'),placementHouseMarker(house));hand.append(houseLink);
+    }
+    if(!houses.length)hand.append(profileElement('span','sky-core-hand-no-house',context.knownHouses?'No house cusp':'House unknown'));
     return hand;
   };
   const planet=profileElement('div','sky-core-hand sky-core-hand-planet');
   planet.append(profileElement('span','sky-core-hand-label','Planet'),coreMajorArt('planet',name));
   const identity=profileElement('span','sky-core-hand-caption');identity.append(profileGlyph(id),profileElement('span','',name));planet.append(identity);
-  if(shared.rulerForSign(asc)===id)planet.append(profileElement('span','sky-core-chart-ruler-tag','Chart Ruler'));
+  if(context.chartRuler===id)planet.append(profileElement('span','sky-core-chart-ruler-tag','Chart Ruler'));
   stage.append(makeHand('yin'),planet,makeHand('yang'));return stage;
 }
 function learnConstituentProfile(id,asc){
@@ -394,7 +425,7 @@ function learnConstituentProfile(id,asc){
     profile.id='skyCoreConstituentProfile-'+id;
     if(vocab?.description)profile.append(profileElement('p','sky-core-constituent-referent',vocab.description));
     const signs=coreRulerSigns(id);
-    if(signs.length)profile.append(corePlanetHands(id,asc,signs));
+    if(signs.length)profile.append(corePlanetHands(id,signs,{housesForSign:sign=>[(sign-asc+12)%12+1],knownHouses:true,chartRuler:window.RelphiSkyCardHitsStructure.rulerForSign(asc)}));
     const pair=CORE_PAIRS[id];
     if(pair){
       const other=window.RelphiSkyVocab?.describeFocus?.('placement',pair),line=profileElement('div','sky-core-pair');

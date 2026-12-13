@@ -71,8 +71,8 @@
 
 .sky-foundation-wheel:not(.has-isolation) .sky-foundation-interactive.is-hovered,
 .sky-foundation-wheel .sky-foundation-interactive.is-selected,
-.sky-foundation-row.is-hovered:not([data-core-constituent],.sky-core-house-tile),
-.sky-foundation-row.is-selected:not([data-core-constituent],.sky-core-house-tile) {
+.sky-foundation-row.is-hovered:not([data-core-constituent],.sky-core-house-tile,[aria-expanded="true"]),
+.sky-foundation-row.is-selected:not([data-core-constituent],.sky-core-house-tile,[aria-expanded="true"]) {
   filter:drop-shadow(0 0 6px rgba(20,17,14,.38));
 }
 
@@ -687,3 +687,13 @@ html[data-sky-last-mode="learn"]:has(#skyFoundationA [data-sky-drawer="where"][o
 .sky-core-hand-placeholder .sky-rulership-glyph{width:24px;height:24px;opacity:.55}
 .sky-core-hand-partner{color:#77716a}
 .sky-core-art-unavailable{display:grid;place-items:center;text-align:center;font-size:.65rem}
+
+/* Full uses the same symbolic mark and domicile units, keeping the real coordinate ledger intact. */
+.sky-foundation-ledger:not(.sky-core-constituents)>.sky-foundation-row:has(>.sky-core-metathesis){grid-template-columns:26px minmax(0,1fr) auto;grid-template-rows:auto auto;row-gap:2px;background:#eee9e0}
+.sky-foundation-ledger:not(.sky-core-constituents)>.sky-foundation-row:has(>.sky-core-metathesis)>.sky-foundation-row-name{grid-column:2;grid-row:1}
+.sky-foundation-ledger:not(.sky-core-constituents)>.sky-foundation-row:has(>.sky-core-metathesis)>.sky-core-metathesis{grid-column:3;grid-row:1}
+.sky-foundation-ledger:not(.sky-core-constituents)>.sky-foundation-row:has(>.sky-core-metathesis)>.sky-foundation-coordinate{grid-column:2;grid-row:2;text-align:left}
+.sky-foundation-ledger:not(.sky-core-constituents)>.sky-foundation-row:has(>.sky-core-metathesis)>.sky-foundation-house{grid-column:3;grid-row:2;justify-self:end}
+.sky-core-hand-no-house{font:600 .62rem/1.2 system-ui,sans-serif;text-align:center;color:#655d56}
+.sky-rulership-view>.sky-core-hands{margin-bottom:10px}
+.sky-rulership-control[data-full-ruler-focus][aria-pressed="true"]{background:#eee9e0}

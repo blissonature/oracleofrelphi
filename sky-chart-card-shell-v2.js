@@ -80,9 +80,8 @@ function markup(slot,hasProfile){
       </div>
     </details>
     <div class="sky-card-fingerprint-tabs" data-sky-fingerprint-tabs="${slot}" role="tablist" aria-label="Sky ${slot} views">
-      <button type="button" class="sky-card-fingerprint-tab" data-sky-drawer-tab="placements" role="tab" aria-controls="skyDrawerBody${slot}Placements">Placements</button>
+      <button type="button" class="sky-card-fingerprint-tab" data-sky-drawer-tab="placements" role="tab" aria-controls="skyDrawerBody${slot}Placements">Planets &amp; Points</button>
       <button type="button" class="sky-card-fingerprint-tab" data-sky-drawer-tab="houses" role="tab" aria-controls="skyDrawerBody${slot}CardHits">Houses &amp; Signs</button>
-      <button type="button" class="sky-card-fingerprint-tab" data-sky-drawer-tab="rulers" role="tab" aria-controls="skyDrawerBody${slot}CardHits">Rulers</button>
       <button type="button" class="sky-card-fingerprint-tab" data-sky-drawer-tab="vocab" role="tab" aria-controls="skyDrawerBody${slot}Placements">Vocab</button>
     </div>
     <div class="sky-library-fingerprint-source" aria-hidden="true">${fingerprint(slot,'placements','Placements fingerprint')}${fingerprint(slot,'card-hits','Ruler fingerprint')}</div>
@@ -116,12 +115,12 @@ function refs(slot){
   };
 }
 function drawer(root,name){return root?.querySelector(`:scope > .sky-card-drawer[data-sky-drawer="${name}"]`)||null}
-function drawerForView(root,view){return drawer(root,view==='houses'||view==='rulers'?'card-hits':view==='vocab'?'placements':view)}
+function drawerForView(root,view){return drawer(root,view==='houses'?'card-hits':view==='vocab'?'placements':view)}
 function syncTabs(root){
   const slot=root.dataset.skyCardDrawers,library=drawer(root,'where'),trigger=panel(slot)?.querySelector('[data-saved-sky-trigger]');
   trigger?.setAttribute('aria-expanded',String(!!library?.open));
   root.querySelectorAll(':scope > .sky-card-fingerprint-tabs > [data-sky-drawer-tab]').forEach(button=>{
-    const view=button.dataset.skyDrawerTab,target=drawerForView(root,view),current=view==='houses'||view==='rulers'?window.RelphiSkyCardHitsStructure?.getView?.(slot)||'rulers':refs(slot)?.placementsView?.dataset.skyVocabView||'placements',active=!!target?.open&&view===current;
+    const view=button.dataset.skyDrawerTab,target=drawerForView(root,view),current=view==='houses'?'houses':refs(slot)?.placementsView?.dataset.skyVocabView||'placements',active=!!target?.open&&view===current;
     button.dataset.active=String(active);button.setAttribute('aria-selected',String(active));button.tabIndex=active?0:-1;
   });
 }
@@ -190,7 +189,7 @@ function ensure(slot,payload){
   return result;
 }
 function setEditorExpanded(slot,expanded){const current=refs(slot);if(!current)return;current.editor.hidden=!expanded;current.summary?.classList.toggle('is-editor-expanded',!!expanded);current.root.dataset.whereEditorExpanded=expanded?'true':'false'}
-function openDrawer(slot,name){const current=refs(slot);if(!current)return;const target=drawerForView(current.root,name);if(!target)return;activateDrawer(current.root,target);if(name==='placements'||name==='vocab')window.RelphiSkyVocab?.activate?.(slot,name);if(name==='houses'||name==='rulers')window.RelphiSkyCardHitsStructure?.activateView?.(slot,name);syncTabs(current.root)}
+function openDrawer(slot,name){const current=refs(slot);if(!current)return;const target=drawerForView(current.root,name);if(!target)return;activateDrawer(current.root,target);if(name==='placements'||name==='vocab')window.RelphiSkyVocab?.activate?.(slot,name);if(name==='houses')window.RelphiSkyCardHitsStructure?.activateView?.(slot,name);syncTabs(current.root)}
 function closeLibrary(slot){const current=refs(slot);const target=drawer(current?.root,'where');if(target)target.open=false;if(current)syncTabs(current.root)}
 function toggleLibrary(slot){const current=refs(slot),target=drawer(current?.root,'where');if(!target)return;if(target.open)closeLibrary(slot);else activateDrawer(current.root,target)}
 function repair(){['A','B'].forEach(slot=>{const current=refs(slot);if(!current)return;installDrawerBehavior(slot,current.root);current.root.removeAttribute('inert');current.root.dataset.whereEditorExpanded=current.editor&&!current.editor.hidden?'true':'false'})}
