@@ -524,7 +524,7 @@ html[data-sky-last-mode="comparison"] #skyFoundationFocus > .sky-chart-filter-ba
 #skyChartBrandPanel .sky-mode-icons button[aria-pressed="true"]{background:#332e2a;color:#fff;border-color:#332e2a}
 #skyChartBrandPanel .sky-mode-icons button:focus-visible{outline:2px solid #c9211e;outline-offset:2px}
 #skyChartBrandPanel .sky-mode-icons button[aria-pressed="false"]:hover{border-color:#a99e92;background:#f3ede5}
-@media(max-width:350px){#skyChartBrandPanel{padding-inline:8px;gap:4px}#skyChartBrandPanel .sky-mode-icons{gap:3px}}
+@media(max-width:350px){#skyChartBrandPanel{padding-inline:8px;gap:4px}#skyChartBrandPanel .sky-mode-icons{gap:3px}#skyChartBrandPanel .sky-mode-icons button{width:38px;min-width:38px}#skyChartBrandPanel .sky-chart-page-brand p{font-size:.8rem}}
 /* One invitation component for Learn → Explore and Explore → Compare.
    The Sky Card has no inner panel padding; its invitation supplies that inset. */
 :is(#skyFoundationLearnCore,#skyFoundationA) .sky-sky-mode-selector{display:grid;grid-template-columns:minmax(0,1fr);width:100%;min-width:0;box-sizing:border-box;align-self:stretch}
@@ -537,9 +537,9 @@ html[data-sky-last-mode="comparison"] #skyFoundationFocus > .sky-chart-filter-ba
 #skyFoundationLearnCore [data-core-invitation]{width:100%;box-sizing:border-box;margin:0 0 12px}
 #skyFoundationA [data-compare-invitation]{padding:4px 10px 8px}
 @media(max-width:620px){
-  #skyChartBrandPanel .sky-chart-page-brand h1{font-size:1rem}
-  #skyChartBrandPanel .sky-chart-page-brand p{font-size:.65rem}
-  #skyChartBrandPanel .sky-mode-icons button{width:38px;min-width:38px}
+  #skyChartBrandPanel .sky-chart-page-brand h1{font-size:.68rem}
+  #skyChartBrandPanel .sky-chart-page-brand p{font-size:.9rem}
+  #skyChartBrandPanel .sky-mode-icons button{width:40px;min-width:40px}
   #skyFoundationFocus .sky-focus-heading-controls{gap:5px}
 }
 /* Learn angles use the full Placement row primitive; the two steppers
