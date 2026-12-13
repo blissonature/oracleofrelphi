@@ -53,7 +53,8 @@ for(const [target,url] of targets)for(const width of [390,1440])for(const mode o
  await page.evaluate(()=>window.dispatchEvent(new Event('relphi:sky-foundation-ready')));
  await page.waitForTimeout(250);await inspect(second,true,top);
  await act(second,{x:8,y:12});await inspect(second,false,top);
- await act(page.locator('#skyFoundationClearIsolation'));
+ if(mode==='learn')await act(page.locator('#skyFoundationLearnCore button[data-core-constituent="mars"]'));
+ else await act(page.locator('#skyFoundationA .sky-foundation-row[data-placement="sun"]').first());
  await page.waitForFunction(()=>!window.RelphiSkyFoundationInteractions.captureFocus().lockedState);
  const all=await rows();assert(all.length>isolated.length);
  const plain=visible.nth(3);await positionRow(plain);await act(plain,{x:8,y:12});
