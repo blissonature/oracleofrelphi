@@ -380,15 +380,26 @@
     if(state.kind==='house')return [(learnAsc()+Number(state.value)-1)%12];
     return null;
   }
-  function rowMatchesState(row,state,houseKeys){
+  // Full ruler focus is the ruler's actual placement plus the occupants of
+  // its domicile signs. Jurisdictional houses are determined by their cusps,
+  // not by the houses in which those placements happen to reside.
+  function rulerFocusScope(state){
+    if(state?.kind!=='ruler'||!['A','B'].includes(state.sky))return null;
+    const sky=state.sky,id=String(state.value).toLowerCase(),signs=new Set(window.RelphiSkyCardHitsStructure.templateRulerSigns(state.value));
+    const list=sky==='A'?current.listA:current.listB,cusps=sky==='A'?current.cuspsA:current.cuspsB;
+    const placements=new Set(list.filter(record=>record.id===id||signs.has(record.sign)).map(record=>sky+':'+record.id));
+    const houses=new Set(cusps.flatMap((lon,i)=>signs.has(Math.floor(norm(lon)/30))?[sky+':'+(i+1)]:[]));
+    return {sky,id,signs,houses,placements};
+  }
+  function rowMatchesState(row,state,houseKeys,rulerScope){
     if(!state)return true;
     const slots=rowSlots(row);
     if(state.kind==='aspect')return relationshipIdentity(row)===String(state.value);
     const learnSigns=learnFocusSigns(state);
     if(learnSigns)return learnSigns.includes(Number(row.dataset.leftSign))||learnSigns.includes(Number(row.dataset.rightSign));
     if(state.kind==='ruler'){
-      const signs=window.RelphiSkyCardHitsStructure.templateRulerSigns(state.value);
-      return (slots.left===state.sky&&signs.includes(Number(row.dataset.leftSign)))||(slots.right===state.sky&&signs.includes(Number(row.dataset.rightSign)));
+      const scope=rulerScope||rulerFocusScope(state);
+      return !!scope&&(scope.placements.has(slots.left+':'+row.dataset.leftPlacement)||scope.placements.has(slots.right+':'+row.dataset.rightPlacement));
     }
     if(state.kind==='sign')return Number(row.dataset.leftSign)===state.value||Number(row.dataset.rightSign)===state.value;
     if(state.kind==='house')return (slots.left===state.sky&&Number(row.dataset.leftHouse)===state.value)||
@@ -400,9 +411,9 @@
   }
   function keepSets(state){
     const matched=new Set(),relationships=new Set(),placements=new Set(),houses=new Set(),signs=new Set();
-    const houseKeys=houseFocusPlacements(state);
+    const houseKeys=houseFocusPlacements(state),rulerScope=rulerFocusScope(state);
     document.querySelectorAll('#skyFoundationRelationshipList>.sky-foundation-relationship-row[data-relation-index]').forEach(row=>{
-      if(!rowEligibleForWheel(row)||!rowMatchesState(row,state,houseKeys))return;
+      if(!rowEligibleForWheel(row)||!rowMatchesState(row,state,houseKeys,rulerScope))return;
       const slots=rowSlots(row),index=String(row.dataset.relationIndex||''),identity=relationshipIdentity(row);if(index)matched.add(index);if(identity)relationships.add(identity);
       if(row.dataset.leftPlacement)placements.add(`${slots.left}:${row.dataset.leftPlacement}`);
       if(row.dataset.rightPlacement)placements.add(`${slots.right}:${row.dataset.rightPlacement}`);
@@ -472,21 +483,22 @@
         }
       });
     }
-    if(state?.kind==='ruler'&&state.sky){
-      const domicile=window.RelphiSkyCardHitsStructure.templateRulerSigns(state.value),list=state.sky==='A'?current.listA:current.listB,cusps=state.sky==='A'?current.cuspsA:current.cuspsB;
-      signs.clear();domicile.forEach(sign=>signs.add(sign));
-      list.filter(record=>domicile.includes(record.sign)).forEach(record=>placements.add(state.sky+':'+record.id));
-      cusps.forEach((lon,i)=>{if(domicile.includes(Math.floor(norm(lon)/30)))houses.add(state.sky+':'+(i+1))});
+    if(rulerScope){
+      // Only the ruled sectors get jurisdiction emphasis. Relationship
+      // counterparts remain legible as endpoints, without implying rulership.
+      signs.clear();rulerScope.signs.forEach(sign=>signs.add(sign));
+      houses.clear();rulerScope.houses.forEach(house=>houses.add(house));
+      rulerScope.placements.forEach(key=>placements.add(key));
     }
     if(window.RelphiSkyStartupMode?.readMode?.()==='learn'){
       if(state?.kind==='ruler'){signs.clear();(learnFocusSigns(state)||[]).forEach(sign=>signs.add(sign));}
       houses.clear();
       signs.forEach(sign=>housesForSign(current.cuspsA,sign).forEach(house=>houses.add(`A:${house}`)));
     }
-    return{matched,relationships,placements,houses,signs,houseKeys};
+    return{matched,relationships,placements,houses,signs,houseKeys,rulerScope};
   }
   function kept(node,keep){const type=node.dataset.focusPiece;if(type==='aspect')return keep.relationships.has(relationshipIdentity(node));if(type==='house')return keep.houses.has(`${node.dataset.sky}:${node.dataset.house}`);if(type==='sign')return keep.signs.has(Number(node.dataset.sign));if(type==='placement'||type==='leader')return keep.placements.has(`${node.dataset.sky}:${node.dataset.placement}`);return false}
-  function matchesNode(node,state){if(!state)return false;const type=node.dataset.interactive;if(state.kind==='aspect')return type==='aspect'&&relationshipIdentity(node)===String(state.value);if(state.kind==='house')return type==='house'&&node.dataset.sky===state.sky&&Number(node.dataset.house)===state.value;if(state.kind==='sign')return type==='sign'&&Number(node.dataset.sign)===state.value;if(state.kind==='placement')return type==='placement'&&node.dataset.sky===state.sky&&node.dataset.placement===state.value;if(state.kind==='ruler'&&state.sky)return type==='placement'&&node.dataset.sky===state.sky&&node.dataset.placement===String(state.value).toLowerCase();return false}
+  function matchesNode(node,state,rulerScope){if(!state)return false;const type=node.dataset.interactive;if(state.kind==='aspect')return type==='aspect'&&relationshipIdentity(node)===String(state.value);if(state.kind==='house')return type==='house'&&node.dataset.sky===state.sky&&Number(node.dataset.house)===state.value;if(state.kind==='sign')return type==='sign'&&Number(node.dataset.sign)===state.value;if(state.kind==='placement')return type==='placement'&&node.dataset.sky===state.sky&&node.dataset.placement===state.value;if(state.kind==='ruler'&&state.sky){const scope=rulerScope||rulerFocusScope(state);if(!scope)return false;if(type==='sign')return scope.signs.has(Number(node.dataset.sign));if(type==='house')return scope.houses.has(node.dataset.sky+':'+node.dataset.house);return type==='placement'&&node.dataset.sky===scope.sky&&node.dataset.placement===scope.id}return false}
   function intraskyRow(row){const mode=String(row?.dataset?.relationshipMode||'').toUpperCase();return mode==='A-A'||mode==='B-B'}
   function rowEndpointSky(row,side){
     const explicit=String(row?.dataset?.[side==='left'?'leftSky':'rightSky']||'').toUpperCase();
@@ -546,8 +558,8 @@
         node.classList.toggle('is-kept',isKept);
         if(type==='aspect')node.setAttribute('tabindex',aspectInteractive(node)?'0':'-1');
         node.classList.toggle('is-aspect-endpoint',(isRowDriven||aspectFocus)&&isKept&&(type==='placement'||type==='leader'));
-        node.classList.toggle('is-selected',!!lockedState&&matchesNode(node,lockedState)||(!!rowLockedState&&rowMarksNode(node,rowLockedState)));
-        node.classList.toggle('is-hovered',!!hoverState&&matchesNode(node,hoverState)||(!filterState&&!rowLockedState&&!!rowHoverState&&rowMarksNode(node,rowHoverState)));
+        node.classList.toggle('is-selected',!!lockedState&&matchesNode(node,lockedState,filterKeep.rulerScope)||(!!rowLockedState&&rowMarksNode(node,rowLockedState)));
+        node.classList.toggle('is-hovered',!!hoverState&&matchesNode(node,hoverState,wheelKeep.rulerScope)||(!filterState&&!rowLockedState&&!!rowHoverState&&rowMarksNode(node,rowHoverState)));
       });
     }
     // Flashlight consumes the actual projected wheel focus, not list filtering.
@@ -556,13 +568,13 @@
     // committed selection into the result panels, especially during rerenders.
     updateLearnCore(lockedState);
     if(wheelOnlyExternal)return;
-    ['A','B'].forEach(slot=>{const panel=document.getElementById(slot==='A'?'skyFoundationA':'skyFoundationB');if(!panel)return;panel.classList.toggle('has-ledger-isolation',!!filterState);panel.querySelectorAll('.sky-foundation-row[data-placement]').forEach(row=>{row.classList.toggle('is-kept',!!filterState&&filterKeep.placements.has(`${slot}:${row.dataset.placement}`));row.classList.toggle('is-selected',!!lockedState&&matchesNode(row,lockedState));row.classList.toggle('is-hovered',!!hoverState&&!lockedState&&matchesNode(row,hoverState))})});
+    ['A','B'].forEach(slot=>{const panel=document.getElementById(slot==='A'?'skyFoundationA':'skyFoundationB');if(!panel)return;panel.classList.toggle('has-ledger-isolation',!!filterState);panel.querySelectorAll('.sky-foundation-row[data-placement]').forEach(row=>{row.classList.toggle('is-kept',!!filterState&&filterKeep.placements.has(`${slot}:${row.dataset.placement}`));row.classList.toggle('is-selected',!!lockedState&&matchesNode(row,lockedState,filterKeep.rulerScope));row.classList.toggle('is-hovered',!!hoverState&&!lockedState&&matchesNode(row,hoverState,wheelKeep.rulerScope))})});
     // A clicked/tapped wheel selection temporarily narrows the Relationships
     // scroll window. Hover is preview-only; never hide tiles while hovering.
     // Preserve source eligibility and DOM rows; clearing the lock restores them.
     document.querySelectorAll('.sky-foundation-relationship-row').forEach(row=>{
-      const matches=!filterState||rowMatchesState(row,filterState,filterKeep.houseKeys);
-      const temporarilyExcluded=!!lockedState&&!rowMatchesState(row,lockedState,filterKeep.houseKeys);
+      const matches=!filterState||rowMatchesState(row,filterState,filterKeep.houseKeys,filterKeep.rulerScope);
+      const temporarilyExcluded=!!lockedState&&!rowMatchesState(row,lockedState,filterKeep.houseKeys,filterKeep.rulerScope);
       row.classList.toggle('is-wheel-dimmed',!!filterState&&!matches);
       row.classList.toggle('is-wheel-selection-excluded',temporarilyExcluded);
       if(rowEligibleForWheel(row)){
@@ -583,7 +595,7 @@
     if(clear)clear.hidden=!(lockedState||rowLockedState);
     document.querySelectorAll('[data-full-ruler-focus]').forEach(button=>button.setAttribute('aria-pressed',String(lockedState?.kind==='ruler'&&lockedState.sky===button.dataset.sky&&String(lockedState.value).toLowerCase()===button.dataset.fullRulerFocus)));
     const relationshipIndexes=focusState?.kind==='aspect'?Array.from(filterKeep.matched):filterState?Array.from(filterKeep.matched):allRows.map(row=>String(row.dataset.relationIndex||'')).filter(Boolean);
-    window.dispatchEvent(new CustomEvent('relphi:sky-foundation-filter-changed',{detail:{state:focusState?{...focusState,mode:lockedState?'selected':'hover'}:null,origin:lockedState&&selectionOrigin?{...selectionOrigin}:null,relationshipIndexes,learnFocusSigns:learnFocusSigns(lockedState)}}));
+    window.dispatchEvent(new CustomEvent('relphi:sky-foundation-filter-changed',{detail:{state:focusState?{...focusState,mode:lockedState?'selected':'hover'}:null,origin:lockedState&&selectionOrigin?{...selectionOrigin}:null,relationshipIndexes,learnFocusSigns:learnFocusSigns(lockedState),rulerFocusVertices:lockedState?.kind==='ruler'&&filterKeep.rulerScope?[...filterKeep.rulerScope.placements]:null}}));
   }
   function distanceToSegment(x,y,a,b){const dx=b.x-a.x,dy=b.y-a.y,length=dx*dx+dy*dy;if(!length)return Math.hypot(x-a.x,y-a.y);const t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/length)),px=a.x+t*dx,py=a.y+t*dy;return Math.hypot(x-px,y-py)}
   // The same eligibility rule governs native SVG hits, nearest-line fallback,

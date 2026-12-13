@@ -278,7 +278,7 @@ function renderPlacementProfiles(slot,focus=false){
   const summary=profileElement('summary','','Governs');inverse.append(summary);
   inverse.addEventListener('toggle',()=>{if(inverse.isConnected)state.inverseOpen=inverse.open});
   if(signs.length){
-    const focus=profileButton('Focus governed placements',()=>window.RelphiSkyFoundationInteractions?.toggleProfileRuler?.(slot,p.id));
+    const focus=profileButton('Focus ruler & jurisdiction',()=>window.RelphiSkyFoundationInteractions?.toggleProfileRuler?.(slot,p.id));
     focus.dataset.fullRulerFocus=p.id;focus.dataset.sky=slot;
     const locked=window.RelphiSkyFoundationInteractions?.captureFocus?.()?.lockedState;
     focus.setAttribute('aria-pressed',String(locked?.kind==='ruler'&&locked.sky===slot&&locked.value===p.entry.name));

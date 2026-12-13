@@ -569,7 +569,9 @@ function rawPatternsForResults(){
   const selected=selectedPatternsForVisibility(),signs=learnMode()?configurationWheelState.learnSigns:null;
   // Match a complete pattern by participation of a focused sign. Never
   // prune its edges or reconstruct a different configuration from a subset.
-  return signs===null?selected:selected.filter(pattern=>pattern.vertices.some(key=>signs.has(resultVertexRecord(key)?.sign)));
+  const rulerVertices=configurationWheelState.rulerVertices;
+  return selected.filter(pattern=>(signs===null||pattern.vertices.some(key=>signs.has(resultVertexRecord(key)?.sign)))&&
+    (rulerVertices===null||pattern.vertices.some(key=>rulerVertices.has(key))));
 }
 function patternsForResults(){return learnMode()?rawPatternsForResults():hierarchicalPatterns(rawPatternsForResults())}
 
@@ -999,7 +1001,7 @@ function renderOverlay(){
   applyConfigurationFocusComposition();
 }
 let configurationFocusState={active:false,indexes:new Set()};
-let configurationWheelState={active:false,indexes:new Set(),learnSigns:null};
+let configurationWheelState={active:false,indexes:new Set(),learnSigns:null,rulerVertices:null};
 function patternMatchesIndexes(pattern,indexes){
   if(!indexes)return true;
   return pattern.edges.some(edge=>{const index=relationIndex(edge);return index&&indexes.has(index)});
@@ -1007,8 +1009,10 @@ function patternMatchesIndexes(pattern,indexes){
 function survivingConfigurationPatterns(){
   const focusIndexes=configurationFocusState.active?configurationFocusState.indexes:null;
   const wheelIndexes=configurationWheelState.active?configurationWheelState.indexes:null;
-  if(!focusIndexes&&!wheelIndexes)return null;
-  return new Set(selectedPatternsForVisibility().filter(pattern=>patternMatchesIndexes(pattern,focusIndexes)&&patternMatchesIndexes(pattern,wheelIndexes)).map(pattern=>pattern.key));
+  const rulerVertices=configurationWheelState.rulerVertices;
+  if(!focusIndexes&&!wheelIndexes&&!rulerVertices)return null;
+  return new Set(selectedPatternsForVisibility().filter(pattern=>patternMatchesIndexes(pattern,focusIndexes)&&
+    (rulerVertices?pattern.vertices.some(key=>rulerVertices.has(key)):patternMatchesIndexes(pattern,wheelIndexes))).map(pattern=>pattern.key));
 }
 function applyConfigurationFocusComposition(){
   const layer=document.querySelector('[data-layer="configurations"]');if(!layer)return;
@@ -1028,10 +1032,12 @@ function receiveConfigurationFocus(event){
 function receiveConfigurationWheelFilter(event){
   const detail=event?.detail||{},state=detail.state||null,active=!!state;
   const learnSigns=learnMode()&&Array.isArray(detail.learnFocusSigns)?new Set(detail.learnFocusSigns):null;
-  const previous=configurationWheelState.learnSigns,changed=(previous===null)!==(learnSigns===null)||previous!==null&&learnSigns!==null&&(previous.size!==learnSigns.size||[...previous].some(sign=>!learnSigns.has(sign)));
-  configurationWheelState={active,indexes:new Set(active?(detail.relationshipIndexes||[]).map(String):[]),learnSigns};
+  const rulerVertices=Array.isArray(detail.rulerFocusVertices)?new Set(detail.rulerFocusVertices):null;
+  const changedSet=(previous,next)=>(previous===null)!==(next===null)||previous!==null&&next!==null&&(previous.size!==next.size||[...previous].some(value=>!next.has(value)));
+  const changed=changedSet(configurationWheelState.learnSigns,learnSigns)||changedSet(configurationWheelState.rulerVertices,rulerVertices);
+  configurationWheelState={active,indexes:new Set(active?(detail.relationshipIndexes||[]).map(String):[]),learnSigns,rulerVertices};
   applyConfigurationFocusComposition();
-  if(changed&&learnMode())renderResultsPanel();
+  if(changed)renderResultsPanel();
 }
 function clearPeerHighlight(){
   document.querySelectorAll('.sky-foundation-relationship-row.is-configuration-peer,.sky-foundation-relationship-row.is-configuration-hover-source').forEach(row=>row.classList.remove('is-configuration-peer','is-configuration-hover-source'));

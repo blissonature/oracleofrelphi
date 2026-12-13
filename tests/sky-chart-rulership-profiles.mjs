@@ -82,7 +82,7 @@ try{
    await act(view.locator('.sky-rulership-inverse>summary'));
    await act(view.locator('[data-full-ruler-focus]'));
    assert.equal(await view.locator('[data-full-ruler-focus]').getAttribute('aria-pressed'),'true');
-   assert(await page.locator('#skyFoundationRelationshipList>.sky-foundation-relationship-row').evaluateAll(ns=>ns.filter(n=>getComputedStyle(n).display!=='none').every(n=>['left','right'].some(side=>n.dataset[side+'Sky']==='A'&&[0,7].includes(Number(n.dataset[side+'Sign']))))));
+   assert(await page.locator('#skyFoundationRelationshipList>.sky-foundation-relationship-row').evaluateAll(ns=>ns.filter(n=>getComputedStyle(n).display!=='none').every(n=>['left','right'].some(side=>n.dataset[side+'Sky']==='A'&&(n.dataset[side+'Placement']==='mars'||[0,7].includes(Number(n.dataset[side+'Sign'])))))));
    await act(view.locator('[data-full-ruler-focus]'));
    assert.equal(await view.locator('[data-full-ruler-focus]').getAttribute('aria-pressed'),'false');
    await act(view.locator('.sky-rulership-inverse>summary'));
@@ -104,6 +104,30 @@ try{
    assert(await view.evaluate(el=>el.scrollWidth<=el.clientWidth+2),'no profile overflow');
    await act(view.getByRole('button',{name:'Close rulership profile'}));
    assert.equal(await view.count(),0);
+   // Saturn in Scorpio H3 rules Capricorn/Aquarius and cusps H5/H6.
+   await act(original('saturn'));
+   await act(view.locator('.sky-rulership-inverse>summary'));
+   await act(view.locator('[data-full-ruler-focus]'));
+   await page.waitForFunction(()=>window.RelphiSkyFoundationInteractions.captureFocus().lockedState?.kind==='ruler');
+   const projection=await page.evaluate(()=>{
+     const w=document.querySelector('#skyFoundationWheelMount>.sky-foundation-wheel'),list=document.querySelector('#skyFoundationRelationshipList');
+     const selects=q=>[...w.querySelectorAll(q)].map(n=>Number(n.dataset[q.includes('house')?'house':'sign'])).sort((a,b)=>a-b);
+     const placements=[...w.querySelectorAll('[data-focus-piece="placement"][data-sky="A"].is-kept')].map(n=>n.dataset.placement);
+     const related=r=>['left','right'].some(side=>r.dataset[side+'Sky']==='A'&&['saturn','jupiter','neptune'].includes(r.dataset[side+'Placement']));
+     const rows=[...list.querySelectorAll(':scope>.sky-foundation-relationship-row')];
+     const visible=rows.filter(r=>getComputedStyle(r).display!=='none');
+     const hidden=['sky-foundation-single-sky-cross-hidden','sky-chart-filter-hidden','sky-chart-orb-hidden','sky-orb-filter-hidden','sky-chart-multiselect-hidden','sky-chart-house-multiselect-hidden','sky-chart-aspect-multiselect-hidden','sky-chart-sign-filter-hidden','sky-chart-zodiac-filter-hidden','sky-chart-semantic-hidden'];
+     const expected=rows.filter(r=>related(r)&&!hidden.some(c=>r.classList.contains(c)));
+     const lines=[...w.querySelectorAll('[data-focus-piece="aspect"].is-kept')].filter(n=>getComputedStyle(n).display!=='none');
+     return {signs:selects('[data-interactive="sign"].is-kept.is-selected'),houses:selects('[data-interactive="house"][data-sky="A"].is-kept.is-selected'),placements,visible:visible.map(r=>r.dataset.relationIndex),expected:expected.map(r=>r.dataset.relationIndex),saturnRows:visible.filter(r=>['left','right'].some(side=>r.dataset[side+'Sky']==='A'&&r.dataset[side+'Placement']==='saturn')).length,lineCount:lines.length,allLinesRelated:lines.every(related)};
+   });
+   assert.deepEqual(projection.signs,[9,10]);assert.deepEqual(projection.houses,[5,6]);
+   for(const id of ['saturn','jupiter','neptune'])assert(projection.placements.includes(id),id+' must remain illuminated');
+   assert.deepEqual(projection.visible,projection.expected,'exact ruler and governed-placements relationships');
+   assert(projection.saturnRows>0&&projection.lineCount>0&&projection.allLinesRelated,'Saturn relations and exact related lines retained');
+   console.log('PASS SATURN JURISDICTION',target,viewport.width,JSON.stringify(projection));
+   await A.screenshot({path:'test-results/saturn-jurisdiction-'+target+'-'+viewport.width+'.png'});
+   await act(view.getByRole('button',{name:'Close rulership profile'}));
    assert.deepEqual(await originalRows.allTextContents(),originalText,'original list remains after closing');
    const angleHeading=ledger.locator('.sky-foundation-ledger-angle-heading');
    await angleHeading.waitFor();
