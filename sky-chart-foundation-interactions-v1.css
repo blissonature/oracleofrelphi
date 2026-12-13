@@ -660,7 +660,7 @@ html[data-sky-last-mode="learn"]:has(#skyFoundationA [data-sky-drawer="where"][o
 .sky-core-constituent-tile{min-width:0}
 .sky-core-constituent-tile[data-expanded="true"]{border:1px solid rgba(31,27,24,.2);border-radius:6px;background:#fffdfa;min-width:0;overflow:hidden}
 .sky-core-constituent-tile[data-expanded="true"]>.sky-core-constituent-header{background:#eee9e0;border-bottom-color:rgba(31,27,24,.12)}
-.sky-core-constituent-profile{margin:0;min-width:0;padding:10px 8px 8px;border:0;border-radius:0;background:transparent}
+.sky-core-constituent-tile>.sky-core-constituent-profile{margin:0;min-width:0;padding:10px 8px 8px;border:0;border-radius:0;background:transparent}
 .sky-core-constituent-referent{margin:0 0 8px;color:#403934;font:600 .72rem/1.45 system-ui,sans-serif}
 .sky-core-pair{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
 .sky-core-pair>.sky-rulership-link{justify-content:flex-start;gap:5px;padding:0;min-height:28px}
