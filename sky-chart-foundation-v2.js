@@ -349,6 +349,28 @@ function coreMajorArt(kind,key){
 function coreHandButton(className,label){
   const button=profileElement('button',className);button.type='button';button.setAttribute('aria-label',label);button.title=label;return button;
 }
+// One matching family mark per planetary header. Deduplicate destinations
+// derived from the actual opposing domiciles; Saturn exposes both luminaries.
+function coreMetathesisHeader(id,signs){
+  const shared=window.RelphiSkyCardHitsStructure,family=metathesisFamily(id),label=family.charAt(0).toUpperCase()+family.slice(1);
+  const targets=[...new Set(signs.map(sign=>shared.rulerForSign((sign+6)%12)))];
+  const name=target=>window.RelphiGlyphRegistry.get(target)?.name||target;
+  if(targets.length===1){
+    const button=coreHandButton('sky-core-metathesis',label+': '+name(targets[0]));
+    button.dataset.coreConstituent=targets[0];button.dataset.metathesis=family;
+    button.append(metathesisIcon(family));return button;
+  }
+  const choice=profileElement('details','sky-core-metathesis-choice');
+  const summary=profileElement('summary','sky-core-metathesis');summary.dataset.metathesis=family;
+  summary.setAttribute('aria-label',label+': choose '+targets.map(name).join(' or '));summary.title=summary.getAttribute('aria-label');
+  summary.append(metathesisIcon(family));choice.append(summary);
+  const destinations=profileElement('div','sky-core-metathesis-destinations');
+  for(const target of targets){
+    const button=coreHandButton('sky-rulership-link',label+': '+name(target));button.dataset.coreConstituent=target;
+    button.append(profileGlyph(target),profileElement('span','',name(target)));destinations.append(button);
+  }
+  choice.append(destinations);return choice;
+}
 function corePlanetHands(id,asc,signs){
   const shared=window.RelphiSkyCardHitsStructure,entry=window.RelphiGlyphRegistry.get(id),name=entry?.name||id;
   const stage=profileElement('div','sky-core-hands');stage.setAttribute('aria-label',name+' domicile hands');
@@ -373,10 +395,7 @@ function corePlanetHands(id,asc,signs){
     const houseLink=coreHandButton('sky-core-hand-house','House '+house+' ruled through '+signName);
     houseLink.dataset.coreJumpSign=String(sign);houseLink.dataset.coreJumpView='houses';
     houseLink.append(profileElement('span','','House'),placementHouseMarker(house));hand.append(houseLink);
-    const opposite=(sign+6)%12,target=shared.rulerForSign(opposite),targetName=window.RelphiGlyphRegistry.get(target)?.name||target;
-    const family=metathesisFamily(id),label=family.charAt(0).toUpperCase()+family.slice(1)+': '+signName+' opposite '+SIGN_NAMES[opposite]+' — '+targetName;
-    const relation=coreHandButton('sky-core-metathesis',label);relation.dataset.coreConstituent=target;relation.dataset.metathesis=family;
-    relation.append(metathesisIcon(family));hand.append(relation);return hand;
+    return hand;
   };
   const planet=profileElement('div','sky-core-hand sky-core-hand-planet');
   planet.append(profileElement('span','sky-core-hand-label','Planet'),coreMajorArt('planet',name));
@@ -406,11 +425,14 @@ function renderLearnConstituents(target,asc,selected){
     const vocab=window.RelphiSkyVocab?.describeFocus?.('placement',id),entry=window.RelphiGlyphRegistry.get(id),active=id===selected;
     const {row}=createPlacementRow({id,name:vocab?.name||entry?.name||id,tag:'button'});
     row.querySelector('.sky-foundation-coordinate').remove();
-    row.dataset.coreConstituent=id;if(coreRulerSigns(id).length)row.dataset.coreRuler=entry.name;row.setAttribute('aria-expanded',String(active));row.classList.toggle('is-selected',active);
+    const signs=coreRulerSigns(id);
+    row.dataset.coreConstituent=id;if(signs.length)row.dataset.coreRuler=entry.name;row.setAttribute('aria-expanded',String(active));row.classList.toggle('is-selected',active);
     row.setAttribute('aria-label',vocab?.name||entry?.name||id);
     const tile=profileElement('div','sky-core-constituent-tile');
     tile.dataset.constituentTile=id;tile.dataset.expanded=String(active);
-    tile.append(row);
+    const header=profileElement('div','sky-core-constituent-header');header.append(row);
+    if(signs.length)header.append(coreMetathesisHeader(id,signs));
+    tile.append(header);
     if(active){
       row.setAttribute('aria-controls','skyCoreConstituentProfile-'+id);
       tile.append(learnConstituentProfile(id,asc));

@@ -149,8 +149,8 @@ try{
    const mercuryProfile=index.locator('.sky-core-constituent-profile');
    await mercuryProfile.waitFor({state:'visible'});
    const geometry=await mercuryProfile.evaluate(n=>{
-     const tile=n.parentElement,button=tile.querySelector(':scope > button.sky-foundation-row'),group=tile.parentElement,r=n.getBoundingClientRect(),b=button.getBoundingClientRect(),t=tile.getBoundingClientRect(),g=group.getBoundingClientRect();
-     return {ids:[...group.querySelectorAll(':scope > [data-constituent-tile]')].map(t=>t.dataset.constituentTile),owner:tile.dataset.constituentTile,attached:button.nextElementSibling===n&&r.top>=b.bottom-1&&r.top-b.bottom<3,fullWidth:Math.abs(t.width-g.width)<2,headers:tile.querySelectorAll(':scope > button.sky-foundation-row').length,duplicateHeading:n.querySelectorAll('.sky-core-profile-heading').length,containsSibling:!!n.querySelector('button.sky-foundation-row')};
+     const tile=n.parentElement,header=tile.querySelector(':scope > .sky-core-constituent-header'),button=header.querySelector(':scope > button.sky-foundation-row'),group=tile.parentElement,r=n.getBoundingClientRect(),b=header.getBoundingClientRect(),t=tile.getBoundingClientRect(),g=group.getBoundingClientRect();
+     return {ids:[...group.querySelectorAll(':scope > [data-constituent-tile]')].map(t=>t.dataset.constituentTile),owner:tile.dataset.constituentTile,attached:header.nextElementSibling===n&&r.top>=b.bottom-1&&r.top-b.bottom<3,fullWidth:Math.abs(t.width-g.width)<2,headers:header.querySelectorAll(':scope > button.sky-foundation-row').length,duplicateHeading:n.querySelectorAll('.sky-core-profile-heading').length,containsSibling:!!n.querySelector('button.sky-foundation-row')};
    });
    assert.deepEqual(geometry.ids,expectedOrder);
    assert.equal(geometry.owner,'mercury');
@@ -163,7 +163,7 @@ try{
    await act(selectCore('lilith'));
    const lilith=index.locator('[data-constituent-tile="lilith"]');
    assert.equal(await lilith.locator(':scope > .sky-core-constituent-profile').count(),1);
-   assert.equal(await lilith.locator(':scope > button').getAttribute('aria-expanded'),'true');
+   assert.equal(await lilith.locator(':scope > .sky-core-constituent-header > button.sky-foundation-row').getAttribute('aria-expanded'),'true');
    assert(await lilith.locator('.sky-core-constituent-referent').isVisible());
    assert.equal(await index.locator('[data-constituent-tile="part-of-fortune"] .sky-core-constituent-profile').count(),0);
    await core.screenshot({path:'test-results/placements-'+target+'-core-lilith-in-place-'+viewport.width+'.png'});

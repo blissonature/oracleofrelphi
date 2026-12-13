@@ -21,6 +21,13 @@ try{
   assert.deepEqual(await core.locator('.sky-core-tabs [data-core-tab]').evaluateAll(ns=>ns.map(n=>n.dataset.coreTab)),['constituents','houses','vocab']);
   const select=id=>index.locator('button.sky-foundation-row[data-core-constituent="'+id+'"]');
   const profile=id=>index.locator('#skyCoreConstituentProfile-'+id);
+  const tile=id=>index.locator('[data-constituent-tile="'+id+'"]');
+  const mark=id=>tile(id).locator('.sky-core-constituent-header [data-metathesis]');
+  assert.equal(await index.locator('[data-metathesis]').count(),7,'one visible family mark for each traditional ruler');
+  assert.equal(await index.locator('.sky-core-constituent-profile').count(),0);
+  await act(mark('mars'));await profile('venus').waitFor();
+  await act(mark('venus'));await profile('mars').waitFor();
+  await act(select('mars'));assert.equal(await index.locator('.sky-core-constituent-profile').count(),0);
   for(const [id,signs] of Object.entries(cases)){
    await act(select(id));const current=profile(id);await current.waitFor();
    assert.equal(await index.locator('.sky-core-constituent-profile').count(),1);
@@ -34,29 +41,41 @@ try{
     return {fits:el.scrollWidth<=el.clientWidth+2,equal:Math.max(...widths)-Math.min(...widths)<1.5,units:[...el.querySelectorAll('[data-core-hand-sign]')].every(n=>n.querySelector('img')&&n.querySelector('.sky-core-hand-caption')&&!n.querySelector('.relphi-house-medallion'))};
    });
    assert.deepEqual(layout,{fits:true,equal:true,units:true});
-   assert.equal(await current.locator('.sky-core-metathesis').count(),signs.filter(s=>s!==null).length);
-   if(['mars','sun','moon','saturn'].includes(id))await current.screenshot({path:'test-results/mercury-consolidated-'+target+'-'+id+'-'+width+'.png'});
+   assert.equal(await current.locator('.sky-core-metathesis').count(),0,'no repeated hand marks');
+   assert.equal(await mark(id).count(),1);
+   assert(await mark(id).isVisible());
+   const headerGeometry=await tile(id).evaluate(el=>{
+    const header=el.querySelector('.sky-core-constituent-header'),row=header.querySelector('.sky-foundation-row'),mark=header.querySelector('[data-metathesis]'),referent=el.querySelector('.sky-core-constituent-referent');
+    const h=header.getBoundingClientRect(),r=referent.getBoundingClientRect(),m=mark.getBoundingClientRect(),b=row.getBoundingClientRect();
+    return {clearance:r.top-h.bottom,shadow:getComputedStyle(row).filter,headerRight:m.left>=b.right-1&&m.right<=h.right+1,aligned:Math.abs(m.top-b.top)<2};
+   });
+   assert(headerGeometry.clearance>=9,'referent clear of header: '+JSON.stringify(headerGeometry));
+   assert.equal(headerGeometry.shadow,'none');
+   assert(headerGeometry.headerRight&&headerGeometry.aligned,JSON.stringify(headerGeometry));
+   if(['mars','sun','moon','saturn'].includes(id))await tile(id).screenshot({path:'test-results/mercury-consolidated-'+target+'-'+id+'-'+width+'.png'});
    if(id==='sun'){
     await act(current.locator('[data-core-luminary-partner="moon"]'));await profile('moon').waitFor();
     await act(profile('moon').locator('[data-core-luminary-partner="sun"]'));await profile('sun').waitFor();
    }
    if(id==='mars'){
-    for(const hand of ['yin','yang']){
-     await act(profile('mars').locator('[data-hand="'+hand+'"] [data-metathesis="exchange"]'));await profile('venus').waitFor();
-     await act(profile('venus').locator('[data-hand="'+hand+'"] [data-metathesis="exchange"]'));await profile('mars').waitFor();
-    }
+    await act(mark('mars'));await profile('venus').waitFor();
+    await act(mark('venus'));await profile('mars').waitFor();
    }
    if(id==='mercury'){
-    await act(current.locator('[data-hand="yin"] [data-metathesis="repetition"]'));await profile('jupiter').waitFor();
-    await act(profile('jupiter').locator('[data-hand="yin"] [data-metathesis="repetition"]'));await profile('mercury').waitFor();
+    await act(mark('mercury'));await profile('jupiter').waitFor();
+    await act(mark('jupiter'));await profile('mercury').waitFor();
    }
    if(id==='saturn'){
-    const fill=current.locator('[data-metathesis="convergence"] svg g path').last();
+    const fill=mark('saturn').locator('svg g path').last();
     assert.equal(await fill.getAttribute('d'),'M46 32 A7 7 0 0 0 60 32 Z');
-    await act(current.locator('[data-hand="yin"] [data-metathesis="convergence"]'));await profile('moon').waitFor();
-    await act(profile('moon').locator('[data-metathesis="convergence"]'));await profile('saturn').waitFor();
-    await act(profile('saturn').locator('[data-hand="yang"] [data-metathesis="convergence"]'));await profile('sun').waitFor();
-    await act(profile('sun').locator('[data-metathesis="convergence"]'));await profile('saturn').waitFor();
+    const choice=tile('saturn').locator('.sky-core-metathesis-choice');
+    assert.equal(await choice.evaluate(el=>el.open),false);
+    await act(mark('saturn'));assert.equal(await choice.evaluate(el=>el.open),true);
+    await act(mark('saturn'));assert.equal(await choice.evaluate(el=>el.open),false);
+    await act(mark('saturn'));await act(choice.locator('[data-core-constituent="moon"]'));await profile('moon').waitFor();
+    await act(mark('moon'));await profile('saturn').waitFor();
+    await act(mark('saturn'));await act(choice.locator('[data-core-constituent="sun"]'));await profile('sun').waitFor();
+    await act(mark('sun'));await profile('saturn').waitFor();
     const before=await profile('saturn').locator('.relphi-house-medallion').evaluateAll(ns=>ns.map(n=>Number(n.dataset.house)));
     await act(core.locator('[data-ascendant-step="1"]'));
     await page.waitForFunction(before=>[...document.querySelectorAll('#skyCoreConstituentProfile-saturn .relphi-house-medallion')].map(n=>Number(n.dataset.house)).join(',')===before.map(h=>(h+10)%12+1).join(','),before);
