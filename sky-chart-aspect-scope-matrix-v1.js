@@ -180,15 +180,6 @@ function updateInputs(){
     input.checked=current.checked;input.indeterminate=current.indeterminate;input.disabled=current.available===0;
   });
 }
-function updateCount(){
-  requestAnimationFrame(()=>{
-    const active=new Set(activeScopes());
-    const rows=[...document.querySelectorAll('.sky-foundation-relationship-row')].filter(row=>!row.classList.contains('sky-foundation-single-sky-cross-hidden')&&(learn()?row.dataset.learnRelationship==='true':active.has(relationshipMode(row))));
-    const shown=rows.filter(row=>!row.hidden&&!row.classList.contains('sky-chart-filter-hidden')&&!row.classList.contains('sky-chart-orb-hidden')&&!row.classList.contains('sky-orb-filter-hidden')&&!row.classList.contains('sky-chart-multiselect-hidden')&&!row.classList.contains('sky-chart-house-multiselect-hidden')&&!row.classList.contains('sky-chart-aspect-multiselect-hidden')&&!row.classList.contains('sky-chart-sign-filter-hidden')&&!row.classList.contains('sky-chart-semantic-hidden')).length;
-    const count=document.getElementById('skyFoundationRelationshipCount'),empty=document.getElementById('skyFoundationRelationshipEmpty');
-    if(count)count.textContent=`${shown}/${rows.length}`;if(empty)empty.hidden=shown!==0;
-  });
-}
 function visible(node){if(learn()&&(node?.dataset?.learnRelationship==='true'||node?.dataset?.learnRelation==='true'))return state.learn.has(normalize(node.dataset.aspect));const mode=relationshipMode(node);if(!activeScopes().includes(mode)||!state[mode]?.size)return false;const aspect=normalize(node?.dataset?.aspect||'');if(node?.dataset?.bySignOnly==='true')return false;if(!aspect)return true;const anySelected=activeScopes().some(scope=>state[scope]?.size>0);if(!anySelected)return false;if(window.RelphiAspectConfigurations?.participates?.(node))return true;return!!state[mode]?.has(aspect)}
 let lastAnnouncedMatrix='';
 function applyMatrix({announce=true}={}){
@@ -204,7 +195,7 @@ function applyMatrix({announce=true}={}){
   document.documentElement.dataset.skyAspectMultiselect='ready';
   document.documentElement.dataset.skyAspectSelection=`${selected.length}/${IDS.length}`;
   document.documentElement.dataset.skyRelationshipScopeSelection=scopes.join(',');
-  updateCount();
+  // The relationship limit owner counts the actual composed result set.
   const signature=JSON.stringify({selected,scopes,matrix,learn:[...state.learn].sort()});
   if(announce&&signature!==lastAnnouncedMatrix){lastAnnouncedMatrix=signature;window.dispatchEvent(new CustomEvent('relphi:sky-aspect-multiselect-changed',{detail:{selected,scopes,matrix}}));}
   window.dispatchEvent(new CustomEvent('relphi:sky-aspect-visibility-applied',{detail:{selected,scopes,matrix}}));

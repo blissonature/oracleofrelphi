@@ -371,17 +371,22 @@
     });
     return keys;
   }
+  // Learn focus is a set of zodiac signs, independent of the Ascendant
+  // except when the user explicitly selects a house. Every result consumes it.
+  function learnFocusSigns(state){
+    if(!state||!window.RelphiSkyStartupMode?.usesSignAspects?.())return null;
+    if(state.kind==='ruler')return window.RelphiSkyCardHitsStructure?.templateRulerSigns(state.value)||[];
+    if(state.kind==='sign')return [Number(state.value)];
+    if(state.kind==='house')return [(learnAsc()+Number(state.value)-1)%12];
+    return null;
+  }
   function rowMatchesState(row,state,houseKeys){
     if(!state)return true;
     const slots=rowSlots(row);
     if(state.kind==='aspect')return relationshipIdentity(row)===String(state.value);
-    if(state.kind==='ruler'){const signs=window.RelphiSkyCardHitsStructure?.templateRulerSigns(state.value)||[];return signs.includes(Number(row.dataset.leftSign))||signs.includes(Number(row.dataset.rightSign))}
+    const learnSigns=learnFocusSigns(state);
+    if(learnSigns)return learnSigns.includes(Number(row.dataset.leftSign))||learnSigns.includes(Number(row.dataset.rightSign));
     if(state.kind==='sign')return Number(row.dataset.leftSign)===state.value||Number(row.dataset.rightSign)===state.value;
-    if(state.kind==='house'&&window.RelphiSkyStartupMode?.readMode?.()==='learn'){
-      const asc=Number(document.documentElement.dataset.skyLearnAscendant||0);
-      const sign=(asc+Number(state.value)-1)%12;
-      return Number(row.dataset.leftSign)===sign||Number(row.dataset.rightSign)===sign;
-    }
     if(state.kind==='house')return (slots.left===state.sky&&Number(row.dataset.leftHouse)===state.value)||
       (slots.right===state.sky&&Number(row.dataset.rightHouse)===state.value)||
       !!houseKeys?.has(`${slots.left}:${row.dataset.leftPlacement}`)||
@@ -464,7 +469,7 @@
       });
     }
     if(window.RelphiSkyStartupMode?.readMode?.()==='learn'){
-      if(state?.kind==='ruler'){signs.clear();(window.RelphiSkyCardHitsStructure?.templateRulerSigns(state.value)||[]).forEach(sign=>signs.add(sign));}
+      if(state?.kind==='ruler'){signs.clear();(learnFocusSigns(state)||[]).forEach(sign=>signs.add(sign));}
       houses.clear();
       signs.forEach(sign=>housesForSign(current.cuspsA,sign).forEach(house=>houses.add(`A:${house}`)));
     }
@@ -537,9 +542,8 @@
     }
     // Flashlight consumes the actual projected wheel focus, not list filtering.
     window.dispatchEvent(new CustomEvent('relphi:sky-wheel-focus-projected',{detail:{state:wheelFocus?{...wheelFocus,mode:hoverState?'hover':'selected'}:null}}));
-    // A ruler hover previews the wheel only; the click lock owns the expanded
-    // tile and the Relationships list, including when previewing another ruler.
-    if(rulerPreview||hoverState&&(lockedState||rowLockedState))return;
+    // Hover is only a wheel preview. It must not suppress projection of the
+    // committed selection into the result panels, especially during rerenders.
     updateLearnCore(lockedState);
     if(wheelOnlyExternal)return;
     ['A','B'].forEach(slot=>{const panel=document.getElementById(slot==='A'?'skyFoundationA':'skyFoundationB');if(!panel)return;panel.classList.toggle('has-ledger-isolation',!!filterState);panel.querySelectorAll('.sky-foundation-row[data-placement]').forEach(row=>{row.classList.toggle('is-kept',!!filterState&&filterKeep.placements.has(`${slot}:${row.dataset.placement}`));row.classList.toggle('is-selected',!!lockedState&&matchesNode(row,lockedState));row.classList.toggle('is-hovered',!!hoverState&&!lockedState&&matchesNode(row,hoverState))})});
@@ -581,7 +585,7 @@
     if(empty&&!window.RelphiSkyStartupMode?.usesSignAspects?.())empty.hidden=visibleCount!==0;
     if(clear)clear.hidden=!(lockedState||rowLockedState);
     const relationshipIndexes=focusState?.kind==='aspect'?Array.from(filterKeep.matched):filterState?Array.from(filterKeep.matched):allRows.map(row=>String(row.dataset.relationIndex||'')).filter(Boolean);
-    window.dispatchEvent(new CustomEvent('relphi:sky-foundation-filter-changed',{detail:{state:focusState?{...focusState,mode:lockedState?'selected':'hover'}:null,origin:lockedState&&selectionOrigin?{...selectionOrigin}:null,relationshipIndexes}}));
+    window.dispatchEvent(new CustomEvent('relphi:sky-foundation-filter-changed',{detail:{state:focusState?{...focusState,mode:lockedState?'selected':'hover'}:null,origin:lockedState&&selectionOrigin?{...selectionOrigin}:null,relationshipIndexes,learnFocusSigns:learnFocusSigns(lockedState)}}));
   }
   function distanceToSegment(x,y,a,b){const dx=b.x-a.x,dy=b.y-a.y,length=dx*dx+dy*dy;if(!length)return Math.hypot(x-a.x,y-a.y);const t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/length)),px=a.x+t*dx,py=a.y+t*dy;return Math.hypot(x-px,y-py)}
   // The same eligibility rule governs native SVG hits, nearest-line fallback,

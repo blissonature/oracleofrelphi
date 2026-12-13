@@ -8,7 +8,7 @@ const PRESETS=Object.freeze([5,10,20,50]);
 const HIDDEN_CLASSES=Object.freeze([
   'sky-foundation-single-sky-cross-hidden','sky-chart-filter-hidden','sky-chart-orb-hidden','sky-orb-filter-hidden',
   'sky-chart-multiselect-hidden','sky-chart-house-multiselect-hidden','sky-chart-aspect-multiselect-hidden',
-  'sky-chart-zodiac-filter-hidden','sky-chart-sign-filter-hidden','sky-chart-semantic-hidden'
+  'sky-chart-zodiac-filter-hidden','sky-chart-sign-filter-hidden','sky-chart-semantic-hidden','is-wheel-selection-excluded'
 ]);
 const CAP_CLASS='sky-chart-result-limit-hidden';
 let limit='all',editingCustom=false,queued=false,listObserver=null,observedList=null,lastState='';
@@ -193,7 +193,7 @@ function apply(){
     helper.setAttribute('aria-label',hiddenByLimit?`Show more of the ${eligible.length} matching relationships`:'Show more matching relationships');
   }
   const empty=document.getElementById('skyFoundationRelationshipEmpty');
-  if(empty&&shown>0)empty.hidden=true;
+  if(empty)empty.hidden=shown!==0;
   const state=`${limit}|${shown}|${eligible.length}|${all.length}`;
   if(state!==lastState){
     lastState=state;

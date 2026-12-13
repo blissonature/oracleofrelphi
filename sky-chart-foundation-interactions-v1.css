@@ -71,8 +71,8 @@
 
 .sky-foundation-wheel:not(.has-isolation) .sky-foundation-interactive.is-hovered,
 .sky-foundation-wheel .sky-foundation-interactive.is-selected,
-.sky-foundation-row.is-hovered:not([data-core-constituent]),
-.sky-foundation-row.is-selected:not([data-core-constituent]) {
+.sky-foundation-row.is-hovered:not([data-core-constituent],.sky-core-house-tile),
+.sky-foundation-row.is-selected:not([data-core-constituent],.sky-core-house-tile) {
   filter:drop-shadow(0 0 6px rgba(20,17,14,.38));
 }
 
@@ -581,7 +581,7 @@ html:not([data-sky-last-mode="learn"]) #skyFoundationLearnCore,#skyFoundationLea
 #skyFoundationLearnCore .sky-core-house-tiles{gap:5px;padding:0}
 #skyFoundationLearnCore .sky-core-house-card{position:relative;min-width:0;padding-left:7px;box-sizing:border-box;border:1px solid rgba(31,27,24,.15);border-radius:8px;background:#fff;overflow:hidden}
 #skyFoundationLearnCore .sky-core-house-card:has(>.sky-core-house-tile.is-selected){background:#f4f0e9;border-color:#655d56}
-#skyFoundationLearnCore .sky-core-house-card>[data-core-content]{min-width:0;padding:6px 8px 12px;margin:0}
+#skyFoundationLearnCore .sky-core-house-card>[data-core-content]{min-width:0;padding:10px 8px 12px;margin:0}
 #skyFoundationLearnCore .sky-core-house-tile{position:relative;display:grid;grid-template-columns:var(--sky-card-house-glyph-size) minmax(0,1fr) var(--sky-card-house-glyph-size);align-items:center;gap:8px;min-height:42px;width:100%;padding:7px 10px;border:0;border-radius:0;background:transparent;color:#332e2a;text-align:left;overflow:hidden}
 #skyFoundationLearnCore .sky-core-house-tile > :is(.relphi-house-medallion,.sky-card-house-toggle-glyph){justify-self:center;align-self:center}
 #skyFoundationLearnCore .sky-core-house-tile .sky-foundation-row-name{font-size:.79rem;color:var(--ruler-sign-color)}
@@ -672,21 +672,16 @@ html[data-sky-last-mode="learn"]:has(#skyFoundationA [data-sky-drawer="where"][o
 .sky-core-hand{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
 .sky-core-hand-label{font:650 .62rem/1.2 system-ui,sans-serif;color:#655d56}
 .sky-core-hand-art{display:block;width:100%;max-width:92px;aspect-ratio:3/5;object-fit:contain;box-sizing:border-box}
-.sky-core-sign-unit,.sky-core-hand-house,.sky-core-metathesis{appearance:none;border:0;background:transparent;color:inherit;cursor:pointer;padding:0;min-width:0;font:inherit}
+.sky-core-sign-unit,.sky-core-hand-house{appearance:none;border:0;background:transparent;color:inherit;cursor:pointer;padding:0;min-width:0;font:inherit}
 .sky-core-sign-unit{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%}
-.sky-core-sign-unit:focus-visible,.sky-core-hand-house:focus-visible,.sky-core-metathesis:focus-visible{outline:2px solid #9b8472;outline-offset:1px;border-radius:3px}
+.sky-core-sign-unit:focus-visible,.sky-core-hand-house:focus-visible{outline:2px solid #9b8472;outline-offset:1px;border-radius:3px}
 .sky-core-hand-caption{display:flex;align-items:center;justify-content:center;gap:2px;min-width:0;font:700 .66rem/1.2 system-ui,sans-serif;overflow-wrap:anywhere;text-align:center}
 .sky-core-hand-caption .sky-rulership-glyph{width:16px;height:16px;flex:none}
 .sky-core-hand-house{display:flex;align-items:center;justify-content:center;gap:3px;min-height:28px;font:650 .62rem/1 system-ui,sans-serif}
 .sky-core-hand-house .relphi-house-medallion{width:22px;height:22px}
-.sky-core-metathesis{display:grid;place-items:center;min-width:36px;min-height:34px;border-radius:5px;margin-right:4px}
-.sky-core-metathesis:hover,.sky-core-hand-house:hover,.sky-core-sign-unit:hover{background:#e4ded3}
+.sky-core-metathesis{display:grid;place-items:center;min-width:36px;min-height:34px;margin-right:4px;color:inherit}
+.sky-core-hand-house:hover,.sky-core-sign-unit:hover{background:#e4ded3}
 .sky-core-metathesis-icon{display:block;width:25px;height:25px}
-.sky-core-metathesis-choice{min-width:0;justify-self:end}
-.sky-core-metathesis-choice>summary{list-style:none;justify-self:end}
-.sky-core-metathesis-choice>summary::-webkit-details-marker{display:none}
-.sky-core-metathesis-destinations{display:grid;gap:2px;padding:0 4px 4px}
-.sky-core-metathesis-destinations>.sky-rulership-link{justify-content:flex-start;gap:4px;padding:2px 5px;font:650 .68rem/1.2 system-ui,sans-serif;min-height:28px}
 .sky-core-hand-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:1px solid #cfc8bf;border-radius:4px;background:#f0ede8;color:#77716a;font:650 .65rem/1.2 system-ui,sans-serif}
 .sky-core-hand-placeholder .sky-rulership-glyph{width:24px;height:24px;opacity:.55}
 .sky-core-hand-partner{color:#77716a}

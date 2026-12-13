@@ -565,7 +565,12 @@ function hierarchicalPatterns(source){
   list.forEach(pattern=>pattern.nested.sort((a,b)=>a.maxPhase-b.maxPhase||a.meanPhase-b.meanPhase));
   return list.filter(pattern=>!parentFor.has(pattern.key));
 }
-function rawPatternsForResults(){return selectedPatternsForVisibility()}
+function rawPatternsForResults(){
+  const selected=selectedPatternsForVisibility(),signs=learnMode()?configurationWheelState.learnSigns:null;
+  // Match a complete pattern by participation of a focused sign. Never
+  // prune its edges or reconstruct a different configuration from a subset.
+  return signs===null?selected:selected.filter(pattern=>pattern.vertices.some(key=>signs.has(resultVertexRecord(key)?.sign)));
+}
 function patternsForResults(){return learnMode()?rawPatternsForResults():hierarchicalPatterns(rawPatternsForResults())}
 
 let configurationCopyTimer=0,configurationExportBusy=false,configurationExportLibrary=null;
@@ -994,7 +999,7 @@ function renderOverlay(){
   applyConfigurationFocusComposition();
 }
 let configurationFocusState={active:false,indexes:new Set()};
-let configurationWheelState={active:false,indexes:new Set()};
+let configurationWheelState={active:false,indexes:new Set(),learnSigns:null};
 function patternMatchesIndexes(pattern,indexes){
   if(!indexes)return true;
   return pattern.edges.some(edge=>{const index=relationIndex(edge);return index&&indexes.has(index)});
@@ -1022,8 +1027,11 @@ function receiveConfigurationFocus(event){
 }
 function receiveConfigurationWheelFilter(event){
   const detail=event?.detail||{},state=detail.state||null,active=!!state;
-  configurationWheelState={active,indexes:new Set(active?(detail.relationshipIndexes||[]).map(String):[])};
+  const learnSigns=learnMode()&&Array.isArray(detail.learnFocusSigns)?new Set(detail.learnFocusSigns):null;
+  const previous=configurationWheelState.learnSigns,changed=(previous===null)!==(learnSigns===null)||previous!==null&&learnSigns!==null&&(previous.size!==learnSigns.size||[...previous].some(sign=>!learnSigns.has(sign)));
+  configurationWheelState={active,indexes:new Set(active?(detail.relationshipIndexes||[]).map(String):[]),learnSigns};
   applyConfigurationFocusComposition();
+  if(changed&&learnMode())renderResultsPanel();
 }
 function clearPeerHighlight(){
   document.querySelectorAll('.sky-foundation-relationship-row.is-configuration-peer,.sky-foundation-relationship-row.is-configuration-hover-source').forEach(row=>row.classList.remove('is-configuration-peer','is-configuration-hover-source'));

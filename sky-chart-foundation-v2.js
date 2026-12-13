@@ -349,27 +349,12 @@ function coreMajorArt(kind,key){
 function coreHandButton(className,label){
   const button=profileElement('button',className);button.type='button';button.setAttribute('aria-label',label);button.title=label;return button;
 }
-// One matching family mark per planetary header. Deduplicate destinations
-// derived from the actual opposing domiciles; Saturn exposes both luminaries.
-function coreMetathesisHeader(id,signs){
-  const shared=window.RelphiSkyCardHitsStructure,family=metathesisFamily(id),label=family.charAt(0).toUpperCase()+family.slice(1);
-  const targets=[...new Set(signs.map(sign=>shared.rulerForSign((sign+6)%12)))];
-  const name=target=>window.RelphiGlyphRegistry.get(target)?.name||target;
-  if(targets.length===1){
-    const button=coreHandButton('sky-core-metathesis',label+': '+name(targets[0]));
-    button.dataset.coreConstituent=targets[0];button.dataset.metathesis=family;
-    button.append(metathesisIcon(family));return button;
-  }
-  const choice=profileElement('details','sky-core-metathesis-choice');
-  const summary=profileElement('summary','sky-core-metathesis');summary.dataset.metathesis=family;
-  summary.setAttribute('aria-label',label+': choose '+targets.map(name).join(' or '));summary.title=summary.getAttribute('aria-label');
-  summary.append(metathesisIcon(family));choice.append(summary);
-  const destinations=profileElement('div','sky-core-metathesis-destinations');
-  for(const target of targets){
-    const button=coreHandButton('sky-rulership-link',label+': '+name(target));button.dataset.coreConstituent=target;
-    button.append(profileGlyph(target),profileElement('span','',name(target)));destinations.append(button);
-  }
-  choice.append(destinations);return choice;
+// Metathesis marks are symbolic family identifiers, not navigation controls.
+function coreMetathesisHeader(id){
+  const family=metathesisFamily(id),label=family.charAt(0).toUpperCase()+family.slice(1);
+  const mark=profileElement('span','sky-core-metathesis');mark.dataset.metathesis=family;
+  mark.setAttribute('role','img');mark.setAttribute('aria-label',label);mark.title=label;
+  mark.append(metathesisIcon(family));return mark;
 }
 function corePlanetHands(id,asc,signs){
   const shared=window.RelphiSkyCardHitsStructure,entry=window.RelphiGlyphRegistry.get(id),name=entry?.name||id;
@@ -431,7 +416,7 @@ function renderLearnConstituents(target,asc,selected){
     const tile=profileElement('div','sky-core-constituent-tile');
     tile.dataset.constituentTile=id;tile.dataset.expanded=String(active);
     const header=profileElement('div','sky-core-constituent-header');header.append(row);
-    if(signs.length)header.append(coreMetathesisHeader(id,signs));
+    if(active&&signs.length)header.append(coreMetathesisHeader(id));
     tile.append(header);
     if(active){
       row.setAttribute('aria-controls','skyCoreConstituentProfile-'+id);

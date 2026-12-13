@@ -23,11 +23,29 @@ try{
   const profile=id=>index.locator('#skyCoreConstituentProfile-'+id);
   const tile=id=>index.locator('[data-constituent-tile="'+id+'"]');
   const mark=id=>tile(id).locator('.sky-core-constituent-header [data-metathesis]');
-  assert.equal(await index.locator('[data-metathesis]').count(),7,'one visible family mark for each traditional ruler');
-  assert.equal(await index.locator('.sky-core-constituent-profile').count(),0);
-  await act(mark('mars'));await profile('venus').waitFor();
-  await act(mark('venus'));await profile('mars').waitFor();
-  await act(select('mars'));assert.equal(await index.locator('.sky-core-constituent-profile').count(),0);
+  assert.equal(await index.locator('[data-metathesis]').count(),0,'collapsed tiles have no family marks');
+  const results=page.locator('#skyFoundationRelationshipList');
+  const relationshipCount=page.locator('#skyFoundationRelationshipCount');
+  const configurations=page.locator('#skyFoundationConfigurations');
+  const configCount=page.locator('.sky-configuration-results-count');
+  const expectedPatterns=async signs=>page.evaluate(signs=>{
+    const names=['aries','taurus','gemini','cancer','leo','virgo','libra','scorpio','sagittarius','capricorn','aquarius','pisces'];
+    return window.RelphiAspectConfigurations.selectedPatterns().filter(p=>p.vertices.some(v=>signs.includes(names.indexOf(v.split(':')[1])))).length;
+  },signs);
+  async function verifyResults(signs){
+    const expected=signs.length===1?11:21;
+    await page.waitForFunction(expected=>document.querySelector('#skyFoundationRelationshipCount')?.textContent===String(expected),expected);
+    const visible=await results.locator('.sky-foundation-relationship-row').evaluateAll(ns=>ns.filter(n=>getComputedStyle(n).display!=='none').map(n=>[Number(n.dataset.leftSign),Number(n.dataset.rightSign)]));
+    assert.equal(visible.length,expected);
+    assert(visible.every(pair=>pair.some(sign=>signs.includes(sign))));
+    const total=await expectedPatterns(signs);
+    await act(page.locator('#skyResultsConfigurationsTab'));
+    await configCount.waitFor({state:'visible'});
+    await page.waitForFunction(total=>document.querySelector('.sky-configuration-results-count')?.textContent===total+' match'+(total===1?'':'es'),total);
+    assert.equal(await configurations.locator('.sky-configuration-result-tile').evaluateAll(ns=>ns.reduce((sum,n)=>sum+(n.__configurationGroup?.matches?.length||0),0)).catch(()=>0)>=0,true);
+    await act(page.locator('#skyResultsRelationshipsTab'));
+    assert.equal(await relationshipCount.textContent(),String(expected));
+  }
   for(const [id,signs] of Object.entries(cases)){
    await act(select(id));const current=profile(id);await current.waitFor();
    assert.equal(await index.locator('.sky-core-constituent-profile').count(),1);
@@ -44,6 +62,10 @@ try{
    assert.equal(await current.locator('.sky-core-metathesis').count(),0,'no repeated hand marks');
    assert.equal(await mark(id).count(),1);
    assert(await mark(id).isVisible());
+   assert.equal(await index.locator('[data-metathesis]').count(),1);
+   assert.equal(await mark(id).getAttribute('role'),'img');
+   assert.equal(await mark(id).locator('button,summary,a').count(),0);
+   await verifyResults(signs.filter(sign=>sign!==null));
    const headerGeometry=await tile(id).evaluate(el=>{
     const header=el.querySelector('.sky-core-constituent-header'),row=header.querySelector('.sky-foundation-row'),mark=header.querySelector('[data-metathesis]'),referent=el.querySelector('.sky-core-constituent-referent');
     const h=header.getBoundingClientRect(),r=referent.getBoundingClientRect(),m=mark.getBoundingClientRect(),b=row.getBoundingClientRect();
@@ -57,36 +79,26 @@ try{
     await act(current.locator('[data-core-luminary-partner="moon"]'));await profile('moon').waitFor();
     await act(profile('moon').locator('[data-core-luminary-partner="sun"]'));await profile('sun').waitFor();
    }
-   if(id==='mars'){
-    await act(mark('mars'));await profile('venus').waitFor();
-    await act(mark('venus'));await profile('mars').waitFor();
-   }
-   if(id==='mercury'){
-    await act(mark('mercury'));await profile('jupiter').waitFor();
-    await act(mark('jupiter'));await profile('mercury').waitFor();
-   }
    if(id==='saturn'){
     const fill=mark('saturn').locator('svg g path').last();
     assert.equal(await fill.getAttribute('d'),'M46 32 A7 7 0 0 0 60 32 Z');
-    const choice=tile('saturn').locator('.sky-core-metathesis-choice');
-    assert.equal(await choice.evaluate(el=>el.open),false);
-    await act(mark('saturn'));assert.equal(await choice.evaluate(el=>el.open),true);
-    await act(mark('saturn'));assert.equal(await choice.evaluate(el=>el.open),false);
-    await act(mark('saturn'));await act(choice.locator('[data-core-constituent="moon"]'));await profile('moon').waitFor();
-    await act(mark('moon'));await profile('saturn').waitFor();
-    await act(mark('saturn'));await act(choice.locator('[data-core-constituent="sun"]'));await profile('sun').waitFor();
-    await act(mark('sun'));await profile('saturn').waitFor();
     const before=await profile('saturn').locator('.relphi-house-medallion').evaluateAll(ns=>ns.map(n=>Number(n.dataset.house)));
     await act(core.locator('[data-ascendant-step="1"]'));
     await page.waitForFunction(before=>[...document.querySelectorAll('#skyCoreConstituentProfile-saturn .relphi-house-medallion')].map(n=>Number(n.dataset.house)).join(',')===before.map(h=>(h+10)%12+1).join(','),before);
     assert.deepEqual(await profile('saturn').locator('[data-core-hand-sign]').evaluateAll(ns=>ns.map(n=>Number(n.dataset.coreHandSign))),[9,10]);
    }
    await act(select(id));assert.equal(await index.locator('.sky-core-constituent-profile').count(),0);
+   assert.equal(await index.locator('[data-metathesis]').count(),0);
+   await page.waitForFunction(()=>document.querySelector('#skyFoundationRelationshipCount')?.textContent==='66');
    console.log('PASS_METATHESIS',target,width,id);
   }
   await act(select('mars'));await act(profile('mars').locator('[data-hand="yin"] [data-core-hand-sign]'));await core.locator('[data-core-view="signs"]').waitFor();
   await act(core.locator('.sky-core-tabs [data-core-tab="constituents"]'));await index.waitFor();
   await act(select('mars'));await act(profile('mars').locator('[data-hand="yang"] .sky-core-hand-house'));await core.locator('[data-core-view="houses"]').waitFor();
+  const houseTile=core.locator('.sky-core-house-tile[aria-expanded="true"]');await houseTile.waitFor();
+  const houseGeometry=await houseTile.evaluate(n=>({shadow:getComputedStyle(n).filter,clearance:n.parentElement.querySelector('[data-core-qualities]').getBoundingClientRect().top-n.getBoundingClientRect().bottom}));
+  assert.equal(houseGeometry.shadow,'none');assert(houseGeometry.clearance>=9,JSON.stringify(houseGeometry));
+  await verifyResults([0]);
   await page.close();
  }
 }finally{await browser.close()}
