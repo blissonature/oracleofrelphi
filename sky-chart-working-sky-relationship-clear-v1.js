@@ -23,19 +23,7 @@ function belongsTo(node,slot){
  if(node.classList.contains('sky-intrasky-generated'))return slot==='A';
  return false;
 }
-function updateCount(){
- if(window.RelphiSkyStartupMode?.usesSignAspects?.())return;
- const rows=[...document.querySelectorAll('#skyFoundationRelationshipList > .sky-foundation-relationship-row')];
- const visible=rows.filter(row=>!row.hidden&&!HIDDEN.some(name=>row.classList.contains(name))&&getComputedStyle(row).display!=='none').length;
- const count=document.getElementById('skyFoundationRelationshipCount');
- if(count){
-  count.textContent=rows.length?visible+'/'+rows.length:'0/0';
-  count.dataset.total=String(rows.length);
-  count.dataset.matchCount=String(visible);
- }
- const empty=document.getElementById('skyFoundationRelationshipEmpty');
- if(empty)empty.hidden=visible!==0;
-}
+function updateCount(){window.RelphiRelationshipLimit?.apply?.()}
 function clearSelection(){
  // Cancel the wheel's locked aspect, house or placement focus before deleting
  // its endpoints, so no old selection can remain pinned in the detail panel.

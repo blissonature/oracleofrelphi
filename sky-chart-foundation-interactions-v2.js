@@ -252,7 +252,7 @@
     const list=document.getElementById('skyFoundationRelationshipList'),count=document.getElementById('skyFoundationRelationshipCount');if(!list||!count)return;
     const selectionCleared=document.getElementById('skyFoundationRoot')?.dataset.relationshipSelectionCleared==='true',selected=selectionCleared?null:document.querySelector('.sky-foundation-relationship-row[aria-current="true"]');const selectedKey=selected?[selected.dataset.leftPlacement,selected.dataset.aspect,selected.dataset.rightPlacement,selected.getAttribute('aria-label')].join('|'):'';
     const expanded=window.RelphiInlineRelationship?.selected?.();const expandedKey=expanded?.dataset.learnRelationship==='true'?relationshipIdentity(expanded):'';
-    list.replaceChildren();count.textContent=relations.length+'/'+relations.length;count.dataset.total=String(relations.length);
+    list.replaceChildren();
     relations.forEach((relation,index)=>{
       const left=coordinate(relation.left),right=coordinate(relation.right),row=document.createElement('button');
       const ascIndex=Number(document.documentElement.dataset.skyLearnAscendant||0);
@@ -579,20 +579,7 @@
       const list=document.getElementById('skyFoundationRelationshipList');
       if(list)list.scrollTo({top:0,behavior:'instant'});
     }
-    // This label represents the list the user can actually inspect, not the
-    // pre-selection total. Hover is preview-only and never changes the count.
-    const visibleCount=allRows.filter(row=>rowEligibleForWheel(row)&&!row.hidden&&
-      (!lockedState||!row.classList.contains('is-wheel-selection-excluded'))).length;
-    const count=document.getElementById('skyFoundationRelationshipCount'),
-      empty=document.getElementById('skyFoundationRelationshipEmpty'),
-      clear=document.getElementById('skyFoundationClearIsolation');
-    if(count&&!window.RelphiSkyStartupMode?.usesSignAspects?.()){
-      count.textContent=String(visibleCount);
-      count.dataset.matchCount=String(visibleCount);
-      count.dataset.countLabel='matches';
-      count.setAttribute('aria-label',visibleCount+' matching relationships');
-    }
-    if(empty&&!window.RelphiSkyStartupMode?.usesSignAspects?.())empty.hidden=visibleCount!==0;
+    const clear=document.getElementById('skyFoundationClearIsolation');
     if(clear)clear.hidden=!(lockedState||rowLockedState);
     document.querySelectorAll('[data-full-ruler-focus]').forEach(button=>button.setAttribute('aria-pressed',String(lockedState?.kind==='ruler'&&lockedState.sky===button.dataset.sky&&String(lockedState.value).toLowerCase()===button.dataset.fullRulerFocus)));
     const relationshipIndexes=focusState?.kind==='aspect'?Array.from(filterKeep.matched):filterState?Array.from(filterKeep.matched):allRows.map(row=>String(row.dataset.relationIndex||'')).filter(Boolean);

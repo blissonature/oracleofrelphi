@@ -182,6 +182,7 @@ function apply(){
   if(count){
     const next=String(eligible.length);
     count.dataset.matchCount=next;
+    count.dataset.total=String(all.length);
     if(count.textContent!==next)count.textContent=next;
     count.dataset.countLabel='matches';
     count.setAttribute('aria-label',eligible.length+' matching relationships');
