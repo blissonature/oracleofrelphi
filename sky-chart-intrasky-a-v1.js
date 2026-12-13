@@ -59,7 +59,41 @@ function reorderPlacementLedgers(){document.querySelectorAll('#skyFoundationA .s
 function installStyles(){if(document.getElementById('skyIntraskyAOnlyV1Styles'))return;const style=document.createElement('style');style.id='skyIntraskyAOnlyV1Styles';style.textContent=`#skyFoundationRelationshipList .sky-intrasky-generated{--intrasky-color:${COLOR}}#skyFoundationRelationshipList .sky-intrasky-generated::after{content:none!important;display:none!important}`;document.head.appendChild(style)}
 function attachObserver(list){if(listObserver?.__list===list)return;listObserver?.disconnect();listObserver=new MutationObserver(records=>{let needsColor=false,needsCount=false;for(const record of records){if(record.type==='attributes'&&record.attributeName==='data-template-key')needsColor=true;if(record.type==='attributes'&&['class','hidden'].includes(record.attributeName))needsCount=true;if(record.type==='childList'){needsColor=true;needsCount=true}}if(needsColor)scheduleColors();if(needsCount)scheduleCount()});listObserver.__list=list;listObserver.observe(list,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','data-template-key']})}
 function comparisonActive(){const root=document.documentElement,a=document.getElementById('skyFoundationA'),b=document.getElementById('skyFoundationB');return!!(a&&b&&root.dataset.skyBPresent==='true'&&!a.hidden&&!b.hidden)}
-function merge(){queued=false;if(window.RelphiSkyStartupMode?.usesSignAspects?.())return;const list=document.getElementById('skyFoundationRelationshipList');if(!list||!window.RelphiHarmonicOrb)return;installStyles();cleanupScopeUI();annotateInterRows(list);list.querySelectorAll(':scope>.sky-intrasky-generated,:scope>.sky-intrasky-b-generated').forEach(row=>row.remove());const a=relationships(prepare('A')),b=comparisonActive()?relationships(prepare('B')):[];a.forEach((relation,index)=>list.appendChild(makeRow(relation,index,'A')));b.forEach((relation,index)=>list.appendChild(makeRow(relation,index,'B')));sortRows(list);scheduleColors();scheduleCount();attachObserver(list);reorderPlacementLedgers();document.documentElement.dataset.skyIntraskyRelationships=`A:${a.length};B:${b.length}`;window.dispatchEvent(new CustomEvent('relphi:sky-intrasky-relationships-ready',{detail:{A:a.length,B:b.length,total:a.length+b.length}}));window.dispatchEvent(new CustomEvent('relphi:sky-intrasky-b-relationships-ready',{detail:{B:b.length,total:a.length+b.length}}))}
+// Reuse unchanged source rows. A readiness event is not a new sky.
+function sourceSignature(relation,index){
+  return JSON.stringify([index,relation.left.id,relation.left.value,relation.left.house,relation.aspect.id,
+    relation.right.id,relation.right.value,relation.right.house,relation.orb,relation.harmonicOrder,
+    relation.harmonicNumerator,relation.phaseError,relation.signedPhaseError,relation.masterWindow,
+    relation.windowFraction,relation.coherence,relation.coherencePercent,!!relation.bySignOnly]);
+}
+function reconcileScope(list,relations,slot){
+  const mode=slot+'-'+slot;
+  const existing=new Map([...list.querySelectorAll(':scope>.sky-intrasky-generated')].filter(row=>row.dataset.relationshipMode===mode)
+    .map(row=>[row.dataset.leftPlacement+'|'+row.dataset.aspect+'|'+row.dataset.rightPlacement,row]));
+  let changed=false;
+  relations.forEach((relation,index)=>{
+    const key=relation.left.id+'|'+relation.aspect.id+'|'+relation.right.id,prior=existing.get(key),signature=sourceSignature(relation,index);
+    existing.delete(key);
+    if(prior?.dataset.intraskySourceSignature===signature)return;
+    const row=makeRow(relation,index,slot);row.dataset.intraskySourceSignature=signature;
+    if(prior)prior.replaceWith(row);else list.appendChild(row);
+    changed=true;
+  });
+  existing.forEach(row=>{row.remove();changed=true});
+  return changed;
+}
+function merge(){
+  queued=false;if(window.RelphiSkyStartupMode?.usesSignAspects?.())return;
+  const list=document.getElementById('skyFoundationRelationshipList');if(!list||!window.RelphiHarmonicOrb)return;
+  installStyles();cleanupScopeUI();annotateInterRows(list);
+  const a=relationships(prepare('A')),b=comparisonActive()?relationships(prepare('B')):[];
+  const changedA=reconcileScope(list,a,'A'),changedB=reconcileScope(list,b,'B');
+  if(changedA||changedB)sortRows(list);
+  scheduleColors();scheduleCount();attachObserver(list);reorderPlacementLedgers();
+  document.documentElement.dataset.skyIntraskyRelationships=`A:${a.length};B:${b.length}`;
+  window.dispatchEvent(new CustomEvent('relphi:sky-intrasky-relationships-ready',{detail:{A:a.length,B:b.length,total:a.length+b.length}}));
+  window.dispatchEvent(new CustomEvent('relphi:sky-intrasky-b-relationships-ready',{detail:{B:b.length,total:a.length+b.length}}));
+}
 function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>requestAnimationFrame(merge))}
 function start(){installStyles();cleanupScopeUI();schedule();window.addEventListener('relphi:sky-by-sign-changed',schedule);reorderPlacementLedgers();window.addEventListener('relphi:sky-foundation-interactions-ready',()=>{schedule();reorderPlacementLedgers()});['relphi:sky-foundation-ready','relphi:saved-sky-active-changed','relphi:sky-live-origin-changed','relphi:sky-b-removed','relphi:sky-b-restored'].forEach(name=>window.addEventListener(name,schedule));['relphi:sky-placement-multiselect-changed','relphi:sky-house-multiselect-changed','relphi:sky-aspect-multiselect-changed','relphi:sky-zodiac-filter-changed','relphi:sky-harmonic-window-visibility-changed','relphi:relationship-display-changed'].forEach(name=>window.addEventListener(name,scheduleCount));window.addEventListener('relphi:relationship-sort-changed',()=>{const list=document.getElementById('skyFoundationRelationshipList');if(list)sortRows(list)});window.addEventListener('storage',event=>{if(!event.key||event.key===KEY||event.key===KEY_B)schedule()});new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['data-sky-b-present']})}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
