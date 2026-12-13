@@ -44,7 +44,13 @@ for(const [target,url] of targets)for(const width of [390,1440])for(const mode o
    assert.equal(!!state.rowLockedState,expanded);
    assert(await wheel.evaluate(w=>w.classList.contains('has-locked-isolation')));
    if(expanded)assert.equal(await list.locator('.is-inline-expanded').count(),1);
-   assert(Math.abs(await at(row)-top)<=4,JSON.stringify({target,width,mode,expanded,top,after:await at(row),id:await identity(row)}));
+   const geometry=await row.evaluate(r=>{const list=r.parentElement,scroller=matchMedia('(max-width:620px)').matches?document.scrollingElement:list,b=r.getBoundingClientRect(),v=scroller===list?list.getBoundingClientRect():{top:0,bottom:innerHeight};return {after:b.top,scrollTop:scroller.scrollTop,maxScroll:Math.max(0,scroller.scrollHeight-scroller.clientHeight),visible:b.top>=Math.max(0,v.top)-2&&b.top+30<=Math.min(innerHeight,v.bottom)+2}});
+   const delta=geometry.after-top;
+   // A shorter grid can exhaust the available scroll range when the previous
+   // tile collapses. Do not require moving the whole page to match an impossible
+   // scroll offset; the activated header must remain visible at the boundary.
+   const clamped=delta<0&&geometry.scrollTop<=2||delta>0&&geometry.scrollTop>=geometry.maxScroll-2;
+   assert(Math.abs(delta)<=4||(clamped&&geometry.visible),JSON.stringify({target,width,mode,expanded,top,...geometry,id:await identity(row)}));
  }
  const first=visible.nth(3),second=visible.nth(Math.min(6,isolated.length-2));
  await positionRow(first);let top=await at(first);await act(first,{x:8,y:12});await inspect(first,true,top);
