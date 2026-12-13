@@ -127,7 +127,10 @@ try{
    await act(core.locator('[data-core-tab="constituents"]'));
    const index=core.locator('.sky-core-constituents');
    await index.waitFor({state:'visible'});
-   assert.deepEqual(await index.locator('.sky-core-constituent-group-label').allTextContents(),['Luminaries','Traditional planets','Outer planets','Other points','Lunar nodes','Vertex axis','Angles']);
+   const expectedOrder=["sun","moon","mercury","venus","mars","jupiter","saturn","uranus","neptune","pluto","chiron","lilith","part-of-fortune","vertex","anti-vertex","north-node","south-node","asc","dsc","mc","ic"];
+   assert.deepEqual(await index.locator(':scope > [data-constituent-tile]').evaluateAll(ns=>ns.map(n=>n.dataset.constituentTile)),expectedOrder);
+   assert.equal(await index.locator('.sky-core-constituent-group-label,.sky-core-constituent-group').count(),0);
+   assert(await index.locator(':scope > [data-constituent-tile]').evaluateAll(ns=>ns.every(n=>Math.abs(n.getBoundingClientRect().width-n.parentElement.getBoundingClientRect().width)<2)),'all rows span the same single column');
    assert.equal(await index.locator('button.sky-foundation-row').count(),21,'every constituent appears once and is actionable');
    assert.equal(await index.locator('.sky-core-constituent-referent').count(),0,'referents collapsed initially');
    assert(await index.evaluate(n=>n.scrollWidth<=n.clientWidth+1),'compact index fits width');
@@ -149,7 +152,7 @@ try{
      const tile=n.parentElement,button=tile.querySelector(':scope > button.sky-foundation-row'),group=tile.parentElement,r=n.getBoundingClientRect(),b=button.getBoundingClientRect(),t=tile.getBoundingClientRect(),g=group.getBoundingClientRect();
      return {ids:[...group.querySelectorAll(':scope > [data-constituent-tile]')].map(t=>t.dataset.constituentTile),owner:tile.dataset.constituentTile,attached:button.nextElementSibling===n&&r.top>=b.bottom-1&&r.top-b.bottom<3,fullWidth:Math.abs(t.width-g.width)<2,headers:tile.querySelectorAll(':scope > button.sky-foundation-row').length,duplicateHeading:n.querySelectorAll('.sky-core-profile-heading').length,containsSibling:!!n.querySelector('button.sky-foundation-row')};
    });
-   assert.deepEqual(geometry.ids,['mercury','venus','mars','jupiter','saturn']);
+   assert.deepEqual(geometry.ids,expectedOrder);
    assert.equal(geometry.owner,'mercury');
    assert(geometry.attached&&geometry.fullWidth,'expanded content attached directly to original tile button');
    assert.equal(geometry.headers,1);
@@ -171,9 +174,26 @@ try{
    assert.deepEqual(await core.locator('.sky-rulership-view .relphi-house-medallion').evaluateAll(ns=>ns.map(n=>Number(n.dataset.house))),[2,7]);
    await act(core.locator('[data-ascendant-step="1"]'));
    await learn.waitForFunction(()=>[...document.querySelectorAll('#skyFoundationLearnCore .sky-rulership-view .relphi-house-medallion')].map(n=>Number(n.dataset.house)).join(',')==='1,6');
-   await act(core.locator('[data-core-tab="houses"]').first());
+   const body=core.locator('[data-core-structure]');
+   const chrome=()=>core.evaluate(el=>{
+     const rect=n=>{const r=n.getBoundingClientRect();return [r.x+scrollX,r.y+scrollY,r.width,r.height].map(v=>Math.round(v*10)/10)};
+     return {card:rect(el),header:rect(el.querySelector('.sky-core-heading')),angles:rect(el.querySelector('.sky-learn-ascendant')),tabs:rect(el.querySelector('.sky-core-tabs')),body:rect(el.querySelector('[data-core-structure]'))};
+   });
+   const stable=await chrome();
+   const assertStable=async label=>{
+     const measured=await chrome();
+     for(const key of Object.keys(stable))for(let i=0;i<4;i++)assert(Math.abs(measured[key][i]-stable[key][i])<=1.5,label+' shifted '+key+': '+JSON.stringify({stable,measured}));
+     assert(await body.evaluate(n=>n.scrollWidth<=n.clientWidth+2),label+' body must fit without horizontal scroll');
+   };
+   for(const tab of ['houses','rulers','vocab','constituents','houses']){
+     await act(core.locator('.sky-core-tabs [data-core-tab="'+tab+'"]'));
+     await body.locator(':scope > *').first().waitFor({state:'visible'});
+     await assertStable(tab);
+   }
    await act(core.locator('[data-core-tab="signs"]'));
    assert(await core.locator('[data-core-view="signs"]').isVisible());
+   await assertStable('signs');
+   console.log(target,'PASS stable Learn chrome across every tab and perspective',viewport.width);
    await act(core.locator('[data-core-explore]'));
    const headerDrawer=learn.locator('#skyFoundationA [data-sky-drawer="where"]');
    await headerDrawer.waitFor({state:'visible'});

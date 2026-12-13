@@ -138,6 +138,8 @@
     const structure=core.querySelector('[data-core-structure]'),structureKey=[tab,asc,ruler,tab==='rulers'?index:'',tab==='constituents'?selectedConstituent:''].join('|');
     const detail=core.querySelector('[data-core-content]');
     if(structure.dataset.structureKey!==structureKey){
+      const viewChanged=structure.dataset.activeCoreView!==tab;
+      structure.dataset.activeCoreView=tab;
       if(structure.contains(detail))structure.after(detail);
       structure.dataset.structureKey=structureKey;
       core.querySelectorAll('.sky-core-tabs > button[data-core-tab]').forEach(button=>button.setAttribute('aria-selected',String(button.dataset.coreTab===(tab==='signs'?'houses':tab))));
@@ -145,6 +147,7 @@
       if(tab==='vocab')window.RelphiSkyVocab?.renderTemplate?.(structure,asc);
       else if(tab==='constituents')window.RelphiSkyLearnConstituents?.render?.(structure,asc,selectedConstituent);
       else {window.RelphiSkyCardHitsStructure?.renderTemplate?.(structure,asc,ruler,tab,index);if(tab==='houses'||tab==='signs'){const nav=document.createElement('div');nav.className='sky-card-hits-structure-tabs';nav.setAttribute('role','group');nav.setAttribute('aria-label','Houses and Signs perspectives');nav.innerHTML='<button type="button" class="sky-card-hits-structure-tab" data-core-tab="houses" aria-selected="'+(tab==='houses')+'">Houses</button><button type="button" class="sky-card-hits-structure-tab" data-core-tab="signs" aria-selected="'+(tab==='signs')+'">Signs</button>';structure.prepend(nav)}}
+      if(viewChanged)structure.scrollTop=0;
     }
     if(tab==='rulers'||tab==='vocab'||tab==='constituents'){detail.hidden=true;return}
     structure.querySelectorAll('[data-core-select-sign]').forEach(tile=>{const selected=Number(tile.dataset.coreSelectSign)===index;tile.classList.toggle('is-selected',selected);tile.setAttribute('aria-pressed',String(selected))});

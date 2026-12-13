@@ -571,10 +571,13 @@ html[data-sky-last-mode="learn"] #skyFoundationComparison{display:grid;grid-temp
 html[data-sky-last-mode="learn"] #skyFoundationFocus{grid-area:focus}
 html[data-sky-last-mode="learn"] #skyFoundationWheelMount{grid-area:wheel;min-height:0}
 html[data-sky-last-mode="learn"] #skyFoundationResults{grid-area:relations;min-width:0}
-#skyFoundationLearnCore{grid-area:core;padding:0 10px 10px;color:#332e2a;border-top:4px solid var(--sky-a)}
+/* One persistent card shell. Only the tab body scrolls; the header, angles
+   and peer tabs never inherit the intrinsic size of the selected view. */
+#skyFoundationLearnCore{grid-area:core;display:flex;flex-direction:column;box-sizing:border-box;width:100%;min-width:0;height:clamp(460px,calc(100svh - 100px),880px);overflow:hidden;padding:0 10px 10px;color:#332e2a;border-top:4px solid var(--sky-a)}
+#skyFoundationLearnCore > :not([data-core-structure]){flex:none}
 html:not([data-sky-last-mode="learn"]) #skyFoundationLearnCore,#skyFoundationLearnCore [hidden]{display:none}
-#skyFoundationLearnCore .sky-core-tabs{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:8px}
-#skyFoundationLearnCore [data-core-structure]{padding:0;gap:8px;margin-bottom:12px}
+#skyFoundationLearnCore .sky-core-tabs{grid-template-columns:repeat(4,minmax(0,1fr));width:100%;box-sizing:border-box;min-width:0;margin-bottom:8px}
+#skyFoundationLearnCore [data-core-structure]{flex:1 1 auto;min-height:0;min-width:0;width:100%;box-sizing:border-box;grid-template-columns:minmax(0,1fr);align-content:start;overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable;padding:0;gap:8px;margin:0}
 #skyFoundationLearnCore .sky-core-house-tiles{gap:5px;padding:0}
 #skyFoundationLearnCore .sky-core-house-card{position:relative;min-width:0;padding-left:7px;box-sizing:border-box;border:1px solid rgba(31,27,24,.15);border-radius:8px;background:#fff;overflow:hidden}
 #skyFoundationLearnCore .sky-core-house-card:has(>.sky-core-house-tile.is-selected){background:#f4f0e9;border-color:#655d56}
@@ -621,7 +624,7 @@ html[data-sky-last-mode="learn"]:has(#skyFoundationA [data-sky-drawer="where"][o
 @media(min-width:1050px){
   html[data-sky-last-mode="learn"] #skyFoundationRoot{--learn-workspace-height:clamp(340px,calc(100svh - 190px),780px)}
   html[data-sky-last-mode="learn"] #skyFoundationComparison{grid-template-rows:auto var(--learn-workspace-height)}
-  html[data-sky-last-mode="learn"] #skyFoundationLearnCore{min-height:0;overflow-x:auto;overflow-y:scroll;scrollbar-gutter:stable;max-height:calc(var(--learn-workspace-height) + 140px)}
+  html[data-sky-last-mode="learn"] #skyFoundationLearnCore{height:calc(var(--learn-workspace-height) + 140px)}
   html[data-sky-last-mode="learn"] #skyFoundationWheelMount{min-height:0;height:100%;padding:0;box-sizing:border-box;align-self:stretch}
   html[data-sky-last-mode="learn"] #skyFoundationWheelMount > svg.sky-foundation-wheel{width:min(100%,var(--learn-workspace-height));max-height:100%;height:auto}
   html[data-sky-last-mode="learn"] #skyFoundationResults[data-result-view="relationships"] > #skyFoundationRelationships{min-height:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;overflow:hidden;margin-right:0}
@@ -646,20 +649,18 @@ html[data-sky-last-mode="learn"]:has(#skyFoundationA [data-sky-drawer="where"][o
 #skyFoundationLearnCore .sky-core-header-library svg{flex:none}
 #skyFoundationLearnCore .sky-core-tabs button{white-space:normal;line-height:1.15;padding:4px 2px}
 
-/* Compact Learn index: glyph and name first; one full-width referent/profile on demand. */
-.sky-core-constituents{display:grid;gap:5px;padding:2px 0}
-.sky-core-constituent-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 3px;min-width:0}
-.sky-core-constituent-group-label{grid-column:1/-1;margin:0;padding:3px 3px 2px;color:#655d56;font:750 .65rem/1.1 system-ui,sans-serif}
-.sky-core-constituents .sky-foundation-row{width:100%;min-width:0;text-align:left;box-sizing:border-box;grid-template-columns:22px minmax(0,1fr);gap:3px;min-height:30px;padding:2px 3px;background:transparent;color:inherit;border:0;border-bottom:1px solid rgba(31,27,24,.09);border-radius:3px}
-.sky-core-constituents .sky-foundation-row>svg{width:20px;height:20px}
-.sky-core-constituents .sky-foundation-row-name{font-size:.7rem;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:normal}
+/* Learn uses the same glyph/name row geometry as Full Placements, without
+   actual coordinates. Only the selected row reveals its referent. */
+.sky-core-constituents{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:0}
+.sky-core-constituents .sky-foundation-row{width:100%;min-width:0;text-align:left;box-sizing:border-box;grid-template-columns:26px minmax(0,1fr);gap:7px;min-height:32px;padding:4px 10px;background:transparent;color:inherit;border:0;border-bottom:1px solid rgba(31,27,24,.075);border-radius:0}
+.sky-core-constituents .sky-foundation-row-name{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:normal}
 .sky-core-constituents .sky-foundation-row:is(:hover,:focus-visible,[aria-expanded="true"]){background:#eee9e0}
 .sky-core-constituents .sky-foundation-row:focus-visible{outline:1px solid #9b8472;outline-offset:-1px}
 .sky-core-constituent-tile{min-width:0}
-.sky-core-constituent-tile[data-expanded="true"]{grid-column:1/-1;border:1px solid rgba(31,27,24,.2);border-radius:6px;background:#fffdfa;min-width:0;overflow:hidden}
+.sky-core-constituent-tile[data-expanded="true"]{border:1px solid rgba(31,27,24,.2);border-radius:6px;background:#fffdfa;min-width:0;overflow:hidden}
 .sky-core-constituent-tile[data-expanded="true"]>.sky-foundation-row{border-radius:0;background:#eee9e0;border-bottom:1px solid rgba(31,27,24,.12);box-shadow:none}
 .sky-core-constituent-profile{margin:0;min-width:0;border:0;border-radius:0;background:transparent}
 .sky-core-constituent-referent{margin:3px 0 5px;color:#403934;font:600 .72rem/1.35 system-ui,sans-serif}
 .sky-core-pair{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
 .sky-core-pair>.sky-rulership-link{justify-content:flex-start;gap:5px;padding:0;min-height:28px}
-@media(max-width:620px){.sky-core-constituents .sky-foundation-row{min-height:36px}}
+@media(max-width:620px){.sky-core-constituents .sky-foundation-row{min-height:32px}}

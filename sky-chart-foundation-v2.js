@@ -315,16 +315,9 @@ window.RelphiSkyPlacementProfiles=Object.freeze({
 // canonical ledger row and the rulership glyph/medallion primitives.
 const CORE_PAIRS={asc:'dsc',dsc:'asc',mc:'ic',ic:'mc','north-node':'south-node','south-node':'north-node',vertex:'anti-vertex','anti-vertex':'vertex'};
 // The Learn index is grouped by type, independently of actual sky ordering.
-const CORE_CONSTITUENT_GROUPS=Object.freeze([
-  ['Luminaries',['sun','moon']],
-  ['Traditional planets',['mercury','venus','mars','jupiter','saturn']],
-  ['Outer planets',['uranus','neptune','pluto']],
-  ['Other points',['chiron','lilith','part-of-fortune']],
-  ['Lunar nodes',['north-node','south-node']],
-  ['Vertex axis',['vertex','anti-vertex']],
-  ['Angles',['asc','dsc','mc','ic']]
-]);
-function coreConstituentIds(){return CORE_CONSTITUENT_GROUPS.flatMap(([,ids])=>ids).filter(id=>masterAvailable(window.RelphiGlyphRegistry?.get?.(id)||window.RelphiGlyphRegistry?.resolve?.(id)))}
+// One continuous Learn ledger in the Full Sky Card's visible sequence.
+const CORE_CONSTITUENT_ORDER=Object.freeze(['sun','moon','mercury','venus','mars','jupiter','saturn','uranus','neptune','pluto','chiron','lilith','part-of-fortune','vertex','anti-vertex','north-node','south-node','asc','dsc','mc','ic']);
+function coreConstituentIds(){return CORE_CONSTITUENT_ORDER.filter(id=>masterAvailable(window.RelphiGlyphRegistry?.get?.(id)||window.RelphiGlyphRegistry?.resolve?.(id)))}
 function coreRulerSigns(id){const name=window.RelphiGlyphRegistry?.get?.(id)?.name||id;return window.RelphiSkyCardHitsStructure?.templateRulerSigns?.(name)||[]}
 function coreExpandable(id){return coreConstituentIds().includes(id)}
 function learnConstituentProfile(id,asc){
@@ -354,30 +347,20 @@ function learnConstituentProfile(id,asc){
 }
 function renderLearnConstituents(target,asc,selected){
   const ledger=profileElement('div','sky-foundation-ledger sky-core-constituents');
-  const available=new Set(coreConstituentIds());
-  for(const [label,allIds] of CORE_CONSTITUENT_GROUPS){
-    const ids=allIds.filter(id=>available.has(id));if(!ids.length)continue;
-    const group=profileElement('section','sky-core-constituent-group');group.setAttribute('aria-label',label);
-    group.append(profileElement('h3','sky-core-constituent-group-label',label));
-    // Each constituent owns its own disclosure. The selected tile spans
-    // both columns; its original button is the only heading.
-    for(const id of ids){
-      const vocab=window.RelphiSkyVocab?.describeFocus?.('placement',id),entry=window.RelphiGlyphRegistry.get(id),active=id===selected;
-      const {row}=createPlacementRow({id,name:vocab?.name||entry?.name||id,tag:'button'});
-      row.querySelector('.sky-foundation-coordinate').remove();
-      row.dataset.coreConstituent=id;row.setAttribute('aria-expanded',String(active));row.classList.toggle('is-selected',active);
-      row.setAttribute('aria-label',vocab?.name||entry?.name||id);
-      const tile=profileElement('div','sky-core-constituent-tile');
-      tile.dataset.constituentTile=id;
-      tile.dataset.expanded=String(active);
-      tile.append(row);
-      if(active){
-        row.setAttribute('aria-controls','skyCoreConstituentProfile-'+id);
-        tile.append(learnConstituentProfile(id,asc));
-      }
-      group.append(tile);
+  for(const id of coreConstituentIds()){
+    const vocab=window.RelphiSkyVocab?.describeFocus?.('placement',id),entry=window.RelphiGlyphRegistry.get(id),active=id===selected;
+    const {row}=createPlacementRow({id,name:vocab?.name||entry?.name||id,tag:'button'});
+    row.querySelector('.sky-foundation-coordinate').remove();
+    row.dataset.coreConstituent=id;row.setAttribute('aria-expanded',String(active));row.classList.toggle('is-selected',active);
+    row.setAttribute('aria-label',vocab?.name||entry?.name||id);
+    const tile=profileElement('div','sky-core-constituent-tile');
+    tile.dataset.constituentTile=id;tile.dataset.expanded=String(active);
+    tile.append(row);
+    if(active){
+      row.setAttribute('aria-controls','skyCoreConstituentProfile-'+id);
+      tile.append(learnConstituentProfile(id,asc));
     }
-    ledger.append(group);
+    ledger.append(tile);
   }
   target.replaceChildren(ledger);
 }
