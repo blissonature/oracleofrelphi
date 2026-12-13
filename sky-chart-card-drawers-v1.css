@@ -138,6 +138,11 @@
 .sky-rulership-view{box-sizing:border-box;min-width:0;padding:4px 8px 6px;border-bottom:1px solid rgba(31,27,24,.12);background:#fffdfa;color:#211d19;font:650 .67rem/1.2 system-ui,sans-serif}
 .sky-rulership-toolbar{display:flex;align-items:center;gap:5px;min-width:0;margin:0 0 4px}
 .sky-rulership-heading{flex:1;min-width:0;margin:0;font:850 .64rem/1.15 system-ui,sans-serif;letter-spacing:.035em;text-transform:uppercase;color:#5d554e}
+.sky-rulership-dignities{display:inline-flex;align-items:center;gap:4px;flex:none;color:#000}
+.sky-rulership-dignity{display:inline-grid;place-items:center;width:20px;height:22px}
+.sky-rulership-dignity svg{display:block;width:19px;height:19px}
+.sky-rulership-fixed-face-office{display:inline-flex;align-items:center;color:#000}
+.sky-rulership-basis .sky-rulership-fixed-face{width:14.25px;height:14.25px}
 .sky-rulership-control,.sky-rulership-link{appearance:none;background:transparent;color:inherit;border:0;border-radius:3px;cursor:pointer;font:inherit;box-sizing:border-box}
 .sky-rulership-control{min-height:26px;padding:3px 5px}
 .sky-rulership-control[aria-current="page"]{background:#eee9e0}

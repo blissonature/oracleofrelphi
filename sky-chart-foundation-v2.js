@@ -114,8 +114,13 @@ function createPlacementRow({id,name,text='',house=null,color='#332e2a',retrogra
 }
 window.RelphiSkyPlacementRow=Object.freeze({create:createPlacementRow});
 
-// Fixed offices, not a dignity score. The four conditions are independent;
-// Mercury can occupy two cells. Use the symbolic reference as the authority.
+/* Placements owns its original ledger and inline rulership disclosure.
+   Navigation is presentation state only; wheel selection remains with FoundationInteractions. */
+const placementProfiles={A:null,B:null};
+const FACE_SUB=['₁','₂','₃'];
+const OFFICE_NAMES=['House','Sign','Decan'];
+// The symbolic reference owns traditional conditions. Show only the
+// applicable ones, in the existing profile toolbar, without empty cells.
 const DIGNITY_OFFICES=Object.freeze(['domicile','detriment','exaltation','fall']);
 function dignityIcon(office){
   const home=office==='domicile'||office==='detriment';
@@ -123,54 +128,18 @@ function dignityIcon(office){
   icon.append(svg('path',{d:home?'M7 17 L20 5 L33 17 V34 H7 Z':'M20 33 V7 M10 17 L20 7 L30 17',fill:'none',stroke:'currentColor','stroke-width':2.5,'stroke-linecap':'round','stroke-linejoin':'round',...((office==='detriment'||office==='fall')?{transform:'rotate(180 20 20)'}:{})}));
   return icon;
 }
-function decorateSymbolicPlacement(row,record,position,retrograde,jobs){
-  row.classList.add('sky-foundation-row--symbolic');
-  row.dataset.coordinateFull=position.full;
-  row.dataset.retrograde=String(retrograde);
-  const name=row.querySelector('.sky-foundation-row-name'),coordinate=row.querySelector('.sky-foundation-coordinate');
-  const rx=name.querySelector('.sky-placement-rx');
-  if(rx)row.append(rx);
-  coordinate.textContent=position.text;
-  const sign=svg('svg',{viewBox:'-20 -20 40 40',class:'sky-placement-sign-glyph','aria-hidden':'true',focusable:'false'});
-  coordinate.after(sign);
-  jobs.push(drawCanonical(sign,position.sign.toLowerCase(),{radius:16,padding:1,color:'#000'}).catch(error=>glyphFailure(sign,error)));
-  const conditions=window.RELPHI_SYMBOLIC_REFERENCE.traditionalCondition(record.entry.name,position.sign);
-  const labels=[record.entry.name,position.full,retrograde?'retrograde':''].filter(Boolean);
-  if(conditions){
-    const strip=profileElement('span','sky-placement-dignities');
-    for(const office of DIGNITY_OFFICES){
-      const active=conditions.statuses.includes(office),label=office[0].toUpperCase()+office.slice(1);
-      const cell=profileElement('span','sky-placement-dignity-cell');
-      cell.dataset.dignity=office;cell.dataset.active=String(active);
-      cell.title=active?label:'Not in '+office;cell.setAttribute('aria-hidden','true');
-      if(active){cell.append(dignityIcon(office));labels.push(label)}
-      else cell.append(profileElement('span','sky-placement-dignity-placeholder','·'));
-      strip.append(cell);
-    }
-    const face=profileElement('span','sky-placement-decan-ruler');
-    // The exact occupied degree, not rounded display minutes, selects the face.
-    const decan=Math.floor(norm(record.value)%30/10);
-    const ruler=window.RelphiSkyCardHitsStructure?.rulerForDecan(position.signIndex,decan);
-    const entry=window.RelphiGlyphRegistry?.get(ruler);
-    face.dataset.decanRuler=ruler||'';face.title=entry?'Decan ruler: '+entry.name:'Decan ruler unavailable';
-    face.setAttribute('aria-hidden','true');
-    if(entry){
-      const glyph=svg('svg',{viewBox:'-20 -20 40 40','aria-hidden':'true',focusable:'false'});
-      face.append(glyph);jobs.push(drawCanonical(glyph,entry.id,{radius:16,padding:1,color:'#000'}).catch(error=>glyphFailure(glyph,error)));
-      labels.push(face.title);
-    }else face.append(profileElement('span','sky-placement-dignity-placeholder','·'));
-    strip.append(face);row.append(strip);
+function profileDignities(p){
+  const condition=window.RELPHI_SYMBOLIC_REFERENCE?.traditionalCondition(p.entry.name,SIGN_NAMES[p.sign]);
+  if(!condition?.statuses.length)return null;
+  const strip=profileElement('span','sky-rulership-dignities');
+  for(const office of DIGNITY_OFFICES.filter(key=>condition.statuses.includes(key))){
+    const label=office[0].toUpperCase()+office.slice(1);
+    const badge=profileElement('span','sky-rulership-dignity');
+    badge.dataset.dignity=office;badge.title=label;badge.setAttribute('role','img');badge.setAttribute('aria-label',label);
+    badge.append(dignityIcon(office));strip.append(badge);
   }
-  row.dataset.symbolicLabel=labels.join(' · ');
-  row.title=row.dataset.symbolicLabel;
+  return strip;
 }
-
-
-/* Placements owns its original ledger and inline rulership disclosure.
-   Navigation is presentation state only; wheel selection remains with FoundationInteractions. */
-const placementProfiles={A:null,B:null};
-const FACE_SUB=['₁','₂','₃'];
-const OFFICE_NAMES=['House','Sign','Decan'];
 function placementProfileModel(list,cusps,rulership){
   const byId=new Map(list.map(record=>{
     const sign=Math.floor(norm(record.value)/30),decan=Math.floor(norm(record.value)%30/10);
@@ -221,7 +190,19 @@ function profileEdge(slot,state,edge,reverse=false){
   if(edge.sign!=null){
     const basis=profileElement('span','sky-rulership-basis');
     basis.append(profileSign(edge.sign));
-    if(edge.decan!=null)basis.append(profileElement('span','sky-rulership-face',FACE_SUB[edge.decan]));
+    if(edge.decan!=null){
+      basis.append(profileElement('span','sky-rulership-face',FACE_SUB[edge.decan]));
+      if(!reverse&&edge.target){
+        // Fixed office glyph; the colored placement below remains the actual
+        // sky constituent that the existing navigation follows.
+        const fixed=profileGlyph(edge.target,'#000');
+        fixed.classList.add('sky-rulership-fixed-face');
+        const name=window.RelphiGlyphRegistry?.get(edge.target)?.name||edge.target;
+        const office=profileElement('span','sky-rulership-fixed-face-office');
+        office.dataset.decanRuler=edge.target;office.title='Decan ruler: '+name;office.setAttribute('role','img');office.setAttribute('aria-label',office.title);
+        office.append(fixed);basis.append(office);
+      }
+    }
     basis.append(profileElement('span','',reverse?'←':'→'));
     cell.append(basis);
   }
@@ -244,7 +225,8 @@ function renderPlacementProfiles(slot,focus=false){
   host.style.order=row.style.order||'0';
   row.after(host);host.replaceChildren();host.setAttribute('aria-label',p.entry.name+' rulerships');
   const top=profileElement('div','sky-rulership-toolbar');
-  const heading=profileElement('h3','sky-rulership-heading',p.entry.name+' in '+SIGN_NAMES[p.sign]);heading.tabIndex=-1;top.append(heading);
+  const heading=profileElement('h3','sky-rulership-heading','Rulerships');heading.tabIndex=-1;top.append(heading);
+  const dignity=profileDignities(p);if(dignity)top.append(dignity);
   if(state.trail.length>1){
     top.append(profileButton('← Back',()=>{
       state.trail.pop();renderPlacementProfiles(slot,true);
@@ -365,7 +347,7 @@ function renderLearnConstituents(target,asc,selected){
   target.replaceChildren(ledger);
 }
 window.RelphiSkyLearnConstituents=Object.freeze({render:renderLearnConstituents,expandable:coreExpandable});
-function renderCard(slot,payload,list,cusps){const panel=document.getElementById(`skyFoundation${slot}`);if(!panel)return[];const label=window.RelphiSkyStartupMode?.compareMode?.()?`Sky ${slot}`:'Sky Card';panel.querySelector('.sky-foundation-slot').textContent=label;panel.setAttribute('aria-label',label);panel.querySelector('.sky-foundation-name').textContent=payload?.name||'';const refs=window.RelphiSkyCardShell?.ensure?.(slot,payload),mount=refs?.placements||panel.querySelector('.sky-foundation-body');mount.replaceChildren();const moonRange=moonRangeRecords(payload);if(!list.length&&!moonRange){mount.innerHTML='<p class="sky-foundation-empty">No approved canonical placements are available for this sky.</p>';return[]}const ledger=document.createElement('div');ledger.className='sky-foundation-ledger';mount.appendChild(ledger);const color=spec()?.SKY?.[slot]||'#333',jobs=[],hasHouses=profile(payload).timeUnknown!==true;list.forEach(record=>{const position=window.RelphiSkyCoordinatePrecision.formatPlacement(record.value),house=hasHouses?houseFor(record.value,cusps):null,retrograde=recordRetrograde(record,payload),{row,ready}=createPlacementRow({id:record.id,name:record.entry.name,text:position.full,house,color,retrograde});decorateSymbolicPlacement(row,record,position,retrograde,jobs);ledger.appendChild(row);jobs.push(ready)});if(moonRange){const entry=window.RelphiGlyphRegistry?.resolve?.('moon')||window.RelphiGlyphRegistry?.get?.('moon'),row=document.createElement('div');row.className='sky-foundation-row sky-foundation-row--range';row.dataset.placement='moon-range';row.innerHTML=`<svg viewBox="-20 -20 40 40" aria-label="Moon"></svg><span class="sky-foundation-row-name">Moon</span><span class="sky-foundation-coordinate">${esc(moonRangeText(payload))}</span><span class="sky-foundation-range-note">Without a known time, the Moon’s position can only be narrowed to this range.</span>`;const mercuryRow=[...ledger.children].find(node=>String(node.querySelector?.('.sky-foundation-row-name')?.textContent||'').trim()==='Mercury');if(mercuryRow)ledger.insertBefore(row,mercuryRow);else ledger.appendChild(row);const host=row.querySelector('svg');if(entry?.id)jobs.push(drawCanonical(host,entry.id,{radius:16,padding:1,color}).catch(error=>glyphFailure(host,error)))}mountPlacementProfiles(slot,mount,ledger,list,hasHouses?cusps:[],payload);return jobs}
+function renderCard(slot,payload,list,cusps){const panel=document.getElementById(`skyFoundation${slot}`);if(!panel)return[];const label=window.RelphiSkyStartupMode?.compareMode?.()?`Sky ${slot}`:'Sky Card';panel.querySelector('.sky-foundation-slot').textContent=label;panel.setAttribute('aria-label',label);panel.querySelector('.sky-foundation-name').textContent=payload?.name||'';const refs=window.RelphiSkyCardShell?.ensure?.(slot,payload),mount=refs?.placements||panel.querySelector('.sky-foundation-body');mount.replaceChildren();const moonRange=moonRangeRecords(payload);if(!list.length&&!moonRange){mount.innerHTML='<p class="sky-foundation-empty">No approved canonical placements are available for this sky.</p>';return[]}const ledger=document.createElement('div');ledger.className='sky-foundation-ledger';mount.appendChild(ledger);const color=spec()?.SKY?.[slot]||'#333',jobs=[],hasHouses=profile(payload).timeUnknown!==true;list.forEach(record=>{const position=window.RelphiSkyCoordinatePrecision.formatPlacement(record.value),house=hasHouses?houseFor(record.value,cusps):null,{row,ready}=createPlacementRow({id:record.id,name:record.entry.name,text:position.full,house,color,retrograde:recordRetrograde(record,payload)});ledger.appendChild(row);jobs.push(ready)});if(moonRange){const entry=window.RelphiGlyphRegistry?.resolve?.('moon')||window.RelphiGlyphRegistry?.get?.('moon'),row=document.createElement('div');row.className='sky-foundation-row sky-foundation-row--range';row.dataset.placement='moon-range';row.innerHTML=`<svg viewBox="-20 -20 40 40" aria-label="Moon"></svg><span class="sky-foundation-row-name">Moon</span><span class="sky-foundation-coordinate">${esc(moonRangeText(payload))}</span><span class="sky-foundation-range-note">Without a known time, the Moon’s position can only be narrowed to this range.</span>`;const mercuryRow=[...ledger.children].find(node=>String(node.querySelector?.('.sky-foundation-row-name')?.textContent||'').trim()==='Mercury');if(mercuryRow)ledger.insertBefore(row,mercuryRow);else ledger.appendChild(row);const host=row.querySelector('svg');if(entry?.id)jobs.push(drawCanonical(host,entry.id,{radius:16,padding:1,color}).catch(error=>glyphFailure(host,error)))}mountPlacementProfiles(slot,mount,ledger,list,hasHouses?cusps:[],payload);return jobs}
 function relationships(a,b){const harmonic=window.RelphiHarmonicOrb,aspects=harmonic?.aspects||[],limit=harmonic?.maxWindow??12,result=[];for(const left of a)for(const right of b)for(const aspect of aspects){const relation=harmonic?.relation?.(left,right,aspect,separation(left.value,right.value),limit);if(relation)result.push(relation)}return result.sort((x,y)=>x.phaseError-y.phaseError||x.harmonicOrder-y.harmonicOrder||x.orb-y.orb)}
 function redundantIntraskyPair(left,right){return REDUNDANT_INTRASKY_PAIRS.has([String(left||''),String(right||'')].sort().join('|'))}
 function intraskyRelationships(list,slot){const harmonic=window.RelphiHarmonicOrb,aspects=harmonic?.aspects||[],windowValue=Number(harmonic?.maxWindow)||12,result=[];for(let i=0;i<list.length;i+=1)for(let j=i+1;j<list.length;j+=1){const left=list[i],right=list[j];if(redundantIntraskyPair(left.id,right.id))continue;const distance=separation(left.value,right.value);aspects.forEach(aspect=>{const relation=harmonic?.relation?.(left,right,aspect,distance,windowValue);if(relation)result.push({...relation,scope:slot==='A'?'intra-a':'intra-b'})})}return result.sort((a,b)=>a.phaseError-b.phaseError||a.harmonicOrder-b.harmonicOrder||a.orb-b.orb)}

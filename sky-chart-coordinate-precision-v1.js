@@ -122,7 +122,7 @@
   function correctLedger(slot,maps) {
     const panel = document.getElementById(slot === 'A' ? 'skyFoundationA' : 'skyFoundationB');
     if (!panel || !maps.byName.size) return;
-    panel.querySelectorAll('.sky-foundation-row:not([data-canonical-ledger-identity])').forEach(row => {
+    panel.querySelectorAll('.sky-foundation-row').forEach(row => {
       const name = row.querySelector('.sky-foundation-row-name')?.textContent;
       const exact = maps.byName.get(key(name));
       const coordinate = exact ? formatPlacement(exact.signIndex*30+exact.degree+exact.minute/60+exact.second/3600) : null;

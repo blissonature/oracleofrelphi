@@ -45,37 +45,23 @@ try{
    assert.deepEqual(await A.locator('[data-sky-drawer-tab]').evaluateAll(ns=>ns.map(n=>n.dataset.skyDrawerTab)),['placements','houses','rulers','vocab'],'four aligned primary views');
    assert.equal(await A.getByRole('button',{name:'Rulerships',exact:true}).count(),0,'no separate mode control');
    const original=id=>ledger.locator(':scope > .sky-foundation-row[data-placement="'+id+'"]');
-   // Seven wanderers, fixed independent cells, known face ruler, canonical glyphs.
-   const traditional=['sun','moon','mercury','venus','mars','jupiter','saturn'];
-   assert.equal(await ledger.locator('.sky-placement-dignities').count(),7);
-   const active=id=>original(id).locator('[data-dignity][data-active="true"]').evaluateAll(ns=>ns.map(n=>n.dataset.dignity));
-   assert.deepEqual(await active('sun'),['fall']);
-   assert.deepEqual(await active('moon'),['domicile']);
-   assert.deepEqual(await active('venus'),['fall']);
-   assert.deepEqual(await active('mars'),[]);
-   for(const id of traditional){
-     const row=original(id);
-     assert.deepEqual(await row.locator('[data-dignity]').evaluateAll(ns=>ns.map(n=>n.dataset.dignity)),['domicile','detriment','exaltation','fall']);
-     assert.equal(await row.locator('.sky-placement-decan-ruler svg').count(),1);
-     assert(await row.locator('.sky-placement-decan-ruler').getAttribute('data-decan-ruler'));
-     assert.equal(await row.locator('.sky-foundation-row-name').evaluate(n=>getComputedStyle(n).clipPath),'inset(50%)');
-     assert.equal(await row.locator('.sky-foundation-coordinate').innerText(),row && (await row.getAttribute('data-coordinate-full')).split(' ')[0]);
-     assert(await row.evaluate(n=>n.scrollWidth<=n.clientWidth+2),'compact row fits '+id);
-     assert(await row.locator('.sky-placement-dignities').evaluate(n=>n.scrollWidth<=n.clientWidth+1),'dignity strip fits '+id);
-     assert(await row.locator('.sky-placement-decan-ruler svg').evaluate(n=>n.getBoundingClientRect().width<n.closest('.sky-foundation-row').querySelector(':scope > svg').getBoundingClientRect().width));
-   }
-   assert.equal(await original('moon').locator('.sky-placement-decan-ruler').getAttribute('data-decan-ruler'),'moon');
-   assert.equal(await original('venus').locator('.sky-placement-decan-ruler').getAttribute('data-decan-ruler'),'venus');
-   assert.equal(await original('uranus').locator('.sky-placement-dignities').count(),0);
+   // Restore readable names and full coordinate text; no dignity strip in the ledger.
+   assert.equal(await ledger.locator(':scope > .sky-foundation-row [data-dignity]').count(),0);
+   assert.equal(await ledger.locator(':scope > .sky-foundation-row [data-decan-ruler]').count(),0);
+   assert.equal(await original('sun').locator('.sky-foundation-row-name').innerText(),'Sun');
+   assert.match(await original('sun').locator('.sky-foundation-coordinate').innerText(),/15°30′ Libra/);
+   assert(await original('sun').locator('.sky-foundation-row-name').evaluate(n=>n.getBoundingClientRect().width>10&&getComputedStyle(n).clipPath==='none'));
+   assert(await original('sun').locator('.sky-foundation-house .relphi-house-medallion').count());
    const overlap=await page.evaluate(()=>{const r=window.RELPHI_SYMBOLIC_REFERENCE;return [r.traditionalCondition('Mercury','Virgo').statuses,r.traditionalCondition('Mercury','Pisces').statuses]});
    assert.deepEqual(overlap,[['domicile','exaltation'],['detriment','fall']]);
-   console.log(target,'PASS glyph-only coordinates, independent dignity placeholders, decan self-rule, no overflow',viewport.width);
    const view=A.locator('.sky-rulership-view');
    const current=()=>view.evaluate(el=>el.previousElementSibling.dataset.placement);
    const ruler=office=>view.locator('.sky-rulership-matrix [data-rulership-office="'+office+'"]');
    await A.screenshot({path:'test-results/placements-'+target+'-original-'+viewport.width+'.png'});
    await act(original('mars'));
    await view.waitFor({state:'visible'});
+   assert.equal(await view.locator('.sky-rulership-dignities').count(),0,'no empty dignity allocation');
+   assert.equal(await view.locator('.sky-rulership-matrix [data-decan-ruler]').getAttribute('data-decan-ruler'),'venus');
    assert.equal(await current(),'mars','profile follows original Mars row');
    assert.equal(await original('mars').getAttribute('aria-expanded'),'true');
    assert.equal(await originalRows.count(),originalCount,'no duplicated placement rows');
@@ -87,7 +73,12 @@ try{
    await A.screenshot({path:'test-results/placements-'+target+'-inline-'+viewport.width+'.png'});
    if(!mobile){await ruler(0).hover();await page.waitForFunction(()=>document.querySelector('#skyFoundationWheelMount [data-sky="A"][data-placement="sun"].is-hovered'));}
    await act(ruler(0));assert.equal(await current(),'sun');
+   assert.deepEqual(await view.locator('[data-dignity]').evaluateAll(ns=>ns.map(n=>n.dataset.dignity)),['fall']);
    await act(ruler(1));assert.equal(await current(),'venus');
+   assert.deepEqual(await view.locator('[data-dignity]').evaluateAll(ns=>ns.map(n=>n.dataset.dignity)),['fall']);
+   assert.equal(await view.locator('.sky-rulership-matrix [data-decan-ruler]').getAttribute('data-decan-ruler'),'venus');
+   assert(await view.locator('.sky-rulership-fixed-face').evaluate(n=>n.getBoundingClientRect().width<n.closest('td').querySelector('.sky-rulership-link .sky-rulership-glyph').getBoundingClientRect().width),'office glyph smaller than actual placement');
+   await A.screenshot({path:'test-results/placements-'+target+'-venus-dignity-'+viewport.width+'.png'});
    await act(ruler(1));assert.equal(await current(),'mercury');
    await act(ruler(1));assert.equal(await current(),'venus');
    assert(await view.getByText('Returning circuit',{exact:false}).isVisible());
@@ -102,8 +93,13 @@ try{
    const angleHeading=ledger.locator('.sky-foundation-ledger-angle-heading');
    await angleHeading.waitFor();
    assert(await angleHeading.locator('[data-placement-house-system]').isVisible(),'house system control retained');
+   await act(original('moon'));
+   assert.deepEqual(await view.locator('[data-dignity]').evaluateAll(ns=>ns.map(n=>n.dataset.dignity)),['domicile']);
+   assert.equal(await view.locator('.sky-rulership-matrix [data-decan-ruler]').getAttribute('data-decan-ruler'),'moon');
+   await act(view.getByRole('button',{name:'Close rulership profile'}));
    await act(original('asc'));
    assert.equal(await current(),'asc');
+   assert.equal(await view.locator('.sky-rulership-dignities').count(),0);
    await page.waitForFunction(()=>{const v=document.querySelector('#skyFoundationA .sky-rulership-view');return v&&getComputedStyle(v).order===getComputedStyle(v.previousElementSibling).order});
    assert(await view.evaluate(el=>el.getBoundingClientRect().top>=el.previousElementSibling.getBoundingClientRect().bottom-1),'angle profile visually follows its row');
    await act(view.getByRole('button',{name:'Close rulership profile'}));
@@ -114,7 +110,7 @@ try{
    assert.equal(await unknownRow.locator('td').nth(1).locator('button').getAttribute('data-rulership-target'),'mercury');
    assert.equal(await unknownRow.locator('.relphi-house-medallion').count(),0);
    assert(await B.locator('.sky-rulership-matrix').evaluate(el=>el.scrollWidth<=el.clientWidth+2),'no matrix overflow');
-   console.log(target,'PASS original placements ledger, inline profile, medallions, angles, recursive circuit, inverse offices, wheel selection, known/unknown sky isolation, '+viewport.width);
+   console.log(target,'PASS readable ledger, applicable-only expanded dignities, diminished fixed face glyph, inline navigation, medallions, angles, recursive circuit, inverse offices, wheel selection, known/unknown sky isolation, '+viewport.width);
    await act(A.locator('[data-sky-drawer-tab="vocab"]'));await A.locator('[data-sky-vocab-panel]').waitFor({state:'visible'});
    await act(A.locator('[data-sky-drawer-tab="houses"]'));await A.locator('[data-card-house-perspective="signs"]').waitFor({state:'visible'});await act(A.locator('[data-card-house-perspective="signs"]'));assert.equal(await A.locator('.sky-card-sign-row').count(),12);
    await act(A.locator('[data-sky-drawer-tab="rulers"]'));await A.locator('.sky-card-rulers-grid').waitFor({state:'visible'});
