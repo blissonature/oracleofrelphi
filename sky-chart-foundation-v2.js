@@ -314,18 +314,24 @@ window.RelphiSkyPlacementProfiles=Object.freeze({
 // Learn constituents are identities, not fabricated placements. Reuse the
 // canonical ledger row and the rulership glyph/medallion primitives.
 const CORE_PAIRS={asc:'dsc',dsc:'asc',mc:'ic',ic:'mc','north-node':'south-node','south-node':'north-node',vertex:'anti-vertex','anti-vertex':'vertex'};
-function coreConstituentIds(){return ORDER.filter(id=>masterAvailable(window.RelphiGlyphRegistry?.get?.(id)||window.RelphiGlyphRegistry?.resolve?.(id)))}
+// The Learn index is grouped by type, independently of actual sky ordering.
+const CORE_CONSTITUENT_GROUPS=Object.freeze([
+  ['Luminaries',['sun','moon']],
+  ['Traditional planets',['mercury','venus','mars','jupiter','saturn']],
+  ['Outer planets',['uranus','neptune','pluto']],
+  ['Other points',['chiron','lilith','part-of-fortune']],
+  ['Lunar nodes',['north-node','south-node']],
+  ['Vertex axis',['vertex','anti-vertex']],
+  ['Angles',['asc','dsc','mc','ic']]
+]);
+function coreConstituentIds(){return CORE_CONSTITUENT_GROUPS.flatMap(([,ids])=>ids).filter(id=>masterAvailable(window.RelphiGlyphRegistry?.get?.(id)||window.RelphiGlyphRegistry?.resolve?.(id)))}
 function coreRulerSigns(id){const name=window.RelphiGlyphRegistry?.get?.(id)?.name||id;return window.RelphiSkyCardHitsStructure?.templateRulerSigns?.(name)||[]}
-function coreExpandable(id){return !!CORE_PAIRS[id]||coreRulerSigns(id).length>0}
-function renderLearnConstituents(target,asc,selected){
-  const ledger=profileElement('div','sky-foundation-ledger sky-core-constituents');
-  for(const id of coreConstituentIds()){
-    const vocab=window.RelphiSkyVocab?.describeFocus?.('placement',id),entry=window.RelphiGlyphRegistry.get(id),expandable=coreExpandable(id),active=expandable&&id===selected;
-    const {row}=createPlacementRow({id,name:vocab?.name||entry?.name||id,text:vocab?.description||'',tag:expandable?'button':'div'});
-    if(expandable){row.dataset.coreConstituent=id;row.setAttribute('aria-expanded',String(active));row.classList.toggle('is-selected',active)}
-    ledger.append(row);
-    if(!active)continue;
-    const profile=profileElement('section','sky-rulership-view');profile.setAttribute('aria-label',(vocab?.name||id)+' constituents');
+function coreExpandable(id){return coreConstituentIds().includes(id)}
+function learnConstituentProfile(id,asc){
+    const vocab=window.RelphiSkyVocab?.describeFocus?.('placement',id),entry=window.RelphiGlyphRegistry.get(id);
+    const profile=profileElement('section','sky-rulership-view sky-core-constituent-profile');profile.setAttribute('aria-label',(vocab?.name||entry?.name||id)+' constituents');
+    profile.id='skyCoreConstituentProfile-'+id;
+    if(vocab?.description)profile.append(profileElement('p','sky-core-constituent-referent',vocab.description));
     const signs=coreRulerSigns(id);
     if(signs.length){
       const table=profileElement('table','sky-rulership-matrix');table.setAttribute('aria-label','Domicile jurisdiction');
@@ -339,10 +345,34 @@ function renderLearnConstituents(target,asc,selected){
     }
     const pair=CORE_PAIRS[id];
     if(pair){
-      const line=profileElement('div','sky-core-pair');line.append(profileElement('span','','Opposite point'));
-      const button=profileElement('button','sky-rulership-link');button.type='button';button.dataset.coreConstituent=pair;button.setAttribute('aria-label',window.RelphiSkyVocab?.describeFocus?.('placement',pair)?.name||pair);button.append(profileGlyph(pair));line.append(button);profile.append(line);
+      const other=window.RelphiSkyVocab?.describeFocus?.('placement',pair),line=profileElement('div','sky-core-pair');
+      const button=profileElement('button','sky-rulership-link');button.type='button';button.dataset.coreConstituent=pair;button.setAttribute('aria-label',other?.name||pair);button.append(profileGlyph(pair),profileElement('span','',other?.name||pair));line.append(button);
+      if(other?.description)line.append(profileElement('p','sky-core-constituent-referent',other.description));
+      profile.append(line);
     }
-    ledger.append(profile);
+    return profile;
+}
+function renderLearnConstituents(target,asc,selected){
+  const ledger=profileElement('div','sky-foundation-ledger sky-core-constituents');
+  const available=new Set(coreConstituentIds());
+  for(const [label,allIds] of CORE_CONSTITUENT_GROUPS){
+    const ids=allIds.filter(id=>available.has(id));if(!ids.length)continue;
+    const group=profileElement('section','sky-core-constituent-group');group.setAttribute('aria-label',label);
+    group.append(profileElement('h3','sky-core-constituent-group-label',label));
+    for(let i=0;i<ids.length;i+=2){
+      const pair=ids.slice(i,i+2);
+      for(const id of pair){
+        const vocab=window.RelphiSkyVocab?.describeFocus?.('placement',id),entry=window.RelphiGlyphRegistry.get(id),active=id===selected;
+        const {row}=createPlacementRow({id,name:vocab?.name||entry?.name||id,tag:'button'});
+        row.querySelector('.sky-foundation-coordinate').remove();
+        row.dataset.coreConstituent=id;row.setAttribute('aria-expanded',String(active));row.classList.toggle('is-selected',active);
+        row.setAttribute('aria-label',vocab?.name||entry?.name||id);
+        if(active)row.setAttribute('aria-controls','skyCoreConstituentProfile-'+id);
+        group.append(row);
+      }
+      if(pair.includes(selected))group.append(learnConstituentProfile(selected,asc));
+    }
+    ledger.append(group);
   }
   target.replaceChildren(ledger);
 }

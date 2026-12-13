@@ -4,6 +4,7 @@ on:
     paths:
       - 'sky-chart-foundation-v2.js'
       - 'sky-chart-foundation-v1.css'
+      - 'sky-chart-foundation-interactions-v1.css'
       - 'relphi-symbolic-reference.js'
       - 'sky-chart-coordinate-precision-v1.js'
       - 'sky-chart-quick-copy-v2.js'

@@ -125,7 +125,24 @@ try{
    const core=learn.locator('#skyFoundationLearnCore');
    await core.locator('[data-core-tab="constituents"]').waitFor({state:'visible',timeout:45000});
    await act(core.locator('[data-core-tab="constituents"]'));
-   const venus=core.locator('.sky-core-constituents > [data-core-constituent="venus"]');
+   const index=core.locator('.sky-core-constituents');
+   await index.waitFor({state:'visible'});
+   assert.deepEqual(await index.locator('.sky-core-constituent-group-label').allTextContents(),['Luminaries','Traditional planets','Outer planets','Other points','Lunar nodes','Vertex axis','Angles']);
+   assert.equal(await index.locator('button.sky-foundation-row').count(),21,'every constituent appears once and is actionable');
+   assert.equal(await index.locator('.sky-core-constituent-referent').count(),0,'referents collapsed initially');
+   assert(await index.evaluate(n=>n.scrollWidth<=n.clientWidth+1),'compact index fits width');
+   const indexHeight=await index.evaluate(n=>n.getBoundingClientRect().height);
+   console.log(target,'CORE COLLAPSED HEIGHT',indexHeight,viewport.width);
+   await core.screenshot({path:'test-results/placements-'+target+'-core-index-'+viewport.width+'.png'});
+   const selectCore=id=>index.locator('button.sky-foundation-row[data-core-constituent="'+id+'"]');
+   for(const id of ['uranus','chiron','part-of-fortune','vertex','asc']){
+     await act(selectCore(id));await index.locator('.sky-core-constituent-profile').waitFor({state:'visible'});
+     assert.equal(await index.locator('.sky-core-constituent-profile').count(),1,'one exclusive profile');
+     assert(await selectCore(id).getAttribute('aria-expanded')==='true');
+     assert(await index.locator('.sky-core-constituent-profile .sky-core-constituent-referent').first().isVisible());
+     await act(selectCore(id));assert.equal(await index.locator('.sky-core-constituent-profile').count(),0,'click again closes');
+   }
+   const venus=selectCore('venus');
    await venus.waitFor({state:'visible'});await act(venus);
    await core.locator('.sky-rulership-view[aria-label="Venus constituents"]').waitFor({state:'visible'});
    assert.deepEqual(await core.locator('.sky-rulership-view .relphi-house-medallion').evaluateAll(ns=>ns.map(n=>Number(n.dataset.house))),[2,7]);
