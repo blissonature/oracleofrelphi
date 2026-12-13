@@ -142,6 +142,18 @@ try{
      assert(await index.locator('.sky-core-constituent-profile .sky-core-constituent-referent').first().isVisible());
      await act(selectCore(id));assert.equal(await index.locator('.sky-core-constituent-profile').count(),0,'click again closes');
    }
+   await act(selectCore('mercury'));
+   const mercuryProfile=index.locator('.sky-core-constituent-profile');
+   await mercuryProfile.waitFor({state:'visible'});
+   const geometry=await mercuryProfile.evaluate(n=>{
+     const group=n.parentElement,tiles=[...group.querySelectorAll(':scope > button.sky-foundation-row')],r=n.getBoundingClientRect();
+     return {ids:tiles.map(t=>t.dataset.coreConstituent),below:tiles.every(t=>t.getBoundingClientRect().bottom<=r.top+1),last:group.lastElementChild===n,heading:n.querySelector('.sky-core-profile-heading')?.textContent};
+   });
+   assert.deepEqual(geometry.ids,['mercury','venus','mars','jupiter','saturn']);
+   assert(geometry.below&&geometry.last,'expanded profile never interrupts its group chooser');
+   assert.equal(geometry.heading,'Mercury');
+   await core.screenshot({path:'test-results/placements-'+target+'-core-mercury-group-'+viewport.width+'.png'});
+   await act(selectCore('mercury'));
    const venus=selectCore('venus');
    await venus.waitFor({state:'visible'});await act(venus);
    await core.locator('.sky-rulership-view[aria-label="Venus constituents"]').waitFor({state:'visible'});

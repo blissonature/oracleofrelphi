@@ -331,6 +331,9 @@ function learnConstituentProfile(id,asc){
     const vocab=window.RelphiSkyVocab?.describeFocus?.('placement',id),entry=window.RelphiGlyphRegistry.get(id);
     const profile=profileElement('section','sky-rulership-view sky-core-constituent-profile');profile.setAttribute('aria-label',(vocab?.name||entry?.name||id)+' constituents');
     profile.id='skyCoreConstituentProfile-'+id;
+    const heading=profileElement('h4','sky-core-profile-heading');
+    heading.append(profileGlyph(id,'#211d19'),profileElement('span','',vocab?.name||entry?.name||id));
+    profile.append(heading);
     if(vocab?.description)profile.append(profileElement('p','sky-core-constituent-referent',vocab.description));
     const signs=coreRulerSigns(id);
     if(signs.length){
@@ -359,19 +362,18 @@ function renderLearnConstituents(target,asc,selected){
     const ids=allIds.filter(id=>available.has(id));if(!ids.length)continue;
     const group=profileElement('section','sky-core-constituent-group');group.setAttribute('aria-label',label);
     group.append(profileElement('h3','sky-core-constituent-group-label',label));
-    for(let i=0;i<ids.length;i+=2){
-      const pair=ids.slice(i,i+2);
-      for(const id of pair){
-        const vocab=window.RelphiSkyVocab?.describeFocus?.('placement',id),entry=window.RelphiGlyphRegistry.get(id),active=id===selected;
-        const {row}=createPlacementRow({id,name:vocab?.name||entry?.name||id,tag:'button'});
-        row.querySelector('.sky-foundation-coordinate').remove();
-        row.dataset.coreConstituent=id;row.setAttribute('aria-expanded',String(active));row.classList.toggle('is-selected',active);
-        row.setAttribute('aria-label',vocab?.name||entry?.name||id);
-        if(active)row.setAttribute('aria-controls','skyCoreConstituentProfile-'+id);
-        group.append(row);
-      }
-      if(pair.includes(selected))group.append(learnConstituentProfile(selected,asc));
+    // Keep the constituent chooser intact. The selected profile belongs
+    // below the whole group, never between rows of sibling choices.
+    for(const id of ids){
+      const vocab=window.RelphiSkyVocab?.describeFocus?.('placement',id),entry=window.RelphiGlyphRegistry.get(id),active=id===selected;
+      const {row}=createPlacementRow({id,name:vocab?.name||entry?.name||id,tag:'button'});
+      row.querySelector('.sky-foundation-coordinate').remove();
+      row.dataset.coreConstituent=id;row.setAttribute('aria-expanded',String(active));row.classList.toggle('is-selected',active);
+      row.setAttribute('aria-label',vocab?.name||entry?.name||id);
+      if(active)row.setAttribute('aria-controls','skyCoreConstituentProfile-'+id);
+      group.append(row);
     }
+    if(ids.includes(selected))group.append(learnConstituentProfile(selected,asc));
     ledger.append(group);
   }
   target.replaceChildren(ledger);
