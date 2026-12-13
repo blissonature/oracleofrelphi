@@ -416,7 +416,7 @@ function renderLearnConstituents(target,asc,selected){
     const tile=profileElement('div','sky-core-constituent-tile');
     tile.dataset.constituentTile=id;tile.dataset.expanded=String(active);
     const header=profileElement('div','sky-core-constituent-header');header.append(row);
-    if(active&&signs.length)header.append(coreMetathesisHeader(id));
+    if(active&&signs.length)row.append(coreMetathesisHeader(id));
     tile.append(header);
     if(active){
       row.setAttribute('aria-controls','skyCoreConstituentProfile-'+id);

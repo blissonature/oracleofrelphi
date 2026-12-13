@@ -652,14 +652,15 @@ html[data-sky-last-mode="learn"]:has(#skyFoundationA [data-sky-drawer="where"][o
 /* Learn uses the same glyph/name row geometry as Full Placements, without
    actual coordinates. Only the selected row reveals its referent. */
 .sky-core-constituents{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:0}
-.sky-core-constituent-header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;min-width:0;border-bottom:1px solid rgba(31,27,24,.075)}
+.sky-core-constituent-header{min-width:0;border-bottom:1px solid rgba(31,27,24,.075)}
 .sky-core-constituents .sky-foundation-row{width:100%;min-width:0;text-align:left;box-sizing:border-box;grid-template-columns:26px minmax(0,1fr);gap:7px;min-height:34px;padding:4px 10px;background:transparent;color:inherit;border:0;border-radius:0}
+.sky-core-constituents .sky-foundation-row:has(>.sky-core-metathesis){grid-template-columns:26px minmax(0,1fr) auto}
 .sky-core-constituents .sky-foundation-row-name{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:normal}
 .sky-core-constituents .sky-foundation-row:is(:hover,:focus-visible,[aria-expanded="true"]){background:#eee9e0}
 .sky-core-constituents .sky-foundation-row:focus-visible{outline:1px solid #9b8472;outline-offset:-1px}
 .sky-core-constituent-tile{min-width:0}
 .sky-core-constituent-tile[data-expanded="true"]{border:1px solid rgba(31,27,24,.2);border-radius:6px;background:#fffdfa;min-width:0;overflow:hidden}
-.sky-core-constituent-tile[data-expanded="true"]>.sky-core-constituent-header{background:#eee9e0;border-bottom-color:rgba(31,27,24,.12)}
+.sky-core-constituent-tile[data-expanded="true"]>.sky-core-constituent-header{border-bottom-color:rgba(31,27,24,.12)}
 .sky-core-constituent-tile>.sky-core-constituent-profile{margin:0;min-width:0;padding:10px 8px 8px;border:0;border-radius:0;background:transparent}
 .sky-core-constituent-referent{margin:0 0 8px;color:#403934;font:600 .72rem/1.45 system-ui,sans-serif}
 .sky-core-pair{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
@@ -679,7 +680,7 @@ html[data-sky-last-mode="learn"]:has(#skyFoundationA [data-sky-drawer="where"][o
 .sky-core-hand-caption .sky-rulership-glyph{width:16px;height:16px;flex:none}
 .sky-core-hand-house{display:flex;align-items:center;justify-content:center;gap:3px;min-height:28px;font:650 .62rem/1 system-ui,sans-serif}
 .sky-core-hand-house .relphi-house-medallion{width:22px;height:22px}
-.sky-core-metathesis{display:grid;place-items:center;min-width:36px;min-height:34px;margin-right:4px;color:inherit}
+.sky-core-metathesis{display:grid;place-items:center;min-width:36px;min-height:25px;color:inherit}
 .sky-core-hand-house:hover,.sky-core-sign-unit:hover{background:#e4ded3}
 .sky-core-metathesis-icon{display:block;width:25px;height:25px}
 .sky-core-hand-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:1px solid #cfc8bf;border-radius:4px;background:#f0ede8;color:#77716a;font:650 .65rem/1.2 system-ui,sans-serif}

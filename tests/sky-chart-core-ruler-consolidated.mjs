@@ -78,11 +78,12 @@ try{
    const headerGeometry=await tile(id).evaluate(el=>{
     const header=el.querySelector('.sky-core-constituent-header'),row=header.querySelector('.sky-foundation-row'),mark=header.querySelector('[data-metathesis]'),referent=el.querySelector('.sky-core-constituent-referent');
     const h=header.getBoundingClientRect(),r=referent.getBoundingClientRect(),m=mark.getBoundingClientRect(),b=row.getBoundingClientRect();
-    return {clearance:r.top-h.bottom,shadow:getComputedStyle(row).filter,headerRight:m.left>=b.right-1&&m.right<=h.right+1,aligned:Math.abs(m.top-b.top)<2};
+    const name=row.querySelector('.sky-foundation-row-name').getBoundingClientRect();
+    return {clearance:r.top-h.bottom,shadow:getComputedStyle(row).filter,headerRight:row.contains(mark)&&m.left>=name.right-1&&m.right<=b.right+1,aligned:Math.abs((m.top+m.bottom)-(b.top+b.bottom))<3,fullWidth:Math.abs(b.left-h.left)<1&&Math.abs(b.right-h.right)<1,oneBackground:getComputedStyle(row).backgroundColor!=='rgba(0, 0, 0, 0)'&&getComputedStyle(header).backgroundColor==='rgba(0, 0, 0, 0)'&&getComputedStyle(mark).backgroundColor==='rgba(0, 0, 0, 0)'};
    });
    assert(headerGeometry.clearance>=9,'referent clear of header: '+JSON.stringify(headerGeometry));
    assert.equal(headerGeometry.shadow,'none');
-   assert(headerGeometry.headerRight&&headerGeometry.aligned,JSON.stringify(headerGeometry));
+   assert(headerGeometry.headerRight&&headerGeometry.aligned&&headerGeometry.fullWidth&&headerGeometry.oneBackground,JSON.stringify(headerGeometry));
    if(['mars','sun','moon','saturn'].includes(id))await tile(id).screenshot({path:'test-results/mercury-consolidated-'+target+'-'+id+'-'+width+'.png'});
    if(id==='sun'){
     await act(current.locator('[data-core-luminary-partner="moon"]'));await profile('moon').waitFor();
