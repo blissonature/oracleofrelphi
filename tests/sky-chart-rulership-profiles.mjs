@@ -113,17 +113,19 @@ try{
      const w=document.querySelector('#skyFoundationWheelMount>.sky-foundation-wheel'),list=document.querySelector('#skyFoundationRelationshipList');
      const selects=q=>[...w.querySelectorAll(q)].map(n=>Number(n.dataset[q.includes('house')?'house':'sign'])).sort((a,b)=>a-b);
      const placements=[...w.querySelectorAll('[data-focus-piece="placement"][data-sky="A"].is-kept')].map(n=>n.dataset.placement);
-     const related=r=>['left','right'].some(side=>r.dataset[side+'Sky']==='A'&&['saturn','jupiter','neptune'].includes(r.dataset[side+'Placement']));
+     // Generated angles and other calculated points may also occupy a domicile.
+     const directIds=new Set([...w.querySelectorAll('[data-focus-piece="placement"][data-sky="A"]')].filter(n=>n.dataset.placement==='saturn'||[9,10].includes(Number(n.dataset.sign))).map(n=>n.dataset.placement));
+     const related=r=>['left','right'].some(side=>(r.dataset[side+'Sky']||(r.dataset.relationshipMode==='A-A'?'A':r.dataset.relationshipMode==='B-B'?'B':side==='left'?'A':'B'))==='A'&&directIds.has(r.dataset[side+'Placement']));
      const rows=[...list.querySelectorAll(':scope>.sky-foundation-relationship-row')];
      const visible=rows.filter(r=>getComputedStyle(r).display!=='none');
      const hidden=['sky-foundation-single-sky-cross-hidden','sky-chart-filter-hidden','sky-chart-orb-hidden','sky-orb-filter-hidden','sky-chart-multiselect-hidden','sky-chart-house-multiselect-hidden','sky-chart-aspect-multiselect-hidden','sky-chart-sign-filter-hidden','sky-chart-zodiac-filter-hidden','sky-chart-semantic-hidden'];
      const expected=rows.filter(r=>related(r)&&!hidden.some(c=>r.classList.contains(c)));
      const lines=[...w.querySelectorAll('[data-focus-piece="aspect"].is-kept')].filter(n=>getComputedStyle(n).display!=='none');
-     return {signs:selects('[data-interactive="sign"].is-kept.is-selected'),houses:selects('[data-interactive="house"][data-sky="A"].is-kept.is-selected'),placements,visible:visible.map(r=>r.dataset.relationIndex),expected:expected.map(r=>r.dataset.relationIndex),saturnRows:visible.filter(r=>['left','right'].some(side=>r.dataset[side+'Sky']==='A'&&r.dataset[side+'Placement']==='saturn')).length,lineCount:lines.length,allLinesRelated:lines.every(related)};
+     return {directIds:[...directIds],signs:selects('[data-interactive="sign"].is-kept.is-selected'),houses:selects('[data-interactive="house"][data-sky="A"].is-kept.is-selected'),placements,visible:visible.map(r=>r.dataset.relationIndex),expected:expected.map(r=>r.dataset.relationIndex),saturnRows:visible.filter(r=>['left','right'].some(side=>r.dataset[side+'Sky']==='A'&&r.dataset[side+'Placement']==='saturn')).length,lineCount:lines.length,allLinesRelated:lines.every(related)};
    });
    assert.deepEqual(projection.signs,[9,10]);assert.deepEqual(projection.houses,[5,6]);
    for(const id of ['saturn','jupiter','neptune'])assert(projection.placements.includes(id),id+' must remain illuminated');
-   assert.deepEqual(projection.visible,projection.expected,'exact ruler and governed-placements relationships');
+   assert.deepEqual(projection.visible,projection.expected,JSON.stringify(projection));
    assert(projection.saturnRows>0&&projection.lineCount>0&&projection.allLinesRelated,'Saturn relations and exact related lines retained');
    console.log('PASS SATURN JURISDICTION',target,viewport.width,JSON.stringify(projection));
    await A.screenshot({path:'test-results/saturn-jurisdiction-'+target+'-'+viewport.width+'.png'});
