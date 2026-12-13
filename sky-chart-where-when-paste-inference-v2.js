@@ -164,8 +164,8 @@ async function inferWhereWhen(form){
 }
 function houseFor(longitude,cusps){for(let i=0;i<12;i++){const start=norm(cusps[i]),span=norm(cusps[(i+1)%12]-start)||30;if(norm(longitude-start)<span)return i+1}return 12}
 function siderealDegrees(date,longitude){return norm(window.Astronomy.SiderealTime(date)*15+Number(longitude||0))}
-function buildPastedPayload(slot,form,state){
-  const existing=read(slot)||{},date=form.querySelector('[data-ww-field="date"]')?.value||'',time=form.querySelector('[data-ww-field="time"]')?.value||'',timezone=form.querySelector('[data-ww-field="timezone"]')?.value||'',latitude=Number(form.querySelector('[data-ww-field="latitude"]')?.value),longitude=Number(form.querySelector('[data-ww-field="longitude"]')?.value);
+function buildPastedPayload(slot,form,state,options){
+  const existing=window.RelphiSkyWhereWhen.draftBase(slot,form,options),date=form.querySelector('[data-ww-field="date"]')?.value||'',time=form.querySelector('[data-ww-field="time"]')?.value||'',timezone=form.querySelector('[data-ww-field="timezone"]')?.value||'',latitude=Number(form.querySelector('[data-ww-field="latitude"]')?.value),longitude=Number(form.querySelector('[data-ww-field="longitude"]')?.value);
   if(!date||!time||!timezone||!Number.isFinite(latitude)||!Number.isFinite(longitude))throw new Error('Where and When is incomplete.');
   const dt=window.luxon?.DateTime?.fromISO(`${date}T${time}`,{zone:timezone,setZone:true});if(!dt?.isValid)throw new Error('The local time is not valid.');
   const packet=state.packet||packetFromForm(form);if(!packet?.canonical)throw new Error('Choose a locality or infer it from coordinates before confirming.');
@@ -179,16 +179,16 @@ function buildPastedPayload(slot,form,state){
   return{...existing,name:existing.name||`Sky ${slot}`,saved:false,placements,houseCusps:houses?.cusps||existing.houseCusps||[],metadata,calcProfile,savedAt:new Date().toISOString()};
 }
 function hasPaste(form){return!!form?.querySelector('[data-ww-paste-placements]')?.value.trim()}
-async function commit(form){
+async function commit(form,options={}){
   const raw=form?.querySelector('[data-ww-paste-placements]')?.value.trim()||'';if(!raw)return false;
   const parsed=parsePlacements(raw);if(parsed.count<4){setPasteStatus(form,'Not enough complete placement rows were recognized.',true);return true}
   let state=form.__relphiPasteImport;if(!state||state.raw!==raw){state={raw,parsed,packet:packetFromForm(form),whereWhenSource:'manual',inferredFromPlacements:false,confidence:null};form.__relphiPasteImport=state}else state.parsed=parsed;
   const slot=form.dataset.slot,submit=form.querySelector('button[type="submit"]');if(submit){submit.disabled=true;submit.textContent='Saving…'}
   try{
-    const next=buildPastedPayload(slot,form,state);window.RelphiSkyWorkingStorage.setItem(KEYS[slot],JSON.stringify(next));const saved=read(slot);if(!saved?.calcProfile?.dateTime||!saved?.placements?.Sun)throw new Error('The pasted sky did not persist.');
-    if(!window.RelphiSkyWhereWhen?.finishExternalCommit)throw new Error('Where and When commit service is unavailable.');
-    window.RelphiSkyWhereWhen.finishExternalCommit(slot,{source:state.inferredFromPlacements?'astroseek-paste-inference':'astroseek-paste',dateTime:saved.calcProfile.dateTime,location:saved.calcProfile.location});
-  }catch(error){setPasteStatus(form,error.message||'The pasted sky could not be saved.',true);if(submit?.isConnected){submit.disabled=false;submit.textContent='Use This Where and When'}}
+    const next=buildPastedPayload(slot,form,state,options);
+    if(!window.RelphiSkyWhereWhen?.commitDraft)throw new Error('Where and When commit service is unavailable.');
+    window.RelphiSkyWhereWhen.commitDraft(slot,form,next,{source:state.inferredFromPlacements?'astroseek-paste-inference':'astroseek-paste',dateTime:next.calcProfile.dateTime,location:next.calcProfile.location},options);
+  }catch(error){setPasteStatus(form,error.message||'The pasted sky could not be saved.',true);if(submit?.isConnected){submit.disabled=false;submit.textContent=form.__relphiSavedCorrection?'Update saved sky':'Use This Where and When'}}
   return true;
 }
 function mount(form){

@@ -167,6 +167,8 @@ function sync(slot,payload){
   const reference=current.root.querySelector('[data-sky-where-reference]'),referenceValue=current.root.querySelector('[data-sky-where-reference-value]');
   if(reference)reference.hidden=!hasProfile;
   if(referenceValue&&hasProfile){
+    const editLabel=assigned?'Correct saved sky: '+(savedName||payload.name||'Saved sky'):'Edit Where and When';
+    referenceValue.title=editLabel;referenceValue.setAttribute('aria-label',editLabel);
     const p=profile(payload),unknown=p.timeUnknown===true;
     const raw=String(p.dateTime||''),dt=window.luxon?.DateTime?.fromISO(raw,{zone:p.timeZone||'UTC',setZone:true});
     const date=dt?.isValid?dt.toFormat('LLLL d, yyyy',{locale:'en-US'}):raw.split('T')[0];

@@ -1,0 +1,27 @@
+name: Sky Chart saved sky write boundary
+on:
+  pull_request:
+    paths:
+      - 'sky-chart.html'
+      - 'sky-chart-where-when-v3.js'
+      - 'sky-chart-card-shell-v2.js'
+      - 'sky-chart-where-when-paste-inference-v2.js'
+      - 'tests/sky-chart-saved-sky-write-boundary.mjs'
+      - '.github/workflows/sky-chart-saved-sky-write-boundary.yml'
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --check sky-chart-where-when-v3.js
+          node --check sky-chart-where-when-paste-inference-v2.js
+          node --check tests/sky-chart-saved-sky-write-boundary.mjs
+          npm install --no-save playwright@1.52.0 luxon@3 suncalc@1.9.0
+          npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 4173 >/tmp/sky-write-boundary-http.log 2>&1 &
+          node tests/sky-chart-saved-sky-write-boundary.mjs
