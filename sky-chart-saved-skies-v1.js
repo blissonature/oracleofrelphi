@@ -228,7 +228,7 @@
       const tabs=[['saved','Saved',records.length],['entities','Entities',people.length],['recovery','Recovery',recoveryState.recent.length],['eviction','Eviction',recoveryState.eviction.length]].map(([key,label,count])=>'<button type="button" data-library-view="'+key+'" aria-pressed="'+String(libraryView===key)+'">'+label+' ('+count+')</button>').join('');
       const selectedEntity=people.find(x=>x.id===entityFilter);
       const groupOptions=['All',...allGroups].map(name=>'<option value="'+escapeHtml(name)+'"'+(groupFilter===name?' selected':'')+'>'+escapeHtml(name)+'</option>').join('');
-      menu.innerHTML='<div class="sky-library-browser-head"><strong>Load a Sky</strong><span data-library-match-count></span>'+(hasSky?'<button type="button" class="sky-saved-picker-save" data-sky-picker-save data-sky-command="save">'+(active.saved?'Save Changes':'Save Sky')+'</button>':'')+'<button type="button" data-library-close aria-label="Close Sky Library">×</button></div><div class="sky-library-tabs">'+tabs+'</div>'+(selectedEntity&&libraryView==='saved'?'<div class="sky-library-entity-filter">Associated with '+escapeHtml(selectedEntity.name)+' <button type="button" data-library-clear-entity>Clear</button></div>':'')+'<div class="sky-library-search-row"><input type="search" data-library-query aria-label="Search Sky Library" placeholder="Search name, date, location or Entity" value="'+escapeHtml(libraryQuery)+'"><select data-library-group aria-label="Filter by Group"'+(libraryView==='saved'?'':' hidden')+'>'+groupOptions+'</select></div><div class="sky-saved-list">'+displayed+'<p data-library-no-results hidden>No matching skies.</p></div>';
+      menu.innerHTML='<div class="sky-library-browser-head"><strong>Load a Sky</strong><span data-library-match-count></span>'+(hasSky?'<button type="button" class="sky-saved-picker-save" data-sky-picker-save data-sky-command="save">'+(active.saved?'Save Changes':'Save Sky')+'</button>':'')+'</div><div class="sky-library-tabs">'+tabs+'</div>'+(selectedEntity&&libraryView==='saved'?'<div class="sky-library-entity-filter">Associated with '+escapeHtml(selectedEntity.name)+' <button type="button" data-library-clear-entity>Clear</button></div>':'')+'<div class="sky-library-search-row"><input type="search" data-library-query aria-label="Search Sky Library" placeholder="Search name, date, location or Entity" value="'+escapeHtml(libraryQuery)+'"><select data-library-group aria-label="Filter by Group"'+(libraryView==='saved'?'':' hidden')+'>'+groupOptions+'</select></div><div class="sky-saved-list">'+displayed+'<p data-library-no-results hidden>No matching skies.</p></div>';
       applyLibraryFilter();
       window.RelphiSkyPrivateLoad?.redactNow?.();
       positionPopover();return;
@@ -242,6 +242,7 @@
     const mount=window.RelphiSkyCardShell?.get?.(openSlot)?.where?.querySelector('[data-sky-library-browser-mount]');
     if(mount&&popover.parentElement!==mount)mount.appendChild(popover);
     popover.removeAttribute('style');
+    window.RelphiSkyCardShell?.positionLibrary?.(openSlot);
   }
   function open(slot){
     if(!SLOT_KEYS[slot])return;
@@ -263,7 +264,13 @@
   document.addEventListener('click',event=>{
     const trigger=event.target.closest?.('[data-sky-library-browse]');
     if(trigger){event.preventDefault();event.stopPropagation();const slot=trigger.dataset.slot||trigger.dataset.savedSkyTrigger;if(openSlot===slot&&!popover?.hidden)close();else open(slot);return}
-    if(event.target.closest?.('[data-saved-close]')){close();return}
+    if(event.target.closest?.('[data-saved-close]')){const slot=openSlot;close();if(slot)window.RelphiSkyCardShell?.closeLibrary?.(slot);return}
+    // Light-dismiss browsing, but never discard an active Where & When draft
+    // or interfere with the existing Save/merge dialog.
+    if(openSlot&&!event.target.closest?.('.sky-library-popover,[data-saved-sky-trigger],.sky-save-name-overlay')&&
+       !window.RelphiSkyWhereWhenTransaction?.active?.()&&document.documentElement.dataset.skySaveNameOpen!=='true'){
+      const slot=openSlot;close();window.RelphiSkyCardShell?.closeLibrary?.(slot);
+    }
     const detach=event.target.closest?.('[data-sky-loaded-detach]');if(detach){event.preventDefault();event.stopPropagation();const slot=detach.dataset.slot;newSky(slot);schedule();return}
     const entity=event.target.closest?.('[data-library-entity-ref]');
     if(entity){event.preventDefault();event.stopPropagation();entityFilter=entity.dataset.libraryEntityRef;libraryView='saved';libraryQuery='';groupFilter='All';renderPopover();return}
@@ -315,7 +322,7 @@
   document.addEventListener('change',event=>{const target=event.target.closest?.('[data-library-group]');if(!target)return;groupFilter=target.value;applyLibraryFilter()});
   window.addEventListener('relphi:sky-drawer-opened',event=>{const {slot,drawer}=event.detail||{};if(drawer==='where')open(slot)});
   window.addEventListener('relphi:sky-drawer-closed',event=>{const {slot,drawer}=event.detail||{};if(drawer==='where'&&slot===openSlot)close()});
-  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&openSlot){const slot=openSlot,trigger=triggerFor(slot);close();window.RelphiSkyCardShell?.closeLibrary?.(slot);trigger?.focus()}});
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&openSlot&&document.documentElement.dataset.skySaveNameOpen!=='true'){const slot=openSlot,trigger=triggerFor(slot);close();window.RelphiSkyCardShell?.closeLibrary?.(slot);trigger?.focus()}});
   window.addEventListener('resize',positionPopover,{passive:true});window.visualViewport?.addEventListener('resize',positionPopover,{passive:true});window.visualViewport?.addEventListener('scroll',positionPopover,{passive:true});window.addEventListener('scroll',positionPopover,{passive:true,capture:true});
   window.addEventListener('storage',event=>{if(!event.key||event.key===LIBRARY_KEY||Object.values(SLOT_KEYS).includes(event.key))schedule();if(event.key===LIBRARY_KEY)refreshOpenPopover()});
   ['relphi:sky-foundation-ready','relphi:sky-name-updated','relphi:sky-where-when-committed'].forEach(name=>window.addEventListener(name,schedule));

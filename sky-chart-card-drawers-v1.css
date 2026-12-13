@@ -1,7 +1,6 @@
 /* Native Sky-card drawers. One stylesheet owns the compact fingerprint strip geometry. */
 .sky-card-drawers{display:block;width:100%;min-width:0;border-top:1px solid rgba(31,27,24,.11)}
 .sky-card-fingerprint-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;min-width:0;border-bottom:1px solid rgba(31,27,24,.11);background:#fffdfa}
-.sky-card-drawers[data-where-editor-expanded="true"]>.sky-card-fingerprint-tabs{display:none}
 .sky-card-fingerprint-tab{appearance:none;position:relative;display:grid;place-items:center;min-width:0;min-height:40px;margin:0;padding:5px 2px;border:0;border-right:1px solid rgba(31,27,24,.11);border-radius:0;background:transparent;color:inherit;box-shadow:none;cursor:pointer;font:800 .68rem/1.15 system-ui,sans-serif;text-align:center;overflow-wrap:normal}
 .sky-card-fingerprint-tab:last-child{border-right:0}
 .sky-card-fingerprint-tab:hover,.sky-card-fingerprint-tab:focus-visible{background:#f8f3ed;outline:none}
@@ -171,6 +170,8 @@
 .sky-rulership-group-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:2px}
 @media(max-width:620px){.sky-rulership-link{min-height:44px}.sky-rulership-control{min-height:32px}.sky-rulership-inverse>summary{min-height:30px;box-sizing:border-box;padding:8px 0}}
 
-/* The header library retains the current view behind it. */
-.sky-card-drawers:has(> [data-sky-drawer="where"][open]) > .sky-card-fingerprint-tabs,.sky-card-drawers:has(> [data-sky-drawer="where"][open]) > .sky-card-drawer:not([data-sky-drawer="where"]){display:none}
+/* The Library is an anchored popover, not a replacement for the selected
+   Sky Card view. Its own scroll surface accommodates the existing editor. */
+.sky-card-drawer.sky-library-popover[open]{position:fixed;z-index:20000;box-sizing:border-box;max-width:calc(100vw - 16px);overflow:auto;overscroll-behavior:contain;border:1px solid rgba(31,27,24,.25);border-radius:13px;background:#fffdfa;box-shadow:0 10px 36px rgba(31,27,24,.2)}
+.sky-library-popover>.sky-card-drawer-body{min-width:0}
 .sky-card-drawers[data-where-editor-expanded="true"] [data-sky-library-browser-mount]{display:none}
