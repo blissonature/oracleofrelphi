@@ -17,6 +17,25 @@ async function openPage(context,width=1280){
  return page;
 }
 try{
+ // Recovery must use the same installation lifecycle as Saved Sky loads.
+ for(const width of [1280,390]){
+   const isolated=await browser.newContext();
+   const page=await openPage(isolated,width);
+   const fixture=sky('2026-11-01T08:00','Recovery fixture');
+   await page.evaluate(value=>{window.RelphiSkyWorkingStorage.setItem('relphiSkyChartA',JSON.stringify(value));window.RelphiSkyStartupMode.writeMode('learn')},fixture);
+   await page.evaluate(()=>window.RelphiSkySavedSkyIdentity.openPicker('A'));
+   await page.locator('#skySavedSkiesPopover [data-library-view="recovery"]').click();
+   await page.locator('#skySavedSkiesPopover [data-library-load-recovery]').first().click();
+   assert.equal(await page.evaluate(()=>window.RelphiSkyStartupMode.readMode()),'single','Recovery leaves Learn');
+   await page.evaluate(()=>window.RelphiSkyWhereWhen.editSaved('A'));
+   await page.locator('#skyFoundationA .sky-where-when-editor[data-slot="A"]').waitFor({state:'visible'});
+   await page.evaluate(()=>window.RelphiSkySavedSkyIdentity.openPicker('A'));
+   await page.locator('#skySavedSkiesPopover [data-library-view="recovery"]').click();
+   await page.locator('#skySavedSkiesPopover [data-library-load-recovery]').first().click();
+   assert.equal(await page.evaluate(()=>window.RelphiSkyWhereWhenTransaction.active()),false,'Recovery cancels active editor');
+   await page.locator('#skyFoundationA .sky-where-when-editor[data-slot="A"]').waitFor({state:'hidden'});
+   await isolated.close();
+ }
  const context=await browser.newContext();
  const a=await openPage(context),b=await openPage(context);
  const sa=sky('1985-10-08T04:37','Natal A'),sb=sky('2000-01-01T12:00','Other B');
