@@ -98,6 +98,30 @@ body.sky-chart-page.sky-foundation-active #chartPanel > :not(#skyFoundationRoot)
   border-bottom:1px solid rgba(31,27,24,.075);
 }
 .sky-foundation-row:last-child { border-bottom:0; }
+/* Full Sky Card coordinates: one glyph-first ledger, no visible name columns.
+   Leave the date-only Moon range and Learn identity rows in their own layouts. */
+.sky-foundation-ledger > .sky-foundation-row--symbolic {
+  position:relative;box-sizing:border-box;
+  grid-template-columns:23px 43px 17px 18px minmax(70px,1fr);
+  gap:3px;padding:4px 5px;min-height:32px;
+}
+.sky-foundation-row--symbolic > .sky-foundation-row-name {
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+}
+.sky-foundation-row--symbolic > .sky-foundation-coordinate {grid-column:2;text-align:right}
+.sky-foundation-row--symbolic > .sky-placement-sign-glyph {grid-column:3;width:17px;height:17px;justify-self:center}
+.sky-foundation-row--symbolic > .sky-foundation-house {grid-column:4;justify-self:center}
+.sky-foundation-row--symbolic > .sky-placement-rx {position:absolute;left:19px;bottom:1px;width:13px;height:13px;color:inherit}
+.sky-foundation-row--symbolic > .sky-placement-rx .sky-rx-master {display:block;width:100%;height:100%;fill:currentColor;overflow:visible}
+.sky-placement-dignities {
+  grid-column:5;display:grid;grid-template-columns:repeat(5,minmax(14px,1fr));
+  align-items:center;justify-items:center;color:#000;min-width:0;
+}
+.sky-placement-dignity-cell,.sky-placement-decan-ruler {display:grid;place-items:center;min-width:0;width:100%;height:21px}
+.sky-placement-dignity-cell svg {display:block;width:15px;height:15px}
+.sky-placement-decan-ruler svg {display:block;width:17.25px;height:17.25px}
+.sky-placement-dignity-placeholder {color:#837c73;font-size:12px;line-height:1}
+
 /* A date-only Moon has a range, not a single coordinate. Give its identity
    and uncertainty their own lines rather than squeezing them into point columns. */
 .sky-foundation-ledger > .sky-foundation-row--range {

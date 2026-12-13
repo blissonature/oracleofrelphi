@@ -45,6 +45,31 @@ try{
    assert.deepEqual(await A.locator('[data-sky-drawer-tab]').evaluateAll(ns=>ns.map(n=>n.dataset.skyDrawerTab)),['placements','houses','rulers','vocab'],'four aligned primary views');
    assert.equal(await A.getByRole('button',{name:'Rulerships',exact:true}).count(),0,'no separate mode control');
    const original=id=>ledger.locator(':scope > .sky-foundation-row[data-placement="'+id+'"]');
+   // Seven wanderers, fixed independent cells, known face ruler, canonical glyphs.
+   const traditional=['sun','moon','mercury','venus','mars','jupiter','saturn'];
+   assert.equal(await ledger.locator('.sky-placement-dignities').count(),7);
+   const active=id=>original(id).locator('[data-dignity][data-active="true"]').evaluateAll(ns=>ns.map(n=>n.dataset.dignity));
+   assert.deepEqual(await active('sun'),['fall']);
+   assert.deepEqual(await active('moon'),['domicile']);
+   assert.deepEqual(await active('venus'),['fall']);
+   assert.deepEqual(await active('mars'),[]);
+   for(const id of traditional){
+     const row=original(id);
+     assert.deepEqual(await row.locator('[data-dignity]').evaluateAll(ns=>ns.map(n=>n.dataset.dignity)),['domicile','detriment','exaltation','fall']);
+     assert.equal(await row.locator('.sky-placement-decan-ruler svg').count(),1);
+     assert(await row.locator('.sky-placement-decan-ruler').getAttribute('data-decan-ruler'));
+     assert.equal(await row.locator('.sky-foundation-row-name').evaluate(n=>getComputedStyle(n).clipPath),'inset(50%)');
+     assert.equal(await row.locator('.sky-foundation-coordinate').innerText(),row && (await row.getAttribute('data-coordinate-full')).split(' ')[0]);
+     assert(await row.evaluate(n=>n.scrollWidth<=n.clientWidth+2),'compact row fits '+id);
+     assert(await row.locator('.sky-placement-dignities').evaluate(n=>n.scrollWidth<=n.clientWidth+1),'dignity strip fits '+id);
+     assert(await row.locator('.sky-placement-decan-ruler svg').evaluate(n=>n.getBoundingClientRect().width<n.closest('.sky-foundation-row').querySelector(':scope > svg').getBoundingClientRect().width));
+   }
+   assert.equal(await original('moon').locator('.sky-placement-decan-ruler').getAttribute('data-decan-ruler'),'moon');
+   assert.equal(await original('venus').locator('.sky-placement-decan-ruler').getAttribute('data-decan-ruler'),'venus');
+   assert.equal(await original('uranus').locator('.sky-placement-dignities').count(),0);
+   const overlap=await page.evaluate(()=>{const r=window.RELPHI_SYMBOLIC_REFERENCE;return [r.traditionalCondition('Mercury','Virgo').statuses,r.traditionalCondition('Mercury','Pisces').statuses]});
+   assert.deepEqual(overlap,[['domicile','exaltation'],['detriment','fall']]);
+   console.log(target,'PASS glyph-only coordinates, independent dignity placeholders, decan self-rule, no overflow',viewport.width);
    const view=A.locator('.sky-rulership-view');
    const current=()=>view.evaluate(el=>el.previousElementSibling.dataset.placement);
    const ruler=office=>view.locator('.sky-rulership-matrix [data-rulership-office="'+office+'"]');
