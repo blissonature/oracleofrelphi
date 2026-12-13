@@ -34,7 +34,14 @@ try{
   },signs);
   async function verifyResults(signs){
     const expected=signs.length===1?11:21;
-    await page.waitForFunction(expected=>document.querySelector('#skyFoundationRelationshipCount')?.textContent===String(expected),expected);
+    try{await page.waitForFunction(expected=>document.querySelector('#skyFoundationRelationshipCount')?.textContent===String(expected),expected,{timeout:8000});}catch(error){
+      console.log('RESULT_DIAGNOSTICS',JSON.stringify(await page.evaluate(()=>({
+        count:document.querySelector('#skyFoundationRelationshipCount')?.outerHTML,
+        focus:window.RelphiSkyFoundationInteractions?.captureFocus?.(),
+        rows:[...document.querySelectorAll('#skyFoundationRelationshipList>.sky-foundation-relationship-row')].map(n=>({pair:[n.dataset.leftSign,n.dataset.rightSign],display:getComputedStyle(n).display,cls:n.className,aria:n.getAttribute('aria-hidden')})),
+        mode:window.RelphiSkyStartupMode?.readMode?.()
+      }))));throw error;
+    }
     const visible=await results.locator('.sky-foundation-relationship-row').evaluateAll(ns=>ns.filter(n=>getComputedStyle(n).display!=='none').map(n=>[Number(n.dataset.leftSign),Number(n.dataset.rightSign)]));
     assert.equal(visible.length,expected);
     assert(visible.every(pair=>pair.some(sign=>signs.includes(sign))));
@@ -42,7 +49,7 @@ try{
     await act(page.locator('#skyResultsConfigurationsTab'));
     await configCount.waitFor({state:'visible'});
     await page.waitForFunction(total=>document.querySelector('.sky-configuration-results-count')?.textContent===total+' match'+(total===1?'':'es'),total);
-    assert.equal(await configurations.locator('.sky-configuration-result-tile').evaluateAll(ns=>ns.reduce((sum,n)=>sum+(n.__configurationGroup?.matches?.length||0),0)).catch(()=>0)>=0,true);
+    assert(await configurations.locator('.sky-configuration-result-tile').count()>0);
     await act(page.locator('#skyResultsRelationshipsTab'));
     assert.equal(await relationshipCount.textContent(),String(expected));
   }
