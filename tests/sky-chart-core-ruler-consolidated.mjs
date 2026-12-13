@@ -18,6 +18,8 @@ try{
   if(target==='hosted')await page.waitForFunction(ref=>document.baseURI.includes(ref)&&!!document.querySelector('script[data-preview-js^="sky-chart-foundation-v2.js"]'),ref,{timeout:60000});
   await page.waitForSelector('#skyFoundationRoot[aria-busy="false"]',{timeout:45000});
   const core=page.locator('#skyFoundationLearnCore'),act=async locator=>width===390?locator.tap():locator.click(),index=core.locator('.sky-core-constituents');
+  await core.locator('.sky-core-tabs [data-core-tab="constituents"]').waitFor({state:'visible',timeout:45000});
+  await index.waitFor({state:'visible',timeout:45000});
   assert.deepEqual(await core.locator('.sky-core-tabs [data-core-tab]').evaluateAll(ns=>ns.map(n=>n.dataset.coreTab)),['constituents','houses','vocab']);
   const select=id=>index.locator('button.sky-foundation-row[data-core-constituent="'+id+'"]');
   const profile=id=>index.locator('#skyCoreConstituentProfile-'+id);
