@@ -546,7 +546,7 @@
         node.classList.toggle('is-kept',isKept);
         if(type==='aspect')node.setAttribute('tabindex',aspectInteractive(node)?'0':'-1');
         node.classList.toggle('is-aspect-endpoint',(isRowDriven||aspectFocus)&&isKept&&(type==='placement'||type==='leader'));
-        node.classList.toggle('is-selected',!!lockedState&&matchesNode(node,lockedState)||(!filterState&&!!rowLockedState&&rowMarksNode(node,rowLockedState)));
+        node.classList.toggle('is-selected',!!lockedState&&matchesNode(node,lockedState)||(!!rowLockedState&&rowMarksNode(node,rowLockedState)));
         node.classList.toggle('is-hovered',!!hoverState&&matchesNode(node,hoverState)||(!filterState&&!rowLockedState&&!!rowHoverState&&rowMarksNode(node,rowHoverState)));
       });
     }
@@ -711,8 +711,13 @@
   function getSelectionOrigin(){return selectionOrigin?{...selectionOrigin}:null}
   function selectRelationshipRow(row){
     const next=rowWheelState(row);if(!next)return false;
-    lockedState=null;hoverState=null;rowHoverState=null;rowLockedState=next;wheelOnlyExternal=false;
-    selectionOrigin={source:'Relationships',kind:'aspect',sky:null,value:next.key};
+    // Expanded relationship detail is subordinate to committed exploration.
+    const parent=lockedState&&lockedState.kind!=='aspect'&&!wheelOnlyExternal;
+    if(!parent){
+      lockedState=null;
+      selectionOrigin={source:'Relationships',kind:'aspect',sky:null,value:next.key};
+    }
+    hoverState=null;rowHoverState=null;rowLockedState=next;wheelOnlyExternal=false;
     clearWheelTargets();applyState();return true;
   }
   function clearRelationshipRow(row){
@@ -720,7 +725,9 @@
     const matchingWheel=lockedState?.kind==='aspect'&&lockedState.value===next.key;
     if(!matchingWheel&&!sameRowState(rowLockedState,next))return;
     if(matchingWheel)lockedState=null;
-    rowLockedState=null;rowHoverState=null;hoverState=null;selectionOrigin=null;clearWheelTargets();applyState();
+    rowLockedState=null;rowHoverState=null;hoverState=null;
+    if(!lockedState)selectionOrigin=null;
+    clearWheelTargets();applyState();
   }
 
   // The mobile pointer uses the same hit-testing, selection and isolation owner
@@ -850,7 +857,7 @@
     });
     // Scroll only the Relationships list; scrollIntoView would move the entire page and wheel.
     const list=document.getElementById('skyFoundationRelationshipList');
-    if(list){
+    if(list&&audible){
       const itemRect=row.getBoundingClientRect(),panelRect=list.getBoundingClientRect();
       const delta=(itemRect.top+itemRect.height/2)-(panelRect.top+panelRect.height/2);
       list.scrollTo({top:list.scrollTop+delta,behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});

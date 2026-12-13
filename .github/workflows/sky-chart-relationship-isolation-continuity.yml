@@ -1,0 +1,26 @@
+name: Sky Chart relationship isolation continuity
+on:
+  pull_request:
+    paths:
+      - 'sky-chart.html'
+      - 'sky-chart-foundation-interactions-v2.js'
+      - 'sky-chart-inline-relationship-v5.js'
+      - 'tests/sky-chart-relationship-isolation-continuity.mjs'
+      - '.github/workflows/sky-chart-relationship-isolation-continuity.yml'
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --check sky-chart-foundation-interactions-v2.js
+          node --check sky-chart-inline-relationship-v5.js
+          node --check tests/sky-chart-relationship-isolation-continuity.mjs
+          npm install --no-save playwright@1.52.0 luxon@3 suncalc@1.9.0
+          npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 4173 >/tmp/sky-isolation-continuity-http.log 2>&1 &
+          node tests/sky-chart-relationship-isolation-continuity.mjs
