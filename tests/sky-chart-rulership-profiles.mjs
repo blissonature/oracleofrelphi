@@ -130,6 +130,32 @@ try{
    console.log('PASS SATURN JURISDICTION',target,viewport.width,JSON.stringify(projection));
    await A.screenshot({path:'test-results/saturn-jurisdiction-'+target+'-'+viewport.width+'.png'});
    await act(view.getByRole('button',{name:'Close rulership profile'}));
+   // The Saturn reproduction is only one example: every traditional ruler
+   // must project the same general jurisdiction contract.
+   const domiciles={sun:[4],moon:[3],mercury:[2,5],venus:[1,6],mars:[0,7],jupiter:[8,11],saturn:[9,10]};
+   for(const [id,signs] of Object.entries(domiciles)){
+     if(id==='saturn')continue; // already checked in greater detail above
+     await act(original(id));
+     const inverse=view.locator('.sky-rulership-inverse');
+     if(!await inverse.evaluate(n=>n.open))await act(inverse.locator('summary'));
+     await act(view.locator('[data-full-ruler-focus]'));
+     await page.waitForFunction(id=>{const lock=window.RelphiSkyFoundationInteractions.captureFocus().lockedState;return lock?.kind==='ruler'&&String(lock.value).toLowerCase()===id},id);
+     const check=await page.evaluate(({id,signs})=>{
+       const w=document.querySelector('#skyFoundationWheelMount>.sky-foundation-wheel');
+       const selectedSigns=[...w.querySelectorAll('[data-interactive="sign"].is-kept.is-selected')].map(n=>Number(n.dataset.sign)).sort((a,b)=>a-b);
+       const selectedHouses=[...w.querySelectorAll('[data-interactive="house"][data-sky="A"].is-kept.is-selected')].map(n=>Number(n.dataset.house)).sort((a,b)=>a-b);
+       const direct=[...w.querySelectorAll('[data-focus-piece="placement"][data-sky="A"]')].filter(n=>n.dataset.placement===id||signs.includes(Number(n.dataset.sign)));
+       const keys=new Set(direct.map(n=>n.dataset.placement));
+       const rows=[...document.querySelectorAll('#skyFoundationRelationshipList>.sky-foundation-relationship-row')];
+       const related=row=>['left','right'].some(side=>(row.dataset[side+'Sky']||(row.dataset.relationshipMode==='A-A'?'A':row.dataset.relationshipMode==='B-B'?'B':side==='left'?'A':'B'))==='A'&&keys.has(row.dataset[side+'Placement']));
+       return {selectedSigns,selectedHouses,allDirectKept:direct.length>0&&direct.every(n=>n.classList.contains('is-kept')),sameScope:rows.every(row=>row.classList.contains('is-wheel-selection-excluded')===!related(row))};
+     },{id,signs});
+     assert.deepEqual(check.selectedSigns,signs,id+' domiciles');
+     assert.deepEqual(check.selectedHouses,cusp.flatMap((lon,i)=>signs.includes(Math.floor(lon/30))?[i+1]:[]),id+' cusp houses');
+     assert(check.allDirectKept&&check.sameScope,JSON.stringify({id,check}));
+     await act(view.getByRole('button',{name:'Close rulership profile'}));
+     console.log('PASS ALL RULER JURISDICTIONS',target,viewport.width,id);
+   }
    assert.deepEqual(await originalRows.allTextContents(),originalText,'original list remains after closing');
    const angleHeading=ledger.locator('.sky-foundation-ledger-angle-heading');
    await angleHeading.waitFor();
