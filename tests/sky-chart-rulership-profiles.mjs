@@ -190,18 +190,18 @@ try{
    // Open the Library without replacing the existing selected card tab.
    const tabs=A.locator('.sky-card-fingerprint-tabs'),trigger=A.locator('[data-saved-sky-trigger]');
    await trigger.scrollIntoViewIfNeeded();
-   const stable=await ledger.boundingBox(),before=await A.boundingBox();
+   const libraryLedgerBefore=await ledger.boundingBox(),before=await A.boundingBox();
    await act(trigger);await A.locator('#skySavedSkiesPopover [data-library-view="saved"]').waitFor({state:'visible'});
    const library=A.locator('.sky-library-popover[open]');
    assert(await tabs.isVisible()&&await ledger.isVisible(),'library preserves current card behind it');
-   const geometry=await library.evaluate(n=>{const b=n.getBoundingClientRect();return {position:getComputedStyle(n).position,top:b.top,left:b.left,bottom:b.bottom,right:b.right,width:innerWidth,height:innerHeight,hit:!!document.elementFromPoint(b.left+10,b.top+10)?.closest('.sky-library-popover')}});
-   assert.equal(geometry.position,'fixed');assert(geometry.hit&&geometry.left>=0&&geometry.top>=0&&geometry.right<=geometry.width+1&&geometry.bottom<=geometry.height+1,JSON.stringify(geometry));
+   const libraryGeometry=await library.evaluate(n=>{const b=n.getBoundingClientRect();return {position:getComputedStyle(n).position,top:b.top,left:b.left,bottom:b.bottom,right:b.right,width:innerWidth,height:innerHeight,hit:!!document.elementFromPoint(b.left+10,b.top+10)?.closest('.sky-library-popover')}});
+   assert.equal(libraryGeometry.position,'fixed');assert(libraryGeometry.hit&&libraryGeometry.left>=0&&libraryGeometry.top>=0&&libraryGeometry.right<=libraryGeometry.width+1&&libraryGeometry.bottom<=libraryGeometry.height+1,JSON.stringify(libraryGeometry));
    const after=await A.boundingBox(),ledgerAfter=await ledger.boundingBox();
-   for(const k of ['x','y','width','height']){assert(Math.abs(before[k]-after[k])<2,'card geometry '+k);assert(Math.abs(stable[k]-ledgerAfter[k])<2,'ledger geometry '+k)}
+   for(const k of ['x','y','width','height']){assert(Math.abs(before[k]-after[k])<2,'card libraryGeometry '+k);assert(Math.abs(libraryLedgerBefore[k]-ledgerAfter[k])<2,'ledger libraryGeometry '+k)}
    await page.keyboard.press('Escape');await library.waitFor({state:'hidden'});assert(await ledger.isVisible());
    await act(trigger);await library.waitFor({state:'visible'});
    await act(library.locator('.sky-where-library-heading [data-library-close]'));await library.waitFor({state:'hidden'});assert(await ledger.isVisible());
-   console.log('PASS SKY LIBRARY POPOVER',target,viewport.width,JSON.stringify(geometry));
+   console.log('PASS SKY LIBRARY POPOVER',target,viewport.width,JSON.stringify(libraryGeometry));
    await context.close();
    const fresh=await browser.newContext({viewport,hasTouch:mobile,isMobile:mobile});
    const learn=await fresh.newPage();
