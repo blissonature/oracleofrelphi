@@ -18,6 +18,12 @@
     return script;
   }
 
+  // An exact preview has a cross-origin asset base. Navigation belongs to the
+  // first-party site; shared assets belong to the requested commit.
+  const previewRef = new URLSearchParams(location.search).get('ref') || '';
+  const exactPreview = /(^|\/)sky-chart-preview\/sky-chart\.html$/.test(location.pathname) && /^[0-9a-f]{40}$/i.test(previewRef);
+  const previewAssets = exactPreview ? 'https://raw.githubusercontent.com/blissonature/oracleofrelphi/' + previewRef + '/' : null;
+
   function isTarotPreviewDocument() {
     return window.__relphiTarotPreviewDocument === true && new URLSearchParams(location.search).get('view') === 'tarot';
   }
@@ -49,7 +55,7 @@
   }
 
   function ensureNavStyles() {
-    if (document.getElementById('relphi-nav-style') || document.querySelector('link[href*="style.css"]')) return;
+    if (document.getElementById('relphi-nav-style') || document.querySelector('link[href*="style.css"], style[data-preview-css^="style.css"]')) return;
     const style = document.createElement('style');
     style.id = 'relphi-nav-style';
     style.textContent = '.menu-container{position:absolute;top:1rem;left:1rem;z-index:999}.logo-btn{background:none;border:0;cursor:pointer;padding:0;width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center}.logo-btn img{width:44px;height:44px}.dropdown-menu{display:none;position:absolute;top:56px;left:0;min-width:180px;background:#111;border:2px solid #fff;border-radius:1.25em;box-shadow:0 8px 32px rgba(0,0,0,.26);padding:.7em 0}.dropdown-menu a,.dropdown-menu summary{display:block;color:#fff;text-decoration:none;padding:1em 1.5em;font-size:1.05em;white-space:nowrap}.dropdown-menu a:hover,.dropdown-menu a:focus{background:#dc1f18}.menu-container.active .dropdown-menu a{padding-left:2.25em}@media(max-width:600px){.dropdown-menu{min-width:130px;left:-10px}}';
@@ -79,6 +85,16 @@
       const holder = document.createElement('div');
       holder.innerHTML = html;
       document.body.insertBefore(holder, document.body.firstChild);
+    }
+    if (exactPreview) {
+      const nav = document.querySelector('.menu-container .dropdown-menu');
+      nav?.querySelectorAll('a[href]').forEach(function (link) {
+        const href = link.getAttribute('href');
+        if (!href || /^(?:[a-z][a-z\d+.-]*:|\/\/|#)/i.test(href)) return;
+        link.href = new URL(href, location.origin + '/').href;
+      });
+      const logo = document.querySelector('.menu-container .logo-btn img');
+      if (logo && logo.getAttribute('src') === 'logo.png') logo.src = new URL('logo.png', previewAssets).href;
     }
     ensureNavStyles();
     initMenu();
@@ -219,7 +235,7 @@
     ensureCanonicalCopyIcon();
     loadEnhancements();
     if (document.querySelector('.menu-container')) return initMenu();
-    fetch('nav.html?v=15').then(function (response) { if (!response.ok) throw new Error('Could not load nav.html'); return response.text(); }).then(injectNav).catch(fallbackNav);
+    fetch(exactPreview ? new URL('nav.html', previewAssets).href : 'nav.html?v=16').then(function (response) { if (!response.ok) throw new Error('Could not load nav.html'); return response.text(); }).then(injectNav).catch(fallbackNav);
   }
 
   if (isTarotContext()) refreshDrawingBoardControlAssets();
