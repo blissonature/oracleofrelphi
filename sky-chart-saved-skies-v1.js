@@ -273,7 +273,6 @@
     const results=document.createElement('div');results.className='sky-quick-results';list.append(results);
     if(!records.length){const empty=document.createElement('p');empty.className='sky-quick-empty';empty.textContent=query?'No matching saved skies.':'No pinned skies.';results.append(empty)}
     for(const record of records){const button=document.createElement('button');button.type='button';button.dataset.quickSky=recordRef(record);button.dataset.slot=slot;button.textContent=record.name;results.append(button)}
-    const full=document.createElement('button');full.type='button';full.dataset.quickFull=slot;full.textContent='Open full library';list.append(full);
     list.hidden=false;input.setAttribute('aria-expanded','true');toggle.setAttribute('aria-expanded','true');
   }
   function refreshQuick(){for(const slot of ['A','B']){const {list}=quickParts(slot);if(list&&!list.hidden)renderQuick(slot)}}
