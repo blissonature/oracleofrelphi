@@ -44,6 +44,17 @@ try{
   await act(header.locator('[data-sky-experience="learn"]'));await geometry('learn');
   await act(header.locator('[data-sky-experience="single"]'));await geometry('single');
   await act(header.locator('[data-sky-experience="comparison"]'));await geometry('comparison');
+  // Check the actual first-party destination, not only that the dropdown opens.
+  await act(menu);
+  const planetary=dropdown.getByRole('link',{name:/Planetary Hours/});
+  await planetary.waitFor({state:'visible'});
+  const expectedOrigin=new URL(url).origin;
+  const destination=await planetary.evaluate(a=>a.href);
+  assert.equal(destination,expectedOrigin+'/planetaryhours.html');
+  await act(planetary);
+  await page.waitForURL(expectedOrigin+'/planetaryhours.html',{timeout:45000});
+  await page.locator('body').waitFor({state:'visible'});
+  console.log('PASS_PLANETARY_NAVIGATION',target,width,page.url());
   await context.close();
  }
 }finally{await browser.close()}
