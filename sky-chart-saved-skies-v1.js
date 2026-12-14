@@ -180,14 +180,14 @@
   function applyLibraryFilter(){
     if(!popover)return;
     const needle=normalize(libraryQuery);
-    let visible=0;
+    let visible=0,pending=0;
     popover.querySelectorAll('.sky-saved-list-row').forEach(row=>{
       const words=normalize(row.dataset.searchText),groups=String(row.dataset.skyGroups||'').split('|');
       const associated=String(row.dataset.entityIds||'').split('|');
       const show=(!needle||words.includes(needle))&&(groupFilter==='All'||groups.includes(groupFilter))&&(libraryView!=='saved'||!entityFilter||associated.includes(entityFilter));
-      row.hidden=!show;if(show)visible++;
+      row.hidden=!show;if(show){visible++;if(row.dataset.recoveryStatus==='pending-eviction')pending++;}
     });
-    const count=popover.querySelector('[data-library-match-count]');if(count)count.textContent=visible+' matching skies';
+    const count=popover.querySelector('[data-library-match-count]');if(count)count.textContent=libraryView==='recovery'?(visible-pending)+' recent'+(pending?' · '+pending+' pending eviction':''):visible+' matching skies';
     const empty=popover.querySelector('[data-library-no-results]');if(empty)empty.hidden=visible>0;
   }
   function renderPopover(){
@@ -270,8 +270,9 @@
       return normalize([record.name,shortMeta(record),...links.map(id=>people.find(p=>p.id===id)?.name||''),...(api?.groupList?.(record)||[])].join(' ')).includes(query);
     });
     list.replaceChildren();
-    if(!records.length){const empty=document.createElement('p');empty.className='sky-quick-empty';empty.textContent=query?'No matching saved skies.':'No pinned skies.';list.append(empty)}
-    for(const record of records){const button=document.createElement('button');button.type='button';button.dataset.quickSky=recordRef(record);button.dataset.slot=slot;button.textContent=record.name;list.append(button)}
+    const results=document.createElement('div');results.className='sky-quick-results';list.append(results);
+    if(!records.length){const empty=document.createElement('p');empty.className='sky-quick-empty';empty.textContent=query?'No matching saved skies.':'No pinned skies.';results.append(empty)}
+    for(const record of records){const button=document.createElement('button');button.type='button';button.dataset.quickSky=recordRef(record);button.dataset.slot=slot;button.textContent=record.name;results.append(button)}
     const full=document.createElement('button');full.type='button';full.dataset.quickFull=slot;full.textContent='Open full library';list.append(full);
     list.hidden=false;input.setAttribute('aria-expanded','true');toggle.setAttribute('aria-expanded','true');
   }

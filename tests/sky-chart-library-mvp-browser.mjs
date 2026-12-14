@@ -47,7 +47,7 @@ try{
  await a.locator('#skyFoundationA [data-sky-loaded-name]').waitFor({state:'visible'});
  assert.equal((await a.locator('#skyFoundationA [data-sky-loaded-name]').innerText()).trim(),'Natal A');
  await a.locator('#skyFoundationA [data-sky-loaded-detach]').click();
- assert.equal(await a.locator('#skyFoundationA [data-sky-loaded-name]').innerText(),'—');
+ assert.equal(await a.locator('#skyFoundationA [data-sky-quick-search]').getAttribute('placeholder'),'Load a sky…');
  const custom=sky('2011-05-23T14:17','Sky A');
  await a.evaluate(value=>window.RelphiSkyWorkingStorage.setItem('relphiSkyChartA',JSON.stringify(value)),custom);
  await a.evaluate(()=>window.RelphiSkySaveNameDialog.open('A'));
@@ -114,8 +114,10 @@ try{
  assert.equal(await editForm.locator('[data-ww-field="date"]').inputValue(),'2026-07-01','UTC to Local restores the original date');
  assert.equal(await editForm.locator('[data-ww-field="time"]').inputValue(),'23:30','Round-trip preserves time');
  const mobile=await openPage(context,390);
- await mobile.locator('#skyFoundationA [data-sky-drawer-tab="where"]').click();
- await mobile.locator('#skyFoundationA [data-sky-library-browse]').click();
+ if(await mobile.locator('#skyFoundationLearnCore [data-core-explore]').isVisible())await mobile.locator('#skyFoundationLearnCore [data-core-explore]').click();
+ else await mobile.locator('#skyFoundationA [data-sky-drawer-tab="where"]').click();
+ await mobile.locator('#skyFoundationA [data-sky-quick-toggle]').click();
+ await mobile.locator('#skyFoundationA [data-quick-full]').click();
  await mobile.locator('#skySavedSkiesPopover [data-library-query]').waitFor({state:'visible'});
  const width=await mobile.locator('#skySavedSkiesPopover').evaluate(el=>({width:el.getBoundingClientRect().width,screen:innerWidth}));
  assert.ok(width.width<=width.screen+1,'Mobile library fits viewport');

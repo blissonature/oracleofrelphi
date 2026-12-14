@@ -173,6 +173,6 @@
 
 /* Where & When is a peer card view; the full Library is its own overlay. */
 .sky-card-fingerprint-tab[data-sky-drawer-tab="where"]{overflow-wrap:normal}
-.sky-quick-library{max-height:220px;overflow:auto;overscroll-behavior:contain}
+.sky-quick-results{display:grid;gap:4px;max-height:220px;overflow:auto;overscroll-behavior:contain}
 .sky-quick-library [data-quick-full]{font-weight:800}
 .sky-quick-library .sky-quick-empty{margin:0;padding:5px;font-size:.68rem;color:#756c64}
