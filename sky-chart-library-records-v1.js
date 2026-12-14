@@ -77,7 +77,10 @@ function saveSky(args){
  const skies=library(),people=entities(),labels=groups(),current=skies.findIndex(x=>ref(x)===clean(args?.updateId));
  const skyId=current<0?id('sky'):ref(skies[current]);
  const old=current<0?null:skies[current];
- const record=named(sky,display,skyId,!!suggested&&display===suggested);
+ // Updates own only the label and associations. Always retain the stored chart.
+ if(clean(args?.updateId)&&(!old||identity(old)!==identity(sky)))
+   return {ok:false,message:'Save these details as a new sky.'};
+ const record=named(old||sky,display,skyId,!!suggested&&display===suggested);
  composeAssociations(record,args?.owners??(old?links(old,'owner').map(v=>({id:v})):[]),args?.associates??(old?links(old,'associate').map(v=>({id:v})):[]),args?.groups??(old?groupList(old):[]),people);
  record.metadata.pinned=old?.metadata?.pinned===true;
  record.metadata.skyType=clean(args?.skyType??old?.metadata?.skyType??'');

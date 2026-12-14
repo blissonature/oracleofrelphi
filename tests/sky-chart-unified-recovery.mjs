@@ -35,11 +35,11 @@ try{for(const [target,url] of targets)for(const width of [390,1440]){
  await act(trigger);await search.waitFor({state:'visible'});assert(!await menu.isVisible());assert.equal(await trigger.getAttribute('aria-selected'),'true');
  await act(toggle);assert.deepEqual(await quick.locator('[data-quick-sky]').evaluateAll(ns=>ns.map(n=>n.dataset.quickSky)),[ids.pin]);
  await act(search);await search.fill('Unpinned fixture');assert.deepEqual(await quick.locator('[data-quick-sky]').evaluateAll(ns=>ns.map(n=>n.dataset.quickSky)),[ids.other]);
- await act(quick.locator('[data-quick-full]'));await menu.waitFor({state:'visible'});assert.equal(await menu.locator('[data-library-query]').inputValue(),'Unpinned fixture');
+ await act(card.locator('[data-quick-full]'));await menu.waitFor({state:'visible'});assert.equal(await menu.locator('[data-library-query]').inputValue(),'Unpinned fixture');
  assert.equal(await menu.locator('[data-saved-sky-ref]:visible').count(),1);
  await act(menu.locator('[data-library-close]'));await menu.waitFor({state:'hidden'});assert(await search.isVisible());
  await act(toggle);assert.equal(await quick.locator('[data-quick-sky]').count(),1);
- await act(quick.locator('[data-quick-full]'));await menu.locator('[data-library-view="recovery"]').waitFor({state:'visible'});await act(menu.locator('[data-library-view="recovery"]'));
+ await act(card.locator('[data-quick-full]'));await menu.locator('[data-library-view="recovery"]').waitFor({state:'visible'});await act(menu.locator('[data-library-view="recovery"]'));
  console.log('PASS INLINE PINNED AND SEARCH',target,width);
  assert.deepEqual(await menu.locator('[data-library-view]').evaluateAll(ns=>ns.map(n=>n.dataset.libraryView)),['saved','entities','recovery']);
  assert.equal(await menu.locator('[data-recovery-id]').count(),59);assert.equal(await menu.locator('[data-library-view="recovery"]').textContent(),'Recovery (14)');assert.match(await menu.locator('.sky-recovery-capacity').textContent(),/14 of 14 recent skies retained. 45 awaiting eviction/);

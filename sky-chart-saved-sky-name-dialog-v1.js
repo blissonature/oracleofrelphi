@@ -15,7 +15,6 @@
   let editingRecordId='',recoveryId='';
   let draft={owner:[],associate:[],groups:[]};
   let mergePending=null;
-  let correctingSavedSky=false;
   let requiredName=false;
   const pendingNames=[];
 
@@ -133,7 +132,7 @@
     }
     if(!extras.length){const p=document.createElement('p');p.textContent='No additional assignments are needed.';review.appendChild(p)}
     const actions=document.createElement('div');actions.className='sky-save-name-actions';
-    const back=document.createElement('button');back.type='button';back.textContent='Back';back.addEventListener('click',()=>{review.remove();if(correctingSavedSky){closeDialog();return}dialog.querySelector('[data-save-main-fields]').hidden=false;mergePending=null});
+    const back=document.createElement('button');back.type='button';back.textContent='Back';back.addEventListener('click',()=>{review.remove();dialog.querySelector('[data-save-main-fields]').hidden=false;mergePending=null});
     const confirm=document.createElement('button');confirm.type='button';confirm.textContent='Merge Skies';
     confirm.addEventListener('click',()=>{
       const entries=[...review.querySelectorAll('[data-merge-role]:checked')].map(x=>x.__mergeItem);
@@ -144,9 +143,7 @@
         window.dispatchEvent(new CustomEvent('relphi:sky-name-updated',{detail:{slot:activeSlot,name:active.name,source:'merge'}}));
         try{window.dispatchEvent(new StorageEvent('storage',{key:SLOT_KEYS[activeSlot],storageArea:localStorage}))}catch(_){}
       }
-      const corrected=correctingSavedSky&&activeSlot?activeSlot:null;
       closeDialog();
-      if(corrected)window.RelphiSkyWhereWhen?.finishExternalCommit?.(corrected,{source:'where-when-merge'});
     });
     actions.append(back,confirm);review.append(actions);
     dialog.querySelector('[data-save-main-fields]').hidden=true;dialog.append(review);
@@ -218,7 +215,7 @@
     ensureDialog();if(!overlay.hidden)return false;
     const sky=payload(slot),id=String(sky?.metadata?.savedSkyId||'');
     const record=id?records()?.library()?.find(r=>records().ref(r)===id):null;
-    activeSlot=slot;editingRecordId=record?records().ref(record):'';mergePending=null;correctingSavedSky=false;requiredName=required&&!record;status.textContent='';draft=draftFor(record);
+    activeSlot=slot;editingRecordId=record?records().ref(record):'';mergePending=null;requiredName=required&&!record;status.textContent='';draft=draftFor(record);
     input.value=record?.name||window.RelphiSkySuggestedName?.preferred?.(sky)||suggested(sky);
     overlay.querySelector('[data-save-sky-type]').value=record?.metadata?.skyType||'';
     overlay.querySelector('[data-save-main-fields]').hidden=false;overlay.querySelector('[data-save-merge-review]')?.remove();
@@ -256,7 +253,7 @@
     drainPendingNames();
   }
   function closeDialog(){
-    if(!overlay)return;overlay.hidden=true;document.body.appendChild(overlay);overlay.querySelector('form').setAttribute('aria-modal','true');activeSlot=null;editingRecordId='';recoveryId='';mergePending=null;correctingSavedSky=false;requiredName=false;document.documentElement.removeAttribute('data-sky-save-name-open');
+    if(!overlay)return;overlay.hidden=true;document.body.appendChild(overlay);overlay.querySelector('form').setAttribute('aria-modal','true');activeSlot=null;editingRecordId='';recoveryId='';mergePending=null;requiredName=false;document.documentElement.removeAttribute('data-sky-save-name-open');
     const trigger=document.querySelector('[data-saved-sky-trigger][aria-expanded="true"]');trigger?.focus?.({preventScroll:true});
     queueMicrotask(drainPendingNames);
   }
@@ -266,12 +263,12 @@
   document.addEventListener('keydown',event=>{
     if(event.key!=='Escape'||overlay.hidden)return;
     event.preventDefault();event.stopImmediatePropagation();
-    if(!requiredName&&!correctingSavedSky)closeDialog();
+    if(!requiredName)closeDialog();
   },true);
   function openRecovery(id){
     const sky=window.RelphiSkyWorkingStorage?.peekRecovery?.(id);if(!hasPlacements(sky))return false;
     ensureDialog();if(!overlay.hidden)return false;
-    activeSlot=null;editingRecordId='';recoveryId=id;mergePending=null;correctingSavedSky=false;requiredName=false;status.textContent='';draft=draftFor(null);
+    activeSlot=null;editingRecordId='';recoveryId=id;mergePending=null;requiredName=false;status.textContent='';draft=draftFor(null);
     input.value=suggested(sky);overlay.querySelector('[data-save-sky-type]').value='';
     overlay.querySelector('[data-save-main-fields]').hidden=false;overlay.querySelector('[data-save-merge-review]')?.remove();
     overlay.querySelectorAll('[data-entity-query],[data-save-new-group]').forEach(node=>node.value='');
@@ -282,21 +279,12 @@
   }
   function openRecord(recordId){
     const record=records()?.library()?.find(x=>records().ref(x)===recordId);if(!record)return;
-    ensureDialog();if(!overlay.hidden)return;editingRecordId=recordId;activeSlot=null;mergePending=null;correctingSavedSky=false;requiredName=false;status.textContent='';
+    ensureDialog();if(!overlay.hidden)return;editingRecordId=recordId;activeSlot=null;mergePending=null;requiredName=false;status.textContent='';
     const people=records().entities(),resolve=id=>{const x=people.find(p=>p.id===id);return x?{id:x.id,name:x.name}:null};
     draft={owner:records().links(record,'owner').map(resolve).filter(Boolean),associate:records().links(record,'associate').map(resolve).filter(Boolean),groups:records().groupList(record)};
     input.value=record.name||'';overlay.querySelector('[data-save-sky-type]').value=record.metadata?.skyType||'';overlay.querySelector('[data-save-main-fields]').hidden=false;overlay.querySelector('[data-save-merge-review]')?.remove();
     syncChosen('owner');syncChosen('associate');syncGroups();overlay.querySelector('[data-save-sky-name-cancel]').hidden=false;overlay.hidden=false;
     document.documentElement.dataset.skySaveNameOpen='true';
   }
-  function reviewDuplicateForEdit(slot,sourceId,target){
-    const source=records()?.library()?.find(x=>records().ref(x)===sourceId);
-    if(!source||!target)return false;
-    ensureDialog();activeSlot=slot;editingRecordId=sourceId;correctingSavedSky=true;requiredName=false;status.textContent='';
-    const people=records().entities(),resolve=id=>{const p=people.find(x=>x.id===id);return p?{id:p.id,name:p.name}:null};
-    draft={owner:records().links(source,'owner').map(resolve).filter(Boolean),associate:records().links(source,'associate').map(resolve).filter(Boolean),groups:records().groupList(source)};
-    input.value=source.name;overlay.hidden=false;document.documentElement.dataset.skySaveNameOpen='true';
-    renderMerge(target);return true;
-  }
-  window.RelphiSkySaveNameDialog=Object.freeze({open:openDialog,openRecovery,resolveCommitted,openRecord,reviewDuplicateForEdit,close:closeDialog});
+  window.RelphiSkySaveNameDialog=Object.freeze({open:openDialog,openRecovery,resolveCommitted,openRecord,close:closeDialog});
 })();
