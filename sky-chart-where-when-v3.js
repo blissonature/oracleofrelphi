@@ -721,6 +721,12 @@ document.addEventListener('change',event=>{
 document.addEventListener('submit',event=>{const form=event.target.closest?.('.sky-where-when-editor');if(!form)return;event.preventDefault();void submitForm(form.dataset.slot,form,{allowSavedCorrection:true})});
 document.addEventListener('input',event=>{const input=event.target.closest?.('[data-ww-field="location-query"]');if(input){input.classList.remove('is-current-location');const slot=eventSlot(input);if(slot){cardState[slot].searchRequest=null;formFor(slot)?.querySelector('.sky-location-results')?.replaceChildren()}}});
 document.addEventListener('keydown',event=>{if(event.key!=='Enter')return;const input=event.target.closest?.('[data-ww-field="location-query"]');if(!input)return;event.preventDefault();const slot=eventSlot(input);if(slot)void searchLocation(slot)});
+function maybeOpenEditor(slot){
+  if(!SLOT_KEYS[slot]||transactionState.editing.has(slot)||shell(slot)?.root.dataset.whereWhenAvailable==='true')return;
+  if(!shell(slot)?.where.closest('details')?.open)return;
+  openEditor(slot,false);
+}
+window.addEventListener('relphi:sky-drawer-opened',event=>{const {slot,drawer}=event.detail||{};if(drawer==='where')maybeOpenEditor(slot)});
 window.addEventListener('relphi:sky-drawer-closed',event=>{const{slot,drawer}=event.detail||{};if(drawer==='where'&&SLOT_KEYS[slot]&&transactionState.editing.has(slot))closeEditor(slot)});
 function readPlanetaryHoursHandoff(){
   const params=new URLSearchParams(location.search);

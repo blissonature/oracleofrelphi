@@ -42,7 +42,7 @@ try{
    const originalCount=await originalRows.count();
    const originalText=await originalRows.allTextContents();
    assert(await ledger.isVisible(),'original coordinates visible');
-   assert.deepEqual(await A.locator('[data-sky-drawer-tab]').evaluateAll(ns=>ns.map(n=>n.dataset.skyDrawerTab)),['placements','houses','vocab'],'three aligned primary views');
+   assert.deepEqual(await A.locator('[data-sky-drawer-tab]').evaluateAll(ns=>ns.map(n=>n.dataset.skyDrawerTab)),['where','placements','houses','vocab'],'four aligned primary views');
    assert.equal(await A.getByRole('button',{name:'Rulerships',exact:true}).count(),0,'no separate mode control');
    const original=id=>ledger.locator(':scope > .sky-foundation-row[data-placement="'+id+'"]');
    // Restore readable names and full coordinate text; no dignity strip in the ledger.
@@ -187,21 +187,22 @@ try{
    await act(A.locator('[data-sky-drawer-tab="vocab"]'));await A.locator('[data-sky-vocab-panel]').waitFor({state:'visible'});
    await act(A.locator('[data-sky-drawer-tab="houses"]'));await A.locator('[data-card-house-perspective="signs"]').waitFor({state:'visible'});await act(A.locator('[data-card-house-perspective="signs"]'));assert.equal(await A.locator('.sky-card-sign-row').count(),12);
    await act(A.locator('[data-sky-drawer-tab="placements"]'));await ledger.waitFor({state:'visible'});
-   // Open the Library without replacing the existing selected card tab.
-   const tabs=A.locator('.sky-card-fingerprint-tabs'),trigger=A.locator('[data-saved-sky-trigger]');
-   await trigger.scrollIntoViewIfNeeded();
-   const libraryLedgerBefore=await ledger.boundingBox(),before=await A.boundingBox();
-   await act(trigger);await A.locator('#skySavedSkiesPopover [data-library-view="saved"]').waitFor({state:'visible'});
-   const library=A.locator('.sky-library-popover[open]');
-   assert(await tabs.isVisible()&&await ledger.isVisible(),'library preserves current card behind it');
-   const libraryGeometry=await library.evaluate(n=>{const b=n.getBoundingClientRect();return {position:getComputedStyle(n).position,top:b.top,left:b.left,bottom:b.bottom,right:b.right,width:innerWidth,height:innerHeight,hit:!!document.elementFromPoint(b.left+10,b.top+10)?.closest('.sky-library-popover')}});
-   assert.equal(libraryGeometry.position,'fixed');assert(libraryGeometry.hit&&libraryGeometry.left>=0&&libraryGeometry.top>=0&&libraryGeometry.right<=libraryGeometry.width+1&&libraryGeometry.bottom<=libraryGeometry.height+1,JSON.stringify(libraryGeometry));
-   const after=await A.boundingBox(),ledgerAfter=await ledger.boundingBox();
-   for(const k of ['x','y','width','height']){assert(Math.abs(before[k]-after[k])<2,'card libraryGeometry '+k);assert(Math.abs(libraryLedgerBefore[k]-ledgerAfter[k])<2,'ledger libraryGeometry '+k)}
-   await page.keyboard.press('Escape');await library.waitFor({state:'hidden'});assert(await ledger.isVisible());
-   await act(trigger);await library.waitFor({state:'visible'});
-   await act(library.locator('.sky-where-library-heading [data-library-close]'));await library.waitFor({state:'hidden'});assert(await ledger.isVisible());
-   console.log('PASS SKY LIBRARY POPOVER',target,viewport.width,JSON.stringify(libraryGeometry));
+   // Where & When stays inline; only the full Library opens an overlay.
+   const tabs=A.locator('.sky-card-fingerprint-tabs'),whereTab=A.locator('[data-sky-drawer-tab="where"]');
+   await act(whereTab);
+   const where=A.locator('[data-sky-drawer="where"][open]'),toggle=where.locator('[data-sky-quick-toggle]');
+   await where.waitFor({state:'visible'});assert(await tabs.isVisible());
+   assert.equal(await where.evaluate(n=>getComputedStyle(n).position),'static');
+   const library=page.locator('#skySavedSkiesPopover');
+   assert(!await library.isVisible());
+   await act(toggle);await act(where.locator('[data-quick-full]'));await library.waitFor({state:'visible'});
+   const libraryGeometry=await library.evaluate(n=>{const b=n.getBoundingClientRect();return {position:getComputedStyle(n).position,top:b.top,left:b.left,bottom:b.bottom,right:b.right,width:innerWidth,height:innerHeight,hit:!!document.elementFromPoint(b.left+10,b.top+10)?.closest('#skySavedSkiesPopover')}});
+   assert.equal(libraryGeometry.position,'fixed');assert(libraryGeometry.hit&&libraryGeometry.left>=-1&&libraryGeometry.top>=-1&&libraryGeometry.right<=libraryGeometry.width+1&&libraryGeometry.bottom<=libraryGeometry.height+1,JSON.stringify(libraryGeometry));
+   await page.keyboard.press('Escape');await library.waitFor({state:'hidden'});assert(await where.isVisible());
+   await act(toggle);await act(where.locator('[data-quick-full]'));await library.waitFor({state:'visible'});
+   await act(library.locator('[data-library-close]'));await library.waitFor({state:'hidden'});assert(await where.isVisible());
+   await act(A.locator('[data-sky-drawer-tab="placements"]'));await ledger.waitFor({state:'visible'});
+   console.log('PASS INLINE WHERE AND WHEN AND LIBRARY POPOVER',target,viewport.width);
    await context.close();
    const fresh=await browser.newContext({viewport,hasTouch:mobile,isMobile:mobile});
    const learn=await fresh.newPage();
@@ -284,8 +285,7 @@ try{
    const headerDrawer=learn.locator('#skyFoundationA [data-sky-drawer="where"]');
    await headerDrawer.waitFor({state:'visible'});
    assert(await headerDrawer.evaluate(el=>el.open));
-   await headerDrawer.locator('#skySavedSkiesPopover [data-library-view="saved"]').waitFor({state:'visible'});
-   await act(headerDrawer.locator('.sky-library-text-button'));
+   assert(!await learn.locator('#skySavedSkiesPopover').isVisible());
    await headerDrawer.locator('.sky-where-when-editor').waitFor({state:'visible'});
    await act(headerDrawer.locator('[data-ww-action="cancel"]'));
    await act(learn.locator('#skyFoundationA [data-saved-sky-trigger]'));

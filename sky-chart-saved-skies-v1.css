@@ -55,14 +55,14 @@
 .sky-saved-skies-popover{
   position:relative;
   display:grid;
-  grid-template-rows:auto auto auto minmax(0,1fr);
+  grid-template-rows:auto auto auto auto minmax(0,1fr);
   overflow:hidden;
   min-width:0;
   box-sizing:border-box;
   border:1px solid rgba(31,27,24,.2);
   border-radius:13px;
   background:#fffdf8;
-  box-shadow:none;
+  box-shadow:0 12px 42px rgba(31,27,24,.24);
   color:#211d19;
 }
 .sky-saved-skies-popover[hidden]{display:none!important}
@@ -337,8 +337,12 @@
   outline:none;background:#e9e2da;color:#1f1b18
 }
 .sky-saved-command-list:first-child{padding-top:6px}
-[data-sky-library-browser-mount] .sky-saved-skies-popover{width:100%;max-width:100%;border:0;border-radius:0}
-[data-sky-library-browser-mount] .sky-saved-list{max-height:340px;overflow:auto}
+.sky-saved-skies-popover>.sky-saved-list{min-height:0;overflow:auto}
+.sky-library-browser-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid rgba(31,27,24,.12)}
+.sky-library-browser-head strong{flex:1}
+.sky-library-browser-head [data-library-close]{min-width:32px;min-height:32px;border:1px solid #c8bdb2;border-radius:7px;background:#fff;cursor:pointer;font-size:1rem}
+.sky-recovery-capacity{margin:0;padding:8px 12px;font-size:.72rem;color:#665e55}
+
 
 /* One Recovery list; the warning is an individual record's lifecycle status. */
 .sky-recovery-row{grid-template-columns:minmax(0,1fr) auto}

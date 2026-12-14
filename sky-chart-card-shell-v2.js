@@ -65,25 +65,27 @@ function body(slot){return panel(slot)?.querySelector(':scope > .sky-foundation-
 function fingerprint(slot,name,label){return `<span class="sky-drawer-fingerprint sky-drawer-fingerprint-${name}" data-sky-drawer-fingerprint="${name}" data-sky-slot="${slot}" role="img" aria-label="${label}" hidden></span>`}
 function markup(slot,hasProfile){
   return `<div class="sky-card-drawers" data-sky-card-drawers="${slot}" data-sky-initial-drawer="${hasProfile?'placements':'where'}" data-where-editor-expanded="false">
-    <details class="sky-card-drawer sky-library-popover" data-sky-drawer="where">
-      <summary class="sky-card-drawer-summary" tabindex="-1" aria-hidden="true"><span>Sky Library</span></summary>
-      <div class="sky-card-drawer-body" id="skyDrawerBody${slot}Where" data-sky-drawer-mount="where" role="dialog" aria-label="Sky Library" aria-modal="false">
-        <div class="sky-where-library-controls">
-          <div class="sky-where-library-heading"><strong>Sky Library</strong><div class="sky-library-inline-actions"><button type="button" data-sky-where-edit data-slot="${slot}" class="sky-library-text-button">Where &amp; When</button><button type="button" data-library-close class="sky-library-icon-button" aria-label="Close Sky Library">×</button></div></div><button type="button" class="sky-one-click-outer" data-sky-oneclick-external="${slot}">1-Click Here and Now</button><div class="sky-library-fingerprint-source" aria-hidden="true">${fingerprint(slot,'where','Where and When fingerprint')}</div>
-          
-          <div class="sky-loaded-row"><span class="sky-loaded-caption" data-sky-loaded-name></span><div class="sky-loaded-actions"><button type="button" class="sky-library-icon-button sky-library-save-warning" data-sky-library-save data-slot="${slot}" title="Unsaved sky — Save to Library" aria-label="Save Sky ${slot} to Library" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 22 20H2Z"/><path d="M12 9v5m0 3v.5"/></svg></button><button type="button" class="sky-library-icon-button" data-sky-loaded-detach data-slot="${slot}" title="Detach sky without deleting it" aria-label="Detach loaded sky from Sky ${slot}" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="${iconDocumentHref()}#relphi-close"/></svg></button></div></div>
-          <div class="sky-where-reference" data-sky-where-reference hidden><div class="sky-where-reference-row"><button type="button" class="sky-where-reference-value" data-sky-where-reference-value data-sky-where-edit data-slot="${slot}" title="Edit Where and When" aria-label="Edit Where and When"></button><div class="sky-where-reference-actions"><button type="button" class="sky-quick-copy-button sky-library-icon-button" data-copy-where-when aria-label="Copy Where and When" title="Copy Where and When">Copy</button></div></div></div>
-        </div>
-        <div data-sky-library-browser-mount></div>
-        <section class="sky-where-when-summary" data-sky-where-summary="${slot}"${hasProfile?'':' hidden'}><a class="sky-ph-jump" aria-label="Open this time in Planetary Hours" data-sky-heptagram-frame="${slot}"><svg class="sky-ph-heptagram" data-sky-heptagram="${slot}" data-canonical-source-ready="pending" viewBox="8 8 344 344" role="img" aria-label="Planetary Hours heptagram for Sky ${slot}"></svg></a></section>
-        <div class="sky-where-when-editor-mount" id="skyWhereWhenEditor${slot}" data-ww-editor-mount="${slot}" hidden></div>
-      </div>
-    </details>
     <div class="sky-card-fingerprint-tabs" data-sky-fingerprint-tabs="${slot}" role="tablist" aria-label="Sky ${slot} views">
+      <button type="button" class="sky-card-fingerprint-tab" data-sky-drawer-tab="where" role="tab" aria-controls="skyDrawerBody${slot}Where">Where &amp; When</button>
       <button type="button" class="sky-card-fingerprint-tab" data-sky-drawer-tab="placements" role="tab" aria-controls="skyDrawerBody${slot}Placements">Planets &amp; Points</button>
       <button type="button" class="sky-card-fingerprint-tab" data-sky-drawer-tab="houses" role="tab" aria-controls="skyDrawerBody${slot}CardHits">Houses &amp; Signs</button>
       <button type="button" class="sky-card-fingerprint-tab" data-sky-drawer-tab="vocab" role="tab" aria-controls="skyDrawerBody${slot}Placements">Vocab</button>
     </div>
+    <details class="sky-card-drawer" data-sky-drawer="where">
+      <summary class="sky-card-drawer-summary" tabindex="-1" aria-hidden="true"><span>Sky Library</span></summary>
+      <div class="sky-card-drawer-body" id="skyDrawerBody${slot}Where" data-sky-drawer-mount="where" role="tabpanel" aria-label="Where and When">
+        <div class="sky-where-library-controls">
+          <div class="sky-where-library-heading"><strong>Where &amp; When</strong><button type="button" data-sky-where-edit data-slot="${slot}" class="sky-library-text-button">Build a sky</button></div><button type="button" class="sky-one-click-outer" data-sky-oneclick-external="${slot}">1-Click Here and Now</button><div class="sky-library-fingerprint-source" aria-hidden="true">${fingerprint(slot,'where','Where and When fingerprint')}</div>
+          
+          <div class="sky-loaded-row"><label class="sky-loaded-search"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="${iconDocumentHref()}#relphi-browse"/></svg><input type="search" data-sky-quick-search data-slot="${slot}" placeholder="Load a sky…" aria-label="Search Sky Library" autocomplete="off" aria-expanded="false" aria-controls="skyQuickLibrary${slot}"></label><button type="button" data-sky-quick-toggle data-slot="${slot}" class="sky-library-icon-button" aria-label="Show pinned skies" aria-expanded="false" aria-controls="skyQuickLibrary${slot}">⌄</button><div class="sky-loaded-actions"><button type="button" class="sky-library-icon-button sky-library-save-warning" data-sky-library-save data-slot="${slot}" title="Unsaved sky — Save to Library" aria-label="Save Sky ${slot} to Library" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 22 20H2Z"/><path d="M12 9v5m0 3v.5"/></svg></button><button type="button" class="sky-library-icon-button" data-sky-loaded-detach data-slot="${slot}" title="Detach sky without deleting it" aria-label="Detach loaded sky from Sky ${slot}" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="${iconDocumentHref()}#relphi-close"/></svg></button></div></div>
+          <div class="sky-quick-library" id="skyQuickLibrary${slot}" hidden></div>
+          <span class="sky-loaded-caption" data-sky-loaded-name hidden></span>
+          <div class="sky-where-reference" data-sky-where-reference hidden><div class="sky-where-reference-row"><button type="button" class="sky-where-reference-value" data-sky-where-reference-value data-sky-where-edit data-slot="${slot}" title="Edit Where and When" aria-label="Edit Where and When"></button><div class="sky-where-reference-actions"><button type="button" class="sky-quick-copy-button sky-library-icon-button" data-copy-where-when aria-label="Copy Where and When" title="Copy Where and When">Copy</button></div></div></div>
+        </div>
+        <section class="sky-where-when-summary" data-sky-where-summary="${slot}"${hasProfile?'':' hidden'}><a class="sky-ph-jump" aria-label="Open this time in Planetary Hours" data-sky-heptagram-frame="${slot}"><svg class="sky-ph-heptagram" data-sky-heptagram="${slot}" data-canonical-source-ready="pending" viewBox="8 8 344 344" role="img" aria-label="Planetary Hours heptagram for Sky ${slot}"></svg></a></section>
+        <div class="sky-where-when-editor-mount" id="skyWhereWhenEditor${slot}" data-ww-editor-mount="${slot}" hidden></div>
+      </div>
+    </details>
     <div class="sky-library-fingerprint-source" aria-hidden="true">${fingerprint(slot,'placements','Placements fingerprint')}${fingerprint(slot,'card-hits','Ruler fingerprint')}</div>
     <details class="sky-card-drawer" data-sky-drawer="placements" open>
       <summary class="sky-card-drawer-summary" tabindex="-1" aria-hidden="true"><span>Placements</span></summary>
@@ -116,38 +118,21 @@ function refs(slot){
 }
 function drawer(root,name){return root?.querySelector(`:scope > .sky-card-drawer[data-sky-drawer="${name}"]`)||null}
 function drawerForView(root,view){return drawer(root,view==='houses'?'card-hits':view==='vocab'?'placements':view)}
-// The drawer remains the sole owner of Library open state and of its
-// editor/fingerprint mounts. Only its presentation is out of document flow.
-function positionLibrary(slot){
-  const target=drawer(refs(slot)?.root,'where');if(!target?.open)return;
-  const anchor=panel(slot)?.querySelector('[data-saved-sky-trigger]');
-  if(!anchor)return;
-  const rect=anchor.getBoundingClientRect(),viewport=window.visualViewport;
-  const leftEdge=viewport?.offsetLeft||0,topEdge=viewport?.offsetTop||0;
-  const width=viewport?.width||innerWidth,height=viewport?.height||innerHeight;
-  const gutter=8,w=Math.min(448,Math.max(0,width-gutter*2));
-  const left=Math.max(leftEdge+gutter,Math.min(rect.left,leftEdge+width-w-gutter));
-  const minHeight=Math.min(380,height-gutter*2);
-  const top=Math.max(topEdge+gutter,Math.min(rect.bottom+6,topEdge+height-minHeight-gutter));
-  target.style.left=left+'px';target.style.top=top+'px';
-  target.style.width=w+'px';target.style.maxHeight=Math.max(0,topEdge+height-top-gutter)+'px';
-}
 function syncTabs(root){
   const slot=root.dataset.skyCardDrawers,library=drawer(root,'where'),trigger=panel(slot)?.querySelector('[data-saved-sky-trigger]');
   trigger?.setAttribute('aria-expanded',String(!!library?.open));
   root.querySelectorAll(':scope > .sky-card-fingerprint-tabs > [data-sky-drawer-tab]').forEach(button=>{
-    const view=button.dataset.skyDrawerTab,target=drawerForView(root,view),current=view==='houses'?'houses':refs(slot)?.placementsView?.dataset.skyVocabView||'placements',active=!!target?.open&&view===current;
+    const view=button.dataset.skyDrawerTab,target=drawerForView(root,view),current=view==='where'?'where':view==='houses'?'houses':refs(slot)?.placementsView?.dataset.skyVocabView||'placements',active=!!target?.open&&view===current;
     button.dataset.active=String(active);button.setAttribute('aria-selected',String(active));button.tabIndex=active?0:-1;
   });
 }
-function closeOthers(root,target){if(target?.dataset.skyDrawer==='where')return;root.querySelectorAll(':scope > .sky-card-drawer[open]').forEach(other=>{if(other!==target)other.open=false})}
+function closeOthers(root,target){root.querySelectorAll(':scope > .sky-card-drawer[open]').forEach(other=>{if(other!==target)other.open=false})}
 function activateDrawer(root,target){
   if(!target)return;if(target.open){closeOthers(root,target);syncTabs(root);return;}
   const slot=String(root.dataset.skyCardDrawers||''),name=String(target.dataset.skyDrawer||'');
   if(name==='where')window.dispatchEvent(new CustomEvent('relphi:sky-drawer-preparing',{detail:{slot,drawer:'where'}}));
   closeOthers(root,target);
   target.open=true;
-  if(name==='where')positionLibrary(slot);
 }
 function installDrawerBehavior(slot,root){
   const save=root.querySelector('[data-sky-library-save]');
@@ -165,7 +150,6 @@ function installDrawerBehavior(slot,root){
     if(details.dataset.skyDrawerBound==='true')return;details.dataset.skyDrawerBound='true';
     details.addEventListener('toggle',()=>{
       const name=details.dataset.skyDrawer||'';
-      if(name==='where'&&details.open)positionLibrary(slot);
       syncTabs(root);
       window.dispatchEvent(new CustomEvent(details.open?'relphi:sky-drawer-opened':'relphi:sky-drawer-closed',{detail:{slot,drawer:name}}));
     });
@@ -178,7 +162,7 @@ function sync(slot,payload){
   current.summary.hidden=!hasProfile||profile(payload).timeUnknown===true;current.root.dataset.whereWhenAvailable=hasProfile?'true':'false';
   const metadata=payload?.metadata||{},savedName=String(metadata.savedSkyName||'').trim(),assigned=!!String(metadata.savedSkyId||'').trim();
   const loaded=current.root.querySelector('[data-sky-loaded-name]'),detach=current.root.querySelector('[data-sky-loaded-detach]');
-  if(loaded)loaded.textContent=assigned?savedName||String(payload.name||'Saved sky'):hasProfile?String(payload?.name||'Working sky'):'No sky established';
+  if(loaded){loaded.textContent=assigned?savedName||String(payload.name||'Saved sky'):hasProfile?String(payload?.name||'Working sky'):'';loaded.hidden=!loaded.textContent;}
   if(detach)detach.hidden=!(assigned||hasProfile);
   const save=current.root.querySelector('[data-sky-library-save]'),identity=window.RelphiSkySavedSkyIdentity?.identity?.(slot);
   if(save)save.hidden=!(window.RelphiSkyStartupMode?.[slot==='A'?'hasStoredSkyA':'hasStoredSkyB']?.()&&(!assigned||!identity?.saved||identity.dirty));
@@ -210,10 +194,10 @@ function ensure(slot,payload){
 }
 function setEditorExpanded(slot,expanded){const current=refs(slot);if(!current)return;current.editor.hidden=!expanded;current.summary?.classList.toggle('is-editor-expanded',!!expanded);current.root.dataset.whereEditorExpanded=expanded?'true':'false'}
 function openDrawer(slot,name){const current=refs(slot);if(!current)return;const target=drawerForView(current.root,name);if(!target)return;activateDrawer(current.root,target);if(name==='placements'||name==='vocab')window.RelphiSkyVocab?.activate?.(slot,name);if(name==='houses')window.RelphiSkyCardHitsStructure?.activateView?.(slot,name);syncTabs(current.root)}
-function closeLibrary(slot){const current=refs(slot);const target=drawer(current?.root,'where');if(target)target.open=false;if(current)syncTabs(current.root)}
+function closeLibrary(slot){const current=refs(slot);const target=drawer(current?.root,'where');if(!target?.open)return;if(document.documentElement.dataset.skyLastMode==='learn'){target.open=false;syncTabs(current.root)}else openDrawer(slot,'placements')}
 function toggleLibrary(slot){const current=refs(slot),target=drawer(current?.root,'where');if(!target)return;if(target.open)closeLibrary(slot);else activateDrawer(current.root,target)}
 function repair(){['A','B'].forEach(slot=>{const current=refs(slot);if(!current)return;installDrawerBehavior(slot,current.root);current.root.removeAttribute('inert');current.root.dataset.whereEditorExpanded=current.editor&&!current.editor.hidden?'true':'false'})}
-window.RelphiSkyCardShell=Object.freeze({ensure,get:refs,sync,setEditorExpanded,openDrawer,closeLibrary,toggleLibrary,positionLibrary,syncNavigation:slot=>{const current=refs(slot);if(current)syncTabs(current.root)},profile,complete,repair});
+window.RelphiSkyCardShell=Object.freeze({ensure,get:refs,sync,setEditorExpanded,openDrawer,closeLibrary,toggleLibrary,syncNavigation:slot=>{const current=refs(slot);if(current)syncTabs(current.root)},profile,complete,repair});
 window.addEventListener('relphi:sky-session-recovered',repair);
 window.addEventListener('relphi:saved-sky-library-changed',()=>{for(const slot of ['A','B']){try{sync(slot,JSON.parse(window.RelphiSkyWorkingStorage.getItem('relphiSkyChart'+slot)||'null'))}catch(_){}}});
 installStyles();

@@ -24,10 +24,10 @@ try{for(const [target,url] of targets)for(const width of [390,1440]){
  const b=await context.newPage();await setup(b);await b.addInitScript(active=>{sessionStorage.setItem('relphiSkyChartA',JSON.stringify(active));sessionStorage.setItem('relphiSkyChartLastModeV1','single')},sky(1));await b.goto(url,{waitUntil:'domcontentloaded',timeout:60000});await b.waitForFunction(()=>window.RelphiSkyWorkingStorage);
  await a.waitForFunction(()=>window.RelphiSkyWorkingStorage.recovery().entries.find(e=>e.id==='legacy-1')?.loaded);
  assert.equal((await get()).entries.find(e=>e.id==='legacy-1').pendingEviction,false);
- const trigger=a.locator('#skyFoundationA [data-saved-sky-trigger]'),menu=a.locator('#skySavedSkiesPopover'),act=n=>width===390?n.tap():n.click();
- await act(trigger);await menu.locator('[data-library-view="recovery"]').waitFor({state:'visible'});await act(menu.locator('[data-library-view="recovery"]'));
+ const trigger=a.locator('#skyFoundationA [data-sky-drawer-tab="where"]'),menu=a.locator('#skySavedSkiesPopover'),act=n=>width===390?n.tap():n.click();
+ await act(trigger);await act(a.locator('#skyFoundationA [data-sky-quick-toggle]'));await act(a.locator('#skyFoundationA [data-quick-full]'));await menu.locator('[data-library-view="recovery"]').waitFor({state:'visible'});await act(menu.locator('[data-library-view="recovery"]'));
  assert.deepEqual(await menu.locator('[data-library-view]').evaluateAll(ns=>ns.map(n=>n.dataset.libraryView)),['saved','entities','recovery']);
- assert.equal(await menu.locator('[data-recovery-id]').count(),16);
+ assert.equal(await menu.locator('[data-recovery-id]').count(),16);assert.equal(await menu.locator('[data-library-view="recovery"]').textContent(),'Recovery (14)');assert.match(await menu.locator('.sky-recovery-capacity').textContent(),/14 of 14 recent skies retained. 2 awaiting eviction/);
  assert.equal(await menu.locator('[data-recovery-status="pending-eviction"]').count(),2);
  assert.equal(await menu.locator('[data-recovery-id="legacy-1"] [data-library-load-recovery]').count(),1);
  const working=()=>a.evaluate(()=>sessionStorage.getItem('relphiSkyChartA'));
