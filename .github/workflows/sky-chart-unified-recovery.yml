@@ -1,0 +1,29 @@
+name: Sky Chart unified Recovery
+on:
+  pull_request:
+    paths:
+      - 'sky-chart.html'
+      - 'sky-chart-working-storage-v1.js'
+      - 'sky-chart-saved-skies-v1.js'
+      - 'sky-chart-saved-sky-name-dialog-v1.js'
+      - 'sky-chart-library-records-v1.js'
+      - 'tests/sky-chart-unified-recovery.mjs'
+      - '.github/workflows/sky-chart-unified-recovery.yml'
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --check sky-chart-working-storage-v1.js
+          node --check sky-chart-saved-skies-v1.js
+          node --check sky-chart-saved-sky-name-dialog-v1.js
+          node --check tests/sky-chart-unified-recovery.mjs
+          npm install --no-save playwright@1.52.0 luxon@3 suncalc@1.9.0
+          npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 4173 >/tmp/sky-recovery-http.log 2>&1 &
+          node tests/sky-chart-unified-recovery.mjs

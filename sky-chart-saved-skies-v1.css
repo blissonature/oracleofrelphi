@@ -339,3 +339,12 @@
 .sky-saved-command-list:first-child{padding-top:6px}
 [data-sky-library-browser-mount] .sky-saved-skies-popover{width:100%;max-width:100%;border:0;border-radius:0}
 [data-sky-library-browser-mount] .sky-saved-list{max-height:340px;overflow:auto}
+
+/* One Recovery list; the warning is an individual record's lifecycle status. */
+.sky-recovery-row{grid-template-columns:minmax(0,1fr) auto}
+.sky-recovery-row>.sky-saved-list-item{cursor:default;grid-template-areas:"name" "meta" "status";grid-template-columns:minmax(0,1fr)}
+.sky-recovery-row>.sky-saved-list-item:hover{background:transparent;border-color:transparent}
+.sky-recovery-row>button{align-self:center;min-height:32px;padding:4px 9px;border:1px solid #c8bdb2;border-radius:7px;background:#fffdf8;color:inherit;font:750 .67rem/1.2 system-ui,sans-serif;cursor:pointer}
+.sky-recovery-status{grid-area:status;color:#665e55;font:650 .62rem/1.3 system-ui,sans-serif;white-space:normal}
+.sky-recovery-row[data-recovery-status="pending-eviction"]{background:#fff5df}
+.sky-recovery-row[data-recovery-status="pending-eviction"] .sky-recovery-status{color:#895d16}

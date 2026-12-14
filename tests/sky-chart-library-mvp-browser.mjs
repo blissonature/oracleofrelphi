@@ -88,11 +88,11 @@ try{
  // Recovery keeps 14 recent entries; overflow enters eviction without silent deletion.
  await a.evaluate(list=>list.forEach(value=>window.RelphiSkyWorkingStorage.setItem('relphiSkyChartA',JSON.stringify(value))),Array.from({length:16},(_,i)=>sky('2026-11-'+String(i+1).padStart(2,'0')+'T08:00','Temporary '+i)));
  const recovery=await a.evaluate(()=>window.RelphiSkyWorkingStorage.recovery());
- assert.equal(recovery.recent.length,14);
- assert.ok(recovery.eviction.length>=2,'Earlier unsaved sky snapshots are also retained in eviction');
+ assert.equal(recovery.entries.filter(e=>!e.pendingEviction).length,14);
+ assert.ok(recovery.entries.filter(e=>e.pendingEviction).length>=2,'Overflow is marked pending eviction within Recovery');
  await a.evaluate(()=>window.RelphiSkySavedSkyIdentity.openPicker('A'));
- await a.locator('#skySavedSkiesPopover [data-library-view="eviction"]').click();
- assert.equal(await a.locator('#skySavedSkiesPopover [data-library-save-recovery]').count(),recovery.eviction.length);
+ await a.locator('#skySavedSkiesPopover [data-library-view="recovery"]').click();
+ assert.equal(await a.locator('#skySavedSkiesPopover [data-library-save-recovery]').count(),recovery.entries.filter(e=>e.pendingEviction).length);
  await a.locator('#skySavedSkiesPopover [data-library-save-recovery]').first().click();
  await naming.waitFor({state:'visible'});
  await naming.locator('button[type="submit"]').click();
@@ -102,8 +102,8 @@ try{
  await a.evaluate(()=>window.RelphiSkyWhereWhen.editSaved('A'));
  const editForm=a.locator('#skyFoundationA .sky-where-when-editor[data-slot="A"]');
  await editForm.waitFor({state:'visible'});
- const oldId=await a.evaluate(()=>JSON.parse(window.RelphiSkyWorkingStorage.getItem('relphiSkyChartA'))?.metadata?.savedSkyId);
- assert.ok(oldId);
+ // Saving a pending recovery sky no longer replaces the working slot.
+ assert.equal(await a.evaluate(()=>JSON.parse(window.RelphiSkyWorkingStorage.getItem('relphiSkyChartA'))?.calcProfile?.dateTime),'2026-11-16T08:00');
  await editForm.evaluate(form=>{
    const date=form.querySelector('[data-ww-field="date"]'),time=form.querySelector('[data-ww-field="time"]');
    date.value='2026-07-01';time.value='23:30';time.dispatchEvent(new Event('change',{bubbles:true}));

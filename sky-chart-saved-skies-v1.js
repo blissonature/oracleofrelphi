@@ -209,13 +209,14 @@
         const confirmation=confirming?'<div class="sky-saved-delete-confirmation" role="group"><span>Delete sky and remove its associations?<small>'+escapeHtml(notice)+'</small></span><button type="button" data-saved-delete-cancel>Cancel</button><button type="button" class="is-danger" data-saved-delete-confirm="'+escapeHtml(ref)+'">Delete</button></div>':'';
         return '<div class="sky-saved-list-row'+(current?' is-active':'')+'" data-search-text="'+escapeHtml(search)+'" data-sky-groups="'+escapeHtml(groups.join('|'))+'" data-entity-ids="'+escapeHtml(linkedIds.join('|'))+'"><button type="button" class="sky-saved-list-item" data-saved-sky-ref="'+escapeHtml(ref)+'" aria-label="Load '+escapeHtml(name)+' into Sky '+openSlot+'"><span class="sky-saved-list-name">'+escapeHtml(name)+'</span><span class="sky-saved-list-meta">'+escapeHtml(meta)+'</span></button><button type="button" data-library-pin-ref="'+escapeHtml(ref)+'" aria-pressed="'+String(pinned)+'" aria-label="'+(pinned?'Unpin':'Pin')+' '+escapeHtml(name)+'" title="'+(pinned?'Unpin':'Pin')+'">'+'📌'+'</button><button type="button" data-library-manage-ref="'+escapeHtml(ref)+'" title="Name, Entities and Groups" aria-label="Edit '+escapeHtml(name)+'">✎</button><button type="button" class="sky-saved-list-delete" data-saved-delete-ref="'+escapeHtml(ref)+'" aria-label="Delete '+escapeHtml(name)+'">×</button>'+confirmation+'</div>';
       }).join(''):'<p class="sky-saved-empty">No saved skies yet.</p>';
-      const recoveryState=window.RelphiSkyWorkingStorage?.recovery?.()||{recent:[],eviction:[]};
-      const recoveries=libraryView==='eviction'?recoveryState.eviction:recoveryState.recent;
-      const recoveryItems=recoveries.map(item=>{
+      const recoveryState=window.RelphiSkyWorkingStorage?.recovery?.()||{entries:[],capacity:14};
+      const recoveryItems=recoveryState.entries.map(item=>{
         const name=window.RelphiSkySuggestedName?.format?.(item.sky)||String(item.sky?.name||'Recovered Sky');
         const detail=String(item.sky?.calcProfile?.location||'')+' · Last used '+new Date(item.lastUsedAt).toLocaleDateString();
-        const command=libraryView==='eviction'?'<button type="button" data-library-save-recovery="'+escapeHtml(item.id)+'">Save</button>':'<button type="button" data-library-load-recovery="'+escapeHtml(item.id)+'">Load</button>';
-        return '<div class="sky-saved-list-row" data-search-text="'+escapeHtml(name+' '+detail)+'" data-sky-groups=""><span class="sky-saved-list-item"><span class="sky-saved-list-name">'+escapeHtml(name)+'</span><span class="sky-saved-list-meta">'+escapeHtml(detail)+'</span></span>'+command+'</div>';
+        const command=item.pendingEviction?'<button type="button" data-library-save-recovery="'+escapeHtml(item.id)+'">Save</button>':'<button type="button" data-library-load-recovery="'+escapeHtml(item.id)+'">Load</button>';
+        const state=item.pendingEviction?'pending-eviction':item.loaded?'loaded':'retained';
+        const label=item.pendingEviction?'Pending eviction — save to keep':item.loaded?'Currently loaded':'';
+        return '<div class="sky-saved-list-row sky-recovery-row" data-recovery-id="'+escapeHtml(item.id)+'" data-recovery-status="'+state+'" data-search-text="'+escapeHtml(name+' '+detail)+'" data-sky-groups=""><span class="sky-saved-list-item"><span class="sky-saved-list-name">'+escapeHtml(name)+'</span><span class="sky-saved-list-meta">'+escapeHtml(detail)+'</span>'+(label?'<span class="sky-recovery-status">'+label+'</span>':'')+'</span>'+command+'</div>';
       }).join('');
       const entityItems=people.map(entity=>{
         const related=records.filter(sky=>[...(api?.links?.(sky,'owner')||[]),...(api?.links?.(sky,'associate')||[])].includes(entity.id));
@@ -225,7 +226,7 @@
         return '<div class="sky-saved-list-row" data-search-text="'+escapeHtml(entity.name+' '+related.map(s=>s.name).join(' '))+'"><button type="button" class="sky-saved-list-item" data-library-entity-ref="'+escapeHtml(entity.id)+'"><span class="sky-saved-list-name">'+escapeHtml(entity.name)+'</span><span class="sky-saved-list-meta">'+related.length+' associated '+(related.length===1?'sky':'skies')+'</span></button><button type="button" class="sky-saved-list-delete" data-entity-delete-ref="'+escapeHtml(entity.id)+'" aria-label="Delete Entity '+escapeHtml(entity.name)+'">×</button>'+confirmation+'</div>';
       }).join('');
       const displayed=libraryView==='saved'?items:libraryView==='entities'?entityItems:recoveryItems;
-      const tabs=[['saved','Saved',records.length],['entities','Entities',people.length],['recovery','Recovery',recoveryState.recent.length],['eviction','Eviction',recoveryState.eviction.length]].map(([key,label,count])=>'<button type="button" data-library-view="'+key+'" aria-pressed="'+String(libraryView===key)+'">'+label+' ('+count+')</button>').join('');
+      const tabs=[['saved','Saved',records.length],['entities','Entities',people.length],['recovery','Recovery',recoveryState.entries.length]].map(([key,label,count])=>'<button type="button" data-library-view="'+key+'" aria-pressed="'+String(libraryView===key)+'">'+label+' ('+count+')</button>').join('');
       const selectedEntity=people.find(x=>x.id===entityFilter);
       const groupOptions=['All',...allGroups].map(name=>'<option value="'+escapeHtml(name)+'"'+(groupFilter===name?' selected':'')+'>'+escapeHtml(name)+'</option>').join('');
       menu.innerHTML='<div class="sky-library-browser-head"><strong>Load a Sky</strong><span data-library-match-count></span>'+(hasSky?'<button type="button" class="sky-saved-picker-save" data-sky-picker-save data-sky-command="save">'+(active.saved?'Save Changes':'Save Sky')+'</button>':'')+'</div><div class="sky-library-tabs">'+tabs+'</div>'+(selectedEntity&&libraryView==='saved'?'<div class="sky-library-entity-filter">Associated with '+escapeHtml(selectedEntity.name)+' <button type="button" data-library-clear-entity>Clear</button></div>':'')+'<div class="sky-library-search-row"><input type="search" data-library-query aria-label="Search Sky Library" placeholder="Search name, date, location or Entity" value="'+escapeHtml(libraryQuery)+'"><select data-library-group aria-label="Filter by Group"'+(libraryView==='saved'?'':' hidden')+'>'+groupOptions+'</select></div><div class="sky-saved-list">'+displayed+'<p data-library-no-results hidden>No matching skies.</p></div>';
@@ -287,6 +288,10 @@
     if(recoveryLoad&&openSlot){
       event.preventDefault();event.stopPropagation();
       const slot=openSlot,recoveryId=recoveryLoad.dataset.libraryLoadRecovery||recoveryLoad.dataset.librarySaveRecovery;
+      if(recoveryLoad.hasAttribute('data-library-save-recovery')){
+        // Save from the retained snapshot, not by loading it into A or B.
+        window.RelphiSkySaveNameDialog?.openRecovery?.(recoveryId);return;
+      }
       if(slot==='B'&&!window.RelphiSkyStartupMode.compareMode())return;
       const previous=payload(slot),raw=window.RelphiSkyWorkingStorage.getItem(SLOT_KEYS[slot]),sky=window.RelphiSkyWorkingStorage?.loadRecovery?.(recoveryId);
       if(!sky)return;
@@ -294,7 +299,6 @@
       if(slot==='B')window.RelphiSkyStartupMode.writeMode('comparison');else if(window.RelphiSkyStartupMode.readMode()==='learn')window.RelphiSkyStartupMode.writeMode('single');
       dispatchStorage(slot);window.RelphiSkyCardShell?.openDrawer?.(slot,'placements');close();schedule();
       if(raw&&hasPlacements(previous))window.RelphiSkySlotControls?.offerUndo?.(slot,raw,'Sky '+slot+' loaded from Recovery');
-      if(recoveryLoad.hasAttribute('data-library-save-recovery'))window.RelphiSkySaveNameDialog?.open?.(slot);
       return;
     }
     const manage=event.target.closest?.('[data-library-manage-ref]');if(manage){event.preventDefault();event.stopPropagation();window.RelphiSkySaveNameDialog?.openRecord?.(manage.dataset.libraryManageRef);return}
