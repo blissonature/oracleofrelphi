@@ -127,19 +127,6 @@
 
     // No placement or leader highlighting here: Harmonic Window owns only
     // relationship rows and aspect-line visibility.
-    // Keep the same temporarily focused count when Harmonic Window reruns.
-    // These CSS-excluded tiles are still in the DOM and must not be counted.
-    const displayedIndexes=new Set(rows.filter(row=>visibleIndexes.has(identity(row))&&
-      !row.classList.contains('is-wheel-selection-excluded')).map(identity));
-    const displayedCount=displayedIndexes.size;
-    const count=document.getElementById('skyFoundationRelationshipCount'),empty=document.getElementById('skyFoundationRelationshipEmpty');
-    if(count){
-      count.textContent=String(displayedCount);
-      count.dataset.matchCount=String(displayedCount);
-      count.dataset.countLabel='matches';
-      count.setAttribute('aria-label',displayedCount+' matching relationships');
-    }
-    if(empty)empty.hidden=displayedCount!==0||(wheelState?.mode!=='selected'&&hiddenByHarmonicWindow>0);
     const more=ensureShowMoreRow(),max=Number(model()?.maxWindow??12);
     if(more){
       const next=nextRevealWindow(rows,limit,max);

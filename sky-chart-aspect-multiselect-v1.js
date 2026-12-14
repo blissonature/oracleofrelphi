@@ -31,7 +31,6 @@
 
   let portalOwner = null;
   let queued = false;
-  let countTimer = 0;
   let hoverFilterActive = false;
 
   function filterBar() {
@@ -204,31 +203,6 @@
   function relationshipVisible(node) {
     const id = normalize(node.dataset.aspect);
     return selectedScopes.has(relationshipMode(node)) && (!id || selected.has(id));
-  }
-
-  function updateVisibleCount() {
-    clearTimeout(countTimer);
-    countTimer = setTimeout(() => requestAnimationFrame(() => {
-      const rows = Array.from(document.querySelectorAll('.sky-foundation-relationship-row'));
-      const eligible = rows.filter(row => !row.classList.contains('sky-foundation-single-sky-cross-hidden'));
-      const visible = eligible.filter(row =>
-        !row.hidden &&
-        !row.classList.contains('sky-chart-filter-hidden') &&
-        !row.classList.contains('sky-chart-orb-hidden') &&
-        !row.classList.contains('sky-orb-filter-hidden') &&
-        !row.classList.contains('sky-chart-multiselect-hidden') &&
-        !row.classList.contains('sky-chart-house-multiselect-hidden') &&
-        !row.classList.contains('sky-chart-aspect-multiselect-hidden')
-      ).length;
-      const count = document.getElementById('skyFoundationRelationshipCount');
-      const empty = document.getElementById('skyFoundationRelationshipEmpty');
-      const next = `${visible}/${eligible.length}`;
-      if (count && count.textContent !== next) {
-        count.textContent = next;
-        count.dataset.total = String(eligible.length);
-      }
-      if (empty) empty.hidden = visible !== 0;
-    }), 0);
   }
 
   function applyFilters() {

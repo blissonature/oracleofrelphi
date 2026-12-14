@@ -92,12 +92,12 @@
     if(!active)return;
     if(!core){
       core=document.createElement('section');core.id='skyFoundationLearnCore';core.className='sky-foundation-panel';core.setAttribute('aria-label','Sky Card');
-      core.innerHTML='<header class="sky-core-heading sky-foundation-heading"><span class="sky-foundation-slot" style="--slot-color:#c9211e">Sky Card</span><button type="button" class="sky-card-hits-structure-tab sky-core-sound" data-core-sound aria-label="Sky Card sound" aria-pressed="false" title="Enable geometry-derived tones">Enable sound</button></header><div data-core-ascendant-instruction><p>Changing the Ascendant changes the Whole Sign house assignments.</p><button type="button" data-core-dismiss-ascendant-note aria-label="Dismiss Ascendant note" title="Dismiss note"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="#relphi-close"></use></svg></button></div><div data-core-invitation><nav class="sky-sky-mode-selector" aria-label="Explore Sky Chart"><button type="button" data-core-explore><span>Want to explore or compare moments?</span><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><use href="'+location.href.split('#')[0]+'#relphi-chevron-right"></use></svg></button></nav></div><div class="sky-card-hits-structure-tabs sky-core-tabs" role="tablist" aria-label="Sky Card views"><button type="button" class="sky-card-hits-structure-tab" data-core-tab="houses" role="tab" aria-selected="true">Houses</button><button type="button" class="sky-card-hits-structure-tab" data-core-tab="signs" role="tab" aria-selected="false">Signs</button><button type="button" class="sky-card-hits-structure-tab" data-core-tab="rulers" role="tab" aria-selected="false">Rulers</button><button type="button" class="sky-card-hits-structure-tab" data-core-tab="vocab" role="tab" aria-selected="false">Vocab</button></div><div data-core-structure class="sky-card-hits-structure"></div><div data-core-content hidden><div class="sky-learn-core-identity"><a data-core-card><img alt=""><span></span></a><div><h3 data-core-title></h3><p data-core-qualities></p><p data-core-description></p></div></div></div>';
+      core.innerHTML='<header class="sky-core-heading sky-foundation-heading"><span class="sky-foundation-slot" style="--slot-color:#c9211e">Sky Card</span><button type="button" class="sky-core-header-library" data-core-explore aria-label="Explore or compare real moments"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><use href="'+location.href.split('#')[0]+'#relphi-sky-single"></use></svg><span>Explore or compare real moments</span></button><button type="button" class="sky-card-hits-structure-tab sky-core-sound" data-core-sound aria-label="Sky Card sound" aria-pressed="false" title="Enable geometry-derived tones">Enable sound</button></header><div data-core-ascendant-instruction><p>Changing the Ascendant changes the Whole Sign house assignments.</p><button type="button" data-core-dismiss-ascendant-note aria-label="Dismiss Ascendant note" title="Dismiss note"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="#relphi-close"></use></svg></button></div><div class="sky-card-hits-structure-tabs sky-core-tabs" role="tablist" aria-label="Sky Card views"><button type="button" class="sky-card-hits-structure-tab" data-core-tab="constituents" role="tab" aria-selected="true">Planets &amp; Points</button><button type="button" class="sky-card-hits-structure-tab" data-core-tab="houses" role="tab" aria-selected="false">Houses &amp; Signs</button><button type="button" class="sky-card-hits-structure-tab" data-core-tab="vocab" role="tab" aria-selected="false">Vocab</button></div><div data-core-structure class="sky-card-hits-structure"></div><div data-core-content hidden><div class="sky-learn-core-identity"><a data-core-card><img alt=""><span></span></a><div><h3 data-core-title></h3><p data-core-qualities></p><p data-core-description></p></div></div></div>';
       core.querySelector('[data-core-ascendant-instruction]').hidden=ascendantNoteDismissed;
       document.getElementById('skyFoundationRoot').insertBefore(core,mount.parentElement);
     }
     const explore=core.querySelector('[data-core-explore]');
-    if(explore&&!explore.onclick)explore.onclick=()=>{window.RelphiSkyCardShell?.ensure('A',window.RelphiSkyStartupMode?.read?.('A'));window.RelphiSkyCardShell?.openDrawer('A','where');window.RelphiSkyWhereWhen?.editSaved?.('A')};
+    if(explore&&!explore.onclick)explore.onclick=()=>{window.RelphiSkyCardShell?.ensure('A',window.RelphiSkyStartupMode?.read?.('A'));window.RelphiSkyCardShell?.openDrawer('A','where')};
     let ascendantControl = core.querySelector(':scope > .sky-learn-ascendant');
     if (!ascendantControl) {
       ascendantControl = document.createElement('div');
@@ -133,17 +133,23 @@
       core.querySelector('[data-core-ascendant-instruction]').after(ascendantControl);
     }
     ascendantControl.syncAscendant();
-    const tab=core.dataset.coreActiveTab||'houses',asc=learnAsc(),index=learnSignForState(state),ctx=Number.isInteger(index)?learnSignContext(index):null,ruler=state?.kind==='ruler'?state.value:tab==='rulers'?(ctx?.ruler||''):'';
-    const structure=core.querySelector('[data-core-structure]'),structureKey=[tab,asc,ruler,tab==='rulers'?index:''].join('|');
+    const tab=core.dataset.coreActiveTab||'constituents',asc=learnAsc(),index=learnSignForState(state),ctx=Number.isInteger(index)?learnSignContext(index):null,ruler=state?.kind==='ruler'?state.value:'';
+    const selectedConstituent=state?.kind==='ruler'?String(state.value).toLowerCase():state?.kind==='constituent'?state.value:'';
+    const structure=core.querySelector('[data-core-structure]'),structureKey=[tab,asc,ruler,tab==='constituents'?selectedConstituent:''].join('|');
     const detail=core.querySelector('[data-core-content]');
     if(structure.dataset.structureKey!==structureKey){
+      const viewChanged=structure.dataset.activeCoreView!==tab;
+      structure.dataset.activeCoreView=tab;
       if(structure.contains(detail))structure.after(detail);
       structure.dataset.structureKey=structureKey;
-      core.querySelectorAll('button[data-core-tab]').forEach(button=>button.setAttribute('aria-selected',String(button.dataset.coreTab===tab)));
+      core.querySelectorAll('.sky-core-tabs > button[data-core-tab]').forEach(button=>button.setAttribute('aria-selected',String(button.dataset.coreTab===(tab==='signs'?'houses':tab))));
+      structure.onclick=null;structure.onkeydown=null;
       if(tab==='vocab')window.RelphiSkyVocab?.renderTemplate?.(structure,asc);
-      else window.RelphiSkyCardHitsStructure?.renderTemplate?.(structure,asc,ruler,tab,index);
+      else if(tab==='constituents')window.RelphiSkyLearnConstituents?.render?.(structure,asc,selectedConstituent);
+      else {window.RelphiSkyCardHitsStructure?.renderTemplate?.(structure,asc,tab);if(tab==='houses'||tab==='signs'){const nav=document.createElement('div');nav.className='sky-card-hits-structure-tabs';nav.setAttribute('role','group');nav.setAttribute('aria-label','Houses and Signs perspectives');nav.innerHTML='<button type="button" class="sky-card-hits-structure-tab" data-core-tab="houses" aria-selected="'+(tab==='houses')+'">Houses</button><button type="button" class="sky-card-hits-structure-tab" data-core-tab="signs" aria-selected="'+(tab==='signs')+'">Signs</button>';structure.prepend(nav)}}
+      if(viewChanged)structure.scrollTop=0;
     }
-    if(tab==='rulers'||tab==='vocab'){detail.hidden=true;return}
+    if(tab==='vocab'||tab==='constituents'){detail.hidden=true;return}
     structure.querySelectorAll('[data-core-select-sign]').forEach(tile=>{const selected=Number(tile.dataset.coreSelectSign)===index;tile.classList.toggle('is-selected',selected);tile.setAttribute('aria-pressed',String(selected))});
     const selectedTile=(tab==='houses'||tab==='signs')&&ctx?structure.querySelector('[data-core-select-sign="'+index+'"]'):null;
     if(selectedTile){
@@ -157,7 +163,7 @@
     core.dataset.coreSign=String(index);core.dataset.coreHouse=String(ctx.house);
     const shared=window.RelphiSkyCardHitsStructure;
     if(!selectedTile){title.innerHTML=(shared?.glyphHost(SIGN_NAMES[index].toLowerCase()).outerHTML||'')+' '+ctx.name+' in House '+(shared?.houseMedallionMarkup(ctx.house)||ctx.house);shared?.hydrateHouseGlyphs(title);shared?.hydrateHouseMedallions(title)}
-    core.querySelector('[data-core-qualities]').textContent=ctx.ruler+' · '+ctx.structure+' · '+ctx.polarity;
+    const qualities=core.querySelector('[data-core-qualities]'),rulerLink=document.createElement('button');rulerLink.type='button';rulerLink.className='sky-rulership-control';rulerLink.dataset.coreConstituent=String(ctx.ruler).toLowerCase();rulerLink.textContent=ctx.ruler;qualities.replaceChildren(rulerLink,document.createTextNode(' · '+ctx.structure+' · '+ctx.polarity));
     core.querySelector('[data-core-description]').textContent=ctx.description;
     const link=core.querySelector('[data-core-card]');link.hidden=!ctx.card;
     if(ctx.card){link.dataset.inlineLedger=ctx.card.id;link.href='tarot.html?card='+encodeURIComponent(ctx.card.id);link.querySelector('img').src=ctx.card.image;link.querySelector('img').alt=ctx.card.title;link.querySelector('span').textContent=ctx.card.title}
@@ -229,7 +235,7 @@
     tabs.addEventListener('click',event=>{const tab=event.target.closest('[data-result-tab]');if(tab)showResultsView(tab.dataset.resultTab)});
     tabs.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;const tab=event.target.closest('[data-result-tab]');if(!tab)return;event.preventDefault();const next=event.key==='Home'?'relationships':event.key==='End'?'configurations':tab.dataset.resultTab==='relationships'?'configurations':'relationships';showResultsView(next);tabs.querySelector('[data-result-tab="'+next+'"]').focus()});
     panel=document.createElement('section');panel.id='skyFoundationRelationships';panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby','skyResultsRelationshipsTab');panel.innerHTML='<header class="sky-foundation-relationships-heading" aria-label="Relationship controls"><div class="sky-relationship-heading-actions"><span id="skyFoundationRelationshipCount">0/0</span></div><button id="skyFoundationClearIsolation" type="button" hidden>Clear</button></header><div id="skyFoundationRelationshipList"></div><p id="skyFoundationRelationshipEmpty" hidden>No relationships involve this selection.</p>';results.appendChild(panel);comparison.appendChild(results);showResultsView('relationships');
-    panel.querySelector('#skyFoundationClearIsolation').addEventListener('click',event=>{event.preventDefault();event.stopPropagation();lockedState=null;hoverState=null;rowLockedState=null;rowHoverState=null;selectionOrigin=null;applyState()});return panel;
+    panel.querySelector('#skyFoundationClearIsolation').addEventListener('click',event=>{event.preventDefault();event.stopPropagation();lockedState=null;hoverState=null;rowLockedState=null;rowHoverState=null;selectionOrigin=null;window.RelphiSkyPlacementProfiles?.clear?.();applyState()});return panel;
   }
   function glyphSlot(role,label){
     const slot=document.createElement('span');
@@ -246,7 +252,7 @@
     const list=document.getElementById('skyFoundationRelationshipList'),count=document.getElementById('skyFoundationRelationshipCount');if(!list||!count)return;
     const selectionCleared=document.getElementById('skyFoundationRoot')?.dataset.relationshipSelectionCleared==='true',selected=selectionCleared?null:document.querySelector('.sky-foundation-relationship-row[aria-current="true"]');const selectedKey=selected?[selected.dataset.leftPlacement,selected.dataset.aspect,selected.dataset.rightPlacement,selected.getAttribute('aria-label')].join('|'):'';
     const expanded=window.RelphiInlineRelationship?.selected?.();const expandedKey=expanded?.dataset.learnRelationship==='true'?relationshipIdentity(expanded):'';
-    list.replaceChildren();count.textContent=relations.length+'/'+relations.length;count.dataset.total=String(relations.length);
+    list.replaceChildren();
     relations.forEach((relation,index)=>{
       const left=coordinate(relation.left),right=coordinate(relation.right),row=document.createElement('button');
       const ascIndex=Number(document.documentElement.dataset.skyLearnAscendant||0);
@@ -365,17 +371,37 @@
     });
     return keys;
   }
-  function rowMatchesState(row,state,houseKeys){
+  // Learn focus is a set of zodiac signs, independent of the Ascendant
+  // except when the user explicitly selects a house. Every result consumes it.
+  function learnFocusSigns(state){
+    if(!state||!window.RelphiSkyStartupMode?.usesSignAspects?.())return null;
+    if(state.kind==='ruler')return window.RelphiSkyCardHitsStructure?.templateRulerSigns(state.value)||[];
+    if(state.kind==='sign')return [Number(state.value)];
+    if(state.kind==='house')return [(learnAsc()+Number(state.value)-1)%12];
+    return null;
+  }
+  // Full ruler focus is the ruler's actual placement plus the occupants of
+  // its domicile signs. Jurisdictional houses are determined by their cusps,
+  // not by the houses in which those placements happen to reside.
+  function rulerFocusScope(state){
+    if(state?.kind!=='ruler'||!['A','B'].includes(state.sky))return null;
+    const sky=state.sky,id=String(state.value).toLowerCase(),signs=new Set(window.RelphiSkyCardHitsStructure.templateRulerSigns(state.value));
+    const list=sky==='A'?current.listA:current.listB,cusps=sky==='A'?current.cuspsA:current.cuspsB;
+    const placements=new Set(list.filter(record=>record.id===id||signs.has(record.sign)).map(record=>sky+':'+record.id));
+    const houses=new Set(cusps.flatMap((lon,i)=>signs.has(Math.floor(norm(lon)/30))?[sky+':'+(i+1)]:[]));
+    return {sky,id,signs,houses,placements};
+  }
+  function rowMatchesState(row,state,houseKeys,rulerScope){
     if(!state)return true;
     const slots=rowSlots(row);
     if(state.kind==='aspect')return relationshipIdentity(row)===String(state.value);
-    if(state.kind==='ruler'){const signs=window.RelphiSkyCardHitsStructure?.templateRulerSigns(state.value)||[];return signs.includes(Number(row.dataset.leftSign))||signs.includes(Number(row.dataset.rightSign))}
-    if(state.kind==='sign')return Number(row.dataset.leftSign)===state.value||Number(row.dataset.rightSign)===state.value;
-    if(state.kind==='house'&&window.RelphiSkyStartupMode?.readMode?.()==='learn'){
-      const asc=Number(document.documentElement.dataset.skyLearnAscendant||0);
-      const sign=(asc+Number(state.value)-1)%12;
-      return Number(row.dataset.leftSign)===sign||Number(row.dataset.rightSign)===sign;
+    const learnSigns=learnFocusSigns(state);
+    if(learnSigns)return learnSigns.includes(Number(row.dataset.leftSign))||learnSigns.includes(Number(row.dataset.rightSign));
+    if(state.kind==='ruler'){
+      const scope=rulerScope||rulerFocusScope(state);
+      return !!scope&&(scope.placements.has(slots.left+':'+row.dataset.leftPlacement)||scope.placements.has(slots.right+':'+row.dataset.rightPlacement));
     }
+    if(state.kind==='sign')return Number(row.dataset.leftSign)===state.value||Number(row.dataset.rightSign)===state.value;
     if(state.kind==='house')return (slots.left===state.sky&&Number(row.dataset.leftHouse)===state.value)||
       (slots.right===state.sky&&Number(row.dataset.rightHouse)===state.value)||
       !!houseKeys?.has(`${slots.left}:${row.dataset.leftPlacement}`)||
@@ -385,9 +411,9 @@
   }
   function keepSets(state){
     const matched=new Set(),relationships=new Set(),placements=new Set(),houses=new Set(),signs=new Set();
-    const houseKeys=houseFocusPlacements(state);
+    const houseKeys=houseFocusPlacements(state),rulerScope=rulerFocusScope(state);
     document.querySelectorAll('#skyFoundationRelationshipList>.sky-foundation-relationship-row[data-relation-index]').forEach(row=>{
-      if(!rowEligibleForWheel(row)||!rowMatchesState(row,state,houseKeys))return;
+      if(!rowEligibleForWheel(row)||!rowMatchesState(row,state,houseKeys,rulerScope))return;
       const slots=rowSlots(row),index=String(row.dataset.relationIndex||''),identity=relationshipIdentity(row);if(index)matched.add(index);if(identity)relationships.add(identity);
       if(row.dataset.leftPlacement)placements.add(`${slots.left}:${row.dataset.leftPlacement}`);
       if(row.dataset.rightPlacement)placements.add(`${slots.right}:${row.dataset.rightPlacement}`);
@@ -457,15 +483,22 @@
         }
       });
     }
+    if(rulerScope){
+      // Only the ruled sectors get jurisdiction emphasis. Relationship
+      // counterparts remain legible as endpoints, without implying rulership.
+      signs.clear();rulerScope.signs.forEach(sign=>signs.add(sign));
+      houses.clear();rulerScope.houses.forEach(house=>houses.add(house));
+      rulerScope.placements.forEach(key=>placements.add(key));
+    }
     if(window.RelphiSkyStartupMode?.readMode?.()==='learn'){
-      if(state?.kind==='ruler'){signs.clear();(window.RelphiSkyCardHitsStructure?.templateRulerSigns(state.value)||[]).forEach(sign=>signs.add(sign));}
+      if(state?.kind==='ruler'){signs.clear();(learnFocusSigns(state)||[]).forEach(sign=>signs.add(sign));}
       houses.clear();
       signs.forEach(sign=>housesForSign(current.cuspsA,sign).forEach(house=>houses.add(`A:${house}`)));
     }
-    return{matched,relationships,placements,houses,signs,houseKeys};
+    return{matched,relationships,placements,houses,signs,houseKeys,rulerScope};
   }
   function kept(node,keep){const type=node.dataset.focusPiece;if(type==='aspect')return keep.relationships.has(relationshipIdentity(node));if(type==='house')return keep.houses.has(`${node.dataset.sky}:${node.dataset.house}`);if(type==='sign')return keep.signs.has(Number(node.dataset.sign));if(type==='placement'||type==='leader')return keep.placements.has(`${node.dataset.sky}:${node.dataset.placement}`);return false}
-  function matchesNode(node,state){if(!state)return false;const type=node.dataset.interactive;if(state.kind==='aspect')return type==='aspect'&&relationshipIdentity(node)===String(state.value);if(state.kind==='house')return type==='house'&&node.dataset.sky===state.sky&&Number(node.dataset.house)===state.value;if(state.kind==='sign')return type==='sign'&&Number(node.dataset.sign)===state.value;if(state.kind==='placement')return type==='placement'&&node.dataset.sky===state.sky&&node.dataset.placement===state.value;return false}
+  function matchesNode(node,state,rulerScope){if(!state)return false;const type=node.dataset.interactive;if(state.kind==='aspect')return type==='aspect'&&relationshipIdentity(node)===String(state.value);if(state.kind==='house')return type==='house'&&node.dataset.sky===state.sky&&Number(node.dataset.house)===state.value;if(state.kind==='sign')return type==='sign'&&Number(node.dataset.sign)===state.value;if(state.kind==='placement')return type==='placement'&&node.dataset.sky===state.sky&&node.dataset.placement===state.value;if(state.kind==='ruler'&&state.sky){const scope=rulerScope||rulerFocusScope(state);if(!scope)return false;if(type==='sign')return scope.signs.has(Number(node.dataset.sign));if(type==='house')return scope.houses.has(node.dataset.sky+':'+node.dataset.house);return type==='placement'&&node.dataset.sky===scope.sky&&node.dataset.placement===scope.id}return false}
   function intraskyRow(row){const mode=String(row?.dataset?.relationshipMode||'').toUpperCase();return mode==='A-A'||mode==='B-B'}
   function rowEndpointSky(row,side){
     const explicit=String(row?.dataset?.[side==='left'?'leftSky':'rightSky']||'').toUpperCase();
@@ -516,7 +549,7 @@
   let relationshipFilterViewportKey='';
   function applyState(){
     const rulerPreview=hoverState?.kind==='ruler'?hoverState:null;
-    const focusState=lockedState||(!rowLockedState&&!rulerPreview&&hoverState),aspectFocus=focusState?.kind==='aspect',filterState=aspectFocus?null:focusState,filterKeep=keepSets(focusState),rowState=rowLockedState||rowHoverState,wheelFocus=hoverState||(!rowState?focusState:null),wheelKeep=hoverState?keepSets(hoverState):filterKeep,wheelState=wheelFocus||rowState,wheel=document.querySelector('#skyFoundationWheelMount > .sky-foundation-wheel');
+    const focusState=(lockedState?.kind==='constituent'?null:lockedState)||(!rowLockedState&&!rulerPreview&&hoverState),aspectFocus=focusState?.kind==='aspect',filterState=aspectFocus?null:focusState,filterKeep=keepSets(focusState),rowState=rowLockedState||rowHoverState,wheelFocus=hoverState||(!rowState?focusState:null),wheelKeep=hoverState?keepSets(hoverState):filterKeep,wheelState=wheelFocus||rowState,wheel=document.querySelector('#skyFoundationWheelMount > .sky-foundation-wheel');
     if(wheel){
       wheel.classList.toggle('has-isolation',!!wheelState);
       wheel.classList.toggle('has-locked-isolation',!!(lockedState||rowLockedState));
@@ -525,24 +558,23 @@
         node.classList.toggle('is-kept',isKept);
         if(type==='aspect')node.setAttribute('tabindex',aspectInteractive(node)?'0':'-1');
         node.classList.toggle('is-aspect-endpoint',(isRowDriven||aspectFocus)&&isKept&&(type==='placement'||type==='leader'));
-        node.classList.toggle('is-selected',!!lockedState&&matchesNode(node,lockedState)||(!filterState&&!!rowLockedState&&rowMarksNode(node,rowLockedState)));
-        node.classList.toggle('is-hovered',!!hoverState&&matchesNode(node,hoverState)||(!filterState&&!rowLockedState&&!!rowHoverState&&rowMarksNode(node,rowHoverState)));
+        node.classList.toggle('is-selected',!!lockedState&&matchesNode(node,lockedState,filterKeep.rulerScope)||(!!rowLockedState&&rowMarksNode(node,rowLockedState)));
+        node.classList.toggle('is-hovered',!!hoverState&&matchesNode(node,hoverState,wheelKeep.rulerScope)||(!filterState&&!rowLockedState&&!!rowHoverState&&rowMarksNode(node,rowHoverState)));
       });
     }
     // Flashlight consumes the actual projected wheel focus, not list filtering.
     window.dispatchEvent(new CustomEvent('relphi:sky-wheel-focus-projected',{detail:{state:wheelFocus?{...wheelFocus,mode:hoverState?'hover':'selected'}:null}}));
-    // A ruler hover previews the wheel only; the click lock owns the expanded
-    // tile and the Relationships list, including when previewing another ruler.
-    if(rulerPreview||hoverState&&(lockedState||rowLockedState))return;
+    // Hover is only a wheel preview. It must not suppress projection of the
+    // committed selection into the result panels, especially during rerenders.
     updateLearnCore(lockedState);
     if(wheelOnlyExternal)return;
-    ['A','B'].forEach(slot=>{const panel=document.getElementById(slot==='A'?'skyFoundationA':'skyFoundationB');if(!panel)return;panel.classList.toggle('has-ledger-isolation',!!filterState);panel.querySelectorAll('.sky-foundation-row[data-placement]').forEach(row=>{row.classList.toggle('is-kept',!!filterState&&filterKeep.placements.has(`${slot}:${row.dataset.placement}`));row.classList.toggle('is-selected',!!lockedState&&matchesNode(row,lockedState));row.classList.toggle('is-hovered',!!hoverState&&!lockedState&&matchesNode(row,hoverState))})});
+    ['A','B'].forEach(slot=>{const panel=document.getElementById(slot==='A'?'skyFoundationA':'skyFoundationB');if(!panel)return;panel.classList.toggle('has-ledger-isolation',!!filterState);panel.querySelectorAll('.sky-foundation-row[data-placement]').forEach(row=>{row.classList.toggle('is-kept',!!filterState&&filterKeep.placements.has(`${slot}:${row.dataset.placement}`));row.classList.toggle('is-selected',!!lockedState&&matchesNode(row,lockedState,filterKeep.rulerScope));row.classList.toggle('is-hovered',!!hoverState&&!lockedState&&matchesNode(row,hoverState,wheelKeep.rulerScope))})});
     // A clicked/tapped wheel selection temporarily narrows the Relationships
     // scroll window. Hover is preview-only; never hide tiles while hovering.
     // Preserve source eligibility and DOM rows; clearing the lock restores them.
     document.querySelectorAll('.sky-foundation-relationship-row').forEach(row=>{
-      const matches=!filterState||rowMatchesState(row,filterState,filterKeep.houseKeys);
-      const temporarilyExcluded=!!lockedState&&!rowMatchesState(row,lockedState,filterKeep.houseKeys);
+      const matches=!filterState||rowMatchesState(row,filterState,filterKeep.houseKeys,filterKeep.rulerScope);
+      const temporarilyExcluded=!!lockedState&&!rowMatchesState(row,lockedState,filterKeep.houseKeys,filterKeep.rulerScope);
       row.classList.toggle('is-wheel-dimmed',!!filterState&&!matches);
       row.classList.toggle('is-wheel-selection-excluded',temporarilyExcluded);
       if(rowEligibleForWheel(row)){
@@ -559,23 +591,11 @@
       const list=document.getElementById('skyFoundationRelationshipList');
       if(list)list.scrollTo({top:0,behavior:'instant'});
     }
-    // This label represents the list the user can actually inspect, not the
-    // pre-selection total. Hover is preview-only and never changes the count.
-    const visibleCount=allRows.filter(row=>rowEligibleForWheel(row)&&!row.hidden&&
-      (!lockedState||!row.classList.contains('is-wheel-selection-excluded'))).length;
-    const count=document.getElementById('skyFoundationRelationshipCount'),
-      empty=document.getElementById('skyFoundationRelationshipEmpty'),
-      clear=document.getElementById('skyFoundationClearIsolation');
-    if(count&&!window.RelphiSkyStartupMode?.usesSignAspects?.()){
-      count.textContent=String(visibleCount);
-      count.dataset.matchCount=String(visibleCount);
-      count.dataset.countLabel='matches';
-      count.setAttribute('aria-label',visibleCount+' matching relationships');
-    }
-    if(empty&&!window.RelphiSkyStartupMode?.usesSignAspects?.())empty.hidden=visibleCount!==0;
+    const clear=document.getElementById('skyFoundationClearIsolation');
     if(clear)clear.hidden=!(lockedState||rowLockedState);
+    document.querySelectorAll('[data-full-ruler-focus]').forEach(button=>button.setAttribute('aria-pressed',String(lockedState?.kind==='ruler'&&lockedState.sky===button.dataset.sky&&String(lockedState.value).toLowerCase()===button.dataset.fullRulerFocus)));
     const relationshipIndexes=focusState?.kind==='aspect'?Array.from(filterKeep.matched):filterState?Array.from(filterKeep.matched):allRows.map(row=>String(row.dataset.relationIndex||'')).filter(Boolean);
-    window.dispatchEvent(new CustomEvent('relphi:sky-foundation-filter-changed',{detail:{state:focusState?{...focusState,mode:lockedState?'selected':'hover'}:null,origin:lockedState&&selectionOrigin?{...selectionOrigin}:null,relationshipIndexes}}));
+    window.dispatchEvent(new CustomEvent('relphi:sky-foundation-filter-changed',{detail:{state:focusState?{...focusState,mode:lockedState?'selected':'hover'}:null,origin:lockedState&&selectionOrigin?{...selectionOrigin}:null,relationshipIndexes,learnFocusSigns:learnFocusSigns(lockedState),rulerFocusVertices:lockedState?.kind==='ruler'&&filterKeep.rulerScope?[...filterKeep.rulerScope.placements]:null}}));
   }
   function distanceToSegment(x,y,a,b){const dx=b.x-a.x,dy=b.y-a.y,length=dx*dx+dy*dy;if(!length)return Math.hypot(x-a.x,y-a.y);const t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/length)),px=a.x+t*dx,py=a.y+t*dy;return Math.hypot(x-px,y-py)}
   // The same eligibility rule governs native SVG hits, nearest-line fallback,
@@ -618,6 +638,7 @@
   }
   function clearSelectionMarks(){document.querySelectorAll('.sky-foundation-relationship-row[aria-current]').forEach(row=>row.removeAttribute('aria-current'));document.querySelectorAll('.sky-foundation-aspect[data-selected-relation]').forEach(line=>delete line.dataset.selectedRelation)}
   function clearFromWhitespace(){
+    window.RelphiSkyPlacementProfiles?.clear?.();
     document.querySelector('.sky-wheel-sector-description')?.setAttribute('hidden','');
     lockedState=null;hoverState=null;rowLockedState=null;rowHoverState=null;selectionOrigin=null;const root=document.getElementById('skyFoundationRoot');if(root)root.dataset.relationshipSelectionCleared='true';applyState();clearSelectionMarks();clearWheelTargets();window.RelphiInlineRelationship?.collapse?.();
     selectionClearObserver?.disconnect();selectionClearObserver=new MutationObserver(()=>{if(root?.dataset.relationshipSelectionCleared==='true')clearSelectionMarks();else{selectionClearObserver.disconnect();selectionClearObserver=null}});if(root)selectionClearObserver.observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-current','data-selected-relation']});
@@ -689,8 +710,13 @@
   function getSelectionOrigin(){return selectionOrigin?{...selectionOrigin}:null}
   function selectRelationshipRow(row){
     const next=rowWheelState(row);if(!next)return false;
-    lockedState=null;hoverState=null;rowHoverState=null;rowLockedState=next;wheelOnlyExternal=false;
-    selectionOrigin={source:'Relationships',kind:'aspect',sky:null,value:next.key};
+    // Expanded relationship detail is subordinate to committed exploration.
+    const parent=lockedState&&lockedState.kind!=='aspect'&&!wheelOnlyExternal;
+    if(!parent){
+      lockedState=null;
+      selectionOrigin={source:'Relationships',kind:'aspect',sky:null,value:next.key};
+    }
+    hoverState=null;rowHoverState=null;rowLockedState=next;wheelOnlyExternal=false;
     clearWheelTargets();applyState();return true;
   }
   function clearRelationshipRow(row){
@@ -698,7 +724,9 @@
     const matchingWheel=lockedState?.kind==='aspect'&&lockedState.value===next.key;
     if(!matchingWheel&&!sameRowState(rowLockedState,next))return;
     if(matchingWheel)lockedState=null;
-    rowLockedState=null;rowHoverState=null;hoverState=null;selectionOrigin=null;clearWheelTargets();applyState();
+    rowLockedState=null;rowHoverState=null;hoverState=null;
+    if(!lockedState)selectionOrigin=null;
+    clearWheelTargets();applyState();
   }
 
   // The mobile pointer uses the same hit-testing, selection and isolation owner
@@ -766,6 +794,20 @@
     captureFocus,
     restoreFocus,
     getSelectionOrigin,
+    selectProfilePlacement(slot,id){
+      const node=[...document.querySelectorAll('.sky-foundation-row[data-interactive="placement"]')].find(row=>row.dataset.sky===slot&&row.dataset.placement===id);
+      if(!node)return false;
+      toggleInteractiveNode(node,{force:true,profileNavigation:true});return true;
+    },
+    toggleProfileRuler(slot,id){
+      const name=window.RelphiGlyphRegistry?.get(id)?.name;
+      if(!name||!window.RelphiSkyCardHitsStructure.templateRulerSigns(name).length)return false;
+      const next={kind:'ruler',sky:slot,value:name};
+      if(same(lockedState,next))return this.selectProfilePlacement(slot,id);
+      lockedState=next;hoverState=null;rowLockedState=null;rowHoverState=null;wheelOnlyExternal=false;
+      selectionOrigin={source:'Placements',...next};clearWheelTargets();window.RelphiInlineRelationship?.collapse?.();applyState();return true;
+    },
+    clearProfileSelection:clearFromWhitespace,
     selectRelationshipRow,
     clearRelationshipRow,
     learnSignContext,
@@ -814,7 +856,7 @@
     });
     // Scroll only the Relationships list; scrollIntoView would move the entire page and wheel.
     const list=document.getElementById('skyFoundationRelationshipList');
-    if(list){
+    if(list&&audible){
       const itemRect=row.getBoundingClientRect(),panelRect=list.getBoundingClientRect();
       const delta=(itemRect.top+itemRect.height/2)-(panelRect.top+panelRect.height/2);
       list.scrollTo({top:list.scrollTop+delta,behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
@@ -854,14 +896,15 @@
   // Every input method uses the same selection state transition. Touch invokes
   // it directly rather than dispatching a second click through unrelated
   // capture-phase listeners (which can retarget or consume that click).
-  function toggleInteractiveNode(node){
+  function toggleInteractiveNode(node,{force=false,profileNavigation=false}={}){
     if(!node||(node.dataset.interactive==='aspect'&&!aspectInteractive(node)))return;
     wheelOnlyExternal=false;
     rowLockedState=null;rowHoverState=null;
     const next=specFrom(node);
     if(!next||next.kind==='aspect'&&!next.value)return;
     if(next?.kind==='aspect'&&window.RelphiSkyStartupMode?.readMode?.()==='learn')next.learnAnchor=learnSignForState(lockedState);
-    if(next.kind!=='aspect'&&same(lockedState,next)){lockedState=null;selectionOrigin=null}
+    const profileLink=!!node.dataset.rulershipTarget;
+    if(!force&&!profileLink&&next.kind!=='aspect'&&same(lockedState,next)){lockedState=null;selectionOrigin=null}
     else{lockedState=next;selectionOrigin=originFromNode(node,next);if(next.kind==='sign'||next.kind==='house')playCoreTone(next)}
     hoverState=null;applyState();
     showSectorDescription(node,lockedState);
@@ -870,6 +913,11 @@
       clearWheelTargets();
       // Explicit selection changes close the previous tile; hover never does.
       window.RelphiInlineRelationship?.collapse?.();
+    }
+    if(profileLink)window.RelphiSkyPlacementProfiles?.navigate?.(node);
+    else if(!profileNavigation){
+      if(next.kind==='placement'&&lockedState)window.RelphiSkyPlacementProfiles?.selectFromChart?.(next.sky,next.value);
+      else window.RelphiSkyPlacementProfiles?.clear?.();
     }
   }
   // One touch-to-click adapter owned by the foundation controller. Touch hover is
@@ -1033,12 +1081,13 @@
         }
         const sound=event.target.closest('[data-core-sound]');
         if(sound){window.RelphiSkyCoreTones.toggle().then(syncCoreSound);return}
-        const tab=event.target.closest('button[data-core-tab]'),ruler=event.target.closest('[data-core-ruler]'),sign=event.target.closest('[data-core-select-sign]'),clear=event.target.closest('[data-core-clear-ruler]');
+        const constituent=event.target.closest('[data-core-constituent]'),jump=event.target.closest('[data-core-jump-sign]');
+        if(jump){core.dataset.coreActiveTab=jump.dataset.coreJumpView;const next={kind:'sign',sky:null,value:Number(jump.dataset.coreJumpSign)};lockedState=next;hoverState=null;rowLockedState=null;rowHoverState=null;selectionOrigin={source:'Sky Card Core',...next};clearWheelTargets();window.RelphiInlineRelationship?.collapse?.();applyState();return}
+        if(constituent){core.dataset.coreActiveTab='constituents';const id=constituent.dataset.coreConstituent;const name=window.RelphiGlyphRegistry?.get?.(id)?.name||id;const next=(window.RelphiSkyCardHitsStructure?.templateRulerSigns?.(name)||[]).length?{kind:'ruler',sky:null,value:name}:{kind:'constituent',sky:null,value:id};lockedState=same(lockedState,next)&&constituent.classList.contains('sky-foundation-row')?null:next;hoverState=null;rowLockedState=null;rowHoverState=null;selectionOrigin=lockedState?{source:'Sky Card Core',...lockedState}:null;clearWheelTargets();window.RelphiInlineRelationship?.collapse?.();applyState();if(!constituent.classList.contains('sky-foundation-row')){const destination=core.querySelector('button.sky-foundation-row[data-core-constituent="'+id+'"]');destination?.focus({preventScroll:true});destination?.scrollIntoView({block:'nearest'});}return}
+        const tab=event.target.closest('button[data-core-tab]'),sign=event.target.closest('[data-core-select-sign]');
         if(tab){window.RelphiSkyCoreTones?.stop();core.dataset.coreActiveTab=tab.dataset.coreTab;updateLearnCore(lockedState);return}
         if(sign){toggleInteractiveNode(sign);return}
-        if(ruler||clear){const next=clear?null:ruler?{kind:'ruler',sky:null,value:ruler.dataset.coreRuler}:{kind:'sign',sky:null,value:Number(sign.dataset.coreSelectSign)};
-          lockedState=same(lockedState,next)?null:next;hoverState=null;rowLockedState=null;rowHoverState=null;selectionOrigin=lockedState?{source:'Sky Card Core',...lockedState}:null;
-          clearWheelTargets();window.RelphiInlineRelationship?.collapse?.();applyState();}
+
         return;
       }
       const row=event.target.closest?.('.sky-foundation-relationship-row[data-relation-index]');
@@ -1070,8 +1119,8 @@
   function schedule(){if(refreshQueued)return;refreshQueued=true;requestAnimationFrame(refresh)}
   function start(){
     window.addEventListener('relphi:sky-foundation-ready',schedule);
-    window.addEventListener('relphi:sky-experience-changed',()=>{window.RelphiSkyCoreTones?.stop();lockedState=null;hoverState=null;rowLockedState=null;rowHoverState=null;selectionOrigin=null;wheelOnlyExternal=false;window.RelphiInlineRelationship?.collapse?.();applyState();});
-    window.addEventListener('relphi:sky-b-removed',()=>{lockedState=null;hoverState=null;rowLockedState=null;rowHoverState=null;selectionOrigin=null;wheelOnlyExternal=false;window.RelphiInlineRelationship?.collapse?.();applyState();schedule()});
+    window.addEventListener('relphi:sky-experience-changed',()=>{window.RelphiSkyPlacementProfiles?.clear?.();window.RelphiSkyCoreTones?.stop();lockedState=null;hoverState=null;rowLockedState=null;rowHoverState=null;selectionOrigin=null;wheelOnlyExternal=false;window.RelphiInlineRelationship?.collapse?.();applyState();});
+    window.addEventListener('relphi:sky-b-removed',()=>{window.RelphiSkyPlacementProfiles?.clear?.();lockedState=null;hoverState=null;rowLockedState=null;rowHoverState=null;selectionOrigin=null;wheelOnlyExternal=false;window.RelphiInlineRelationship?.collapse?.();applyState();schedule()});
     window.addEventListener('relphi:sky-orb-limit-changed',schedule);
     [
       'relphi:sky-aspect-multiselect-changed',

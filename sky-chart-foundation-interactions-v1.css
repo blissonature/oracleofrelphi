@@ -71,8 +71,8 @@
 
 .sky-foundation-wheel:not(.has-isolation) .sky-foundation-interactive.is-hovered,
 .sky-foundation-wheel .sky-foundation-interactive.is-selected,
-.sky-foundation-row.is-hovered,
-.sky-foundation-row.is-selected {
+.sky-foundation-row.is-hovered:not([data-core-constituent],.sky-core-house-tile,[aria-expanded="true"]),
+.sky-foundation-row.is-selected:not([data-core-constituent],.sky-core-house-tile,[aria-expanded="true"]) {
   filter:drop-shadow(0 0 6px rgba(20,17,14,.38));
 }
 
@@ -524,7 +524,7 @@ html[data-sky-last-mode="comparison"] #skyFoundationFocus > .sky-chart-filter-ba
 #skyChartBrandPanel .sky-mode-icons button[aria-pressed="true"]{background:#332e2a;color:#fff;border-color:#332e2a}
 #skyChartBrandPanel .sky-mode-icons button:focus-visible{outline:2px solid #c9211e;outline-offset:2px}
 #skyChartBrandPanel .sky-mode-icons button[aria-pressed="false"]:hover{border-color:#a99e92;background:#f3ede5}
-@media(max-width:350px){#skyChartBrandPanel{padding-inline:8px;gap:4px}#skyChartBrandPanel .sky-mode-icons{gap:3px}}
+@media(max-width:350px){#skyChartBrandPanel{padding-inline:8px;gap:4px}#skyChartBrandPanel .sky-mode-icons{gap:3px}#skyChartBrandPanel .sky-mode-icons button{width:38px;min-width:38px}#skyChartBrandPanel .sky-chart-page-brand p{font-size:.8rem}}
 /* One invitation component for Learn → Explore and Explore → Compare.
    The Sky Card has no inner panel padding; its invitation supplies that inset. */
 :is(#skyFoundationLearnCore,#skyFoundationA) .sky-sky-mode-selector{display:grid;grid-template-columns:minmax(0,1fr);width:100%;min-width:0;box-sizing:border-box;align-self:stretch}
@@ -537,9 +537,9 @@ html[data-sky-last-mode="comparison"] #skyFoundationFocus > .sky-chart-filter-ba
 #skyFoundationLearnCore [data-core-invitation]{width:100%;box-sizing:border-box;margin:0 0 12px}
 #skyFoundationA [data-compare-invitation]{padding:4px 10px 8px}
 @media(max-width:620px){
-  #skyChartBrandPanel .sky-chart-page-brand h1{font-size:1rem}
-  #skyChartBrandPanel .sky-chart-page-brand p{font-size:.65rem}
-  #skyChartBrandPanel .sky-mode-icons button{width:38px;min-width:38px}
+  #skyChartBrandPanel .sky-chart-page-brand h1{font-size:.68rem}
+  #skyChartBrandPanel .sky-chart-page-brand p{font-size:.9rem}
+  #skyChartBrandPanel .sky-mode-icons button{width:40px;min-width:40px}
   #skyFoundationFocus .sky-focus-heading-controls{gap:5px}
 }
 /* Learn angles use the full Placement row primitive; the two steppers
@@ -565,21 +565,23 @@ html[data-sky-last-mode="comparison"] #skyFoundationFocus > .sky-chart-filter-ba
 #skyFoundationLearnCore .sky-learn-ascendant-step:hover{background:#f4efe8}
 #skyFoundationLearnCore .sky-learn-ascendant button:focus-visible{outline:2px solid #6b625a;outline-offset:1px}
 html[data-sky-last-mode="learn"] #skyFoundationA,
-html[data-sky-last-mode="learn"] #skyFoundationB,
-html[data-sky-last-mode="learn"] .sky-one-click-outer{display:none}
+html[data-sky-last-mode="learn"] #skyFoundationB{display:none}
 html[data-sky-last-mode="learn"] #skyFoundationRoot{grid-template-columns:minmax(300px,340px) minmax(0,1fr);grid-template-areas:"core comparison"}
 html[data-sky-last-mode="learn"] #skyFoundationComparison{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,min(34%,360px));grid-template-areas:"focus focus" "wheel relations";grid-template-rows:auto minmax(0,1fr);align-items:stretch;gap:10px;padding-bottom:10px}
 html[data-sky-last-mode="learn"] #skyFoundationFocus{grid-area:focus}
 html[data-sky-last-mode="learn"] #skyFoundationWheelMount{grid-area:wheel;min-height:0}
 html[data-sky-last-mode="learn"] #skyFoundationResults{grid-area:relations;min-width:0}
-#skyFoundationLearnCore{grid-area:core;padding:0 10px 10px;color:#332e2a;border-top:4px solid var(--sky-a)}
+/* One persistent card shell. Only the tab body scrolls; the header, angles
+   and peer tabs never inherit the intrinsic size of the selected view. */
+#skyFoundationLearnCore{grid-area:core;display:flex;flex-direction:column;box-sizing:border-box;width:100%;min-width:0;height:clamp(460px,calc(100svh - 100px),880px);overflow:hidden;padding:0 10px 10px;color:#332e2a;border-top:4px solid var(--sky-a)}
+#skyFoundationLearnCore > :not([data-core-structure]){flex:none}
 html:not([data-sky-last-mode="learn"]) #skyFoundationLearnCore,#skyFoundationLearnCore [hidden]{display:none}
-#skyFoundationLearnCore .sky-core-tabs{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:8px}
-#skyFoundationLearnCore [data-core-structure]{padding:0;gap:8px;margin-bottom:12px}
+#skyFoundationLearnCore .sky-core-tabs{grid-template-columns:repeat(3,minmax(0,1fr));width:100%;box-sizing:border-box;min-width:0;margin-bottom:8px}
+#skyFoundationLearnCore [data-core-structure]{flex:1 1 auto;min-height:0;min-width:0;width:100%;box-sizing:border-box;grid-template-columns:minmax(0,1fr);align-content:start;overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable;padding:0;gap:8px;margin:0}
 #skyFoundationLearnCore .sky-core-house-tiles{gap:5px;padding:0}
 #skyFoundationLearnCore .sky-core-house-card{position:relative;min-width:0;padding-left:7px;box-sizing:border-box;border:1px solid rgba(31,27,24,.15);border-radius:8px;background:#fff;overflow:hidden}
 #skyFoundationLearnCore .sky-core-house-card:has(>.sky-core-house-tile.is-selected){background:#f4f0e9;border-color:#655d56}
-#skyFoundationLearnCore .sky-core-house-card>[data-core-content]{min-width:0;padding:6px 8px 12px;margin:0}
+#skyFoundationLearnCore .sky-core-house-card>[data-core-content]{min-width:0;padding:10px 8px 12px;margin:0}
 #skyFoundationLearnCore .sky-core-house-tile{position:relative;display:grid;grid-template-columns:var(--sky-card-house-glyph-size) minmax(0,1fr) var(--sky-card-house-glyph-size);align-items:center;gap:8px;min-height:42px;width:100%;padding:7px 10px;border:0;border-radius:0;background:transparent;color:#332e2a;text-align:left;overflow:hidden}
 #skyFoundationLearnCore .sky-core-house-tile > :is(.relphi-house-medallion,.sky-card-house-toggle-glyph){justify-self:center;align-self:center}
 #skyFoundationLearnCore .sky-core-house-tile .sky-foundation-row-name{font-size:.79rem;color:var(--ruler-sign-color)}
@@ -592,8 +594,8 @@ html:not([data-sky-last-mode="learn"]) #skyFoundationLearnCore,#skyFoundationLea
 #skyFoundationLearnCore .sky-core-house-tile:hover,#skyFoundationLearnCore .sky-core-house-tile:focus-visible,#skyFoundationLearnCore .sky-core-house-tile.is-selected{background:#f4f0e9;border-color:#655d56}
 #skyFoundationLearnCore .sky-core-house-tile:focus-visible{outline:2px solid #655d56;outline-offset:-2px}
 #skyFoundationLearnCore [data-core-title]{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
-html[data-sky-last-mode="learn"][data-sky-where-when-editing-slots="A"] #skyFoundationA{display:block;grid-area:core}
-html[data-sky-last-mode="learn"][data-sky-where-when-editing-slots="A"] #skyFoundationLearnCore{display:none}
+html[data-sky-last-mode="learn"]:has(#skyFoundationA [data-sky-drawer="where"][open]) #skyFoundationA{display:block;grid-area:core}
+html[data-sky-last-mode="learn"]:has(#skyFoundationA [data-sky-drawer="where"][open]) #skyFoundationLearnCore{display:none}
 #skyFoundationLearnCore [data-core-ascendant-instruction]:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:4px;margin:0 0 4px;padding:2px 2px 2px 9px;border:1px solid #ded8d0;border-radius:8px;background:#f4f0e9;color:var(--sky-filter-control-color,#514941);font:var(--sky-filter-control-font);line-height:1.4}
 #skyFoundationLearnCore [data-core-ascendant-instruction] p{margin:0;min-width:0;overflow-wrap:break-word}
 #skyFoundationLearnCore [data-core-dismiss-ascendant-note]{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer}
@@ -622,7 +624,7 @@ html[data-sky-last-mode="learn"][data-sky-where-when-editing-slots="A"] #skyFoun
 @media(min-width:1050px){
   html[data-sky-last-mode="learn"] #skyFoundationRoot{--learn-workspace-height:clamp(340px,calc(100svh - 190px),780px)}
   html[data-sky-last-mode="learn"] #skyFoundationComparison{grid-template-rows:auto var(--learn-workspace-height)}
-  html[data-sky-last-mode="learn"] #skyFoundationLearnCore{min-height:0;overflow-x:auto;overflow-y:scroll;scrollbar-gutter:stable;max-height:calc(var(--learn-workspace-height) + 140px)}
+  html[data-sky-last-mode="learn"] #skyFoundationLearnCore{height:calc(var(--learn-workspace-height) + 140px)}
   html[data-sky-last-mode="learn"] #skyFoundationWheelMount{min-height:0;height:100%;padding:0;box-sizing:border-box;align-self:stretch}
   html[data-sky-last-mode="learn"] #skyFoundationWheelMount > svg.sky-foundation-wheel{width:min(100%,var(--learn-workspace-height));max-height:100%;height:auto}
   html[data-sky-last-mode="learn"] #skyFoundationResults[data-result-view="relationships"] > #skyFoundationRelationships{min-height:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;overflow:hidden;margin-right:0}
@@ -642,3 +644,56 @@ html[data-sky-last-mode="learn"][data-sky-where-when-editing-slots="A"] #skyFoun
 @media(max-width:620px){#skyFoundationFocus > .sky-chart-filter-bar{flex:1 1 100%}#skyFoundationFocus > .sky-chart-filter-bar > :is(.sky-chart-aspect-filter,.sky-chart-placement-filter,.sky-chart-house-filter,.sky-chart-zodiac-filter,label:has([data-house-system-filter])){flex-grow:1}}
 
 
+
+#skyFoundationLearnCore .sky-core-header-library{appearance:none;display:flex;align-items:center;gap:5px;flex:1;min-width:0;border:0;background:transparent;color:inherit;text-align:left;font:750 .68rem/1.2 system-ui,sans-serif;cursor:pointer;padding:4px}
+#skyFoundationLearnCore .sky-core-header-library svg{flex:none}
+#skyFoundationLearnCore .sky-core-tabs button{white-space:normal;line-height:1.15;padding:4px 2px}
+
+/* Learn uses the same glyph/name row geometry as Full Placements, without
+   actual coordinates. Only the selected row reveals its referent. */
+.sky-core-constituents{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:0}
+.sky-core-constituent-header{min-width:0;border-bottom:1px solid rgba(31,27,24,.075)}
+.sky-core-constituents .sky-foundation-row{width:100%;min-width:0;text-align:left;box-sizing:border-box;grid-template-columns:26px minmax(0,1fr);gap:7px;min-height:34px;padding:4px 10px;background:transparent;color:inherit;border:0;border-radius:0}
+.sky-core-constituents .sky-foundation-row:has(>.sky-core-metathesis){grid-template-columns:26px minmax(0,1fr) auto}
+.sky-core-constituents .sky-foundation-row-name{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:normal}
+.sky-core-constituents .sky-foundation-row:is(:hover,:focus-visible,[aria-expanded="true"]){background:#eee9e0}
+.sky-core-constituents .sky-foundation-row:focus-visible{outline:1px solid #9b8472;outline-offset:-1px}
+.sky-core-constituent-tile{min-width:0}
+.sky-core-constituent-tile[data-expanded="true"]{border:1px solid rgba(31,27,24,.2);border-radius:6px;background:#fffdfa;min-width:0;overflow:hidden}
+.sky-core-constituent-tile[data-expanded="true"]>.sky-core-constituent-header{border-bottom-color:rgba(31,27,24,.12)}
+.sky-core-constituent-tile>.sky-core-constituent-profile{margin:0;min-width:0;padding:10px 8px 8px;border:0;border-radius:0;background:transparent}
+.sky-core-constituent-referent{margin:0 0 8px;color:#403934;font:600 .72rem/1.45 system-ui,sans-serif}
+.sky-core-pair{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
+.sky-core-pair>.sky-rulership-link{justify-content:flex-start;gap:5px;padding:0;min-height:28px}
+ 
+
+/* One equal-scale, intrinsic identity unit per planet or sign; house and
+   complementary navigation are independent controls, never inside that unit. */
+.sky-core-hands{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:start;min-width:0;margin:6px 0 2px}
+.sky-core-hand{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.sky-core-hand-label{font:650 .62rem/1.2 system-ui,sans-serif;color:#655d56}
+.sky-core-hand-art{display:block;width:100%;max-width:92px;aspect-ratio:3/5;object-fit:contain;box-sizing:border-box}
+.sky-core-sign-unit,.sky-core-hand-house{appearance:none;border:0;background:transparent;color:inherit;cursor:pointer;padding:0;min-width:0;font:inherit}
+.sky-core-sign-unit{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%}
+.sky-core-sign-unit:focus-visible,.sky-core-hand-house:focus-visible{outline:2px solid #9b8472;outline-offset:1px;border-radius:3px}
+.sky-core-hand-caption{display:flex;align-items:center;justify-content:center;gap:2px;min-width:0;font:700 .66rem/1.2 system-ui,sans-serif;overflow-wrap:anywhere;text-align:center}
+.sky-core-hand-caption .sky-rulership-glyph{width:16px;height:16px;flex:none}
+.sky-core-hand-house{display:flex;align-items:center;justify-content:center;gap:3px;min-height:28px;font:650 .62rem/1 system-ui,sans-serif}
+.sky-core-hand-house .relphi-house-medallion{width:22px;height:22px}
+.sky-core-metathesis{display:grid;place-items:center;min-width:36px;min-height:25px;color:inherit}
+.sky-core-hand-house:hover,.sky-core-sign-unit:hover{background:#e4ded3}
+.sky-core-metathesis-icon{display:block;width:25px;height:25px}
+.sky-core-hand-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:1px solid #cfc8bf;border-radius:4px;background:#f0ede8;color:#77716a;font:650 .65rem/1.2 system-ui,sans-serif}
+.sky-core-hand-placeholder .sky-rulership-glyph{width:24px;height:24px;opacity:.55}
+.sky-core-hand-partner{color:#77716a}
+.sky-core-art-unavailable{display:grid;place-items:center;text-align:center;font-size:.65rem}
+
+/* Full uses the same symbolic mark and domicile units, keeping the real coordinate ledger intact. */
+.sky-foundation-ledger:not(.sky-core-constituents)>.sky-foundation-row:has(>.sky-core-metathesis){grid-template-columns:26px minmax(0,1fr) auto;grid-template-rows:auto auto;row-gap:2px;background:#eee9e0}
+.sky-foundation-ledger:not(.sky-core-constituents)>.sky-foundation-row:has(>.sky-core-metathesis)>.sky-foundation-row-name{grid-column:2;grid-row:1}
+.sky-foundation-ledger:not(.sky-core-constituents)>.sky-foundation-row:has(>.sky-core-metathesis)>.sky-core-metathesis{grid-column:3;grid-row:1}
+.sky-foundation-ledger:not(.sky-core-constituents)>.sky-foundation-row:has(>.sky-core-metathesis)>.sky-foundation-coordinate{grid-column:2;grid-row:2;text-align:left}
+.sky-foundation-ledger:not(.sky-core-constituents)>.sky-foundation-row:has(>.sky-core-metathesis)>.sky-foundation-house{grid-column:3;grid-row:2;justify-self:end}
+.sky-core-hand-no-house{font:600 .62rem/1.2 system-ui,sans-serif;text-align:center;color:#655d56}
+.sky-rulership-view>.sky-core-hands{margin-bottom:10px}
+.sky-rulership-control[data-full-ruler-focus][aria-pressed="true"]{background:#eee9e0}

@@ -146,14 +146,11 @@ function updateCount(rows){
   const count=document.getElementById('skyFoundationRelationshipCount');
   const empty=document.getElementById('skyFoundationRelationshipEmpty');
   if(count){
-    count.textContent=`${visible}/${scoped.length}`;
-    count.dataset.total=String(scoped.length);
     count.dataset.semanticTotal=String(semanticallyEligible.length);
     count.dataset.scope=wheelSelectionIndexes?'wheel-selection':'all-relationships';
   }
   if(empty){
-    empty.hidden=visible!==0;
-    if(!empty.hidden){
+    if(visible===0){
       if(wheelSelectionIndexes&&scoped.length){
         const allOutsideWindow=scoped.every(row=>row.classList.contains('sky-chart-orb-hidden'));
         const windowLabel=harmonicWindowLabel();
@@ -191,6 +188,7 @@ function apply(){
   rows.forEach(annotateRow);
   annotateLines(rows);
   updateCount(rows);
+  window.RelphiRelationshipLimit?.apply?.();
   exposeState();
   document.documentElement.dataset.skyRelationshipSemantics='ready';
 }

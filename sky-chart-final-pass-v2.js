@@ -177,7 +177,7 @@
         const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox',mode==='comparison'?'0 0 34 24':'0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
         const use=document.createElementNS('http://www.w3.org/2000/svg','use');use.setAttribute('href',iconBase+'#'+id);svg.appendChild(use);button.appendChild(svg);modes.appendChild(button);
       }
-      brand.appendChild(modes);
+      brand.insertBefore(modes,brand.querySelector(':scope > .sky-chart-page-brand'));
       modes.addEventListener('click',event=>{
         const button=event.target.closest('[data-sky-experience]');if(!button||button.disabled)return;
         const startup=window.RelphiSkyStartupMode;if(!startup?.writeMode)return;

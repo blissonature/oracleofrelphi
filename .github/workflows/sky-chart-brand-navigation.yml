@@ -1,0 +1,33 @@
+name: Sky Chart integrated brand navigation browser
+on:
+  pull_request:
+    paths:
+      - 'sky-chart.html'
+      - 'style.css'
+      - 'sky-chart-foundation-v1.css'
+      - 'sky-chart-foundation-interactions-v1.css'
+      - 'sky-chart-final-pass-v2.js'
+      - 'tests/sky-chart-brand-navigation.mjs'
+      - '.github/workflows/sky-chart-brand-navigation.yml'
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --check sky-chart-final-pass-v2.js
+          node --check tests/sky-chart-brand-navigation.mjs
+          npm install --no-save playwright@1.52.0 luxon@3 suncalc@1.9.0
+          npx playwright install --with-deps chromium
+      - run: |
+          mkdir -p test-results
+          python3 -m http.server 4173 >/tmp/sky-brand-http.log 2>&1 &
+          node tests/sky-chart-brand-navigation.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: brand-navigation-desktop-mobile
+          path: test-results/

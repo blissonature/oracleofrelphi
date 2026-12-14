@@ -12,7 +12,7 @@
   let overlay=null;
   let input=null;
   let status=null;
-  let editingRecordId='';
+  let editingRecordId='',recoveryId='';
   let draft={owner:[],associate:[],groups:[]};
   let mergePending=null;
   let correctingSavedSky=false;
@@ -55,7 +55,7 @@
   }
   const records=()=>window.RelphiSkyLibraryRecords;
   const ehtml=x=>String(x==null?'':x).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','"':'&quot;',"'":'&#39;'}[ch]));
-  function activeSky(){return activeSlot?payload(activeSlot):editingRecordId?records()?.library()?.find(r=>records().ref(r)===editingRecordId):null}
+  function activeSky(){return recoveryId?window.RelphiSkyWorkingStorage?.peekRecovery?.(recoveryId):activeSlot?payload(activeSlot):editingRecordId?records()?.library()?.find(r=>records().ref(r)===editingRecordId):null}
   function suggested(sky){return window.RelphiSkySuggestedName?.format?.(sky)||candidateName(sky)||''}
   function syncChosen(role){
     const host=overlay?.querySelector('[data-entity-picked="'+role+'"]');if(!host)return;
@@ -139,7 +139,7 @@
       const entries=[...review.querySelectorAll('[data-merge-role]:checked')].map(x=>x.__mergeItem);
       const merged=records().mergeSky({targetId:records().ref(conflict),sourceId:editingRecordId||'',owners:entries.filter(x=>x.role==='owner'),associates:entries.filter(x=>x.role==='associate'),groups:entries.filter(x=>x.role==='group').map(x=>x.name)});
       if(!merged.ok){status.textContent=merged.message||'Merge could not be completed.';return}
-      if(activeSlot)window.RelphiSkyWorkingStorage?.releaseRecovery?.(payload(activeSlot));
+      if(activeSlot||recoveryId)window.RelphiSkyWorkingStorage?.releaseRecovery?.(activeSky());
       if(activeSlot){const active=clone(merged.record);delete active.savedAt;delete active.updatedAt;writeJson(SLOT_KEYS[activeSlot],active);
         window.dispatchEvent(new CustomEvent('relphi:sky-name-updated',{detail:{slot:activeSlot,name:active.name,source:'merge'}}));
         try{window.dispatchEvent(new StorageEvent('storage',{key:SLOT_KEYS[activeSlot],storageArea:localStorage}))}catch(_){}
@@ -202,7 +202,7 @@
     dialog.innerHTML=`<header class="sky-save-name-header"><span class="sky-save-name-emblem" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v16l-7-4-7 4z"/><path d="M9 9h6m-3-3v6"/></svg></span><div><h2 id="skySaveNameTitle">Save Sky</h2><p>Keep this moment in your Sky Library.</p></div></header><div data-save-main-fields><label class="sky-save-field"><span>Sky name</span><input type="text" maxlength="120" autocomplete="off" enterkeyhint="done" data-save-sky-name-input></label><label class="sky-save-field"><span>Sky Type <small class="sky-save-optional">(optional)</small></span><select data-save-sky-type><option value="">Not specified</option><option value="natal">Natal</option><option value="mortal">Mortal</option><option value="event">Event</option><option value="other">Other</option></select></label><div class="sky-save-name-section"><strong>Owners <small class="sky-save-optional">(optional)</small></strong><div class="sky-save-entity-picked" data-entity-picked="owner"></div><input type="search" data-entity-query="owner" aria-label="Find or create an Owner" placeholder="Find or create an Entity"><div class="sky-save-entity-options" data-entity-options="owner" hidden></div></div><div class="sky-save-name-section"><strong>Associates <small class="sky-save-optional">(optional)</small></strong><div class="sky-save-entity-picked" data-entity-picked="associate"></div><input type="search" data-entity-query="associate" aria-label="Find or create an Associate" placeholder="Find or create an Entity"><div class="sky-save-entity-options" data-entity-options="associate" hidden></div></div><div class="sky-save-name-section"><strong>Groups <small class="sky-save-optional">(optional)</small></strong><div class="sky-save-group-items" data-save-groups></div><div class="sky-save-new-group-row"><input type="text" data-save-new-group aria-label="New group" placeholder="New group"><button type="button" data-save-add-group>Add</button></div></div><p class="sky-save-name-status" data-save-sky-name-status aria-live="polite"></p><div class="sky-save-name-actions"><button type="button" data-save-sky-name-cancel>Cancel</button><button type="submit">Save Sky</button></div></div>`;
     overlay.appendChild(dialog);document.body.appendChild(overlay);
     input=dialog.querySelector('[data-save-sky-name-input]');status=dialog.querySelector('[data-save-sky-name-status]');
-    dialog.addEventListener('submit',event=>{event.preventDefault();if(!activeSlot&&!editingRecordId)return;const result=saveAs(activeSlot,input.value);status.textContent=result.message||'';if(result.duplicate)renderMerge(result.duplicate);else if(result.ok)closeDialog()});
+    dialog.addEventListener('submit',event=>{event.preventDefault();if(!activeSlot&&!editingRecordId&&!recoveryId)return;const result=saveAs(activeSlot,input.value);status.textContent=result.message||'';if(result.duplicate)renderMerge(result.duplicate);else if(result.ok)closeDialog()});
     dialog.querySelectorAll('[data-entity-query]').forEach(node=>node.addEventListener('input',()=>suggestEntities(node.dataset.entityQuery)));
     dialog.querySelector('[data-save-add-group]').addEventListener('click',()=>{const field=dialog.querySelector('[data-save-new-group]'),n=field.value.trim();if(n&&!draft.groups.includes(n))draft.groups.push(n);field.value='';syncGroups()});
     dialog.querySelector('[data-save-sky-name-cancel]').addEventListener('click',closeDialog);
@@ -256,7 +256,7 @@
     drainPendingNames();
   }
   function closeDialog(){
-    if(!overlay)return;overlay.hidden=true;document.body.appendChild(overlay);overlay.querySelector('form').setAttribute('aria-modal','true');activeSlot=null;editingRecordId='';mergePending=null;correctingSavedSky=false;requiredName=false;document.documentElement.removeAttribute('data-sky-save-name-open');
+    if(!overlay)return;overlay.hidden=true;document.body.appendChild(overlay);overlay.querySelector('form').setAttribute('aria-modal','true');activeSlot=null;editingRecordId='';recoveryId='';mergePending=null;correctingSavedSky=false;requiredName=false;document.documentElement.removeAttribute('data-sky-save-name-open');
     const trigger=document.querySelector('[data-saved-sky-trigger][aria-expanded="true"]');trigger?.focus?.({preventScroll:true});
     queueMicrotask(drainPendingNames);
   }
@@ -268,6 +268,18 @@
     event.preventDefault();event.stopImmediatePropagation();
     if(!requiredName&&!correctingSavedSky)closeDialog();
   },true);
+  function openRecovery(id){
+    const sky=window.RelphiSkyWorkingStorage?.peekRecovery?.(id);if(!hasPlacements(sky))return false;
+    ensureDialog();if(!overlay.hidden)return false;
+    activeSlot=null;editingRecordId='';recoveryId=id;mergePending=null;correctingSavedSky=false;requiredName=false;status.textContent='';draft=draftFor(null);
+    input.value=suggested(sky);overlay.querySelector('[data-save-sky-type]').value='';
+    overlay.querySelector('[data-save-main-fields]').hidden=false;overlay.querySelector('[data-save-merge-review]')?.remove();
+    overlay.querySelectorAll('[data-entity-query],[data-save-new-group]').forEach(node=>node.value='');
+    overlay.querySelectorAll('[data-entity-options]').forEach(node=>{node.hidden=true;node.replaceChildren()});
+    syncChosen('owner');syncChosen('associate');syncGroups();overlay.querySelector('[data-save-sky-name-cancel]').hidden=false;
+    overlay.hidden=false;document.documentElement.dataset.skySaveNameOpen='true';
+    if(!matchMedia('(pointer:coarse)').matches)requestAnimationFrame(()=>input.focus({preventScroll:true}));return true;
+  }
   function openRecord(recordId){
     const record=records()?.library()?.find(x=>records().ref(x)===recordId);if(!record)return;
     ensureDialog();if(!overlay.hidden)return;editingRecordId=recordId;activeSlot=null;mergePending=null;correctingSavedSky=false;requiredName=false;status.textContent='';
@@ -286,5 +298,5 @@
     input.value=source.name;overlay.hidden=false;document.documentElement.dataset.skySaveNameOpen='true';
     renderMerge(target);return true;
   }
-  window.RelphiSkySaveNameDialog=Object.freeze({open:openDialog,resolveCommitted,openRecord,reviewDuplicateForEdit,close:closeDialog});
+  window.RelphiSkySaveNameDialog=Object.freeze({open:openDialog,openRecovery,resolveCommitted,openRecord,reviewDuplicateForEdit,close:closeDialog});
 })();

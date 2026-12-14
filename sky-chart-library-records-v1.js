@@ -85,6 +85,7 @@ function saveSky(args){
  if(current<0)skies.push(record);else skies[current]=record;
  const mergedGroups=[...new Set([...labels,...groupList(record)])];
  const done=commitAll(skies,people,mergedGroups);
+ if(done.ok)window.RelphiSkyWorkingStorage?.releaseRecovery?.(sky);
  return done.ok?{ok:true,record}:done;
 }
 function mergeSky(args){

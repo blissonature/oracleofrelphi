@@ -345,26 +345,6 @@
     });
   }
   function serializedLogic(){return activeRules().map(rule=>({...rule}))}
-  function updateCount(rows){
-    requestAnimationFrame(()=>{
-      const eligible=rows.filter(row=>!row.classList.contains('sky-foundation-single-sky-cross-hidden'));
-      const shown=eligible.filter(row=>
-        !row.hidden&&
-        !row.classList.contains('sky-chart-filter-hidden')&&
-        !row.classList.contains('sky-chart-orb-hidden')&&
-        !row.classList.contains('sky-orb-filter-hidden')&&
-        !row.classList.contains('sky-chart-multiselect-hidden')&&
-        !row.classList.contains('sky-chart-house-multiselect-hidden')&&
-        !row.classList.contains('sky-chart-aspect-multiselect-hidden')&&
-        !row.classList.contains('sky-chart-sign-filter-hidden')&&
-        !row.classList.contains('sky-chart-semantic-hidden')
-      ).length;
-      const count=document.getElementById('skyFoundationRelationshipCount');
-      const empty=document.getElementById('skyFoundationRelationshipEmpty');
-      if(count)count.textContent=`${shown}/${eligible.length}`;
-      if(empty)empty.hidden=shown!==0;
-    });
-  }
   function applyNow(){
     applyQueued=false;
     const cache=currentRenderCache();
@@ -376,7 +356,7 @@
     updateControl();
     document.documentElement.dataset.skyPlacementMultiselect='logic-v1';
     document.documentElement.dataset.skyPlacementFilterSemantics='or-and-not';
-    updateCount(cache.rows);
+    // Result count is owned by RelphiRelationshipLimit.
     const logic=serializedLogic();
     window.dispatchEvent(new CustomEvent('relphi:sky-placement-multiselect-changed',{detail:{A:compatibilitySelection('A'),B:compatibilitySelection('B'),logic}}));
   }

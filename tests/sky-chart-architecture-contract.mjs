@@ -80,7 +80,7 @@ assert.equal(paste.includes('stopImmediatePropagation'),false,'Paste inference m
 assert.equal(paste.includes("choice.click()"),false,'Paste inference must not bridge location state through hidden synthetic clicks');
 assert.equal(paste.includes("document.createElement('button')"),false,'Paste inference must not create hidden location bridge buttons');
 assert.match(paste,/RelphiSkyWhereWhen\.selectPacket/,'Paste inference must select locations through the Where and When API');
-assert.match(paste,/RelphiSkyWhereWhen\.finishExternalCommit/,'Paste inference must finish commits through the Where and When API');
+assert.match(paste,/RelphiSkyWhereWhen\.commitDraft/,'Paste inference must use the same Where and When commit boundary');
 assert.match(paste,/window\.RelphiSkyWhereWhenPasteInference=Object\.freeze/,'Paste inference must expose its narrow extension API');
 assert.equal(paste.includes('Inferred from pasted placements'),false,'Paste inference must not manufacture the old fake search query marker');
 assert.equal(paste.includes('Preview ready.'),false,'Completed inference must not restore obsolete preview-status copy');

@@ -277,10 +277,20 @@ function keepCommittedHeptagramInSummary(slot){
   if(refs?.summary&&frame&&!refs.summary.contains(frame))refs.summary.prepend(frame);
 }
 function restoreHeptagram(slot){const refs=shell(slot),frame=refs?.root?.querySelector(`[data-sky-heptagram-frame="${slot}"]`);if(refs?.summary&&frame&&!refs.summary.contains(frame))refs.summary.prepend(frame)}
-function openEditor(slot,focus=false){
+function openEditor(slot,focus=false,{correctSaved=false}={}){
   const refs=shell(slot);if(!refs)return;
   beginWhereWhen(slot);
   refs.editor.innerHTML=editorMarkup(slot,profileFor(slot));
+  const form=formFor(slot),savedId=String(payload(slot)?.metadata?.savedSkyId||'');
+  const record=correctSaved&&savedId?window.RelphiSkyLibraryRecords?.library()?.find(r=>window.RelphiSkyLibraryRecords.ref(r)===savedId):null;
+  if(form&&record){
+    // Only the explicit saved-reference action grants correction intent.
+    // A loaded ID alone is never permission to write to the Library.
+    form.__relphiSavedCorrection={id:savedId,snapshot:JSON.stringify(record)};
+    const notice=document.createElement('p');notice.className='sky-where-when-status';notice.textContent='Correcting saved sky: '+record.name;
+    form.querySelector('.sky-where-when-scroll-body').prepend(notice);
+    form.querySelector('button[type="submit"]').textContent='Update saved sky: '+record.name;
+  }
   keepCommittedHeptagramInSummary(slot);
   window.RelphiSkyCardShell.setEditorExpanded(slot,true);
   syncModes(slot);
@@ -305,7 +315,7 @@ function obliquity(date){return Number(window.Astronomy.e_tilt(date).tobl)}
 function ascendantLongitude(date,latitude,longitude){const theta=siderealDegrees(date,longitude)*Math.PI/180,phi=Number(latitude)*Math.PI/180,epsilon=obliquity(date)*Math.PI/180;return norm(Math.atan2(-Math.cos(theta),Math.sin(theta)*Math.cos(epsilon)+Math.tan(phi)*Math.sin(epsilon))*180/Math.PI+180)}
 function midheavenLongitude(date,longitude){const theta=siderealDegrees(date,longitude)*Math.PI/180,epsilon=obliquity(date)*Math.PI/180;return norm(Math.atan2(Math.sin(theta),Math.cos(theta)*Math.cos(epsilon))*180/Math.PI)}
 function placementObject(name,longitude){const value=norm(longitude),signIndex=Math.floor(value/30),within=value-signIndex*30,degree=Math.floor(within),minuteFloat=(within-degree)*60,minute=Math.floor(minuteFloat),second=Math.round((minuteFloat-minute)*60);return{name,longitude:value,sign:SIGNS[signIndex],degree,minute,second}}
-function calculateUnknownTimeSky(slot,selected,date){
+function calculateUnknownTimeSky(slot,selected,date,options={}){
   if(!window.luxon?.DateTime)throw new Error('Time-zone conversion is unavailable.');
   const start=window.luxon.DateTime.fromISO(`${date}T00:00:00`,{zone:selected.timezone,setZone:true});
   const end=start.plus({days:1}).minus({seconds:1});
@@ -314,15 +324,15 @@ function calculateUnknownTimeSky(slot,selected,date){
   const placements={};
   BODIES.filter(name=>name!=='Moon').forEach(name=>{placements[name]=placementObject(name,astronomyLongitude(name,midInstant))});
   const moonStart=placementObject('Moon',astronomyLongitude('Moon',startInstant)),moonEnd=placementObject('Moon',astronomyLongitude('Moon',endInstant));
-  const existing=payload(slot)||{},metadata=existing.metadata&&typeof existing.metadata==='object'?{...existing.metadata}:{},priorProfile=existing.calcProfile&&typeof existing.calcProfile==='object'?{...existing.calcProfile}:{};
+  const existing=options.replaceExisting?{}:(payload(slot)||{}),metadata=existing.metadata&&typeof existing.metadata==='object'?{...existing.metadata}:{},priorProfile=existing.calcProfile&&typeof existing.calcProfile==='object'?{...existing.calcProfile}:{};
   metadata.whereWhenSource=selected.source||'manual';metadata.liveNowDisabled=true;metadata.liveNowDisabledReason='time-unknown';
   delete metadata.capturedNowAt;delete metadata.liveContinuous;delete metadata.liveNowOrigin;delete metadata.liveNowAt;delete metadata.liveAgeAnchorAt;delete metadata.liveNowLatitude;delete metadata.liveNowLongitude;
   delete metadata.savedSkyId;delete metadata.savedSkyName;delete metadata.savedSkyLoadedAt;delete metadata.name;delete metadata.title;
-  delete priorProfile.name;delete priorProfile.title;
+  delete priorProfile.name;delete priorProfile.title;delete priorProfile.savedSkyId;delete priorProfile.savedSkyName;
   return{...existing,name:`Sky ${slot}`,title:`Sky ${slot}`,displayName:`Sky ${slot}`,skyName:`Sky ${slot}`,saved:false,placements,houseCusps:[],metadata,calcProfile:{...priorProfile,dateTime:date,instant:'',timePrecision:'unknown',timeUnknown:true,moonRange:{start:moonStart,end:moonEnd},latitude:String(selected.latitude),longitude:String(selected.longitude),location:selected.canonical,locationQuery:selected.query||selected.canonical,timeZone:selected.timezone,whereWhenSource:selected.source||'manual',houseSystem:'none',houseCusps:[],cusps:[],source:'where-when-v3'},savedAt:new Date().toISOString()};
 }
 function calculateSky(slot,selected,date,time,options={}){
-  if(options.timeUnknown===true)return calculateUnknownTimeSky(slot,selected,date);
+  if(options.timeUnknown===true)return calculateUnknownTimeSky(slot,selected,date,options);
   const supplied=String(options.instant||'').trim();
   const dt=supplied?window.luxon?.DateTime?.fromISO(supplied,{setZone:true})?.setZone(selected.timezone):localDateTimeToInstant(date,time,selected.timezone);
   if(!dt?.isValid)throw new Error('The current instant could not be converted to the selected location.');
@@ -348,7 +358,7 @@ function calculateSky(slot,selected,date,time,options={}){
   delete metadata.savedSkyId;delete metadata.savedSkyName;delete metadata.savedSkyLoadedAt;
   // A changed calculation starts a fresh working identity. The editor's
   // explicit Sky name, if supplied, is reapplied by Saved Skies after commit.
-  delete metadata.name;delete metadata.title;delete priorProfile.name;delete priorProfile.title;
+  delete metadata.name;delete metadata.title;delete priorProfile.name;delete priorProfile.title;delete priorProfile.savedSkyId;delete priorProfile.savedSkyName;
   metadata.whereWhenSource=selected.source||'manual';
   if(liveOrigin==='use-now'){
     delete metadata.liveNowDisabled;delete metadata.liveNowDisabledReason;delete metadata.liveNowMigrated;
@@ -481,6 +491,49 @@ function finishCommitted(slot,detail={}){
   scheduleSummary(slot,true);
   requestAnimationFrame(()=>window.RelphiSkyCardShell?.openDrawer?.(slot,'placements'));
 }
+// The commit boundary is shared by calculated and imported skies.
+function draftBase(slot,form,options={}){
+  const prior=payload(slot)||{};
+  const correcting=options.allowSavedCorrection===true&&options.quickCreate!==true&&!!form.__relphiSavedCorrection;
+  // An occupied saved record must not donate its record identity, owner, type,
+  // pin, groups, or other record-specific metadata to a new working sky.
+  const attached=!!(prior.id||prior.savedSkyId||prior.metadata?.savedSkyId||prior.metadata?.savedSkyName);
+  return !correcting&&(attached||options.quickCreate===true)?{}:prior;
+}
+function commitDraft(slot,form,next,detail,options={}){
+  if(!form.isConnected||form!==formFor(slot)||!transactionState.editing.has(slot))return false;
+  const previous=payload(slot),priorRaw=window.RelphiSkyWorkingStorage.getItem(SLOT_KEYS[slot]);
+  const correction=options.allowSavedCorrection===true&&options.quickCreate!==true?form.__relphiSavedCorrection:null;
+  let finalPayload=next;
+  if(correction){
+    const api=window.RelphiSkyLibraryRecords,record=api?.library()?.find(r=>api.ref(r)===correction.id);
+    if(!record||String(previous?.metadata?.savedSkyId||'')!==correction.id||JSON.stringify(record)!==correction.snapshot)
+      throw new Error('The saved sky changed while this editor was open. Reopen it before correcting.');
+    const generated=window.RelphiSkySuggestedName?.preferred?.(next)||record.name;
+    const name=record?.metadata?.nameIsDefault===true?generated:record.name;
+    const result=api.saveSky({sky:next,updateId:correction.id,name,defaultName:generated});
+    if(result?.duplicate){
+      setBusy(slot,false);status(slot,'An identical saved sky was found. Review the merge.');
+      window.RelphiSkySaveNameDialog?.reviewDuplicateForEdit?.(slot,correction.id,result.duplicate);
+      return false;
+    }
+    if(!result?.ok)throw new Error(result?.message||'The permanent sky correction could not be saved.');
+    finalPayload=result.record;
+  }else{
+    // Defense at the actual working-copy boundary, even for imported payloads.
+    delete next.id;delete next.savedSkyId;delete next.savedSkyName;delete next.updatedAt;
+    next.saved=false;
+    if(next.metadata)for(const key of ['savedSkyId','savedSkyName','savedSkyLoadedAt','skyOwners','skyAssociates','skyGroups','skyType','pinned','nameIsDefault'])delete next.metadata[key];
+    if(next.calcProfile)for(const key of ['savedSkyId','savedSkyName'])delete next.calcProfile[key];
+  }
+  writeJson(SLOT_KEYS[slot],finalPayload);
+  const committed=payload(slot),profile=committed?.calcProfile||{};
+  if(String(profile.location||'')!==String(detail.location||''))throw new Error('The new Where and When did not persist.');
+  finishCommitted(slot,detail);
+  if(!correction&&priorRaw&&Object.keys(previous?.placements||previous?.positions||{}).length&&!options.quickCreate)
+    window.RelphiSkySlotControls?.offerUndo?.(slot,priorRaw,'Sky '+slot+' replaced with a new working sky');
+  return true;
+}
 async function submitCalculated(slot,form,options={}){
   const selected=cardState[slot].selected; if(modeValue(form,'now'))updateNowFields(slot);
   let date=form.querySelector('[data-ww-field="date"]')?.value||'',time=form.querySelector('[data-ww-field="time"]')?.value||'';
@@ -491,35 +544,14 @@ async function submitCalculated(slot,form,options={}){
   setBusy(slot,true);status(slot,'Calculating placements and Planetary Hours…');
   try{
     const isNow=modeValue(form,'now');
-    const effectiveOptions=isNow?{...options,timeUnknown:false,liveOrigin:'',instant:form.dataset.nowInstant,snapshotNow:true,replaceExisting:options.quickCreate===true}:{...options,timeUnknown};
-    const previous=payload(slot),savedId=String(previous?.metadata?.savedSkyId||'');
-    const oldRecord=savedId?window.RelphiSkyLibraryRecords?.library()?.find(record=>window.RelphiSkyLibraryRecords.ref(record)===savedId):null;
+    const replaceExisting=Object.keys(draftBase(slot,form,options)).length===0;
+    const effectiveOptions=isNow?{...options,timeUnknown:false,liveOrigin:'',instant:form.dataset.nowInstant,snapshotNow:true,replaceExisting}:{...options,timeUnknown,replaceExisting};
     const nextPayload=calculateSky(slot,selected,date,time,effectiveOptions);
     if(selected.timeZoneSource)nextPayload.calcProfile.timeZoneSource=selected.timeZoneSource;
     // Chiron is optional when the local ephemeris cannot cover this date.
     status(slot,'Calculating Chiron…');
     if(window.RelphiChironEphemeris)await window.RelphiChironEphemeris.completePayload(nextPayload);
-    // Cancellation removes the draft form; a late result cannot commit into a later draft.
-    if(!form.isConnected||!transactionState.editing.has(slot))return false;
-    // A sky without Chiron remains valid; never synthesize a position.
-    let finalPayload=nextPayload;
-    if(oldRecord&&!options.quickCreate){
-      const generated=window.RelphiSkySuggestedName?.preferred?.(nextPayload)||oldRecord.name;
-      const name=oldRecord?.metadata?.nameIsDefault===true?generated:oldRecord.name;
-      const result=window.RelphiSkyLibraryRecords?.saveSky?.({sky:nextPayload,updateId:savedId,name,defaultName:generated});
-      if(result?.duplicate){
-        setBusy(slot,false);status(slot,'An identical saved sky was found. Review the merge.');
-        window.RelphiSkySaveNameDialog?.reviewDuplicateForEdit?.(slot,savedId,result.duplicate);
-        return;
-      }
-      if(!result?.ok)throw new Error(result?.message||'The permanent sky correction could not be saved.');
-      finalPayload=result.record;
-    }
-    writeJson(SLOT_KEYS[slot],finalPayload);
-    const committed=payload(slot),profile=committed?.calcProfile||{};
-    if(String(profile.location||'')!==String(selected.canonical||''))throw new Error('The new Where and When did not persist.');
-    finishCommitted(slot,{source:'where-when',dateTime:timeUnknown?date:`${date}T${time}`,location:selected.canonical});
-    if(!oldRecord)window.RelphiSkyWorkingStorage?.remember?.(committed);
+    if(!commitDraft(slot,form,nextPayload,{source:'where-when',dateTime:timeUnknown?date:`${date}T${time}`,location:selected.canonical},options))return false;
     if(!timeUnknown)scheduleSummary(slot,true);
     if(effectiveOptions.snapshotNow){
       try{window.RelphiSkyWorkingStorage.removeItem(`relphiSkyLiveAgeAnchor${slot}`)}catch(_){}
@@ -532,7 +564,7 @@ async function submitCalculated(slot,form,options={}){
 async function submitForm(slot,form,options={}){
   const pasted=window.RelphiSkyWhereWhenPasteInference;
   if(pasted?.hasPaste?.(form)){
-    const handled=await pasted.commit(form,{requestedLiveOrigin:options.liveOrigin||''});
+    const handled=await pasted.commit(form,options);
     if(handled||!form.isConnected)return;
   }
   return await submitCalculated(slot,form,options);
@@ -648,6 +680,8 @@ window.RelphiSkyWhereWhen=Object.freeze({
   form:formFor,
   selectPacket:(slot,packet)=>selectLocation(slot,packet),
   finishExternalCommit:(slot,detail)=>finishCommitted(slot,detail),
+  draftBase,
+  commitDraft,
   status,
   setBusy,
   profile:profileFor,
@@ -666,7 +700,7 @@ document.addEventListener('click',event=>{
     void hereAndNow(slot).then(success=>{if(success&&occupied)window.RelphiSkySlotControls?.offerUndo?.(slot,old,'Sky '+slot+' updated to Here and Now')});
     return;
   }
-  const edit=event.target.closest?.('[data-sky-where-edit]');if(edit){event.preventDefault();if(!transactionState.editing.has(edit.dataset.slot))openEditor(edit.dataset.slot,false);return}
+  const edit=event.target.closest?.('[data-sky-where-edit]');if(edit){event.preventDefault();if(!transactionState.editing.has(edit.dataset.slot))openEditor(edit.dataset.slot,false,{correctSaved:edit.hasAttribute('data-sky-where-reference-value')});return}
   const actionNode=event.target.closest?.('[data-ww-action]');if(!actionNode)return;const slot=eventSlot(actionNode);if(!slot)return;const action=actionNode.dataset.wwAction;
   if(action==='cancel')closeEditor(slot);else if(action==='toggle-time-mode')toggleTimeMode(slot);else if(action==='search-location')void searchLocation(slot);else if(action==='select-location')selectLocation(slot,actionNode);else if(action==='refresh-here'){const toggle=formFor(slot)?.querySelector('[data-ww-field="here"]');if(toggle&&!toggle.checked){toggle.checked=true;syncModes(slot)}void checkHere(slot)}else if(action==='refresh-now')refreshNow(slot);else if(action==='use-here')void useHere(slot,actionNode);else if(action==='use-now')void currentLocalTime(slot);else if(action==='here-and-now')void hereAndNow(slot);
 });
@@ -684,16 +718,15 @@ document.addEventListener('change',event=>{
   }
   window.RelphiSkyWhereWhenDraftHeptagram?.render?.(slot,0);
 });
-document.addEventListener('submit',event=>{const form=event.target.closest?.('.sky-where-when-editor');if(!form)return;event.preventDefault();void submitForm(form.dataset.slot,form)});
+document.addEventListener('submit',event=>{const form=event.target.closest?.('.sky-where-when-editor');if(!form)return;event.preventDefault();void submitForm(form.dataset.slot,form,{allowSavedCorrection:true})});
 document.addEventListener('input',event=>{const input=event.target.closest?.('[data-ww-field="location-query"]');if(input){input.classList.remove('is-current-location');const slot=eventSlot(input);if(slot){cardState[slot].searchRequest=null;formFor(slot)?.querySelector('.sky-location-results')?.replaceChildren()}}});
 document.addEventListener('keydown',event=>{if(event.key!=='Enter')return;const input=event.target.closest?.('[data-ww-field="location-query"]');if(!input)return;event.preventDefault();const slot=eventSlot(input);if(slot)void searchLocation(slot)});
 function maybeOpenEditor(slot){
-  if(!SLOT_KEYS[slot]||transactionState.editing.has(slot))return;
-  if(payload(slot)?.metadata?.savedSkyId)return;
+  if(!SLOT_KEYS[slot]||transactionState.editing.has(slot)||shell(slot)?.root.dataset.whereWhenAvailable==='true')return;
+  if(!shell(slot)?.where.closest('details')?.open)return;
   openEditor(slot,false);
 }
-window.addEventListener('relphi:sky-drawer-preparing',event=>{const{slot,drawer}=event.detail||{};if(drawer==='where')maybeOpenEditor(slot)});
-window.addEventListener('relphi:sky-drawer-opened',event=>{const{slot,drawer}=event.detail||{};if(drawer==='where')maybeOpenEditor(slot)});
+window.addEventListener('relphi:sky-drawer-opened',event=>{const {slot,drawer}=event.detail||{};if(drawer==='where')maybeOpenEditor(slot)});
 window.addEventListener('relphi:sky-drawer-closed',event=>{const{slot,drawer}=event.detail||{};if(drawer==='where'&&SLOT_KEYS[slot]&&transactionState.editing.has(slot))closeEditor(slot)});
 function readPlanetaryHoursHandoff(){
   const params=new URLSearchParams(location.search);

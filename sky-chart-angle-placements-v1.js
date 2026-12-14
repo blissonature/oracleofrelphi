@@ -177,6 +177,11 @@
           if (name) name.textContent = angle.label;
         });
 
+        // An inline profile follows the same visual order as its original row.
+        // Do not move or duplicate the Chart Angles header.
+        const profile = ledger.querySelector(':scope > .sky-rulership-view');
+        if (profile) profile.style.order = profile.previousElementSibling?.style.order || '0';
+
         if (!found) {
           heading?.remove();
           return;

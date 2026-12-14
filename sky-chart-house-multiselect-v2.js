@@ -14,7 +14,6 @@
   try { const saved=JSON.parse(window.RelphiSkyWorkingStorage.getItem(STORAGE_KEY)||'null'); if(saved&&typeof saved==='object'){ ['A','B','learn'].forEach(slot=>{ if(Array.isArray(saved[slot])) state[slot]=new Set(saved[slot].map(String).filter(id=>HOUSES.includes(id))); }); } } catch (_) {}
   let queued = false;
   let portalOwner = null;
-  let countTimer = 0;
   let hoverFilterActive = false;
   let lastScopeSignature = '';
 
@@ -150,27 +149,6 @@
     return endpointVisible(node, 'left', slots.left) && endpointVisible(node, 'right', slots.right);
   }
 
-  function updateCount() {
-    clearTimeout(countTimer);
-    countTimer = setTimeout(() => requestAnimationFrame(() => {
-      const rows = Array.from(document.querySelectorAll('.sky-foundation-relationship-row'))
-        .filter(row => !row.classList.contains('sky-foundation-single-sky-cross-hidden'));
-      const shown = rows.filter(row =>
-        !row.hidden &&
-        !row.classList.contains('sky-chart-filter-hidden') &&
-        !row.classList.contains('sky-chart-orb-hidden') &&
-        !row.classList.contains('sky-orb-filter-hidden') &&
-        !row.classList.contains('sky-chart-multiselect-hidden') &&
-        !row.classList.contains('sky-chart-house-multiselect-hidden') &&
-        !row.classList.contains('sky-chart-aspect-multiselect-hidden')
-      ).length;
-      const count = document.getElementById('skyFoundationRelationshipCount');
-      const empty = document.getElementById('skyFoundationRelationshipEmpty');
-      if (count) count.textContent = `${shown}/${rows.length}`;
-      if (empty) empty.hidden = shown !== 0;
-    }), 0);
-  }
-
   let lastPublishedSelection='';
   function apply() {
     document.querySelectorAll('.sky-foundation-relationship-row, [data-layer="aspects"] > .sky-foundation-aspect').forEach(node => {
@@ -180,7 +158,7 @@
     document.documentElement.dataset.skyHouseMultiselect = 'ready';
     document.documentElement.dataset.skyAHouseSelection = `${state.A.size}/${HOUSES.length}`;
     document.documentElement.dataset.skyBHouseSelection = `${state.B.size}/${HOUSES.length}`;
-    updateCount();
+    // Result count is owned by RelphiRelationshipLimit.
     try { window.RelphiSkyWorkingStorage.setItem(STORAGE_KEY, JSON.stringify({ A:Array.from(state.A), B:Array.from(state.B),learn:Array.from(state.learn) })); } catch (_) {}
     const detail={A:[...state.A].sort(),B:[...state.B].sort(),learn:[...state.learn].sort()},signature=JSON.stringify(detail);
     if(signature!==lastPublishedSelection){lastPublishedSelection=signature;window.dispatchEvent(new CustomEvent('relphi:sky-house-multiselect-changed',{detail}));}
