@@ -44,6 +44,39 @@ try{
   await act(header.locator('[data-sky-experience="learn"]'));await geometry('learn');
   await act(header.locator('[data-sky-experience="single"]'));await geometry('single');
   await act(header.locator('[data-sky-experience="comparison"]'));await geometry('comparison');
+  // Preserve the established moment-aware heptagram route as well.
+  const expectedOrigin=new URL(url).origin;
+  const card=page.locator('#skyFoundationA');
+  await act(card.locator('[data-sky-drawer-tab="where"]'));
+  const jump=card.locator('[data-sky-heptagram-frame="A"]');
+  await jump.waitFor({state:'visible',timeout:30000});
+  await page.waitForFunction(()=>!!document.querySelector('[data-sky-heptagram-frame="A"]')?.getAttribute('href'));
+  const moment=new URL(await jump.evaluate(a=>a.href));
+  assert.equal(moment.origin,expectedOrigin);
+  assert.equal(moment.pathname,'/planetaryhours.html');
+  const handoff=new URLSearchParams(moment.hash.slice(1));
+  assert.equal(handoff.get('phShare'),'1');
+  assert.equal(handoff.get('dt'),'2026-10-20T12:00:00.000Z');
+  assert.equal(handoff.get('tz'),'America/Denver');
+  assert.equal(Number(handoff.get('lat')),40.76);
+  assert.equal(Number(handoff.get('lon')),-111.89);
+  await act(jump);
+  await page.waitForURL(u=>u.origin===expectedOrigin&&u.pathname==='/planetaryhours.html',{timeout:45000});
+  await page.getByRole('heading',{name:'Planetary Hours',exact:true}).waitFor({state:'visible'});
+  console.log('PASS_PLANETARY_MOMENT_HANDOFF',target,width,moment.href);
+  await page.goBack({waitUntil:'domcontentloaded',timeout:60000});
+  await menu.waitFor({state:'visible',timeout:45000});
+  await page.waitForFunction(()=>document.querySelector('#menuContainer')?.dataset.menuReady==='true');
+  // Check the actual first-party destination, not only that the dropdown opens.
+  await act(menu);
+  const planetary=dropdown.getByRole('link',{name:/Planetary Hours/});
+  await planetary.waitFor({state:'visible'});
+  const destination=await planetary.evaluate(a=>a.href);
+  assert.equal(destination,expectedOrigin+'/planetaryhours.html');
+  await act(planetary);
+  await page.waitForURL(expectedOrigin+'/planetaryhours.html',{timeout:45000});
+  await page.getByRole('heading',{name:'Planetary Hours',exact:true}).waitFor({state:'visible'});
+  console.log('PASS_PLANETARY_NAVIGATION',target,width,page.url());
   await context.close();
  }
 }finally{await browser.close()}
