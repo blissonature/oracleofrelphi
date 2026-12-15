@@ -1328,6 +1328,7 @@
 
   function openBoardSettings(root=panel()) {
     if(!root)return;
+    dismissReadingRecord(root);
     if(settingsOpen){if(configuringCrafted()){root.querySelector('.relphi-board-configuration summary')?.click();return;}cancelBoardSettings(root);return;}
     settingsMode='free';
     settingsOpen=true;
@@ -1443,7 +1444,7 @@
     const record=bridge?.concludedRecord?.();
     if(!resetBoardGlobal(root,{openSettings:false,conclude:true}))return false;
     if(opening)window.RelphiCrowleyHarmonicBridge?.forgetSelections?.();
-    if(record?.cards?.length)showBoardToast('Your reading is concluded. Save its method and results if you wish.',{title:'Reading record',duration:30000,actionLabel:'Download record',onAction:()=>bridge.downloadConcludedRecord(record)});
+    if(record?.cards?.length)showReadingRecordPrompt(root,record);
     return true;
   }
   function closeConcludeMenu(menu){
@@ -1546,7 +1547,7 @@
       return Math.hypot(dx,dy);
     };
     const begin = event => {
-      if(event.target.closest?.('.relphi-deck-fan-dialog'))return;
+      if(event.target.closest?.('.relphi-deck-fan-dialog,.relphi-felt-prompt'))return;
       if (event.touches.length !== 2) return;
       if (!viewportGesturesAllowed(root)) return;
       const input = control();
@@ -3478,6 +3479,7 @@
     document.querySelector('.relphi-surface-question-composer')?.remove();
     document.querySelector('.relphi-clarifier-modal')?.remove();
     root.querySelector('.relphi-board-toast')?.remove();
+    dismissReadingRecord(root);
     closeAttune();closeFocus({acknowledge:false,advanceSurface:false});
     removeSacredResumeGate(root);sacredResumeGateHandled=true;
     delete window.RELPHI_ASTROLOGICAL_TAROT_CONTEXT;
@@ -3511,6 +3513,7 @@
   }
   function openOptions(root = panel(),path='bespoke') {
     if(!root||readingActive()||!READING_METHOD_ICONS[path]||path==='free')return false;
+    dismissReadingRecord(root);
     if(settingsOpen&&!configuringCrafted())cancelBoardSettings(root);
     settingsOpen=true;
     ensureSettingsTransaction(root);
@@ -3606,6 +3609,26 @@
     snap.rowAllowRepeats=!!draft.repeats;
     snap.rowAllowReversals=!!draft.reversals;
     bridge.restore(snap);
+  }
+  // Decision prompts use the felt itself, not a floating notification card.
+  function createFeltPrompt(root,title,message,buttons,{deckPreparation=false}={}){
+    const workspace=root?.querySelector('.card-row-workspace');if(!workspace)return null;
+    const stage=document.createElement('section');
+    stage.className='relphi-felt-prompt'+(deckPreparation?' relphi-deck-fan-dialog relphi-prepare-deck':'');
+    stage.setAttribute('role','group');stage.setAttribute('aria-label',title);
+    stage.innerHTML='<h2>'+escapeHtml(title)+'</h2><p>'+escapeHtml(message)+'</p><div class="relphi-fan-footer">'+buttons+'</div>';
+    workspace.append(stage);return stage;
+  }
+  function dismissReadingRecord(root=panel()){root?.querySelector('[data-reading-record-prompt]')?.remove();}
+  function showReadingRecordPrompt(root,record){
+    dismissReadingRecord(root);
+    const stage=createFeltPrompt(root,'Reading record','Your reading is concluded. Save its method and results if you wish.','<button type="button" data-record-download class="primary">Download record</button><button type="button" data-record-dismiss>Dismiss</button>');
+    if(!stage)return;
+    stage.dataset.readingRecordPrompt='';
+    stage.querySelector('[data-record-download]').onclick=()=>{stage.remove();optionsBridge()?.downloadConcludedRecord?.(record);};
+    stage.querySelector('[data-record-dismiss]').onclick=()=>stage.remove();
+    stage.querySelector('[data-record-download]').focus();
+    setTimeout(()=>stage.remove(),30000);
   }
   function showBoardToast(message,{title='Reading ready',duration=7600,actionLabel='',onAction=null}={}) {
     const root=panel();
@@ -4111,6 +4134,7 @@
     if (!canDraw() || !root || (!freeManual&&(!(surfaceReadingSession || recursionActive() || craftedReadingActive()) || !isEmptyItem(item)))) return false;
     const polarity=polarityRound(index);
     if(polarity&&nextUndrawnNativeIndex(root)!==index)return false;
+    dismissReadingRecord(root);
     closeFocus({acknowledge:true});
     closeAttune();
     attuneIndex=index;
@@ -5458,14 +5482,14 @@
     return false;
   }
   async function pickFromDeck(commit, targetIndex,{shuffleOnly=null}={}) {
+    dismissReadingRecord();
     const interaction=optionsBridge()?.interactionInput?.();
     closeFocus({acknowledge:true,advanceSurface:false});
     if(!shuffleOnly&&!optionsBridge()?.deckPrepared?.()){
       const choice=await new Promise(resolve=>{
-        const workspace=panel()?.querySelector('.card-row-workspace');if(!workspace){resolve(null);return;}
-        const stage=document.createElement('section');stage.className='relphi-deck-fan-dialog relphi-prepare-deck';
-        stage.innerHTML='<h2>Prepare your deck</h2><p>Shuffle or preserve the current order.</p><div class="relphi-fan-footer"><button type="button" data-prepare="shuffle" class="primary">Shuffle</button><button type="button" data-prepare="use">Use as is</button><button type="button" data-prepare="cancel">Cancel</button></div>';
-        workspace.append(stage);stage.querySelectorAll('[data-prepare]').forEach(button=>button.onclick=()=>{stage.remove();resolve(button.dataset.prepare);});stage.querySelector('[data-prepare="shuffle"]').focus();
+        const stage=createFeltPrompt(panel(),'Prepare your deck','Shuffle or preserve the current order.','<button type="button" data-prepare="shuffle" class="primary">Shuffle</button><button type="button" data-prepare="use">Use as is</button><button type="button" data-prepare="cancel">Cancel</button>',{deckPreparation:true});
+        if(!stage){resolve(null);return;}
+        stage.querySelectorAll('[data-prepare]').forEach(button=>button.onclick=()=>{stage.remove();resolve(button.dataset.prepare);});stage.querySelector('[data-prepare="shuffle"]').focus();
       });
       if(choice==='shuffle'){if(!await openShuffleStage(optionsBridge()?.shuffle?.(interaction)))return false;}
       else if(choice!=='use')return false;
