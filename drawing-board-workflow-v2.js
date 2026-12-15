@@ -2693,7 +2693,7 @@
         (count>1?astrologySkySourceMarkup('B',session,disabled):'')+
         (count<2?'<button type="button" class="relphi-add-sky" data-add-astrology-sky '+(disabled?'disabled':'')+'>+ Compare a second sky</button>':'')+
       '</div>'+
-      (count?'<div class="relphi-astrology-bridge-status"><strong>Sky connection</strong><span data-astrology-sky-status>'+(session.astrologyAnalysis?'Review the evidence below. Select suggested questions or write your own before starting the reading.':'Ready to connect.')+'</span><button type="button" id="relphiConnectSky" '+(disabled?'disabled':'')+'>Use '+(count>1?'These Skies':'This Sky')+'</button></div>':'')+
+      (count?'<div class="relphi-astrology-bridge-status"><strong>Sky connection</strong><span data-astrology-sky-status>'+(session.astrologyAnalysis?escapeHtml([session.astrologyResolved?.skyA,session.astrologyResolved?.skyB].filter(sky=>sky?.houseError).map(sky=>(sky.name||'Sky')+': '+sky.houseError+' House evidence omitted.').join(' ')||'Review the evidence below. Select suggested questions or write your own before starting the reading.'):'Ready to connect.')+'</span><button type="button" id="relphiConnectSky" '+(disabled?'disabled':'')+'>Use '+(count>1?'These Skies':'This Sky')+'</button></div>':'')+
       (session.astrologyAnalysis?astrologyAnalysisMarkup(session.astrologyAnalysis,session):'')+
       '</section>';
   }
@@ -3174,8 +3174,9 @@
       if(button){button.disabled=true;button.textContent='Preparing…'} if(status)status.textContent='Resolving the selected sky'+(mode==='AB'?'s':'')+'…';
       try{
         const houseSystem=window.RelphiSkyConnector?.houseSystem?.()||'whole-sign',bridge=optionsBridge();
-        const skyA=bridge.resolveSkyHouses(await astrologyResolveSource(session.astrologySkyASource||'here-now'),houseSystem);
-        const skyB=mode==='AB'?bridge.resolveSkyHouses(await astrologyResolveSource(session.astrologySkyBSource||'here-now'),houseSystem):null;
+        const resolve=async source=>{const sky=await astrologyResolveSource(source);try{return bridge.resolveSkyHouses(sky,houseSystem);}catch(error){const placements=clone(sky.placements||sky.positions||sky.points||sky.bodies||{});for(const item of Object.values(placements)){if(item&&typeof item==='object'){delete item.house;delete item.houseNumber;delete item.houseSystem;}}for(const key of ['_houseCusps','_houseSystem','_houseCalculation'])delete placements[key];return {...sky,placements,houseSystem,houseError:error.message};}};
+        const skyA=await resolve(session.astrologySkyASource||'here-now');
+        const skyB=mode==='AB'?await resolve(session.astrologySkyBSource||'here-now'):null;
         if(optionsSession!==session||session.path!=='astro'||!configuringCrafted())return;
         session.astrologyResolved={mode,skyA,skyB,houseSystem,resolvedAt:new Date().toISOString()};
         session.astrologyQuestionSelection={};
