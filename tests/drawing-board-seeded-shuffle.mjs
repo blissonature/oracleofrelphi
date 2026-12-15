@@ -187,8 +187,19 @@ try{
     const startDraw=async()=>{const needs=!(await snap()).rowDeckPrepared;await draw.click();if(needs)await prepare();};
     const gather=async(destination='bottom',cut=0,remember=false)=>{
       const before=await snap();
-      await page.locator('[data-conclude-menu]').click();
+      const toggle=page.locator('[data-conclude-menu]');
+      const chevron=toggle.locator('svg use');
+      assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+      assert.equal(await chevron.count(),1);
+      assert.ok((await chevron.getAttribute('href')).endsWith('#relphi-chevron-down'));
+      await page.waitForFunction(()=>!!document.querySelector('#relphi-canonical-icon-sprite #relphi-chevron-down'));
+      await toggle.click();
       const menu=page.locator('#relphiGatherCards');await menu.waitFor();
+      assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+      await menu.locator('[data-gather="top"]').press('Escape');
+      await menu.waitFor({state:'detached'});
+      assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+      await toggle.click();await menu.waitFor();
       await menu.locator('[data-gather-remember]').setChecked(remember);
       await menu.locator('[data-gather="'+destination+'"]').click();
       if(destination==='cut'){await menu.getByRole('slider',{name:'Cut position'}).fill(String(cut));await menu.locator('[data-confirm-cut]').click();}
