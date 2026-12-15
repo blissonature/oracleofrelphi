@@ -1,0 +1,43 @@
+name: Drawing Board seeded shuffle acceptance
+on:
+  push:
+    branches: [drawing-board-seeded-shuffle-20261209, drawing-board-seeded-shuffle-preview-20261209]
+  pull_request:
+    paths:
+      - 'style.css'
+      - 'drawing-board-workflow-v2.css'
+      - 'drawing-board-workflow-v2.js'
+      - 'drawing-board.html'
+      - 'tarot-app.js'
+      - 'CHECKBOX_CONVENTION.md'
+      - 'tests/drawing-board-*.mjs'
+      - '.github/workflows/drawing-board-seeded-shuffle.yml'
+  workflow_dispatch:
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --check tarot-app.js
+          node --check drawing-board-workflow-v2.js
+          node --check tests/drawing-board-seeded-shuffle.mjs
+          npm install --no-save playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Desktop and mobile actual native Drawing Board
+        run: |
+          python3 -m http.server 8765 >/tmp/relphi-http.log 2>&1 &
+          node tests/drawing-board-checkbox-convention.mjs
+          node tests/drawing-board-chrome-grid.mjs
+          node tests/drawing-board-seeded-shuffle.mjs
+      - name: Desktop and mobile exact hosted preview
+        if: startsWith(github.ref_name, 'drawing-board-seeded-shuffle-preview')
+        env:
+          RELPHI_PREVIEW: https://oracleofrelphi.com/drawing-board-preview/tarot.html?ref=${{ github.sha }}&board=workflow-v2&standaloneDrawingBoard=1#tarot
+        run: |
+          node tests/drawing-board-checkbox-convention.mjs
+          node tests/drawing-board-chrome-grid.mjs
+          node tests/drawing-board-seeded-shuffle.mjs

@@ -936,10 +936,12 @@
       rowAllowRepeats: !!state.rowAllowRepeats,
       rowAllowReversals: !!state.rowAllowReversals,
       rowLayoutSpacingAccepted:!!state.rowLayoutSpacingAccepted,
-      rowDrawDeck: (state.rowDrawDeck || []).slice(),
+      rowDrawDeck: cloneBoardValue(state.rowDrawDeck, []),
+      rowDrawAudit: cloneBoardValue(state.rowDrawAudit, null),
       rowDrawDeckSignature: String(state.rowDrawDeckSignature || ''),
       rowCardReversals: { ...(state.rowCardReversals || {}) },
       rowCardManual: rowCardManualArray(),
+      rowCardFaceDown: rowCardFaceDownArray(),
       rowZoom: Number(state.rowZoom) || 1,
       rowPanX: Number(state.rowPanX) || 0,
       rowPanY: Number(state.rowPanY) || 0,
@@ -975,7 +977,7 @@
   // only after the method's committed prediction was tested against its cut deck.
   function clearOpeningProjection() {
     state.shortList=[];state.shortListSelection=[];state.shortListPositionLabels=[];state.shortListPositionCardIds=[];
-    state.rowCardReversals={};state.rowCardManual=[];state.rowEnvelopeLayout={};state.rowCardTransforms={};state.rowPositionMeta=[];
+    state.rowCardReversals={};state.rowCardManual=[];state.rowCardFaceDown=[];state.rowEnvelopeLayout={};state.rowCardTransforms={};state.rowPositionMeta=[];
     state.rowActiveLayout={...state.rowActiveLayout,cardCount:0,positions:[],openingOperation:null,openingField:''};
     state.rowPanX=0;state.rowPanY=0;state.rowZoom=1;
   }
@@ -1045,6 +1047,7 @@
   function restoreBoardSnapshot(snapshot) {
     if (Array.isArray(snapshot)) {
       state.shortList = snapshot.slice().filter(id => cardById(id));
+      state.rowCardFaceDown=[];
       state.shortListSelection = state.shortListSelection.filter(id => state.shortList.includes(id));
       setRowCardReversalArray(rowCardReversalArray(state.shortList.length));
       return;
@@ -1065,9 +1068,11 @@
     if (has('rowAllowRepeats')) state.rowAllowRepeats = !!snapshot.rowAllowRepeats;
     if (has('rowAllowReversals')) state.rowAllowReversals = !!snapshot.rowAllowReversals;
     if (has('rowLayoutSpacingAccepted')) state.rowLayoutSpacingAccepted=!!snapshot.rowLayoutSpacingAccepted;
-    if (has('rowDrawDeck')) state.rowDrawDeck = Array.isArray(snapshot.rowDrawDeck) ? snapshot.rowDrawDeck.slice() : [];
+    if (has('rowDrawDeck')) state.rowDrawDeck = cloneBoardValue(snapshot.rowDrawDeck, []);
+    state.rowDrawAudit = cloneBoardValue(snapshot.rowDrawAudit, null);
     if (has('rowDrawDeckSignature')) state.rowDrawDeckSignature = String(snapshot.rowDrawDeckSignature || '');
     state.rowCardReversals = { ...(snapshot.rowCardReversals || {}) };
+    state.rowCardFaceDown = Array.isArray(snapshot.rowCardFaceDown) ? snapshot.rowCardFaceDown.slice(0,state.shortList.length).map(Boolean) : [];
     state.rowCardManual = Array.isArray(snapshot.rowCardManual) ? snapshot.rowCardManual.slice(0,state.shortList.length).map(Boolean) : Array(state.shortList.length).fill(false);
     state.rowEnvelopeLayout = cloneBoardValue(snapshot.rowEnvelopeLayout, {});
     state.rowCardTransforms = cloneBoardValue(snapshot.rowCardTransforms, {});
@@ -1256,13 +1261,16 @@
     if (next.length && (state.rowLayoutDesignMode || window.RelphiDrawingBoardFlow?.canDraw?.() === false)) return;
     if (next.length && !state.rowSacredMethod) state.rowSacredMethod = 'free';
     const nextManual=rowCardManualForNextList(next, options.newCardsManual !== false);
-    pushBoardUndo();
+    const oldIds=state.shortList.slice(),oldFaceDown=rowCardFaceDownArray(),used=new Set();
+    const nextFaceDown=next.map(id=>{const i=oldIds.findIndex((old,j)=>old===id&&!used.has(j));if(i<0)return !!options.newCardsFaceDown;used.add(i);return oldFaceDown[i];});
+    if(!options.historyCaptured){pushBoardUndo();if(state.rowDrawAudit&&next.length>state.shortList.length)state.rowDrawAudit.events.push({type:'manual-record',ids:next.slice(state.shortList.length)});}
     if (next.length) {
       state.rowLayoutLocked = true;
       state.rowLayoutDesignMode = false;
     }
     state.shortList = next;
     state.rowCardManual = nextManual;
+    state.rowCardFaceDown = nextFaceDown;
     state.shortListSelection = state.shortListSelection.filter(id => next.includes(id));
     setRowCardReversalArray(rowCardReversalArray(next.length));
     refreshShortListViews();
@@ -1272,7 +1280,7 @@
     state.mode = 'board';
     state.cardRowBoardOpen = true;
     commitShortList([]);
-    state.rowCardReversals={};state.rowCardManual=[];resetRowDrawDeck();
+    state.rowCardReversals={};state.rowCardManual=[];state.rowCardFaceDown=[];resetRowDrawDeck();
     queueDrawingBoardSave();
     const wrap = $('shortListPanel');
     if (wrap) {
@@ -1292,6 +1300,7 @@
     state.shortListPositionCardIds = [];
     state.rowCardReversals = {};
     state.rowCardManual = [];
+    state.rowCardFaceDown = [];
     state.rowEnvelopeLayout = {};
     state.rowCardTransforms = {};
     state.rowActiveLayout = null;
@@ -1322,13 +1331,19 @@
     return true;
   }
 
+  function recordHistoryTransition(previous,type){
+    const restored=state.rowDrawAudit;
+    if(!previous||!restored||previous.seed.join(',')!==restored.seed.join(','))return;
+    const target=restored.events.length;
+    restored.events=[...previous.events,{type,targetEventCount:target}];
+  }
   function undoShortList() {
     if(crowleyOpeningActive() || window.RelphiDrawingBoardFlow?.canDraw?.()===false)return;
     if (!state.shortListUndo.length) return;
-    if(state.rowSacredMethod&&(state.shortListUndo.at(-1)?.shortList?.length??0)<state.shortList.length)return;
     state.shortListRedo.push(boardSnapshot());
-    const method=state.rowSacredMethod;
+    const method=state.rowSacredMethod,audit=state.rowDrawAudit;
     restoreBoardSnapshot(state.shortListUndo.pop());
+    recordHistoryTransition(audit,'undo');
     state.rowSacredMethod=method;
     refreshShortListViews();
   }
@@ -1336,8 +1351,9 @@
     if(crowleyOpeningActive() || window.RelphiDrawingBoardFlow?.canDraw?.()===false)return;
     if (!state.shortListRedo.length) return;
     state.shortListUndo.push(boardSnapshot());
-    const method=state.rowSacredMethod;
+    const method=state.rowSacredMethod,audit=state.rowDrawAudit;
     restoreBoardSnapshot(state.shortListRedo.pop());
+    recordHistoryTransition(audit,'redo');
     state.rowSacredMethod=method;
     refreshShortListViews();
   }
@@ -1435,6 +1451,7 @@
   function drawingBoardReadingEntries() {
     const activations=window.RelphiSkyConnector?.tarotActivations?.() || [];
     return (state.shortList || []).map((cardId,index) => {
+      if(rowCardIsFaceDown(index))return null;
       const card = cardById(cardId);
       if (!card) return null;
       const reversed = rowCardIsReversed(index);
@@ -1526,14 +1543,15 @@
     if (notes) parts.push(`Notes: ${notes}`);
     return parts.join('\n\n').trim();
   }
-  function shortListExportData() {
-    const full = state.shortList.map(cardById).filter(Boolean);
-    const selected = state.shortListSelection.map(cardById).filter(Boolean);
-    const active = selected.length ? selected : full;
+  function shortListExportData({fullReading=false}={}) {
+    const full=state.shortList.map((id,index)=>({card:cardById(id),index})).filter(x=>x.card&&(fullReading||!rowCardIsFaceDown(x.index)));
+    const selected=fullReading?[]:full.filter(x=>state.shortListSelection.includes(x.card.card_id));
+    const active=selected.length?selected:full;
     const createdAt = new Date();
     return {
       brand:{...RELPHI_EXPORT_BRAND},
       name: state.shortListName || '',
+      readingMethod:{method:state.rowSacredMethod||'free',repeats:!!state.rowAllowRepeats,reversals:!!state.rowAllowReversals,algorithm:state.rowDrawAudit?.version||null},
       createdAt: createdAt.toISOString(),
       createdAtLocal: localTimestampLabel(createdAt),
       scope: selected.length ? 'selected' : 'full row',
@@ -1551,8 +1569,8 @@
       customCardArtIds: [],
       layout: state.rowEnvelopeLayout || {},
       transforms: state.rowCardTransforms || {},
-      stats: rowStats(active),
-      cards: active.map((card, i) => ({ position: state.shortListPositionLabels[i] || String(i+1), positionStickerCardId: state.shortListPositionCardIds?.[i] || '', cardId: card.card_id, title: title(card), reversed: rowCardIsReversed(i), orientation: rowCardIsReversed(i) ? 'reversed' : 'upright', transform: rowCardTransform(i), association: drawingBoardAssociationText(card), interpretation: rowCardInterpretation(card, i), tags: canonicalCardTags(card), subpackMemberships: cardSubpackMemberships(card) }))
+      stats: rowStats(active.map(x=>x.card)),
+      cards: active.map(({card,index:i}) => ({ faceDown:rowCardIsFaceDown(i), position: state.shortListPositionLabels[i] || String(i+1), positionStickerCardId: state.shortListPositionCardIds?.[i] || '', cardId: card.card_id, title: title(card), reversed: rowCardIsReversed(i), orientation: rowCardIsReversed(i) ? 'reversed' : 'upright', transform: rowCardTransform(i), association: drawingBoardAssociationText(card), interpretation: rowCardInterpretation(card, i), tags: canonicalCardTags(card), subpackMemberships: cardSubpackMemberships(card) }))
     };
   }
 
@@ -1605,7 +1623,7 @@
   async function downloadShortListReadingHtml({ includeArt = true } = {}) {
     const data = shortListExportData();
     if (!data.cards.length) return;
-    const cardsForExport = shortListCards('active');
+    const cardsForExport = data.cards.map(item=>cardById(item.cardId));
     const imageSources = includeArt ? await Promise.all(cardsForExport.map(card => imageDataUrlForExport(rwsExportImagePath(card)))) : [];
     const brandLogoSource = await imageDataUrlForExport(RELPHI_EXPORT_BRAND.logo);
     const createdAt = new Date();
@@ -1627,6 +1645,7 @@
     download(`drawing-board-${localTimestampSlug(new Date())}.json`, JSON.stringify(data, null, 2), 'application/json');
   }
   function openCardRowPrintDialog() {
+    if(rowCardFaceDownArray().some(Boolean))return;
     const items = shortListCards('active');
     if (!items.length) return;
     const existing = document.getElementById('cardRowPrintDialog');
@@ -1756,6 +1775,7 @@
     ctx.restore();
   }
   async function saveCardRowImage(dialog) {
+    if(rowCardFaceDownArray().some(Boolean))return;
     const items = shortListCards('active');
     if (!items.length) return;
     const [rows, cols] = String(dialog.querySelector('#cardRowGridChoice').value || '1x1').split('x').map(Number);
@@ -2007,7 +2027,7 @@
     const images = await Promise.all(Array.from({ length: slots }, (_, i) => {
       const card = cards[i];
       const envelopeArt = rowEnvelopeArtFor(i);
-      return card ? loadCanvasSafeImage(rwsExportImagePath(card)) : envelopeArt ? loadCanvasSafeImage(envelopeArt) : Promise.resolve(null);
+      return card ? loadCanvasSafeImage(rowCardIsFaceDown(i)?'assets/tarot/rws/relphi-card-back.svg?v=20261209-living-axis':rwsExportImagePath(card)) : envelopeArt ? loadCanvasSafeImage(envelopeArt) : Promise.resolve(null);
     }));
 
     const groupW = CARD_ROW_ENVELOPE_W * scale;
@@ -2060,7 +2080,7 @@
         const s = Math.min(cardW / img.width, cardH / img.height);
         const w = img.width * s, h = img.height * s;
         ctx.save();
-        if (card && rowCardIsReversed(i)) {
+        if (card && !rowCardIsFaceDown(i) && rowCardIsReversed(i)) {
           ctx.translate(artX + cardW / 2, artY + cardH / 2);
           ctx.rotate(Math.PI);
           ctx.drawImage(img, -w / 2, -h / 2, w, h);
@@ -2079,7 +2099,7 @@
       }
 
       if (card) {
-        const titleText=`${title(card)}${rowCardIsReversed(i) ? ' · Reversed' : ''}`;
+        const titleText=rowCardIsFaceDown(i)?'Face down':`${title(card)}${rowCardIsReversed(i) ? ' · Reversed' : ''}`;
         const titleY=artY+cardH+6*scale;
         const titleH=Math.max(22*scale,(y+CARD_ROW_ENVELOPE_H*scale)-titleY-6*scale);
         drawSmartCenteredText(ctx,titleText,x+6*scale,titleY,groupW-12*scale,titleH,{
@@ -2446,128 +2466,178 @@
     );
   }
 
-  function rowDrawSignature(scope = state.rowDrawScope || 'full') {
-    const key = scope || 'full';
-    const visibleIds = key === 'shown' ? currentCards().map(card => card.card_id).join('|') : '';
-    return JSON.stringify({
-      scope: key,
-      shown: visibleIds,
-      tags: key === 'tags' ? (state.rowSelectedTags || []).map(normalizeSearch).sort() : [],
-      tagMode: key === 'tags' && state.rowTagMatchMode === 'all' ? 'all' : 'any',
-      repeats: !!state.rowAllowRepeats,
-      reversals: !!state.rowAllowReversals
-    });
+  // One deck owner. The full physical deck retains its order even when the
+  // reader changes eligible sub-packs between configured referents.
+  const ROW_SHUFFLE_VERSION='xoshiro128ss-fy-packet-riffle-v1';
+  function rowInteractionInput(){
+    return Math.floor(performance.now()*1000)>>>0;
   }
-
-  function resetRowDrawDeck() {
-    state.rowDrawDeck = [];
-    state.rowDrawDeckSignature = '';
-    state.rowShuffleCount = 0;
+  function rowRotateLeft(x,k){return ((x<<k)|(x>>>(32-k)))>>>0;}
+  function rowRandomWord(){
+    const a=state.rowDrawAudit.rng;
+    const result=Math.imul(rowRotateLeft(Math.imul(a[1],5),7),9)>>>0;
+    const t=(a[1]<<9)>>>0;
+    a[2]=(a[2]^a[0])>>>0;a[3]=(a[3]^a[1])>>>0;
+    a[1]=(a[1]^a[2])>>>0;a[0]=(a[0]^a[3])>>>0;
+    a[2]=(a[2]^t)>>>0;a[3]=rowRotateLeft(a[3],11);
+    return result;
   }
-
-  function buildRowDrawDeck(scope = state.rowDrawScope || 'full') {
-    const pool = rowDrawPool(scope);
-    const entries = pool.map(card => ({
-      cardId: card.card_id,
-      reversed: !!state.rowAllowReversals && randomInt(2) === 1
-    }));
-    state.rowDrawDeck = shuffleArray(entries);
-    state.rowDrawDeckSignature = rowDrawSignature(scope);
-    state.rowShuffleCount = (Number(state.rowShuffleCount) || 0) + 1;
-    return state.rowDrawDeck;
+  function rowRandomInt(max){
+    if(max<=1)return 0;
+    const limit=0x100000000-(0x100000000%max);
+    let n;do{n=rowRandomWord();}while(n>=limit);
+    return n%max;
   }
-
-  function drawFromRowDeck(scope = state.rowDrawScope || 'full', chosenIndex = 0) {
-    const signature = rowDrawSignature(scope);
-    if (!Array.isArray(state.rowDrawDeck) || state.rowDrawDeckSignature !== signature) buildRowDrawDeck(scope);
-    const used = new Set([...(state.shortList || []), ...(state.shortListPositionCardIds || [])]);
-    if (state.rowAllowRepeats) {
-      const entry=state.rowDrawDeck[chosenIndex];
-      const card=cardById(entry?.cardId);
-      if(!card)return null;
-      const reversed=!!entry.reversed;
-      entry.reversed=!!state.rowAllowReversals&&randomInt(2)===1;
-      return {card,reversed};
+  function rowMixInteraction(input){
+    const a=state.rowDrawAudit.rng;
+    a[0]=(a[0]^input)>>>0;
+    if(!a.some(Boolean))a[0]=1;
+    for(let i=0;i<4;i++)rowRandomWord();
+  }
+  function rowFisherYates(){
+    const deck=state.rowDrawDeck;
+    for(let i=deck.length-1;i>0;i--){
+      const j=rowRandomInt(i+1);
+      [deck[i],deck[j]]=[deck[j],deck[i]];
     }
-    if (chosenIndex > 0 && chosenIndex < state.rowDrawDeck.length) {
-      const entry = state.rowDrawDeck.splice(chosenIndex, 1)[0];
-      state.rowDrawDeck.unshift(entry);
-    }
-    while (state.rowDrawDeck.length) {
-      const entry = state.rowDrawDeck.shift();
-      const card = cardById(entry?.cardId);
-      if (!card) continue;
-      if (!state.rowAllowRepeats && used.has(card.card_id)) continue;
-      return { card, reversed: !!entry.reversed };
-    }
-    return null;
   }
-
-  function randomRowDraw(pool, allowReversals) {
-    if (!pool.length) return null;
-    if (!allowReversals) return { card: pool[randomInt(pool.length)], reversed: false };
-    const stateIndex = randomInt(pool.length * 2);
-    return { card: pool[Math.floor(stateIndex / 2)], reversed: stateIndex % 2 === 1 };
-  }
-
-  function rowFanPresentation() {
-    const scope=positionDrawScope((state.shortList||[]).length);
-    const fresh=state.rowDrawDeckSignature!==rowDrawSignature(scope);
-    if(fresh)buildRowDrawDeck(scope);
-    const eligible=new Set(rowDrawPool(scope).map(card=>card.card_id));
-    const source=state.rowDrawDeck.filter(entry=>eligible.has(entry.cardId));
-    const count=source.length;
-    if(!fresh){state.rowDrawDeck=source;return {count,cut:0,order:[],shuffled:false};}
-    // Riffle the actual eligible deck; the renderer receives only anonymous positions.
-    const cut=count<2?count:Math.max(1,Math.min(count-1,Math.round(count/2)+(randomInt(7)-3)));
-    let left=0,right=cut;
-    const order=[];
-    while(left<cut||right<count){
-      const remainingLeft=cut-left,remainingRight=count-right;
-      if(remainingLeft&&(!remainingRight||randomInt(remainingLeft+remainingRight)<remainingLeft))order.push(left++);
+  function rowRiffle(kind,input,fullShuffle=false){
+    rowMixInteraction(input);
+    if(fullShuffle)rowFisherYates();
+    const source=state.rowDrawDeck,n=source.length;
+    // Rotate a contiguous packet in its plane before interleaving. Cards
+    // retain orientation, except when included in the rotated packet.
+    const length=n>1?1+rowRandomInt(n-1):n;
+    const offset=rowRandomInt(n-length+1);
+    for(let i=offset;i<offset+length;i++)source[i].reversed=!source[i].reversed;
+    const cut=n<2?n:Math.max(1,Math.min(n-1,Math.round(n/2)+rowRandomInt(7)-3));
+    let left=0,right=cut;const order=[];
+    while(left<cut||right<n){
+      const l=cut-left,r=n-right;
+      if(l&&(!r||rowRandomInt(l+r)<l))order.push(left++);
       else order.push(right++);
     }
     state.rowDrawDeck=order.map(i=>source[i]);
+    if(!state.rowAllowReversals)state.rowDrawDeck.forEach(entry=>entry.reversed=false);
+    state.rowDrawAudit.events.push({type:kind,input,fullShuffle,cut,order,rotation:{offset,length},reversals:!!state.rowAllowReversals,repeats:!!state.rowAllowRepeats});
+    state.rowShuffled=true;
+    if(kind==='initial'||kind==='manual')state.rowShuffleCount=(Number(state.rowShuffleCount)||0)+1;
+    return {count:n,cut,order,shuffled:true};
+  }
+  function resetRowDrawDeck(){
+    state.rowDrawDeck=[];state.rowDrawDeckSignature='';state.rowDrawAudit=null;
+    state.rowShuffleCount=0;state.rowShuffled=false;
+  }
+  function ensureRowDrawDeck(input=rowInteractionInput()){
+    if(state.rowDrawAudit?.version===ROW_SHUFFLE_VERSION&&state.rowDrawDeckSignature===ROW_SHUFFLE_VERSION)return null;
+    const seed=Array.from(crypto.getRandomValues(new Uint32Array(4)));
+    if(!seed.some(Boolean))seed[0]=1;
+    const ids=sortCardsForDisplay(cards).map(card=>card.card_id);
+    state.rowDrawAudit={version:ROW_SHUFFLE_VERSION,seed,rng:seed.slice(),initialDeck:ids.slice(),initialOrientation:'upright',initialSettings:{method:state.rowSacredMethod||'free',scope:positionDrawScope(state.shortList.length),reversals:!!state.rowAllowReversals,repeats:!!state.rowAllowRepeats},events:[]};
+    state.rowDrawDeck=ids.map(cardId=>({cardId,reversed:false}));
+    state.rowDrawDeckSignature=ROW_SHUFFLE_VERSION;
+    state.rowShuffleCount=0;
+    if(!state.rowSacredMethod)state.rowSacredMethod='free';
+    const result=rowRiffle('initial',input,true);
     queueDrawingBoardSave();
-    return {count,cut,order,shuffled:true};
+    return result;
   }
-  function rowFanFace(index) {
-    const entry=state.rowDrawDeck?.[index],card=cardById(entry?.cardId);
-    return card?{src:rwsImagePath(card),reversed:!!entry.reversed}:null;
+  // Crafted referents may have different *predetermined* replacement rules.
+  // Reconcile only on such transitions/manual placements, never rebuild a
+  // non-repeating deck or reorder its remaining cards between draws.
+  function reconcileRowDeckRules(input){
+    if(state.rowAllowRepeats){
+      const present=new Set(state.rowDrawDeck.map(e=>e.cardId));
+      const returned=state.rowDrawAudit.initialDeck.filter(id=>!present.has(id)).map(cardId=>({cardId,reversed:rowCardIsReversed(state.shortList.lastIndexOf(cardId))}));
+      if(returned.length){state.rowDrawDeck.push(...returned);state.rowDrawAudit.events.push({type:'return-for-configured-repeats',entries:cloneBoardValue(returned,[])});rowRiffle('configured-replacement',input,true);}
+    }else{
+      const used=new Set([...(state.shortList||[]),...(state.shortListPositionCardIds||[])]);
+      const excluded=state.rowDrawDeck.filter(e=>used.has(e.cardId));
+      if(excluded.length){state.rowDrawDeck=state.rowDrawDeck.filter(e=>!used.has(e.cardId));state.rowDrawAudit.events.push({type:'exclude-used',ids:excluded.map(e=>e.cardId)});}
+    }
+    if(!state.rowAllowReversals&&state.rowDrawDeck.some(e=>e.reversed)){state.rowDrawDeck.forEach(e=>e.reversed=false);state.rowDrawAudit.events.push({type:'rectify'});}
   }
-  function drawRandomRowCard(chosenIndex) {
-    if(crowleyOpeningActive() || window.RelphiDrawingBoardFlow?.canDraw?.() === false)return;
-    if (state.rowLayoutDesignMode) {
-      const status = $('downloadStatus');
-      if (status) status.textContent = 'Finish the layout design before drawing cards.';
-      return;
+  function rowEligibleEntries(scope=positionDrawScope(state.shortList.length)){
+    const eligible=new Set(rowDrawPool(scope).map(card=>card.card_id));
+    return state.rowDrawDeck.filter(entry=>eligible.has(entry.cardId));
+  }
+  function rowDrawLimit(scope=positionDrawScope(state.shortList.length)){
+    if(state.rowAllowRepeats)return rowDrawPool(scope).length?1:0;
+    const structured=state.rowSacredMethod&&state.rowSacredMethod!=='free'&&rowSlotCount()>state.shortList.length;
+    const remaining=cards.length-(structured?0:1)-new Set(state.shortList).size;
+    return Math.max(0,Math.min(remaining,state.rowDrawAudit?rowEligibleEntries(scope).length:rowDrawPool(scope).length));
+  }
+  // A batch can occupy successive empty native slots only when every slot
+  // accepts the same physical fan. Mixed sub-packs, replacement rules, linked
+  // cards and physical referents start a new draw rather than changing a pick.
+  function rowFanBatchLimit(targetIndex,scope){
+    const available=rowDrawLimit(scope);
+    if(!available||state.rowAllowRepeats)return available;
+    if(!state.rowActiveLayout&&!state.shortListPositionLabels.length)return available;
+    if(!['bespoke','templates'].includes(state.rowSacredMethod)||targetIndex!==state.shortList.length)return Math.min(1,available);
+    const layout=state.rowActiveLayout?.id||'';
+    if(['relphi-recursion-13','relphi-recursion-22','six-polarities-houses-12'].includes(layout))return Math.min(1,available);
+    const signature=i=>{
+      const meta={...state.rowActiveLayout?.positions?.[i],...state.rowPositionMeta?.[i]};
+      const pack=positionDrawScope(i);
+      return {pack,repeats:meta.allowRepeats??state.rowAllowRepeats,reversals:meta.allowReversals??state.rowAllowReversals,
+        tags:pack==='tags'?[...(meta.keywordTags??state.rowSelectedTags??[])].sort():[],
+        tagMode:pack==='tags'?(meta.keywordMatchMode??state.rowTagMatchMode):'any',
+        blocked:meta.cardSource==='physical'||String(meta.linkTo??'')!==''};
+    };
+    const first=signature(targetIndex);
+    if(first.blocked)return Math.min(1,available);
+    let count=0;
+    for(let i=targetIndex;i<rowSlotCount()&&count<available;i++){
+      if(JSON.stringify(signature(i))!==JSON.stringify(first))break;
+      count++;
     }
-    const index = (state.shortList || []).length;
-    const drawScope = positionDrawScope(index);
-    let draw;
-    if (state.rowAllowRepeats && !Number.isInteger(chosenIndex)) {
-      const pool = rowDrawPool(drawScope);
-      if (!pool.length) {
-        const status = $('downloadStatus');
-        if (status) status.textContent = 'No cards are available in that pack.';
-        return;
-      }
-      draw = randomRowDraw(pool, !!state.rowAllowReversals);
-    } else {
-      draw = drawFromRowDeck(drawScope, Number.isInteger(chosenIndex) ? chosenIndex : 0);
-      if (!draw?.card) {
-        const status = $('downloadStatus');
-        if (status) status.textContent = 'The current draw pile is exhausted. Clear the board or allow repeats to keep drawing.';
-        refreshShortListViews();
-        return;
-      }
-    }
-    if (!draw?.card) return;
-    commitShortList([...state.shortList, draw.card.card_id], { newCardsManual:false });
-    setRowCardReversed(index, !!draw.reversed);
+    return Math.max(1,count);
+  }
+  function rowFanPresentation(input=rowInteractionInput(),targetIndex=state.shortList.length){
+    const scope=positionDrawScope(targetIndex);
+    const fresh=ensureRowDrawDeck(input);
+    reconcileRowDeckRules(input);
+    queueDrawingBoardSave();
+    const source=rowEligibleEntries(scope),count=source.length;
+    const full=count===state.rowDrawDeck.length;
+    return {count,limit:rowFanBatchLimit(targetIndex,scope),cut:full&&fresh?fresh.cut:0,order:full&&fresh?fresh.order:[],shuffled:!!(full&&fresh)};
+  }
+  function rowFanFace(index,targetIndex=state.shortList.length){
+    const entry=rowEligibleEntries(positionDrawScope(targetIndex))[index],card=cardById(entry?.cardId);
+    return card?{src:rwsImagePath(card),reversed:!!entry.reversed&&!!state.rowAllowReversals}:null;
+  }
+  function shuffleRowDeck(input=rowInteractionInput()){
+    if(crowleyOpeningActive()||state.rowLayoutDesignMode||window.RelphiDrawingBoardFlow?.canDraw?.()===false||state.rowShuffleCount>=22)return false;
+    const initial=ensureRowDrawDeck(input);
+    if(initial){refreshShortListViews();return initial;}
+    pushBoardUndo();
+    reconcileRowDeckRules(input);
+    const result=rowRiffle('manual',input);
     refreshShortListViews();
-    expandCardRow();
-    scrollCardRowToEnd();
+    return result;
+  }
+  function drawRandomRowCard(chosenIndex,interaction=rowInteractionInput(),selectionMethod='top',{targetIndex=state.shortList.length,faceDown=false}={}){
+    if(crowleyOpeningActive()||window.RelphiDrawingBoardFlow?.canDraw?.()===false||state.rowLayoutDesignMode)return false;
+    const index=state.shortList.length,scope=positionDrawScope(targetIndex);
+    ensureRowDrawDeck(interaction);
+    reconcileRowDeckRules(interaction);
+    const source=rowEligibleEntries(scope),limit=rowFanBatchLimit(targetIndex,scope);
+    const indices=Array.isArray(chosenIndex)?chosenIndex.slice():[Number.isInteger(chosenIndex)?chosenIndex:0];
+    if(!indices.length||indices.length>limit||new Set(indices).size!==indices.length||indices.some(i=>!Number.isInteger(i)||i<0||i>=source.length))return false;
+    if(state.rowAllowRepeats&&(indices.length!==1||indices[0]!==0))return false;
+    const selected=indices.map(i=>source[i]);
+    const orientations=selected.map(e=>!!e.reversed&&!!state.rowAllowReversals);
+    pushBoardUndo();
+    state.rowDrawAudit.events.push({type:'draw',interaction,selectionMethod,scope,faceDown:!!faceDown,eligible:source.map(e=>e.cardId),indices,ids:selected.map(e=>e.cardId),orientations,repeats:!!state.rowAllowRepeats,reversals:!!state.rowAllowReversals});
+    if(!state.rowAllowRepeats){
+      const ids=new Set(selected.map(e=>e.cardId));
+      state.rowDrawDeck=state.rowDrawDeck.filter(e=>!ids.has(e.cardId));
+    }else rowRiffle('replacement',interaction,true);
+    state.rowShuffleCount=0;
+    commitShortList([...state.shortList,...selected.map(e=>e.cardId)],{newCardsManual:false,newCardsFaceDown:faceDown,historyCaptured:true});
+    orientations.forEach((reversed,i)=>setRowCardReversed(index+i,reversed));
+    refreshShortListViews();expandCardRow();scrollCardRowToEnd();
     return true;
   }
   function setDragCardPayload(event, cardId, rowIndex = '') {
@@ -3173,7 +3243,9 @@
       shortListNotes:'',
       rowDrawDeck:[],
       rowDrawDeckSignature:'',
+      rowDrawAudit:null,
       rowCardReversals:{},
+      rowCardFaceDown:[],
       rowShuffled:false,
       rowShuffleCount:0,
       customCardArt:{}
@@ -3193,6 +3265,13 @@
     draw:drawRandomRowCard,
     fanPresentation:rowFanPresentation,
     fanFace:rowFanFace,
+    revealCard:revealRowCard,
+    shuffle:shuffleRowDeck,
+    drawLimit:rowDrawLimit,
+    prepareDeck:ensureRowDrawDeck,
+    interactionInput:rowInteractionInput,
+    concludedRecord(){const data=shortListExportData({fullReading:true}),audit=cloneBoardValue(state.rowDrawAudit,null);if(audit){audit.finalDeck=cloneBoardValue(state.rowDrawDeck,[]);audit.finalRiffleCount=state.rowShuffleCount;}return {...data,concludedAt:new Date().toISOString(),audit};},
+    downloadConcludedRecord(record){if(record?.concludedAt)download('relphi-reading-'+localTimestampSlug(new Date(record.concludedAt))+'.json',JSON.stringify(record,null,2),'application/json');},
     clearCards:clearShortListCardsOnlyNative,
     applyGeometry:applyBoardGeometry,
     restore:restoreDrawingBoardOptionsSnapshot,
@@ -3417,6 +3496,18 @@
     syncBoardArtResolution(wrap);
   }
 
+  function rowCardFaceDownArray(length=(state.shortList||[]).length){
+    return Array.from({length},(_,index)=>!!state.rowCardFaceDown?.[index]);
+  }
+  function rowCardIsFaceDown(index){return !!state.rowCardFaceDown?.[index];}
+  function revealRowCard(index){
+    if(!Number.isInteger(index)||!state.shortList[index]||!rowCardIsFaceDown(index)||window.RelphiDrawingBoardFlow?.canDraw?.()===false)return false;
+    pushBoardUndo();
+    state.rowCardFaceDown[index]=false;
+    state.rowDrawAudit?.events.push({type:'reveal',index,id:state.shortList[index]});
+    refreshShortListViews();
+    return true;
+  }
   function rowCardManualArray(length = (state.shortList || []).length) {
     const source=Array.isArray(state.rowCardManual) ? state.rowCardManual : [];
     return Array.from({length},(_,index)=>!!source[index]);
@@ -3438,6 +3529,7 @@
 
   function rowCardEnvelopeHtml(card, index, panel) {
     const selected = state.shortListSelection.includes(card.card_id);
+    if(rowCardIsFaceDown(index))return `<div class="card-row-item" data-row-index="${index}" style="${cardRowItemStyle(index)}">${panel}<div class="card-row-card-wrap"><button type="button" class="or-card tarot-card-surface relphi-surface relphi-surface--card card-row-card" data-row-card="" data-row-face-down="true" aria-label="Turn over card at position ${index+1}"><img class="or-card-art relphi-surface-face" src="assets/tarot/rws/relphi-card-back.svg?v=20261209-living-axis" alt="" draggable="false"></button></div></div>`;
     const transformTarget = index === rowTransformTargetIndex(rowSlotCount());
     const transform = rowCardTransform(index);
     const miniDescription = Number(transform?.scale) > 0 && Number(transform.scale) < COMPACT_CARD_DESCRIPTION_SCALE_THRESHOLD;
@@ -3560,7 +3652,7 @@
     const transformValue = rowCardTransform(transformTarget);
     const transformOptions = Array.from({ length: rowSlots }, (_, i) => {
       const card = items[i];
-      const label = card ? `Card ${i + 1}: ${title(card)}` : `Position ${i + 1}`;
+      const label = card ? (rowCardIsFaceDown(i)?`Card ${i+1}: face down`:`Card ${i + 1}: ${title(card)}`) : `Position ${i + 1}`;
       return `<option value="${i}" ${transformTarget === i ? 'selected' : ''}>${escapeHtml(label)}</option>`;
     }).join('');
     const drawScope = state.rowDrawScope || 'full';
@@ -3569,7 +3661,7 @@
     const displaySlots = rowSlots;
     const boardDrawerOpen = boardDrawerWasOpen !== false || state.cardRowBoardOpen;
     const optionsOpen = !!(optionsWasOpen || state.cardRowSettingsOpen);
-    const boardStatsHtml = items.length ? rowStatsHtml(items, selectedItems) : '';
+    const boardStatsHtml = items.length&&!rowCardFaceDownArray().some(Boolean) ? rowStatsHtml(items, selectedItems) : '';
     const boardHtml = `<div class="card-row-workspace" style="${cardRowWorkspaceStyle(displaySlots)}" aria-label="Pan-and-zoom Drawing Board workspace"><div class="card-row-workspace-toolbar"><label class="card-row-zoom-label" title="Zoom the board">Zoom <input id="rowZoom" type="range" min="${CARD_ROW_ZOOM_MIN}" max="${CARD_ROW_ZOOM_MAX}" step="0.01" value="${rowZoom}"><span id="rowZoomValue">${Math.round(rowZoom * 100)}%</span></label><button type="button" id="resetCardRowPan" title="Center the Drawing Board">Center</button><span class="card-row-pan-note">Drag the table background to pan. Position stickers appear only when you add a placeholder or type a sticker.</span></div><div class="short-list-row card-row-board" style="${cardRowBoardStyle(displaySlots)}" aria-label="Movable Drawing Board">${Array.from({ length: displaySlots }).map((_, i) => { const card = items[i]; const envelopeArt = rowEnvelopeArtFor(i); const panel = rowPositionPanelHtml(i, { force: !card }); if (card) { return rowCardEnvelopeHtml(card, i, panel); } return `<div class="card-row-item card-row-placeholder-item" data-row-index="${i}" data-row-placeholder="${i}" style="${cardRowItemStyle(i)}">${panel}<div class="card-row-drop-card${envelopeArt ? ' has-custom-envelope-art' : ''}" tabindex="0">${envelopeArt ? `<img src="${escapeHtml(envelopeArt)}" alt="Custom placeholder art for position ${i + 1}">` : '<span class="card-row-drop-card-inner">Position placeholder</span>'}</div></div>`; }).join('')}</div></div>${boardStatsHtml}`;
     const moreOptionsHtml = `<details class="card-row-more-options card-row-settings-panel"><summary>More Board Options</summary><div class="card-row-tools card-row-composer"><label class="card-row-name-label">Name <input id="rowName" type="text" value="${escapeHtml(rowName)}" placeholder="Reading name"></label><label class="card-row-position-label">Position stickers <input id="rowPositionLabels" type="text" list="rowStickerPresetList" value="${escapeHtml(positionValue)}" placeholder="Type stickers, or choose a spread…"><datalist id="rowStickerPresetList">${STICKER_PRESETS.map(preset => `<option value="${escapeHtml(stickerPresetDisplay(preset))}">${escapeHtml(preset.labels.join(', '))}</option>`).join('')}</datalist></label><label class="card-row-draw-scope-label">Pack <select id="rowDrawScope">${option('full','Full Pack')}${option('shown','Shown cards')}${option('uhn','Universal Human Needs')}${option('majors','Majors')}${option('primordial-majors','Primordial Element Majors')}${option('planetary-majors','Planetary Majors')}${option('zodiac-majors','Zodiac Majors')}${option('aces','Aces')}${option('courts','Courts')}${option('pips','Pips')}${option('decans','Decan pips')}${option('wands','Wands')}${option('cups','Cups')}${option('swords','Swords')}${option('pentacles','Pentacles / Disks')}${option('tags','Keywords / Tags')}</select></label>${keywordSubpackHtml()}<label class="spread-toggle"><input id="rowAllowRepeats" type="checkbox" ${state.rowAllowRepeats ? 'checked' : ''}> Repeats</label><label class="spread-toggle"><input id="rowSnapEnabled" type="checkbox" ${state.rowSnapEnabled ? 'checked' : ''}> Align</label><label class="spread-toggle"><input id="rowRotationSnapEnabled" type="checkbox" ${state.rowRotationSnapEnabled ? 'checked' : ''}> Rotation snap</label><span class="card-row-snap-steppers"><button type="button" id="rowSnapGridMinus" aria-label="Smaller alignment snap">−</button><span id="rowSnapGridValue">${escapeHtml(rowSnapGrid().label)}</span><button type="button" id="rowSnapGridPlus" aria-label="Larger alignment snap">+</button><button type="button" id="rowRotationSnapMinus" aria-label="Smaller rotation snap">−</button><span id="rowRotationSnapValue">${rowRotationSnapDegrees()}°</span><button type="button" id="rowRotationSnapPlus" aria-label="Larger rotation snap">+</button></span><label class="card-row-color-label">Placeholder color <input id="rowEnvelopeColor" type="color" value="${escapeHtml(state.rowEnvelopeColor || '#f3f0ea')}"></label><label class="card-row-table-color-label">Table <input id="rowTableColor" type="color" value="${escapeHtml(state.rowTableColor || '#7d1f28')}"></label><button type="button" id="rowTableImageUpload">Upload table image</button><button type="button" id="rowTableImageReset" ${state.rowTableImage ? '' : 'disabled'}>Reset table</button><button type="button" id="resetCardRowLayout" ${displaySlots ? '' : 'disabled'}>Reset layout</button><button type="button" id="resetRowCardTransform" ${displaySlots ? '' : 'disabled'}>Reset selected card</button><button type="button" id="selectAllRow" ${items.length ? '' : 'disabled'}>Select all</button><button type="button" id="clearRowSelection" ${state.shortListSelection.length ? '' : 'disabled'}>Clear selection</button><button type="button" id="snapshotCardRowArrangement" ${displaySlots ? '' : 'disabled'}>Snapshot</button><button type="button" id="downloadRowHtml" ${items.length ? '' : 'disabled'}>Board with art</button><button type="button" id="downloadRowTextHtml" ${items.length ? '' : 'disabled'}>Text only</button><button type="button" id="downloadRowJson" ${items.length ? '' : 'disabled'}>Board data</button><button type="button" id="printCardRowImage" ${items.length ? '' : 'disabled'}>Image</button><label class="card-row-notes-label">Notes <textarea id="rowNotes" rows="1" placeholder="Board notes">${escapeHtml(rowNotes)}</textarea></label><input id="rowTableImageFile" type="file" accept="image/*" hidden></div></details>`;
     wrap.innerHTML = `<details class="short-list-drawer card-row-drawing-board"><summary><strong>Drawing Board <span class="card-row-count">${items.length}</span></strong></summary><div class="drawing-board-board-mode" aria-label="Free Draw"><div class="drawing-board-top-actions" aria-label="Board actions"><button type="button" id="drawRandomRowCard" title="Draw random card" aria-label="Draw random card">Draw</button><button type="button" id="undoShortList" class="board-history-icon" ${state.shortListUndo.length ? '' : 'disabled'} title="Undo" aria-label="Undo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7 4 12l5 5"></path><path d="M4 12h9a7 7 0 0 1 7 7"></path></svg></button><button type="button" id="redoShortList" class="board-history-icon" ${state.shortListRedo.length ? '' : 'disabled'} title="Redo" aria-label="Redo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="m15 7 5 5-5 5"></path><path d="M20 12h-9a7 7 0 0 0-7 7"></path></svg></button><button type="button" id="clearShortListCardsOnly" ${items.length ? '' : 'disabled'} title="Remove drawn cards and keep the spread positions" aria-label="Clear cards and keep spread positions">Clear Cards</button></div><span class="short-list-actions card-row-icon-toolbar card-row-action-staging" aria-label="Drawing Board staging controls" hidden><button type="button" id="addCardPlaceholder" title="Add placeholder" aria-label="Add placeholder">Add placeholder</button><label class="quick-reversal-toggle" title="Allow reversed cards in future draws"><input id="rowAllowReversalsQuick" type="checkbox" ${state.rowAllowReversals ? 'checked' : ''}> Reversals</label><button type="button" id="clearShortList" ${displaySlots ? '' : 'disabled'} title="Clear board" aria-label="Clear Drawing Board">Clear</button></span>${moreOptionsHtml}${boardHtml}</div></details>`;
@@ -3724,6 +3816,7 @@
       });
     }
     const scope = $('rowDrawScope'); if (scope) scope.addEventListener('change', () => {
+      if(state.rowSacredMethod){renderShortList();return;}
       state.rowDrawScope = scope.value;
       if (scope.value !== 'tags') state.rowTagQuery = '';
       resetRowDrawDeck();
@@ -3731,6 +3824,7 @@
     });
     const tagQuery = $('rowTagQuery');
     if (tagQuery) tagQuery.addEventListener('input', () => {
+      if(state.rowSacredMethod){renderShortList();return;}
       state.rowTagQuery = tagQuery.value.slice(0, 120);
       resetRowDrawDeck();
       renderShortList();
@@ -3762,11 +3856,12 @@
       resetRowDrawDeck();
       renderShortList();
     }));
-    const repeats = $('rowAllowRepeats'); if (repeats) repeats.addEventListener('change', () => { state.rowAllowRepeats = repeats.checked; resetRowDrawDeck(); renderShortList(); });
-    const reversals = $('rowAllowReversals'); if (reversals) reversals.addEventListener('change', () => { state.rowAllowReversals = reversals.checked; resetRowDrawDeck(); renderShortList(); });
-    const quickReversals = $('rowAllowReversalsQuick'); if (quickReversals) quickReversals.addEventListener('change', () => { state.rowAllowReversals = quickReversals.checked; resetRowDrawDeck(); renderShortList(); });
+    const repeats = $('rowAllowRepeats'); if (repeats) repeats.addEventListener('change', () => { if(state.rowSacredMethod){renderShortList();return;} state.rowAllowRepeats = repeats.checked; resetRowDrawDeck(); renderShortList(); });
+    const reversals = $('rowAllowReversals'); if (reversals) reversals.addEventListener('change', () => { if(state.rowSacredMethod){renderShortList();return;} state.rowAllowReversals = reversals.checked; resetRowDrawDeck(); renderShortList(); });
+    const quickReversals = $('rowAllowReversalsQuick'); if (quickReversals) quickReversals.addEventListener('change', () => { if(state.rowSacredMethod){renderShortList();return;} state.rowAllowReversals = quickReversals.checked; resetRowDrawDeck(); renderShortList(); });
     qsa('[data-row-card]', wrap).forEach(cardEl => {
       cardEl.addEventListener('click', event => {
+        if(cardEl.dataset.rowFaceDown==='true'){event.preventDefault();event.stopPropagation();const index=Number(cardEl.closest('[data-row-index]')?.dataset.rowIndex);if(window.RelphiDrawingBoardFlow?.turnCard)window.RelphiDrawingBoardFlow.turnCard(index);else revealRowCard(index);return;}
         if (event.target.closest('[data-shortlist], [data-filter], [data-row-transform-handle], [data-row-reverse]')) return;
         const rowItem = cardEl.closest('.card-row-item[data-row-index]');
         if (rowItem && cardEl.closest('.card-row-board')) {
@@ -5138,7 +5233,7 @@
       state.rowEnvelopeLayout=Object.fromEntries(positions.map((p,i)=>[i,{x:p.transform.x*PREFAB_CANVAS_WIDTH,y:p.transform.y*PREFAB_CANVAS_HEIGHT}]));
       state.rowCardTransforms=Object.fromEntries(positions.map((p,i)=>[i,{scale:1,rotation:0,zIndex:1}]));
       state.rowActiveLayout={...state.rowActiveLayout,cardCount:ids.length,positions,openingOperation:operation,openingField:field};
-      state.rowCardReversals={};state.rowCardManual=ids.map(()=>false);
+      state.rowCardReversals={};state.rowCardManual=ids.map(()=>false);state.rowCardFaceDown=[];
       state.rowLayoutLocked=true;state.rowLayoutDesignMode=false;state.rowAllowReversals=false;state.rowAllowRepeats=false;
       state.rowPanX=0;state.rowPanY=0;state.rowZoom=1;
       refreshShortListViews();
