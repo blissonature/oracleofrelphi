@@ -180,8 +180,8 @@ try{
     // Its local server therefore cannot serve Ledger; the hosted pass can and does.
     if(preview || !process.env.GITHUB_REF_NAME?.startsWith('drawing-board-seeded-shuffle-preview')){
       const popupPromise=page.waitForEvent('popup');await fullLink.click();const ledger=await popupPromise;
-      const ledgerButton=ledger.locator('#cardDetail .full-entry-row-button');await ledgerButton.waitFor({state:'visible',timeout:60000});
-      assert.equal(await ledgerButton.getAttribute('data-shortlist'),fullUrl.searchParams.get('card'));
+      await ledger.locator('#cardDetail .full-entry-title-row h2').waitFor({state:'visible',timeout:60000});
+      assert.equal(await ledger.locator('#cardDetail .full-entry-row-button, #cardDetail [data-shortlist]').count(),0);
       assert.equal(await ledger.locator('#cardDetail .locked-ingredient-reference[open]').count(),0);
       await ledger.close();
     }
