@@ -60,6 +60,7 @@ try {
     await page.locator('#relphiConfirmFreeSettings').click();
     await page.locator('.relphi-board-settings-panel').waitFor({state:'hidden'});
     await page.locator('#drawRandomRowCard').click();
+    await page.locator('[data-prepare="shuffle"]').click();
     const finish=page.getByRole('button',{name:'Finish shuffling'});
     await finish.waitFor({state:'visible'});
     const fanControl=await finish.evaluate(b=>({radius:getComputedStyle(b).borderRadius,height:b.getBoundingClientRect().height}));
@@ -92,8 +93,8 @@ try {
     await page.locator('#clearShortListCardsOnly').click();
     const gather=page.locator('#relphiGatherCards');await gather.waitFor({state:'visible'});
     const dialogStyle=await gather.evaluate(d=>({radius:getComputedStyle(d).borderRadius,background:getComputedStyle(d).backgroundColor,inside:d.getBoundingClientRect().width<=innerWidth}));
-    assert.equal(dialogStyle.radius,'16px');assert.equal(dialogStyle.background,'rgb(255, 253, 248)');assert.ok(dialogStyle.inside);
-    await gather.getByRole('button',{name:'Gather',exact:true}).click();
+    assert.equal(dialogStyle.radius,'10px');assert.equal(dialogStyle.background,'rgb(255, 253, 248)');assert.ok(dialogStyle.inside);
+    await gather.getByRole('button',{name:'Return to bottom',exact:true}).click();
     await page.locator('[data-reading-method="templates"]').click();
     await page.locator('.relphi-template-grid').waitFor({state:'visible'});
     await check('configuring');
