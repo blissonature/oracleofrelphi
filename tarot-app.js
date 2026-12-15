@@ -3312,6 +3312,7 @@
     resolveSkyHouses:resolveReadingSkyHouses,
     fanPresentation:rowFanPresentation,
     fanFace:rowFanFace,
+    async prepareTurnArt(index){const card=cardById(state.shortList[index]);if(!card)return;const image=new Image();image.src=rwsImagePath(card);try{await image.decode();}catch(_){}},
     revealCard:revealRowCard,
     finishDescriptionTurn:finishRowDescriptionTurn,
     activateDescription:activateRowDescription,
@@ -5192,6 +5193,7 @@
     drawingBoardReadingEntries() {
       return drawingBoardReadingEntries().map(entry => ({ ...entry }));
     },
+    summaryArt(index){return rowCardIsFaceDown(index)?'':rwsImagePath(cardById(state.shortList[index]));},
     searchCards(query, limit = 24, scope = 'full') {
       const needle = normalizeSearch(String(query || ''));
       if (!needle) return [];
