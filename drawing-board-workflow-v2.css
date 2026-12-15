@@ -3684,9 +3684,9 @@ body:has(.relphi-attune-reader),body:has(.relphi-focus-reader){
 
 
 /* Deck selection uses the felt viewport; Focus is the original full-screen reader. */
-#shortListPanel .relphi-deck-fan-dialog{position:absolute;inset:.5rem;z-index:1650;display:flex;flex-direction:column;align-items:stretch;max-width:none;border-radius:9px;padding:.75rem;background:#7d1f28;color:#fff3de;box-sizing:border-box}
-#shortListPanel .relphi-deck-fan-dialog h2{margin:0 0 .35rem;color:inherit;font-size:1.1rem}
-#shortListPanel .relphi-deck-fan-dialog p{margin:0 0 .55rem;font-size:.8rem}
+#shortListPanel :is(.relphi-deck-fan-dialog,.relphi-felt-prompt){position:absolute;inset:.5rem;z-index:1650;display:flex;flex-direction:column;align-items:stretch;max-width:none;border-radius:9px;padding:.75rem;background:#7d1f28;color:#fff3de;box-sizing:border-box}
+#shortListPanel :is(.relphi-deck-fan-dialog,.relphi-felt-prompt) h2{margin:0 0 .35rem;color:inherit;font-size:1.1rem}
+#shortListPanel :is(.relphi-deck-fan-dialog,.relphi-felt-prompt) p{margin:0 0 .55rem;font-size:.8rem}
 #shortListPanel .relphi-deck-fan-dialog [data-deck-fan]{position:relative;width:100%;min-height:0;flex:1 1 0;overflow:hidden;isolation:isolate}
 .relphi-fan-footer{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:.38rem}
 .relphi-fan-footer [aria-live]{margin-right:auto;font-size:.75rem}
@@ -3713,8 +3713,9 @@ body:has(.relphi-attune-reader),body:has(.relphi-focus-reader){
 #shortListPanel .relphi-conclude-flyout input{accent-color:#b81712}
 #shortListPanel .relphi-conclude-flyout input[type=range]{width:100%}
 #shortListPanel .relphi-polarity-axes{position:absolute;inset:0;pointer-events:none;overflow:visible;z-index:0;fill:none;stroke:#e7cdb0;stroke-width:2;opacity:.65}
-#shortListPanel .relphi-prepare-deck{justify-content:center;align-items:center;text-align:center}
-#shortListPanel .relphi-prepare-deck .relphi-fan-footer{justify-content:center;flex-wrap:wrap}
+#shortListPanel .relphi-felt-prompt{justify-content:center;align-items:center;text-align:center}
+#shortListPanel .relphi-felt-prompt p{max-width:34ch}
+#shortListPanel .relphi-felt-prompt .relphi-fan-footer{justify-content:center;flex-wrap:wrap}
 
 
 /* Option A: one unobtrusive page wordmark in the existing floating-logo clearance.
