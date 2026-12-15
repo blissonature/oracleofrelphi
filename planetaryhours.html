@@ -309,7 +309,6 @@
   /* Mobile planetary-hours table: compact cards instead of a wide clipped table. */
   @media (max-width: 700px) {
     #tableSection { padding-inline: .75em; }
-    #tableSection h2 { font-size: clamp(1.55rem, 8vw, 2.2rem); line-height: 1.08; }
     .ph-table-wrap { max-height: none; overflow: visible; }
     .ph-table { min-width: 0; width: 100%; display: block; }
     .ph-table thead { display: none; }
@@ -717,7 +716,6 @@
 
 
   /* v199 date/current-time refinements and wanderer timeline visualization */
-  .ph-calendar-date { font-size: clamp(1.25rem, 2.2vw, 2rem); line-height: 1.12; font-weight: 950; text-align: center; margin: .15rem 0 .65rem; }
   .ph-panel-current-time { font-size: clamp(1.8rem, 3.6vw, 3.4rem); line-height: 1; font-weight: 950; text-align: center; margin: .15rem 0 .45rem; font-variant-numeric: tabular-nums; }
   .ph-time-display-row { display: flex; align-items: center; justify-content: center; gap: .65rem; flex-wrap: wrap; margin: .1rem auto .35rem; }
   .ph-time-format-toggle { border: 1px solid var(--relphi-line); background: #fff; color: #111; border-radius: 999px; padding: .35rem .65rem; font: inherit; font-size: .78rem; font-weight: 900; letter-spacing: .04em; cursor: pointer; }
@@ -1587,9 +1585,7 @@
   .ph-calendar-month-more { color:var(--relphi-board-muted); font:750 .7rem/1.3 Montserrat,Arial,sans-serif; }
   .ph-calendar-secondary-controls { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; gap:.6rem; margin:.8rem 0; }
   .ph-calendar-sky-calendars,
-  .ph-calendar-display { min-width:0; }
-  .ph-calendar-sky-calendars { min-width:0; }
-  .ph-calendar-display { flex:0 1 13rem; min-width:11rem; }
+  .ph-calendar-display { margin:0; border:1px solid var(--relphi-board-line); border-radius:var(--relphi-radius-lg); background:var(--relphi-board-surface); overflow:hidden; min-width:0; }
   .ph-calendar-sky-calendars > summary,
   .ph-calendar-display > summary { display:flex; align-items:center; justify-content:space-between; gap:.6rem; min-height:44px; box-sizing:border-box; padding:.6rem .8rem; cursor:pointer; list-style:none; color:var(--relphi-board-ink); font:850 .82rem/1.2 Montserrat,Arial,sans-serif; }
   .ph-calendar-sky-calendars > summary::-webkit-details-marker,
@@ -1737,7 +1733,7 @@
   .ph-calendar-hour-number { color:var(--relphi-board-muted); }
   .ph-calendar-hour-focus { margin:.45rem 0 .12rem; color:var(--relphi-board-ink); font-size:.92rem; line-height:1.5; font-weight:650; }
   .ph-calendar-hour-events { display:flex; gap:.32rem; flex-wrap:wrap; margin:.38rem 0 .05rem; }
-  .ph-calendar-hour-event { display:inline-flex; align-items:center; gap:.28rem; border:1px solid rgba(220,31,24,.18); border-radius:999px; background:#fff8f5; padding:.28rem .48rem; color:#51453f; font:800 .69rem/1.1 Montserrat,Arial,sans-serif; }
+  .ph-calendar-hour-event { display:inline-flex; flex-wrap:wrap; align-items:center; gap:.28rem; border:1px solid var(--relphi-board-line); border-radius:var(--relphi-radius-sm); background:var(--relphi-board-paper); padding:.35rem .5rem; color:var(--relphi-board-muted); font:700 .76rem/1.35 Montserrat,Arial,sans-serif; overflow-wrap:anywhere; }
   .ph-calendar-hour-event strong { color:var(--relphi-red-dark); }
   .ph-calendar-hour-reading { margin:.34rem 0 0; border-top:1px solid var(--relphi-board-line); padding-top:.34rem; }
   .ph-calendar-hour-reading summary { width:max-content; max-width:100%; min-height:32px; cursor:pointer; color:var(--relphi-board-muted); font:800 .8rem/1.3 Montserrat,Arial,sans-serif; }
