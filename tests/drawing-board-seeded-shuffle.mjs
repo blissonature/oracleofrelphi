@@ -118,17 +118,22 @@ try{
               details={count:cards.length,concealed:cards.every(card=>card.disabled&&getComputedStyle(card).visibility==='hidden'&&card.querySelector('img').src===back),blocked:fan.parentElement.querySelector('[data-fan-cancel]').disabled};
             }
             if(!canvas.isConnected){resolve({...details,frames});return;}
-            frames.push({timestamp,phase:canvas.dataset.shufflePhase,bend:Number(canvas.dataset.shuffleBend),roll:Number(canvas.dataset.shuffleRoll),left:Number(canvas.dataset.leftPacketRoll),right:Number(canvas.dataset.rightPacketRoll)});
+            frames.push({timestamp,phase:canvas.dataset.shufflePhase,bend:Number(canvas.dataset.shuffleBend),roll:Number(canvas.dataset.shuffleRoll),left:Number(canvas.dataset.leftPacketRoll),right:Number(canvas.dataset.rightPacketRoll),elapsed:Number(canvas.dataset.shuffleTime)});
             requestAnimationFrame(tick);
           };requestAnimationFrame(tick);
         });
       });
       await shuffle.click();
       const canvas=dialog.locator('[data-flexible-shuffle]');
+      const speed=dialog.getByRole('slider',{name:'Shuffle speed'});
+      await speed.waitFor();assert.equal(await speed.inputValue(),'2');
       await canvas.waitFor();
       const observation=await page.evaluate(()=>window.__relphiShuffleObservation);
       assert.equal(observation.count,78);assert.equal(observation.concealed,true);assert.equal(observation.blocked,true);
       const frames=observation.frames;
+      const timed=frames.filter(f=>Number.isFinite(f.elapsed));
+      const measuredRate=(timed.at(-1).elapsed-timed[0].elapsed)/(timed.at(-1).timestamp-timed[0].timestamp);
+      assert.ok(Math.abs(measuredRate-2)<.15,'Default animation clock runs at twice the original speed: '+measuredRate);
       assert.deepEqual([...new Set(frames.map(f=>f.phase))],['split','riffle','bridge','cascade','settle']);
       const splitting=frames.filter(f=>f.phase==='split');
       const direction=Math.sign(splitting.at(-1).roll);
@@ -164,9 +169,22 @@ try{
       const before=await page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture());
       verify(before);assert.equal(before.rowShuffleCount,1);
       if(viewport.width<700)await top.tap();else await top.click();
-      await canvas.waitFor();await done.click();
+      await canvas.waitFor();assert.equal(await speed.inputValue(),'2');
+      await page.waitForFunction(()=>Number(document.querySelector('[data-flexible-shuffle]')?.dataset.shuffleTime)>100);
+      const clock=()=>canvas.evaluate(c=>({time:Number(c.dataset.shuffleTime),wall:performance.now()}));
+      const prior=await clock();await speed.fill('1');
+      assert.equal(await speed.getAttribute('aria-valuetext'),'1 times speed');
+      const next=await clock();
+      assert.ok(next.time>=prior.time&&next.time-prior.time<=2*(next.wall-prior.wall)+100,'Speed change preserves the current pose');
+      const rate=await canvas.evaluate(c=>new Promise(resolve=>{const start=Number(c.dataset.shuffleTime),wall=performance.now();const tick=()=>{const elapsed=performance.now()-wall;if(elapsed>=200)resolve((Number(c.dataset.shuffleTime)-start)/elapsed);else requestAnimationFrame(tick);};requestAnimationFrame(tick);}));
+      assert.ok(Math.abs(rate-1)<.25,'Slider adjusts the running animation clock: '+rate);
+      await page.waitForFunction(()=>!document.querySelector('[data-flexible-shuffle]')&&!document.querySelector('[data-fan-cancel]').disabled);
+      await done.click();
       const after=await page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture());
       verify(after);assert.equal(after.rowShuffleCount,2);assert.equal(await dialog.count(),0);
+      await page.reload();await shuffle.waitFor();await shuffle.click();await speed.waitFor();assert.equal(await speed.inputValue(),'1');
+      await speed.fill('2');await done.click();
+      console.log('PASS default 2×, live speed adjustment, no clock jump, persistence '+viewport.width);
       assert.deepEqual(errors,[]);
       console.log('Continuous flexible riffle, bridge and settle verified at '+viewport.width+'×'+viewport.height);
     }finally{await page.close();}
