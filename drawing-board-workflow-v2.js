@@ -45,7 +45,9 @@
   let viewportControlsExpanded = false;
   let boardBackgroundMode = '';
   const DRAW_UI_PREFS_KEY='relphiDrawingBoardDrawUI';
-  function drawUIPrefs(){const p=safeLocalJson(DRAW_UI_PREFS_KEY,{});return {fan:p?.fan!==false,animations:p?.animations!==false};}
+  const DEFAULT_SHUFFLE_SPEED=2;
+  function normalizeShuffleSpeed(value){return typeof value==='number'&&Number.isFinite(value)?Math.max(.5,Math.min(4,Math.round(value*4)/4)):DEFAULT_SHUFFLE_SPEED;}
+  function drawUIPrefs(){const p=safeLocalJson(DRAW_UI_PREFS_KEY,{});return {fan:p?.fan!==false,animations:p?.animations!==false,shuffleSpeed:normalizeShuffleSpeed(p?.shuffleSpeed)};}
   function writeDrawUIPrefs(p){try{localStorage.setItem(DRAW_UI_PREFS_KEY,JSON.stringify(p));}catch(_){}}
   let freeDrawMethod = safeLocalJson('relphiFreeDrawMethod','digital')==='physical'?'physical':'digital';
   // Native persistence can finish before this dynamically loaded workflow starts.
@@ -5489,6 +5491,17 @@
       if(shuffleOnly){const done=footer.querySelector('[data-fan-cancel]');done.textContent='Done';done.disabled=true;done.setAttribute('aria-label','Finish shuffling');}
       const selectedLabel=footer.querySelector('[aria-live]');
       const reduce=reduced;
+      let shuffleSpeed=prefs.shuffleSpeed;
+      let changePlaybackRate=null;
+      if(shuffleOnly||(!top&&presentation.shuffled)){
+        const speed=document.createElement('label');speed.className='relphi-shuffle-speed';
+        speed.innerHTML='<span>Speed</span><input class="relphi-range" type="range" aria-label="Shuffle speed" min="0.5" max="4" step="0.25"><output></output>';
+        const slider=speed.querySelector('input'),value=speed.querySelector('output');
+        const showSpeed=()=>{slider.value=String(shuffleSpeed);value.textContent=shuffleSpeed+'×';slider.setAttribute('aria-valuetext',shuffleSpeed+' times speed');};
+        showSpeed();
+        slider.oninput=()=>{const next=normalizeShuffleSpeed(Number(slider.value));changePlaybackRate?.(next);shuffleSpeed=next;writeDrawUIPrefs({...drawUIPrefs(),shuffleSpeed});showSpeed();};
+        footer.insertBefore(speed,footer.querySelector('[data-fan-cancel]'));
+      }
       const workspace=panel()?.querySelector('.card-row-workspace');
       if(!workspace){resolve(false);return;}
       workspace.append(dialog);
@@ -5822,18 +5835,22 @@
             try{
               render(0);
               await new Promise(resolve=>{
-                let start=null;
+                let last=null,elapsed=0;
+                // Integrate the playback clock rather than multiplying total
+                // wall time, which would jump the pose when the slider moves.
+                const advance=now=>{if(last!==null){elapsed=Math.min(total,elapsed+Math.max(0,now-last)*shuffleSpeed);last=Math.max(last,now);}else last=now;};
+                changePlaybackRate=()=>{if(last!==null)advance(performance.now());};
                 const frame=now=>{
                   if(finished||!dialog.isConnected){resolve();return;}
-                  if(start===null)start=now;
-                  const t=Math.min(total,now-start);render(t);
-                  if(t<total)requestAnimationFrame(frame);else resolve();
+                  advance(now);render(elapsed);
+                  canvas.dataset.shuffleTime=elapsed.toFixed(2);
+                  if(elapsed<total)requestAnimationFrame(frame);else resolve();
                 };requestAnimationFrame(frame);
               });
             }finally{
               // Last painted top card is exactly the native upright stack.
               buttons.forEach(({button})=>{button.style.transform=stack;button.style.visibility='';});
-              canvas.remove();cache.clear();
+              changePlaybackRate=null;canvas.remove();cache.clear();
             }
             if(finished)return;
           }
