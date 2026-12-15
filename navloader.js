@@ -208,9 +208,9 @@
       if (isTarotContext()) appendScript('tarot-card-selection-scroll-v1.js?v=2', function () {
         requestAnimationFrame(function () { window.RelphiTarotCardSelectionScroll?.scrollFromLocation(); });
       });
-      if (isTarotContext() && !isDrawingBoardContext()) appendScript('relphi-sky-connector-v1.js?v=6');
-      if (isDrawingBoardContext()) appendScript('drawing-board-workflow-v2.js?v=180', function () {
-        appendScript('relphi-sky-connector-v1.js?v=6');
+      if (isTarotContext() && !isDrawingBoardContext()) appendScript('relphi-sky-connector-v1.js?v=7');
+      if (isDrawingBoardContext()) appendScript('drawing-board-workflow-v2.js?v=181', function () {
+        appendScript('relphi-sky-connector-v1.js?v=7');
         appendScript('drawing-board-crowley-harmonic-v1.js?v=19', function () {
           window.dispatchEvent(new Event('relphi:tarot-enhancements-ready'));
         });
