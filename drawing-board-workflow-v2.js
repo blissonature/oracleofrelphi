@@ -5747,8 +5747,11 @@
               }
               ctx.restore();
             }
-            const splitTime=620,rotateTime=520,flexTime=280,riffleSpan=1020,releaseTime=420;
-            const riffleStart=splitTime+rotateTime,riffleEnd=riffleStart+flexTime+riffleSpan+releaseTime;
+            // Packet separation itself establishes orientation: turn the
+            // chosen reversed packet clockwise and the other counterclockwise.
+            // No extra half-turn is needed after the packets are separated.
+            const splitTime=620,flexTime=280,riffleSpan=1020,releaseTime=420;
+            const riffleStart=splitTime,riffleEnd=riffleStart+flexTime+riffleSpan+releaseTime;
             const bridgeRise=680,bridgeSpan=720,bridgeRelease=720;
             const bridgeEnd=riffleEnd+bridgeRise+bridgeSpan+bridgeRelease,settleTime=650,total=bridgeEnd+settleTime;
             const layer=card=>card.rank/Math.max(1,count-1);
@@ -5766,11 +5769,8 @@
               ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,stageW,stageH);
               let phaseBend=0,phaseRoll=0;
               if(t<splitTime){
-                setPhase('split');const q=ease(t/splitTime);phaseRoll=-90*q;
-                for(const card of visibleCards)flat(card,card.side*offset*q,packetY(card)*q,phaseRoll);
-              }else if(t<riffleStart){
-                setPhase('orient');const q=ease((t-splitTime)/rotateTime);phaseRoll=-90+(split[count-1].rotated?180*q:0);
-                for(const card of visibleCards)flat(card,card.side*offset,packetY(card),-90+(card.rotated?180*q:0));
+                setPhase('split');const q=ease(t/splitTime);phaseRoll=angle(split[count-1])*q;
+                for(const card of visibleCards)flat(card,card.side*offset*q,packetY(card)*q,angle(card)*q);
               }else if(t<riffleEnd){
                 setPhase('riffle');const local=t-riffleStart;phaseRoll=angle(split[count-1]);
                 for(const card of visibleCards){
