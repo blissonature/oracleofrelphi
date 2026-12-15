@@ -1243,7 +1243,8 @@
     free.className='relphi-free-settings';
     draft.stickers=false;
     const prefs=freeSettingsSession.uiPrefs ||= drawUIPrefs();
-    free.innerHTML=(craftedReadingActive()?'':'<div class="relphi-free-settings-fields"><label class="relphi-free-pack">Sub-pack<select id="relphiFreePack">'+packOptions(draft.pack||'full')+'</select></label>'+keywordDraftMarkup(draft)+'<div class="relphi-free-toggles"><label><input id="relphiFreeReversals" type="checkbox" '+(draft.reversals!==false?'checked':'')+'> Reversals</label><label><input id="relphiFreeRepeats" type="checkbox" '+(draft.repeats?'checked':'')+'> Repeats</label></div></div>')+'<div class="relphi-free-toggles"><label><input id="relphiFanPicker" type="checkbox" '+(prefs.fan?'checked':'')+' '+(draft.repeats?'disabled':'')+'> Fan Picker</label><label><input id="relphiDrawAnimations" type="checkbox" '+(prefs.animations?'checked':'')+'> Animations</label></div><div class="relphi-board-settings-footer"><button type="button" id="relphiCancelFreeSettings">Cancel</button><button type="button" id="relphiConfirmFreeSettings" class="primary">Confirm</button></div>';
+    freeSettingsSession.descriptionLayers ??= optionsBridge()?.descriptionLayersEnabled?.()!==false;
+    free.innerHTML=(craftedReadingActive()?'':'<div class="relphi-free-settings-fields"><label class="relphi-free-pack">Sub-pack<select id="relphiFreePack">'+packOptions(draft.pack||'full')+'</select></label>'+keywordDraftMarkup(draft)+'<div class="relphi-free-toggles"><label><input id="relphiFreeReversals" type="checkbox" '+(draft.reversals!==false?'checked':'')+'> Reversals</label><label><input id="relphiFreeRepeats" type="checkbox" '+(draft.repeats?'checked':'')+'> Repeats</label></div></div>')+'<div class="relphi-free-toggles"><label><input id="relphiFanPicker" type="checkbox" '+(prefs.fan?'checked':'')+' '+(draft.repeats?'disabled':'')+'> Fan Picker</label><label><input id="relphiDrawAnimations" type="checkbox" '+(prefs.animations?'checked':'')+'> Animations</label><label><input id="relphiDescriptionLayers" type="checkbox" '+(freeSettingsSession.descriptionLayers?'checked':'')+'> Description Layers</label></div><div class="relphi-board-settings-footer"><button type="button" id="relphiCancelFreeSettings">Cancel</button><button type="button" id="relphiConfirmFreeSettings" class="primary">Confirm</button></div>';
     if(!readingActive()&&currentSnapshot()?.rowDrawAudit){
       const surrender=document.createElement('button');surrender.type='button';surrender.id='relphiSurrenderDeck';surrender.textContent='Surrender the Deck';surrender.title='Restore sequential order and upright orientation';
       surrender.onclick=()=>{if(!window.confirm('Surrender the deck? Its accumulated order and orientations will be lost. Saved reading records are unchanged.'))return;if(optionsBridge()?.surrenderDeck?.()){settingsBaseline=currentSnapshot();showBoardToast('The deck has returned to sequential order.',{title:'Deck surrendered'});renderFreeSettings(root);}};
@@ -1272,6 +1273,7 @@
     if(readingActive())free.querySelectorAll('.relphi-free-settings-fields input,.relphi-free-settings-fields select').forEach(n=>n.disabled=true);
     free.querySelector('#relphiFanPicker')?.addEventListener('change',event=>{prefs.fan=event.target.checked;});
     free.querySelector('#relphiDrawAnimations')?.addEventListener('change',event=>{prefs.animations=event.target.checked;});
+    free.querySelector('#relphiDescriptionLayers')?.addEventListener('change',event=>{freeSettingsSession.descriptionLayers=event.target.checked;});
     free.querySelector('#relphiCancelFreeSettings')?.addEventListener('click',()=>cancelBoardSettings(root));
     free.querySelector('#relphiConfirmFreeSettings')?.addEventListener('click',()=>confirmFreeSettings(root));
   }
@@ -1330,6 +1332,7 @@
     if(!root||!freeSettingsSession)return;
     const draft=clone(freeSettingsSession.draft);
     if(freeSettingsSession.uiPrefs)writeDrawUIPrefs(freeSettingsSession.uiPrefs);
+    if(typeof freeSettingsSession.descriptionLayers==='boolean')optionsBridge()?.setDescriptionLayersEnabled?.(freeSettingsSession.descriptionLayers);
     draft.stickers=false;
     if(!craftedReadingActive()&&!readingActive()){applyDrawSettings(draft);writeStickerVisibility(false);try{localStorage.setItem('relphiFreeDrawPreferences',JSON.stringify(draft));}catch(_){}}
     boardSetupConfirmed=true;
@@ -4872,7 +4875,7 @@
         fold=back.animate([{rotate:'y 0deg'},{rotate:'y 90deg'}],{duration:240,fill:'forwards',easing:'ease-in'});
         await fold.finished;
       }catch(_){}
-      if(!optionsBridge()?.revealCard?.(index)){fold?.cancel();return false;}
+      if(!optionsBridge()?.revealCard?.(index,{turning:true,keyboard})){fold?.cancel();return false;}
       fold?.cancel();
       const face=cardAt(index),front=face?.closest('.card-row-card-wrap');
       if(motion&&front?.animate)try{
@@ -4880,6 +4883,7 @@
       }catch(_){} 
       completeReadingDraw(index);
       if(keyboard)face?.focus({preventScroll:true});
+      optionsBridge()?.finishDescriptionTurn?.(index,{keyboard,motion});
       return true;
     }finally{activeDraw=false;ensureBoardChrome(panel());}
   }
@@ -5833,6 +5837,7 @@
       if (Number.isInteger(index)) {
         if (item.querySelector('[data-row-card]')) {
           event.preventDefault(); event.stopImmediatePropagation();
+          if(revealedCardAt(index,root))optionsBridge()?.activateDescription?.(index);
           selectReadingCard(index);
           return;
         }
