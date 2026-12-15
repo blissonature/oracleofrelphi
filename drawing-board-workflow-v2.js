@@ -1552,7 +1552,7 @@
     const board=root?.querySelector('.card-row-board');
     const input=zoomInput(root);
     if (!board || !input) return {minX:0,minY:0,maxX:CARD_W,maxY:CARD_H};
-    const currentZoom=Math.max(.0001,Number(input.value)||1);
+    const currentZoom=Math.max(.0001,Number(currentSnapshot()?.rowZoom)||Number(input.value)||1);
     const boardRect=board.getBoundingClientRect();
     const rects=[];
     board.querySelectorAll(':scope > .card-row-item').forEach(item=>{
@@ -1581,6 +1581,7 @@
     const workspace = root?.querySelector('.card-row-workspace');
     const bridge = optionsBridge();
     if (!root || !workspace || !bridge) return false;
+    bridge.reflowFreeCards?.();
     const snapshot = bridge.capture();
     const bounds = renderedContentBounds(root);
     const toolbarH = visibleToolbarHeight(root);
@@ -4865,10 +4866,18 @@
     activeDraw=true;
     const motion=drawUIPrefs().animations&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     try{
-      if(motion&&card.animate)try{await card.animate([{transform:'rotateY(0deg)'},{transform:'rotateY(90deg)'}],{duration:230,fill:'forwards',easing:'ease-in'}).finished;}catch(_){}
-      if(!optionsBridge()?.revealCard?.(index))return false;
-      const face=cardAt(index);
-      if(motion&&face?.animate)try{await face.animate([{transform:'rotateY(-90deg)'},{transform:'rotateY(0deg)'}],{duration:270,easing:'ease-out'}).finished;}catch(_){}
+      const back=card.closest('.card-row-card-wrap');
+      let fold=null;
+      if(motion&&back?.animate)try{
+        fold=back.animate([{rotate:'y 0deg'},{rotate:'y 90deg'}],{duration:240,fill:'forwards',easing:'ease-in'});
+        await fold.finished;
+      }catch(_){}
+      if(!optionsBridge()?.revealCard?.(index)){fold?.cancel();return false;}
+      fold?.cancel();
+      const face=cardAt(index),front=face?.closest('.card-row-card-wrap');
+      if(motion&&front?.animate)try{
+        await front.animate([{rotate:'y -90deg'},{rotate:'y 0deg'}],{duration:280,easing:'ease-out'}).finished;
+      }catch(_){} 
       completeReadingDraw(index);
       if(keyboard)face?.focus({preventScroll:true});
       return true;
