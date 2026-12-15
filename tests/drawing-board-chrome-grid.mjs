@@ -85,6 +85,7 @@ try {
     await page.locator('#redoShortList').click();
     await check('after history');
     await page.locator('#clearShortListCardsOnly').click();
+    await page.locator('#relphiGatherCards').getByRole('button',{name:'Gather',exact:true}).click();
     await page.locator('[data-reading-method="templates"]').click();
     await page.locator('.relphi-template-grid').waitFor({state:'visible'});
     await check('configuring');
