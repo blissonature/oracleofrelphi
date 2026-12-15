@@ -144,15 +144,36 @@ try{
     assert.ok(!(await dialog.locator('[data-fan-instruction]').textContent()).includes('in order'));
     for(const i of [8,3,12,0,9,16,2,11,7,20])await card(i).press('Enter');
     await reveal().click();await dialog.waitFor({state:'detached'});
-    const bounds=()=>page.locator('.card-row-board>.card-row-item').evaluateAll(items=>items.map(el=>({x:parseFloat(el.style.left),y:parseFloat(el.style.top),w:el.getBoundingClientRect().width})));
-    const ten=await bounds();assert.equal(ten.length,10);assert.equal(new Set(ten.map(p=>p.y)).size,1);
+    // Check maximal equal-card width against every possible rectangular grid.
+    // The actual felt, not the outer browser viewport, is the constraint.
+    const packed=async count=>{
+      const layout=await page.evaluate(()=>{
+        const felt=document.querySelector('.card-row-workspace'), toolbar=felt.querySelector('.relphi-board-controller');
+        const rect=felt.getBoundingClientRect(), width=felt.clientWidth-8;
+        const height=felt.clientHeight-(toolbar&&getComputedStyle(toolbar).display!=='none'?toolbar.offsetHeight:0)-8;
+        const items=[...felt.querySelectorAll('.card-row-board>.card-row-item')].map(el=>{
+          const r=el.querySelector('.card-row-card-wrap').getBoundingClientRect();
+          return {x:r.left,y:r.top,w:r.width,h:r.height,right:r.right,bottom:r.bottom};
+        });
+        return {width,height,left:rect.left+felt.clientLeft,top:rect.top+felt.clientTop,items};
+      });
+      const {width,height,left,top,items}=layout;
+      assert.equal(items.length,count);
+      const optimal=Math.max(...Array.from({length:count},(_,i)=>Math.min(width/(i+1),height/(Math.ceil(count/(i+1))*866/500))));
+      const minWidth=Math.min(...items.map(p=>p.w));
+      assert.ok(minWidth>=optimal-2,'Cards must reach theoretical maximum width: '+JSON.stringify({count,width,height,optimal,minWidth}));
+      for(const p of items)assert.ok(p.x>=left-1&&p.y>=top-1&&p.right<=left+width+9&&p.bottom<=top+height+9,'Card outside usable felt '+JSON.stringify(p));
+      for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){const a=items[i],b=items[j];assert.ok(Math.min(a.right,b.right)-Math.max(a.x,b.x)<1.5||Math.min(a.bottom,b.bottom)-Math.max(a.y,b.y)<1.5,'Overlapping cards');}
+      console.log('PASS maximum free card width '+JSON.stringify({viewport,count,width,height,optimal,minWidth,rows:new Set(items.map(p=>Math.round(p.y))).size}));
+      return items;
+    };
+    await packed(10);
+    const firstTen=(await snap()).shortList.slice();
     await draw.click();await reveal().waitFor({state:'visible'});
     for(const i of [9,2,15,4,13,16,1,7,11,0])await card(i).press('Enter');
     await reveal().click();await dialog.waitFor({state:'detached'});
-    const twenty=await bounds();assert.equal(twenty.length,20);
-    assert.equal(new Set(twenty.map(p=>p.y)).size,2);
-    assert.deepEqual(twenty.slice(0,10).map(({x,y})=>({x,y})),ten.map(({x,y})=>({x,y})));
-    assert.ok(twenty[0].w>=ten[0].w*.8,'second batch should not halve card size');
+    await packed(20);
+    assert.deepEqual((await snap()).shortList.slice(0,10),firstTen);
     const view=page.locator('.relphi-viewport-toggle');
     assert.equal(await view.getAttribute('aria-expanded'),'false');
     assert.equal(await page.evaluate(()=>window.RelphiDrawingBoardFlow.viewportGesturesAllowed()),false);
@@ -165,12 +186,23 @@ try{
     assert.ok((await snap()).rowZoom<zoomBefore);
     await page.getByRole('button',{name:'Zoom Extents',exact:true}).click();
     await view.click();assert.equal(await page.evaluate(()=>window.RelphiDrawingBoardFlow.viewportGesturesAllowed()),false);
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.evaluate(()=>{const key='relphiDrawingBoardDrawUI',p=JSON.parse(localStorage.getItem(key)||'{}');localStorage.setItem(key,JSON.stringify({...p,animations:true}));});
     const face=page.locator('[data-row-index="9"] [data-row-face-down]');
-    if(viewport.width>=700){
-      await face.click();await page.locator('[data-row-index="9"] [data-row-card]:not([data-row-face-down])').waitFor();
-      await page.mouse.move(1,1);
-      await page.waitForFunction(()=>{const layer=document.querySelector('[data-row-index="9"] .relphi-info-layer');return layer&&Number(getComputedStyle(layer).opacity)<.01;});
-    }else{await face.press('Enter');await page.locator('[data-row-index="9"] [data-row-card]:not([data-row-face-down])').waitFor();}
+    const originalWidth=await face.evaluate(el=>el.closest('.card-row-card-wrap').getBoundingClientRect().width);
+    if(viewport.width>=700)await face.click();else await face.press('Enter');
+    // Measure the actual visible compression, not merely the existence of an animation object.
+    await page.waitForFunction(w=>{const el=document.querySelector('[data-row-index="9"] .card-row-card-wrap');return el&&el.getBoundingClientRect().width<w*.85&&el.querySelector('[data-row-face-down=true]');},originalWidth);
+    await page.waitForFunction(w=>{const el=document.querySelector('[data-row-index="9"] .card-row-card-wrap');return el&&el.getBoundingClientRect().width<w*.85&&el.querySelector('[data-row-card]:not([data-row-face-down])');},originalWidth);
+    await page.waitForFunction(w=>{const el=document.querySelector('[data-row-index="9"] .card-row-card-wrap');return el&&Math.abs(el.getBoundingClientRect().width-w)<1&&!el.getAnimations().length;},originalWidth);
+    console.log('PASS animated back-to-edge-to-face turnover '+viewport.width);
+    if(viewport.width>=700){await page.mouse.move(1,1);await page.waitForFunction(()=>{const layer=document.querySelector('[data-row-index="9"] .relphi-info-layer');return layer&&Number(getComputedStyle(layer).opacity)<.01;});}
+    // Verify the actual disabled preference as well.
+    await page.evaluate(()=>{const key='relphiDrawingBoardDrawUI',p=JSON.parse(localStorage.getItem(key)||'{}');localStorage.setItem(key,JSON.stringify({...p,animations:false}));});
+    await page.locator('[data-row-index="8"] [data-row-face-down]').press('Enter');
+    await page.locator('[data-row-index="8"] [data-row-card]:not([data-row-face-down])').waitFor();
+    assert.equal(await page.locator('[data-row-index="8"] .card-row-card-wrap').evaluate(el=>el.getAnimations().length),0);
+    await page.emulateMedia({reducedMotion:'reduce'});
     await page.locator('[data-summary-focus="9"]').click();await page.locator('.relphi-focus-ledger-link').waitFor();
     assert.equal(await page.locator('.relphi-focus-entry .locked-ingredients').count(),0);
     const fullLink=page.locator('.relphi-focus-ledger-link');
