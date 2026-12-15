@@ -120,6 +120,16 @@ try{
       assert.ok(cascade.some(f=>f.bend>.1&&f.bend<.7),'Arch progressively releases');
       assert.ok(settle.some(f=>Math.abs(f.roll)>25&&Math.abs(f.roll)<65),'Final turn has intermediate frames');
       assert.ok(Math.abs(settle.at(-1).roll)<10,'Visible card must finish upright before renderer handoff');
+      // Sample actual frame velocities: a linear turn would fail this test.
+      // Compare average speed over the central portion with the endpoints.
+      const easedTurn=(samples,label)=>{
+        const duration=samples.at(-1).timestamp-samples[0].timestamp;
+        const at=q=>samples.reduce((a,b)=>Math.abs(b.timestamp-samples[0].timestamp-q*duration)<Math.abs(a.timestamp-samples[0].timestamp-q*duration)?b:a);
+        const speed=(a,b)=>{const x=at(a),y=at(b);return Math.abs(y.roll-x.roll)/Math.max(1,y.timestamp-x.timestamp);};
+        const center=speed(.35,.65);
+        assert.ok(center>2*speed(0,.2)&&center>2*speed(.8,1),label+' accelerates and decelerates smoothly');
+      };
+      easedTurn(splitting,'Split');easedTurn(settle,'Final settling turn');
       assert.ok(riffle.length>=12&&cascade.length>=12&&settle.length>=5,'Motion needs multiple presented frames per phase');
       const gaps=frames.slice(1).map((f,i)=>f.timestamp-frames[i].timestamp).sort((a,b)=>a-b);
       console.log('Full-motion '+viewport.width+'×'+viewport.height+': '+frames.length+' frames, median '+gaps[Math.floor(gaps.length/2)].toFixed(1)+'ms, p95 '+gaps[Math.floor(gaps.length*.95)].toFixed(1)+'ms');
