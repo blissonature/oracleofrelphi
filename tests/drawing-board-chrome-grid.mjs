@@ -61,8 +61,9 @@ try {
     await page.locator('#drawRandomRowCard').click();
     await page.getByRole('button',{name:'Finish shuffling'}).click();
     await page.locator('.relphi-deck-fan-dialog [data-fan-index]').first().press('Enter');
-    await page.getByRole('button',{name:'Reveal',exact:true}).click();
+    await page.getByRole('button',{name:'Deal',exact:true}).click();
     await page.locator('.relphi-deck-fan-dialog').waitFor({state:'detached'});
+    await page.locator('[data-row-face-down=true]').first().press('Enter');
     await check('active reading');
     const focus=page.locator('#relphiFocusConsult');
     assert.equal(await focus.getAttribute('aria-label'),'Focus View');

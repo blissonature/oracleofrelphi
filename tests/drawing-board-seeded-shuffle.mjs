@@ -57,7 +57,7 @@ function verify(snapshot){
       assert.deepEqual(order,ev.order);
       deck=order.map(i=>deck[i]);
       if(!ev.reversals)deck.forEach(e=>e.reversed=false);
-    }else assert.equal(ev.type,'manual-record');
+    }else assert.ok(['manual-record','reveal'].includes(ev.type),ev.type);
     states.push({rng:clone(rng),deck:clone(deck)});
   }
   assert.deepEqual(deck,snapshot.rowDrawDeck);
@@ -75,7 +75,7 @@ try{
     const snap=()=>page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture());
     const dialog=page.locator('.relphi-deck-fan-dialog');
     const done=()=>dialog.getByRole('button',{name:'Finish shuffling'});
-    const reveal=()=>dialog.getByRole('button',{name:'Reveal',exact:true});
+    const reveal=()=>dialog.getByRole('button',{name:'Deal',exact:true});
     const card=i=>dialog.locator('[data-fan-index="'+i+'"]');
     await draw.click();await done().waitFor({state:'visible'});
     let initial=await snap();
@@ -96,10 +96,15 @@ try{
     let first=await snap();assert.equal(first.shortList.length,2);assert.equal(first.rowShuffleCount,0);
     assert.deepEqual(first.shortList,[shuffled.rowDrawDeck[8].cardId,shuffled.rowDrawDeck[3].cardId]);
     assert.deepEqual(first.rowDrawDeck,shuffled.rowDrawDeck.filter((_,i)=>i!==8&&i!==3));
+    assert.deepEqual(first.rowCardFaceDown,[true,true]);
+    assert.equal(await page.locator('[data-row-face-down=true]').count(),2);
+    assert.equal(await page.locator('#relphiFocusConsult').isDisabled(),true);
     verify(first);
     await page.locator('#undoShortList').click();let undone=await snap();
     assert.equal(undone.shortList.length,0);assert.deepEqual(undone.rowDrawDeck,shuffled.rowDrawDeck);assert.equal(undone.rowShuffleCount,2);verify(undone);
     await page.locator('#redoShortList').click();let redone=await snap();assert.deepEqual(redone.shortList,first.shortList);assert.deepEqual(redone.rowDrawDeck,first.rowDrawDeck);verify(redone);
+    await page.locator('[data-row-face-down=true]').first().press('Enter');
+    const turned=await snap();assert.deepEqual(turned.rowCardFaceDown,[false,true]);assert.deepEqual(turned.shortList,redone.shortList);assert.deepEqual(turned.rowDrawDeck,redone.rowDrawDeck);verify(turned);
     await draw.click();await reveal().waitFor({state:'visible'});await card(2).press('Enter');await dialog.getByRole('button',{name:'Cancel'}).click();await dialog.waitFor({state:'detached'});assert.deepEqual((await snap()).rowDrawDeck,redone.rowDrawDeck);
     await shuffle.click();await done().waitFor({state:'visible'});
     for(let i=1;i<22;i++){await dialog.getByRole('button',{name:'Shuffle again'}).click();await done().waitFor({state:'visible'});}
