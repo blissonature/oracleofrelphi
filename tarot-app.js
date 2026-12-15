@@ -909,7 +909,7 @@
       <img class="or-card-art relphi-surface-face" src="${escapeHtml(rwsImagePath(card))}" alt="${escapeHtml(rwsImageAlt(card))}" loading="lazy"${context === 'short-list' ? ` data-relphi-adaptive-art="true" data-relphi-art-card="${escapeHtml(card.card_id)}" data-relphi-full-src="${escapeHtml(rwsImagePath(card))}" data-relphi-art-tier="full"` : ''}>
       ${inlinePositionSticker}${houseNumberSticker}
       ${glyphTags ? `<div class="or-card-badges relphi-sticker-row">${glyphTags}</div>` : ''}${badge}${connectedSkyMark}${placementBubble}
-      <div class="or-card-layer relphi-info-layer" data-id="${escapeHtml(card.card_id)}"><div class="or-layer-head relphi-info-static"><span class="or-card-title-banner card-title-link" role="button" tabindex="0" data-card-id="${escapeHtml(card.card_id)}">${layerTitleHtml}</span></div><div class="or-card-essence${essenceClass}">${escapeHtml(essenceText)}</div><div class="or-layer-scroll relphi-info-scroll"><span>${escapeHtml(nbHyphens(layerText))}</span>${layerSources}</div></div>${placementLayer}
+      <div class="or-card-layer relphi-info-layer"${context==='short-list'?' inert':''} data-id="${escapeHtml(card.card_id)}"><div class="or-layer-head relphi-info-static"><span class="or-card-title-banner card-title-link" role="button" tabindex="0" data-card-id="${escapeHtml(card.card_id)}">${layerTitleHtml}</span></div><div class="or-card-essence${essenceClass}">${escapeHtml(essenceText)}</div><div class="or-layer-scroll relphi-info-scroll"><span>${escapeHtml(nbHyphens(layerText))}</span>${layerSources}</div></div>${placementLayer}
     </article>`;
   }
   function cloneBoardValue(value, fallback = {}) {
@@ -3307,6 +3307,10 @@
     fanPresentation:rowFanPresentation,
     fanFace:rowFanFace,
     revealCard:revealRowCard,
+    finishDescriptionTurn:finishRowDescriptionTurn,
+    activateDescription:activateRowDescription,
+    descriptionLayersEnabled:()=>rowDescriptionsEnabled,
+    setDescriptionLayersEnabled:setRowDescriptionLayersEnabled,
     shuffle:shuffleRowDeck,
     drawLimit:rowDrawLimit,
     prepareDeck:ensureRowDrawDeck,
@@ -3544,10 +3548,79 @@
     return Array.from({length},(_,index)=>!!state.rowCardFaceDown?.[index]);
   }
   function rowCardIsFaceDown(index){return !!state.rowCardFaceDown?.[index];}
-  function revealRowCard(index){
+  // Description availability is presentation state, not part of a reading's
+  // draw record. The native card renderer owns it across native re-renders.
+  const rowDescriptionGates=new Map();
+  const ROW_DESCRIPTION_PREF='relphiBoardDescriptionLayersV1';
+  let rowDescriptionsEnabled=true;
+  try{rowDescriptionsEnabled=localStorage.getItem(ROW_DESCRIPTION_PREF)!=='false';}catch(_){}
+  function rowDescriptionCard(index){
+    return $('shortListPanel')?.querySelector('.card-row-board>.card-row-item[data-row-index="'+index+'"] .card-row-card');
+  }
+  function rowDescriptionLayer(card){return card?.querySelector(':scope > .or-card-layer.relphi-info-layer:not([data-placement-layer])');}
+  function setRowDescriptionOpen(card,open){
+    const layer=rowDescriptionLayer(card);
+    if(!layer)return false;
+    open=!!open&&rowDescriptionsEnabled;
+    layer.inert=!open;
+    card.toggleAttribute('data-description-open',open);
+    return open;
+  }
+  function rowDescriptionGate(index){
+    const gate=rowDescriptionGates.get(index);
+    if(!gate)return null;
+    if(gate.id!==state.shortList[index]||rowCardIsFaceDown(index)){rowDescriptionGates.delete(index);return null;}
+    return gate;
+  }
+  function activateRowDescription(index){
+    if(!rowDescriptionsEnabled||rowDescriptionGate(index)?.phase==='turning')return false;
+    rowDescriptionGates.delete(index);
+    return setRowDescriptionOpen(rowDescriptionCard(index),true);
+  }
+  function finishRowDescriptionTurn(index,{keyboard=false,motion=false}={}){
+    const gate=rowDescriptionGate(index);
+    if(!gate)return;
+    const card=rowDescriptionCard(index);
+    // A fold can change the hovered child. Wait until the whole turn ends,
+    // then arm only if the pointer is outside the stable card position.
+    gate.phase=keyboard||(motion&&!card?.closest('.card-row-item')?.matches(':hover'))?'ready':'waiting';
+    setRowDescriptionOpen(card,false);
+  }
+  function setRowDescriptionLayersEnabled(enabled){
+    rowDescriptionsEnabled=!!enabled;
+    try{localStorage.setItem(ROW_DESCRIPTION_PREF,String(rowDescriptionsEnabled));}catch(_){}
+    qsa('.card-row-board .card-row-card', $('shortListPanel')).forEach(card=>setRowDescriptionOpen(card,false));
+  }
+  function bindRowDescription(card,index){
+    if(!rowDescriptionLayer(card))return;
+    const item=card.closest('.card-row-item');
+    setRowDescriptionOpen(card,false);
+    item.addEventListener('pointerenter',event=>{
+      if(event.pointerType==='touch')return;
+      const gate=rowDescriptionGate(index);
+      if(!gate||gate.phase==='ready')activateRowDescription(index);
+    });
+    item.addEventListener('pointerleave',event=>{
+      if(event.pointerType==='touch')return;
+      const gate=rowDescriptionGate(index);
+      if(gate?.phase==='waiting')gate.phase='ready';
+      setRowDescriptionOpen(card,false);
+    });
+    card.addEventListener('focusin',event=>{
+      if(!rowDescriptionGate(index)&&event.target.matches(':focus-visible'))setRowDescriptionOpen(card,true);
+    });
+    card.addEventListener('focusout',event=>{
+      if(!card.contains(event.relatedTarget))setRowDescriptionOpen(card,false);
+    });
+    card.addEventListener('keydown',event=>{
+      if(event.target===card&&(event.key==='Enter'||event.key===' ')){event.preventDefault();card.click();}
+    });
+  }
+  function revealRowCard(index,{turning=false,keyboard=false}={}){
     if(!Number.isInteger(index)||!state.shortList[index]||!rowCardIsFaceDown(index)||window.RelphiDrawingBoardFlow?.canDraw?.()===false)return false;
     pushBoardUndo();
     state.rowCardFaceDown[index]=false;
+    rowDescriptionGates.set(index,{id:state.shortList[index],phase:turning?'turning':keyboard?'ready':'waiting'});
     state.rowDrawAudit?.events.push({type:'reveal',index,id:state.shortList[index]});
     refreshShortListViews();
     return true;
@@ -3683,6 +3756,7 @@
     const retainedOpeningGuide = crowleyOpeningActive() ? wrap.querySelector('#crowleyHarmonicGuide') : null;
     const boardDrawerWasOpen = wrap.querySelector('.card-row-drawing-board')?.open;
     const optionsWasOpen = wrap.querySelector('.card-row-more-options')?.open;
+    for(const index of rowDescriptionGates.keys())rowDescriptionGate(index);
     const items = state.shortList.map(cardById).filter(Boolean);
     state.shortListSelection = state.shortListSelection.filter(id => state.shortList.includes(id));
     const selectedItems = state.shortListSelection.map(cardById).filter(Boolean);
@@ -3899,8 +3973,10 @@
     const reversals = $('rowAllowReversals'); if (reversals) reversals.addEventListener('change', () => { if(state.rowSacredMethod){renderShortList();return;} state.rowAllowReversals = reversals.checked; renderShortList(); });
     const quickReversals = $('rowAllowReversalsQuick'); if (quickReversals) quickReversals.addEventListener('change', () => { if(state.rowSacredMethod){renderShortList();return;} state.rowAllowReversals = quickReversals.checked; renderShortList(); });
     qsa('[data-row-card]', wrap).forEach(cardEl => {
+      const index=Number(cardEl.closest('[data-row-index]')?.dataset.rowIndex);
+      bindRowDescription(cardEl,index);
       cardEl.addEventListener('click', event => {
-        if(cardEl.dataset.rowFaceDown==='true'){event.preventDefault();event.stopPropagation();const index=Number(cardEl.closest('[data-row-index]')?.dataset.rowIndex);if(window.RelphiDrawingBoardFlow?.turnCard)window.RelphiDrawingBoardFlow.turnCard(index,{keyboard:event.detail===0});else revealRowCard(index);return;}
+        if(cardEl.dataset.rowFaceDown==='true'){event.preventDefault();event.stopPropagation();const index=Number(cardEl.closest('[data-row-index]')?.dataset.rowIndex);if(window.RelphiDrawingBoardFlow?.turnCard)window.RelphiDrawingBoardFlow.turnCard(index,{keyboard:event.detail===0});else revealRowCard(index,{keyboard:event.detail===0});return;}
         if (event.target.closest('[data-filter], [data-row-transform-handle], [data-row-reverse]')) return;
         const rowItem = cardEl.closest('.card-row-item[data-row-index]');
         if (rowItem && cardEl.closest('.card-row-board')) {
@@ -3908,6 +3984,7 @@
           event.stopPropagation();
           state.rowTransformTarget = Number(rowItem.dataset.rowIndex) || 0;
           renderShortList();
+          activateRowDescription(state.rowTransformTarget);
           return;
         }
         const placementToggle = event.target.closest('[data-placement-toggle]');
