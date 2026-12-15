@@ -145,7 +145,7 @@ try{
     await page.locator('[data-reading-method="templates"]').click();
     await page.locator('[data-template-id="celtic-cross-10"]').click();
     await page.locator('#relphiApplyOptions').click();
-    await draw.click();
+    await page.locator('.relphi-board-toast-action').click();
     await page.locator('[data-attune-random]').click();
     await done().click();
     const picks=[8,3,12,0,9,16,2,11,7,20];
@@ -164,17 +164,20 @@ try{
     assert.equal(await page.locator('[data-row-face-down=true]').count(),10);
     assert.equal(await page.locator('.card-row-board [data-row-card]:not([data-row-face-down])').count(),0);
     assert.equal(await page.locator('#relphiFocusConsult').isDisabled(),true);
+    assert.deepEqual(await page.evaluate(()=>window.RelphiTarotLedgerBridge.drawingBoardReadingEntries()),[]);
     verify(celtic);
     await page.locator('[data-row-index="0"] [data-row-face-down]').press('Enter');
     await page.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.capture().rowCardFaceDown[0]===false);
     await page.locator('[data-row-index="0"] [data-row-card]:not([data-row-face-down])').waitFor();
     assert.equal(await page.locator('[data-row-face-down=true]').count(),9);
+    await page.waitForFunction(()=>document.querySelector('[data-row-index="0"] [data-row-card]')?.getAnimations().every(a=>a.playState!=='running'));
     await page.locator('[data-row-index="2"] [data-row-face-down]').press('Enter');
     await page.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.capture().rowCardFaceDown[2]===false);
     const celticTurned=await snap();
     assert.deepEqual(celticTurned.rowDrawDeck,celtic.rowDrawDeck);
     assert.deepEqual(celticTurned.shortList,celtic.shortList);
     assert.equal(celticTurned.rowCardFaceDown.filter(Boolean).length,8);
+    assert.deepEqual((await page.evaluate(()=>window.RelphiTarotLedgerBridge.drawingBoardReadingEntries())).map(entry=>entry.index),[0,2]);
     verify(celticTurned);
     await page.reload();await page.getByRole('button',{name:'Resume Sacred-Reading Mode'}).click();
     assert.deepEqual((await snap()).rowCardFaceDown,celticTurned.rowCardFaceDown);
@@ -190,7 +193,7 @@ try{
     await page.locator('#relphiAddPosition').click();
     await page.locator('[data-position-label="2"]').fill('Third question');
     await page.locator('#relphiApplyOptions').click();
-    await draw.click();
+    await page.locator('.relphi-board-toast-action').click();
     await page.locator('[data-attune-random]').click();
     await done().click();await reveal().waitFor();
     for(const i of [2,5,1,0])await card(i).press('Enter');

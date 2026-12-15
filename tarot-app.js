@@ -1451,6 +1451,7 @@
   function drawingBoardReadingEntries() {
     const activations=window.RelphiSkyConnector?.tarotActivations?.() || [];
     return (state.shortList || []).map((cardId,index) => {
+      if(rowCardIsFaceDown(index))return null;
       const card = cardById(cardId);
       if (!card) return null;
       const reversed = rowCardIsReversed(index);
@@ -1622,7 +1623,7 @@
   async function downloadShortListReadingHtml({ includeArt = true } = {}) {
     const data = shortListExportData();
     if (!data.cards.length) return;
-    const cardsForExport = shortListCards('active');
+    const cardsForExport = data.cards.map(item=>cardById(item.cardId));
     const imageSources = includeArt ? await Promise.all(cardsForExport.map(card => imageDataUrlForExport(rwsExportImagePath(card)))) : [];
     const brandLogoSource = await imageDataUrlForExport(RELPHI_EXPORT_BRAND.logo);
     const createdAt = new Date();
@@ -1644,6 +1645,7 @@
     download(`drawing-board-${localTimestampSlug(new Date())}.json`, JSON.stringify(data, null, 2), 'application/json');
   }
   function openCardRowPrintDialog() {
+    if(rowCardFaceDownArray().some(Boolean))return;
     const items = shortListCards('active');
     if (!items.length) return;
     const existing = document.getElementById('cardRowPrintDialog');
@@ -1773,6 +1775,7 @@
     ctx.restore();
   }
   async function saveCardRowImage(dialog) {
+    if(rowCardFaceDownArray().some(Boolean))return;
     const items = shortListCards('active');
     if (!items.length) return;
     const [rows, cols] = String(dialog.querySelector('#cardRowGridChoice').value || '1x1').split('x').map(Number);
@@ -2024,7 +2027,7 @@
     const images = await Promise.all(Array.from({ length: slots }, (_, i) => {
       const card = cards[i];
       const envelopeArt = rowEnvelopeArtFor(i);
-      return card ? loadCanvasSafeImage(rwsExportImagePath(card)) : envelopeArt ? loadCanvasSafeImage(envelopeArt) : Promise.resolve(null);
+      return card ? loadCanvasSafeImage(rowCardIsFaceDown(i)?'assets/tarot/rws/relphi-card-back.svg?v=20261209-living-axis':rwsExportImagePath(card)) : envelopeArt ? loadCanvasSafeImage(envelopeArt) : Promise.resolve(null);
     }));
 
     const groupW = CARD_ROW_ENVELOPE_W * scale;
@@ -2077,7 +2080,7 @@
         const s = Math.min(cardW / img.width, cardH / img.height);
         const w = img.width * s, h = img.height * s;
         ctx.save();
-        if (card && rowCardIsReversed(i)) {
+        if (card && !rowCardIsFaceDown(i) && rowCardIsReversed(i)) {
           ctx.translate(artX + cardW / 2, artY + cardH / 2);
           ctx.rotate(Math.PI);
           ctx.drawImage(img, -w / 2, -h / 2, w, h);
@@ -2096,7 +2099,7 @@
       }
 
       if (card) {
-        const titleText=`${title(card)}${rowCardIsReversed(i) ? ' · Reversed' : ''}`;
+        const titleText=rowCardIsFaceDown(i)?'Face down':`${title(card)}${rowCardIsReversed(i) ? ' · Reversed' : ''}`;
         const titleY=artY+cardH+6*scale;
         const titleH=Math.max(22*scale,(y+CARD_ROW_ENVELOPE_H*scale)-titleY-6*scale);
         drawSmartCenteredText(ctx,titleText,x+6*scale,titleY,groupW-12*scale,titleH,{
