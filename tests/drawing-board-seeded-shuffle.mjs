@@ -87,6 +87,22 @@ try{
       const shuffle=page.locator('#relphiShuffleDeck'),dialog=page.locator('.relphi-deck-fan-dialog');
       await shuffle.waitFor();
       assert.equal(await page.locator('body.relphi-dedicated-board').count(),1);
+      const settings=page.locator('#relphiBoardSettingsButton'),backChoice=page.getByLabel('Card Back',{exact:true});
+      await settings.click();await backChoice.waitFor();
+      assert.equal(await backChoice.inputValue(),'classic');
+      const design=await backChoice.evaluate(el=>{
+        const css=getComputedStyle(el),rect=el.getBoundingClientRect();
+        return {canonical:el.classList.contains('relphi-select')&&el.closest('label').classList.contains('relphi-field'),radius:parseFloat(css.borderTopLeftRadius),height:rect.height,width:rect.width};
+      });
+      assert.ok(design.canonical&&design.radius>=6&&design.height>=32&&design.width>=100,'Card Back uses the responsive Relphi select');
+      await backChoice.selectOption('emblem');
+      await page.locator('#relphiCancelFreeSettings').click();
+      await settings.click();assert.equal(await backChoice.inputValue(),'classic');
+      await backChoice.selectOption('emblem');
+      await page.locator('#relphiConfirmFreeSettings').click();
+      await page.reload();await shuffle.waitFor();
+      await settings.click();assert.equal(await backChoice.inputValue(),'emblem');
+      await page.locator('#relphiCancelFreeSettings').click();
       await shuffle.click();
       const canvas=dialog.locator('[data-flexible-shuffle]');
       await canvas.waitFor();
