@@ -5643,12 +5643,18 @@
         (async()=>{
           if(presentation.shuffled){
           title.textContent='Riffle shuffle';instruction.textContent='Dividing and interleaving the deck';
+          // The short ends meet along the long axis. Carry the actual packet
+          // rotation and interleaving into a continuous, flexible bridge.
+          const bridgePose=(rank,side,rotated,spread=1,roll=null)=>{
+            const layer=count>1?rank/(count-1):0;
+            return pose(side*cardH*.13*spread,-layer*cardH*.065*spread,0,roll??(-90+(rotated?180:0)));
+          };
           const split=buttons.map((entry,rank)=>{
             const source=presentation.order[rank],side=source<presentation.cut?-1:1;
-            const offset=side*Math.min(cardW*.68,stageW*.22);
-            const packet=pose(offset,-cardH*.035,12,side*13,side*20,-5);
-            const rot=presentation.rotation;const rotated=rot&&source>=rot.offset&&source<rot.offset+rot.length;
-            const turned=rotated?pose(offset,-cardH*.035,12,side*13+180,side*20,-5):packet;
+            const offset=side*Math.min(cardH*.42,stageW*.22);
+            const packet=pose(offset,-cardH*.035,12,-90+side*8,0,-5);
+            const rot=presentation.rotation;const rotated=!!(rot&&source>=rot.offset&&source<rot.offset+rot.length);
+            const turned=rotated?pose(offset,-cardH*.035,12,90+side*8,0,-5):packet;
             entry.button.style.transformOrigin='50% 50%';
             entry.button.style.transform=stack;
             return {entry,packet,turned,side,source,rotated};
@@ -5657,13 +5663,78 @@
           if(finished)return;
           await Promise.all(split.map(({entry,packet,turned})=>animate(entry.button,[{transform:packet},{transform:turned}],{duration:320,fill:'forwards',easing:'ease-in-out'})));
           if(finished)return;
-          await Promise.all(split.map(({entry,turned,side,rotated},rank)=>animate(entry.button,[{transform:turned},{transform:pose(side*cardW*.24,-cardH*.075,28,side*5+(rotated?180:0),side*10,-8),offset:.45},{transform:rotated?pose(0,0,0,180,0,0):stack}],{duration:340,delay:rank*12,fill:'forwards',easing:'ease-in-out'})));
+          await Promise.all(split.map(({entry,turned,side,rotated},rank)=>animate(entry.button,[{transform:turned},{transform:pose(side*cardH*.24,-cardH*.045,12,-90+side*4+(rotated?180:0),0,-5),offset:.45},{transform:bridgePose(rank,side,rotated)}],{duration:340,delay:rank*7,fill:'forwards',easing:'ease-in-out'})));
           if(finished)return;
-          title.textContent='Bridge';instruction.textContent='Arching and cascading the interleaved deck';
-          const arch=rank=>pose(0,-cardH*.10*Math.sin(Math.PI*(rank+1)/(count+1)),24,0,0,-28+56*rank/Math.max(1,count-1));
-          await Promise.all(buttons.map(({button},rank)=>animate(button,[{transform:stack},{transform:arch(rank)}],{duration:300,fill:'forwards',easing:'ease-out'})));
+          title.textContent='Bridge';instruction.textContent='Bending and cascading the interleaved deck';
+
+          // Deform the very same face-down buttons, not a second deck or a
+          // rigid-card tilt. Each strip samples its own portion of the selected
+          // back artwork. Arc-length coordinates preserve the card's length
+          // while its endpoints converge and its centre rises. The two packet
+          // orientations share the same upward bow in screen space.
+          const segments=12,step=cardH/segments,peak=1.30;
+          const meshes=split.map(({entry,side,rotated},rank)=>{
+            const button=entry.button,img=button.firstElementChild;
+            button.style.transform=bridgePose(rank,side,rotated);
+            button.getAnimations().forEach(a=>a.cancel());
+            const visibility=img.style.visibility;
+            const strips=Array.from({length:segments},(_,j)=>{
+              const strip=document.createElement('span');
+              strip.dataset.bridgeSlice=String(j);
+              strip.style.cssText='position:absolute;left:0;top:0;width:'+cardW+'px;height:'+(step+(j===segments-1?0:.65))+'px;display:block;pointer-events:none;transform-origin:0 0;background-repeat:no-repeat;background-size:'+cardW+'px '+cardH+'px;background-position:0 '+(-j*step)+'px;';
+              strip.style.backgroundImage='url('+JSON.stringify(img.currentSrc||img.src)+')';
+              if(j===0)strip.style.borderRadius='4px 4px 0 0';
+              if(j===segments-1)strip.style.borderRadius='0 0 4px 4px';
+              button.append(strip);return strip;
+            });
+            img.style.visibility='hidden';
+            return {button,img,visibility,strips,rank,side,rotated};
+          });
+          const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+          const paintBridge=(mesh,bend,spread)=>{
+            const {button,strips,rank,side,rotated}=mesh;
+            button.style.transform=bridgePose(rank,side,rotated,spread);
+            const k=2*bend,hand=rotated?-1:1,width=1-.24*bend/peak;
+            const point=u=>k<.00001?[0,cardH*(u+.5)]:[
+              hand*cardH*.95*(Math.cos(k*u)-Math.cos(k*.5))/k,
+              cardH*(.5+Math.sin(k*u)/k)
+            ];
+            let a=point(-.5);
+            for(let j=0;j<segments;j++){
+              const b=point((j+1)/segments-.5);
+              strips[j].style.transform='matrix('+width+',0,'+((b[0]-a[0])/step)+','+((b[1]-a[1])/step)+','+(a[0]+cardW*(1-width)/2)+','+a[1]+')';
+              a=b;
+            }
+          };
+          meshes.forEach(mesh=>paintBridge(mesh,0,1));
+          fan.dataset.bridgePhase='bend';
+          try{
+            await new Promise(resolve=>{
+              const start=performance.now(),hold=360,stagger=Math.min(7,260/Math.max(1,count-1)),release=420;
+              const end=hold+(count-1)*stagger+release;
+              const frame=now=>{
+                if(finished||!dialog.isConnected){resolve();return;}
+                const t=now-start;
+                if(t>=hold)fan.dataset.bridgePhase='cascade';
+                for(const mesh of meshes){
+                  const progress=ease((t-hold-mesh.rank*stagger)/release);
+                  const bend=peak*ease(t/hold)*(1-progress);
+                  paintBridge(mesh,bend,1-progress);
+                }
+                if(t<end)requestAnimationFrame(frame);else resolve();
+              };
+              requestAnimationFrame(frame);
+            });
+          }finally{
+            delete fan.dataset.bridgePhase;
+            for(const mesh of meshes){
+              mesh.strips.forEach(strip=>strip.remove());
+              mesh.img.style.visibility=mesh.visibility;
+            }
+          }
           if(finished)return;
-          await Promise.all(buttons.map(({button},rank)=>animate(button,[{transform:arch(rank)},{transform:pose(0,-cardH*.025,8,0,0,8),offset:.55},{transform:stack}],{duration:350,delay:rank*7,fill:'forwards',easing:'ease-in-out'})));
+          // Rotate the now-flat deck back to the existing centred stack.
+          await Promise.all(meshes.map(({button,rank,side,rotated})=>animate(button,[{transform:bridgePose(rank,side,rotated,0)},{transform:rotated?pose(0,0,0,180):stack}],{duration:260,fill:'forwards',easing:'ease-in-out'})));
           if(finished)return;
           }
           if(shuffleOnly){buttons.forEach(({button})=>{button.getAnimations().forEach(a=>a.cancel());button.style.transform=stack;});finishShuffleAnimation();return;}
