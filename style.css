@@ -4334,9 +4334,9 @@ body:has(.suggested-questions) main {
   overflow: hidden !important;
 }
 
-.or-card.relphi-surface:hover .or-card-layer.relphi-info-layer,
-.or-card.relphi-surface:focus-within .or-card-layer.relphi-info-layer,
-.or-card.relphi-surface:focus .or-card-layer.relphi-info-layer,
+.or-card.relphi-surface:not(.card-row-card):hover .or-card-layer.relphi-info-layer,
+.or-card.relphi-surface:not(.card-row-card):focus-within .or-card-layer.relphi-info-layer,
+.or-card.relphi-surface:not(.card-row-card):focus .or-card-layer.relphi-info-layer,
 #spreadOutput .spread-card.relphi-surface:hover .spread-info-layer.relphi-info-layer,
 #spreadOutput .spread-card.relphi-surface:focus .spread-info-layer.relphi-info-layer,
 #spreadOutput .spread-card.relphi-surface:focus-within .spread-info-layer.relphi-info-layer,
@@ -4958,8 +4958,8 @@ body:has(.suggested-questions) main {
   transform: translateY(.35rem) !important;
   transition: opacity .18s ease, transform .18s ease !important;
 }
-.or-card:hover .or-card-layer.relphi-info-layer,
-.or-card:focus-within .or-card-layer.relphi-info-layer { opacity: 1 !important; transform: translateY(0) !important; pointer-events: auto !important; }
+.or-card:not(.card-row-card):hover .or-card-layer.relphi-info-layer,
+.or-card:not(.card-row-card):focus-within .or-card-layer.relphi-info-layer { opacity: 1 !important; transform: translateY(0) !important; pointer-events: auto !important; }
 .or-layer-head.relphi-info-static { flex: 0 0 auto !important; z-index: 9 !important; }
 .or-card-title-banner.card-title-link {
   display: block !important;
@@ -12244,12 +12244,12 @@ label {
   cursor: grab !important;
 }
 .card-row-board .or-card.card-row-card .or-card-layer.relphi-info-layer {
-  pointer-events: auto !important;
+  pointer-events: none !important;
 }
-.card-row-board .or-card.card-row-card:hover .or-card-layer.relphi-info-layer,
-.card-row-board .or-card.card-row-card:focus-within .or-card-layer.relphi-info-layer {
+.card-row-board .or-card.card-row-card[data-description-open] .or-card-layer.relphi-info-layer:not([inert]) {
   opacity: 1 !important;
   transform: translateY(0) !important;
+  pointer-events: auto !important;
 }
 .card-row-board .or-card.card-row-card .or-card-title-banner {
   position: sticky;
