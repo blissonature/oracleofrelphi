@@ -135,6 +135,72 @@ try{
     for(let i=0;i<78;i++)if(i!==point.i)await card(i).press('Enter');
     assert.equal(await dialog.locator('[aria-pressed=true]').count(),77);await reveal().click();await dialog.waitFor({state:'detached'});
     const capped=await snap();assert.equal(capped.shortList.length,77);assert.equal(capped.rowDrawDeck.length,1);assert.equal(await draw.isDisabled(),true);verify(capped);
+
+    // Real shipped Celtic Cross: ten picks in one fan, ten hidden positions.
+    await page.locator('#clearShortListCardsOnly').click();
+    await page.locator('#relphiBoardSettingsButton').click();
+    await page.locator('#relphiDrawAnimations').check();
+    await page.locator('#relphiConfirmFreeSettings').click();
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.locator('[data-reading-method="templates"]').click();
+    await page.locator('[data-template-id="celtic-cross-10"]').click();
+    await page.locator('#relphiApplyOptions').click();
+    await draw.click();
+    await page.locator('[data-attune-random]').click();
+    await done().click();
+    const picks=[8,3,12,0,9,16,2,11,7,20];
+    await card(picks[0]).waitFor({state:'visible'});
+    await page.waitForFunction(()=>!document.querySelector('[data-fan-index="8"]')?.disabled);
+    const celticDeck=(await snap()).rowDrawDeck;
+    for(const i of picks)await card(i).press('Enter');
+    await card(21).press('Enter');
+    assert.equal(await dialog.locator('[aria-pressed=true]').count(),10);
+    assert.equal(await card(21).getAttribute('aria-pressed'),'false');
+    await reveal().click();await dialog.waitFor({state:'detached'});
+    const celtic=await snap();
+    assert.equal(celtic.rowActiveLayout.id,'celtic-cross-10');
+    assert.deepEqual(celtic.shortList,picks.map(i=>celticDeck[i].cardId));
+    assert.deepEqual(celtic.rowCardFaceDown,Array(10).fill(true));
+    assert.equal(await page.locator('[data-row-face-down=true]').count(),10);
+    assert.equal(await page.locator('.card-row-board [data-row-card]:not([data-row-face-down])').count(),0);
+    assert.equal(await page.locator('#relphiFocusConsult').isDisabled(),true);
+    verify(celtic);
+    await page.locator('[data-row-index="0"] [data-row-face-down]').press('Enter');
+    await page.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.capture().rowCardFaceDown[0]===false);
+    await page.locator('[data-row-index="0"] [data-row-card]:not([data-row-face-down])').waitFor();
+    assert.equal(await page.locator('[data-row-face-down=true]').count(),9);
+    await page.locator('[data-row-index="2"] [data-row-face-down]').press('Enter');
+    await page.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.capture().rowCardFaceDown[2]===false);
+    const celticTurned=await snap();
+    assert.deepEqual(celticTurned.rowDrawDeck,celtic.rowDrawDeck);
+    assert.deepEqual(celticTurned.shortList,celtic.shortList);
+    assert.equal(celticTurned.rowCardFaceDown.filter(Boolean).length,8);
+    verify(celticTurned);
+    await page.reload();await page.getByRole('button',{name:'Resume Sacred-Reading Mode'}).click();
+    assert.deepEqual((await snap()).rowCardFaceDown,celticTurned.rowCardFaceDown);
+    assert.equal(await page.locator('[data-row-face-down=true]').count(),8);
+
+    // Bespoke uses the actual question count instead of the free 77-card cap.
+    await page.locator('#clearShortListCardsOnly').click();
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.locator('[data-reading-method="bespoke"]').click();
+    await page.locator('[data-position-label="0"]').fill('First question');
+    await page.locator('#relphiAddPosition').click();
+    await page.locator('[data-position-label="1"]').fill('Second question');
+    await page.locator('#relphiAddPosition').click();
+    await page.locator('[data-position-label="2"]').fill('Third question');
+    await page.locator('#relphiApplyOptions').click();
+    await draw.click();
+    await page.locator('[data-attune-random]').click();
+    await done().click();await reveal().waitFor();
+    for(const i of [2,5,1,0])await card(i).press('Enter');
+    assert.equal(await dialog.locator('[aria-pressed=true]').count(),3);
+    await reveal().click();await dialog.waitFor({state:'detached'});
+    const bespoke=await snap();
+    assert.equal(bespoke.rowSacredMethod,'bespoke');
+    assert.deepEqual(bespoke.rowCardFaceDown,[true,true,true]);
+    assert.equal(await page.locator('[data-row-face-down=true]').count(),3);
+    verify(bespoke);
     assert.deepEqual(errors,[]);console.log('PASS seeded shuffle and replay '+viewport.width+'px '+url);await page.close();
   }
 }finally{await browser.close();}
