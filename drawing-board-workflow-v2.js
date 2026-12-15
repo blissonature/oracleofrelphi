@@ -2660,12 +2660,12 @@
     throw new Error('Choose a valid sky source.');
   }
   function astrologyHouseSystemMarkup(session,disabled=false) {
-    const value=session.astrologyHouseSystem||'whole-sign',options=[['whole-sign','Whole Sign'],['equal-house','Equal House'],['porphyry','Porphyry'],['placidus','Placidus'],['alcabitius','Alcabitius'],['regiomontanus','Regiomontanus'],['campanus','Campanus'],['koch','Koch']];
+    const value=window.RelphiSkyConnector?.houseSystem?.()||'whole-sign',options=[['whole-sign','Whole Sign'],['equal-house','Equal House'],['porphyry','Porphyry'],['placidus','Placidus'],['alcabitius','Alcabitius'],['regiomontanus','Regiomontanus'],['campanus','Campanus'],['koch','Koch']];
     return '<details class="relphi-astrology-advanced" data-astrology-advanced '+(session.astrologyAdvanced?'open':'')+'>'+
       '<summary><strong>Advanced</strong><span>House system · '+escapeHtml(options.find(([v])=>v===value)?.[1]||'Whole Sign')+'</span></summary>'+
       '<div class="relphi-astrology-advanced-body">'+
         '<p>Only change this if you intentionally want a different house division for this reading.</p>'+
-        '<label class="relphi-astrology-house-system"><span>House system</span><select data-astrology-house-system '+(disabled?'disabled':'')+'>'+options.map(([v,n])=>'<option value="'+v+'" '+(value===v?'selected':'')+'>'+n+'</option>').join('')+'</select><small>Chosen for this reading; Saved Skies stay house-system-neutral.</small></label>'+
+        '<label class="relphi-astrology-house-system"><span>House system</span><select data-astrology-house-system '+(disabled?'disabled':'')+'>'+options.map(([v,n])=>'<option value="'+v+'" '+(value===v?'selected':'')+'>'+n+'</option>').join('')+'</select><small>Shared with Sky Connector; both skies use this system. Saved Skies stay house-system-neutral.</small></label>'+
       '</div>'+
     '</details>';
   }
@@ -3148,7 +3148,7 @@
     });
     syncAstrologyCategoryBoxes();
     drawer.querySelector('[data-astrology-advanced]')?.addEventListener('toggle',event=>{session.astrologyAdvanced=!!event.currentTarget.open;});
-    drawer.querySelector('[data-astrology-house-system]')?.addEventListener('change',event=>{session.astrologyHouseSystem=event.target.value;session.astrologyAdvanced=true;session.astrologyAnalysis=null;session.astrologyResolved=null;renderOptions(root);});
+    drawer.querySelector('[data-astrology-house-system]')?.addEventListener('change',event=>{window.RelphiSkyConnector?.setHouseSystem?.(event.target.value);session.astrologyAdvanced=true;session.astrologyAnalysis=null;session.astrologyResolved=null;renderOptions(root);});
     drawer.querySelectorAll('[data-astrology-sky-source]').forEach(select=>select.addEventListener('change',()=>{
       const slot=select.dataset.astrologySkySource==='B'?'B':'A';
       session[slot==='B'?'astrologySkyBSource':'astrologySkyASource']=select.value||'here-now';
@@ -3160,10 +3160,11 @@
       const status=drawer.querySelector('[data-astrology-sky-status]');
       if(button){button.disabled=true;button.textContent='Preparing…'} if(status)status.textContent='Resolving the selected sky'+(mode==='AB'?'s':'')+'…';
       try{
-        const skyA=await astrologyResolveSource(session.astrologySkyASource||'here-now');
-        const skyB=mode==='AB'?await astrologyResolveSource(session.astrologySkyBSource||'here-now'):null;
+        const houseSystem=window.RelphiSkyConnector?.houseSystem?.()||'whole-sign',bridge=optionsBridge();
+        const skyA=bridge.resolveSkyHouses(await astrologyResolveSource(session.astrologySkyASource||'here-now'),houseSystem);
+        const skyB=mode==='AB'?bridge.resolveSkyHouses(await astrologyResolveSource(session.astrologySkyBSource||'here-now'),houseSystem):null;
         if(optionsSession!==session||session.path!=='astro'||!configuringCrafted())return;
-        session.astrologyResolved={mode,skyA,skyB,houseSystem:session.astrologyHouseSystem||'whole-sign',resolvedAt:new Date().toISOString()};
+        session.astrologyResolved={mode,skyA,skyB,houseSystem,resolvedAt:new Date().toISOString()};
         session.astrologyQuestionSelection={};
         session.astrologyAnalysis=astrologyAnalyzeResolved(skyA,skyB);
         draft.labels=session.astrologyAnalysis.questions.slice(0,3).map(q=>q.text);
@@ -4094,6 +4095,7 @@
     const keywordMode=meta.keywordMatchMode==='all'?'all':'any';
     const cardSource=freeManual?'physical':String(meta.cardSource||'digital')==='physical'?'physical':'digital';
     const cardCount=Math.max(1,Number(meta.cardCount)||1),linkTo=String(meta.linkTo??'');
+    if(cardSource==='digital'&&linkTo===''){attuneIndex=-1;drawInto(item,index);return true;}
     const questionCardCount=Math.max(1,Number(meta.questionCardCount)||cardCount);
     const questionCardIndex=Math.max(0,Number(meta.questionCardIndex)||0);
     const linkedIndex=linkTo!==''?Number(linkTo):null,linkedCard=Number.isInteger(linkedIndex)?cardAt(linkedIndex,root):null;
