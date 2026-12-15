@@ -77,6 +77,62 @@ function verify(snapshot){
 }
 const browser=await chromium.launch();
 try{
+  // Exercise the full-motion bridge, not merely the reduced-motion shuffle
+  // state machine. Each back must genuinely bend, then flatten and clean up.
+  for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
+    const page=await browser.newPage({viewport,hasTouch:viewport.width<700,reducedMotion:'no-preference'});
+    const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(45000);
+    try{
+      await page.goto(preview||base+'/drawing-board.html');
+      const shuffle=page.locator('#relphiShuffleDeck'),dialog=page.locator('.relphi-deck-fan-dialog');
+      await shuffle.waitFor();
+      await shuffle.click();
+      const fan=dialog.locator('[data-deck-fan]');
+      await page.waitForFunction(()=>{
+        const fan=document.querySelector('[data-deck-fan][data-bridge-phase]');
+        if(!fan)return false;
+        const card=fan.querySelector('[data-fan-index]');
+        const strips=card?.querySelectorAll('[data-bridge-slice]');
+        if(strips?.length!==12)return false;
+        const a=new DOMMatrixReadOnly(getComputedStyle(strips[0]).transform);
+        const b=new DOMMatrixReadOnly(getComputedStyle(strips[6]).transform);
+        return Math.abs(a.c-b.c)>.25&&a.a<.95;
+      });
+      const bent=await fan.evaluate(fan=>{
+        const cards=[...fan.querySelectorAll('[data-fan-index]')];
+        const allBacks=cards.every(card=>{
+          const img=card.querySelector('img');
+          const strips=[...card.querySelectorAll('[data-bridge-slice]')];
+          return img&&getComputedStyle(img).visibility==='hidden'&&strips.length===12&&strips.every(s=>s.style.backgroundImage.includes(img.currentSrc||img.src));
+        });
+        return {count:cards.length,allBacks,blocked:cards.every(c=>c.disabled),doneDisabled:fan.parentElement.querySelector('[data-fan-cancel]').disabled};
+      });
+      assert.equal(bent.count,78);assert.equal(bent.allBacks,true);assert.equal(bent.blocked,true);assert.equal(bent.doneDisabled,true);
+      await page.waitForFunction(()=>{
+        const fan=document.querySelector('[data-deck-fan][data-bridge-phase="cascade"]');
+        if(!fan)return false;
+        const strips=fan.querySelectorAll('[data-bridge-slice="0"]');
+        if(strips.length<2)return false;
+        const a=new DOMMatrixReadOnly(getComputedStyle(strips[0]).transform);
+        const b=new DOMMatrixReadOnly(getComputedStyle(strips[strips.length-1]).transform);
+        return Math.abs(a.a-b.a)>.035;
+      });
+      const done=dialog.getByRole('button',{name:'Finish shuffling'});
+      await done.waitFor();await page.waitForFunction(()=>!document.querySelector('[data-bridge-phase]')&&!document.querySelector('[data-fan-cancel]').disabled);
+      assert.equal(await fan.locator('[data-bridge-slice]').count(),0);
+      const top=dialog.getByRole('button',{name:'Riffle the deck again'});
+      assert.equal(await top.locator('img').evaluate(img=>getComputedStyle(img).visibility),'visible');
+      const before=await page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture());
+      verify(before);assert.equal(before.rowShuffleCount,1);
+      if(viewport.width<700)await top.tap();else await top.click();
+      await page.waitForFunction(()=>!!document.querySelector('[data-bridge-phase]'));
+      await done.click();
+      const after=await page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture());
+      verify(after);assert.equal(after.rowShuffleCount,2);assert.equal(await dialog.count(),0);
+      assert.deepEqual(errors,[]);
+      console.log('Full-motion flexible bridge verified at '+viewport.width+'×'+viewport.height);
+    }finally{await page.close();}
+  }
   for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
     const page=await browser.newPage({viewport,hasTouch:viewport.width<700,reducedMotion:'reduce'});
     const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(45000);
