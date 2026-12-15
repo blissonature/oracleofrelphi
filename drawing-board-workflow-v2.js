@@ -1270,8 +1270,10 @@
     free.className='relphi-free-settings';
     draft.stickers=false;
     const prefs=freeSettingsSession.uiPrefs ||= drawUIPrefs();
+    freeSettingsSession.cardBack ??= optionsBridge()?.cardBackChoice?.()||'classic';
     freeSettingsSession.descriptionLayers ??= optionsBridge()?.descriptionLayersEnabled?.()!==false;
     free.innerHTML=(craftedReadingActive()?'':'<div class="relphi-free-settings-fields"><label class="relphi-free-pack">Sub-pack<select id="relphiFreePack">'+packOptions(draft.pack||'full')+'</select></label>'+keywordDraftMarkup(draft)+'<div class="relphi-free-toggles"><label><input id="relphiFreeReversals" type="checkbox" '+(draft.reversals!==false?'checked':'')+'> Reversals</label><label><input id="relphiFreeRepeats" type="checkbox" '+(draft.repeats?'checked':'')+'> Repeats</label></div></div>')+'<div class="relphi-free-toggles"><label><input id="relphiFanPicker" type="checkbox" '+(prefs.fan?'checked':'')+' '+(draft.repeats?'disabled':'')+'> Fan Picker</label><label><input id="relphiDrawAnimations" type="checkbox" '+(prefs.animations?'checked':'')+'> Animations</label><label><input id="relphiDescriptionLayers" type="checkbox" '+(freeSettingsSession.descriptionLayers?'checked':'')+'> Description Layers</label></div><div class="relphi-board-settings-footer"><button type="button" id="relphiCancelFreeSettings">Cancel</button><button type="button" id="relphiConfirmFreeSettings" class="primary">Confirm</button></div>';
+    const backs=document.createElement('label');backs.className='relphi-card-back-setting';backs.innerHTML='<span>Card Back</span><select id="relphiCardBackChoice"><option value="classic">Classic</option><option value="emblem">Emblem</option></select>';const backSelect=backs.querySelector('select');backSelect.value=freeSettingsSession.cardBack;backSelect.onchange=()=>{freeSettingsSession.cardBack=backSelect.value;};free.querySelector('.relphi-board-settings-footer').before(backs);
     if(!readingActive()&&currentSnapshot()?.rowDrawAudit){
       const surrender=document.createElement('button');surrender.type='button';surrender.id='relphiSurrenderDeck';surrender.textContent='Relinquish the Deck';surrender.title='Restore sequential order and upright orientation';
       surrender.onclick=()=>{if(!window.confirm('Relinquish the deck? Its accumulated order and orientations will be lost. Saved reading records are unchanged.'))return;if(optionsBridge()?.surrenderDeck?.()){settingsBaseline=currentSnapshot();showBoardToast('The deck has returned to sequential order.',{title:'Deck relinquished'});renderFreeSettings(root);}};
@@ -1359,6 +1361,7 @@
     if(!root||!freeSettingsSession)return;
     const draft=clone(freeSettingsSession.draft);
     if(freeSettingsSession.uiPrefs)writeDrawUIPrefs(freeSettingsSession.uiPrefs);
+    optionsBridge()?.setCardBackChoice?.(freeSettingsSession.cardBack);
     if(typeof freeSettingsSession.descriptionLayers==='boolean')optionsBridge()?.setDescriptionLayersEnabled?.(freeSettingsSession.descriptionLayers);
     draft.stickers=false;
     if(!craftedReadingActive()&&!readingActive()){applyDrawSettings(draft);writeStickerVisibility(false);try{localStorage.setItem('relphiFreeDrawPreferences',JSON.stringify(draft));}catch(_){}}
@@ -5535,7 +5538,7 @@
         button.setAttribute('aria-label','Choose card '+(i+1)+' of '+count);
         if(multi)button.setAttribute('aria-pressed','false');
         button.style.cssText='position:absolute;left:calc(50% - '+cardW/2+'px);top:calc(50% - '+cardH/2+'px);width:'+cardW+'px;height:'+cardH+'px;padding:0;border:0;background:transparent;transform-origin:center;cursor:pointer;touch-action:none';
-        const img=document.createElement('img');img.src='assets/tarot/rws/relphi-card-back.svg?v=20261209-living-axis';img.alt='';img.draggable=false;img.style.cssText='display:block;width:100%;height:100%;border-radius:4px;box-shadow:0 2px 5px #0006;pointer-events:none;transition:transform 100ms ease,filter 100ms ease';
+        const img=document.createElement('img');img.src=optionsBridge().cardBackPath();img.alt='';img.draggable=false;img.style.cssText='display:block;width:100%;height:100%;border-radius:4px;box-shadow:0 2px 5px #0006;pointer-events:none;transition:transform 100ms ease,filter 100ms ease';
         const marker=document.createElement('span');marker.hidden=true;marker.style.cssText='position:absolute;top:4px;left:4px;border-radius:50%;min-width:20px;padding:2px 4px;background:#f5d99b;color:#321d19;font-weight:bold;pointer-events:none';
         button.append(img,marker);fan.append(button);
         button.style.transform=shuffleOnly||(!reduce&&count>1)?stack:final;
