@@ -4941,7 +4941,10 @@
     if (entry) {
       const source=ledgerBridge()?.drawingBoardReadingEntries?.().find(item=>item.index===index);
       const title=source?.title||ledgerBridge()?.titleFor?.(cardId)||cardId;
-      const target=new URL('/tarot.html',location.origin);
+      const previewRef=document.body.dataset.relphiLedgerPreviewRef||'';
+      const exactPreview=/^[0-9a-f]{40}$/i.test(previewRef);
+      const target=new URL(exactPreview?'/drawing-board-preview/tarot.html':'/tarot.html',location.origin);
+      if(exactPreview)target.searchParams.set('ref',previewRef);
       target.searchParams.set('card',cardId);
       target.searchParams.set('filter',title.split(' / ')[0]);
       entry.innerHTML='<div class="full-entry-title-block"><h2>'+escapeHtml(title)+'</h2>'+
