@@ -5647,9 +5647,12 @@
           // canvas presents those same face-down cards from split to rest.
           const offset=Math.min(cardH*.43,stageW*.22);
           const split=buttons.map((entry,rank)=>{
-            const source=presentation.order[rank],side=source<presentation.cut?-1:1;
+            const source=presentation.order[rank],sourceSide=source<presentation.cut?-1:1;
             const rot=presentation.rotation,rotated=!!(rot&&source>=rot.offset&&source<rot.offset+rot.length);
-            return {entry,rank,side,source,rotated};
+            // Position the packets so their upper short edges turn outward.
+            // Spatial placement is independent of their audited source order.
+            const side=rot?.length?(rotated?1:-1):sourceSide;
+            return {entry,rank,side,sourceSide,source,rotated};
           });
           const back=buttons[0].button.firstElementChild;
           try{await back.decode();}catch(_){}
@@ -5755,7 +5758,7 @@
             const bridgeRise=680,bridgeSpan=720,bridgeRelease=720;
             const bridgeEnd=riffleEnd+bridgeRise+bridgeSpan+bridgeRelease,settleTime=650,total=bridgeEnd+settleTime;
             const layer=card=>card.rank/Math.max(1,count-1);
-            const packetY=card=>-cardH*.055*(card.side<0?card.source/Math.max(1,presentation.cut-1):(card.source-presentation.cut)/Math.max(1,count-presentation.cut-1));
+            const packetY=card=>-cardH*.055*(card.sourceSide<0?card.source/Math.max(1,presentation.cut-1):(card.source-presentation.cut)/Math.max(1,count-presentation.cut-1));
             const joinedX=card=>card.side*cardH*.13;
             const joinedY=card=>-layer(card)*cardH*.065;
             const finalTurn=-angle(split[count-1]); // the visible top finishes upright
@@ -5798,6 +5801,11 @@
               // A single compact observation for full-motion acceptance.
               canvas.dataset.shuffleBend=phaseBend.toFixed(3);
               canvas.dataset.shuffleRoll=phaseRoll.toFixed(2);
+              if(phase==='split'){
+                const q=ease(t/splitTime);
+                canvas.dataset.leftPacketRoll=(angle(split.find(card=>card.side<0))*q).toFixed(2);
+                canvas.dataset.rightPacketRoll=(angle(split.find(card=>card.side>0))*q).toFixed(2);
+              }
             };
             try{
               render(0);
