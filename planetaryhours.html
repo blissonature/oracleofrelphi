@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <link href="favicon.ico" rel="icon" type="image/x-icon"/>
-<title>Planetary Hours | Oracle of Relphi</title>
+<title>Planetary Calendar | Oracle of Relphi</title>
 <link rel="stylesheet" href="style.css?v=347"/>
 <link rel="stylesheet" href="relphi-design-system.css?v=1"/>
 <style>
@@ -1455,11 +1455,14 @@
   /* Planetary Calendar day view: the 24 hours are a chronological journal surface. */
   .ph-planetary-calendar { box-sizing:border-box; padding:clamp(.7rem,2.4vw,1.5rem); border:1px solid var(--relphi-board-line); border-radius:var(--relphi-radius-xl); background:var(--relphi-board-paper); color:var(--relphi-board-ink); box-shadow:none; }
   .ph-calendar-header { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:.85rem 1rem; border-bottom:1px solid var(--relphi-board-line); padding-bottom:1rem; }
-  .ph-calendar-header h2 { text-align:left; margin:.1rem 0 .45rem; font-size:clamp(1.6rem,3.4vw,2.45rem); line-height:1.1; font-weight:650; }
+  .ph-calendar-header h1 { text-align:left; margin:.1rem 0 .45rem; font-size:clamp(1.6rem,3.4vw,2.45rem); line-height:1.1; font-weight:650; }
   .ph-calendar-header .eyebrow { margin:0 0 .3rem; color:var(--relphi-board-muted); font:800 .72rem/1.3 Montserrat,Arial,sans-serif; text-transform:uppercase; letter-spacing:.09em; }
   .ph-calendar-date { margin:.15rem 0; text-align:left; font-size:clamp(1.05rem,2.5vw,1.45rem); line-height:1.25; font-weight:850; }
   .ph-calendar-frame-note { margin:.3rem 0 0; max-width:40rem; color:var(--relphi-board-muted); font-size:.85rem; line-height:1.45; }
-  .ph-calendar-nav { grid-column:1/-1; display:grid; grid-template-columns:auto auto minmax(8rem,1fr) auto auto; align-items:center; gap:.4rem; width:100%; }
+  .ph-calendar-nav { grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; width:100%; }
+  .ph-calendar-date-navigation:not([hidden]) { display:grid; flex:1 1 20rem; grid-template-columns:44px minmax(0,1fr) auto 44px; align-items:center; gap:.4rem; min-width:0; }
+  .ph-calendar-hour-view { margin-top:1rem; min-width:0; }
+  .ph-calendar-hour-view[hidden], .ph-calendar-secondary-controls[hidden], .ph-calendar-day-view[hidden], .ph-calendar-month-view[hidden], .ph-calendar-date-navigation[hidden] { display:none; }
   .ph-calendar-view-toggle { display:inline-flex; align-items:center; border-bottom:1px solid var(--relphi-board-line); gap:0; }
   .ph-calendar-nav button,
   .ph-calendar-date-control input { box-sizing:border-box; min-height:44px; margin:0; border:1px solid var(--relphi-board-line-strong); border-radius:var(--relphi-radius-md); background:var(--relphi-board-surface); color:var(--relphi-board-ink); font:800 .82rem/1.15 Montserrat,Arial,sans-serif; box-shadow:none; }
@@ -1776,9 +1779,10 @@
     .ph-calendar-day-ruler-context #dayRulerFocus { display:block !important; margin-top:.24rem !important; color:#555 !important; font-size:.8rem !important; line-height:1.35 !important; font-weight:700 !important; }
     .ph-calendar-header { align-items:start; grid-template-columns:minmax(0,1fr); }
     .ph-calendar-record { justify-self:start; }
-    .ph-calendar-nav { grid-template-columns:44px minmax(0,1fr) auto 44px; }
+    .ph-calendar-nav { align-items:stretch; }
+    .ph-calendar-date-navigation:not([hidden]) { flex-basis:100%; }
     .ph-calendar-date-control { min-width:0; }
-    .ph-calendar-view-toggle { grid-column:1 / -1; width:max-content; }
+    .ph-calendar-view-toggle { width:max-content; }
     .ph-calendar-date-control input { width:100%; min-width:0; box-sizing:border-box; }
       .ph-calendar-timeline::before { left:3.7rem; }
     .ph-calendar-hour { grid-template-columns:3.15rem minmax(0,1fr); gap:.55rem; }
@@ -1796,7 +1800,7 @@
 <style>/* v319 Planetary Hours system time visibility */ .ph-row-system-time{display:inline-flex!important}.ph-row-system-time input:disabled{opacity:.7;background:#f7f3ed;color:#444}  /* Primary instrument: day + Moon | living hour | local sky + Wanderer. */
   .ph-top-instrument-grid {
     display:grid;
-    grid-template-columns:minmax(235px,.82fr) minmax(390px,1.5fr) minmax(255px,.92fr);
+    grid-template-columns:minmax(0,.82fr) minmax(0,1.5fr) minmax(0,.92fr);
     gap:1rem;
     align-items:start;
     margin:0;
@@ -2103,10 +2107,8 @@
 <body>
 <div id="nav-placeholder"></div>
 <main class="planetary-page">
-  <h1>Planetary <span class="red">Hours</span></h1>
-  <p class="planetary-subtitle">A living heptagram, hour clock, and local sky guide.</p>
 
-  <section class="ph-panel ph-settings ph-where-when-shell" id="controls" aria-label="Planetary hours where and when">
+  <section class="ph-panel ph-settings ph-where-when-shell" id="controls" aria-label="Planetary calendar where and when">
     <details id="settingsDetails">
       <summary><span class="ph-where-when-title">Where and When</span><span class="ph-settings-summary" id="settingsSummary">—</span></summary>
       <div class="ph-settings-body ph-where-when-editor">
@@ -2176,7 +2178,107 @@
     </details>
   </section>
 
-  <section class="ph-panel" id="daySummary">
+  <section class="ph-panel ph-planetary-calendar" id="tableSection" aria-labelledby="planetaryCalendarHeading">
+    <div class="ph-calendar-header">
+      <div>
+        <p class="eyebrow" id="calendarViewEyebrow">Planetary calendar · Day</p>
+        <h1 id="planetaryCalendarHeading">Planetary <span class="red">Calendar</span></h1>
+        <p class="ph-calendar-date" id="calendarDayTitle">—</p>
+        <p class="ph-tiny ph-calendar-frame-note" id="calendarFrameNote">The planetary day runs from local sunrise to the following sunrise.</p>
+      </div>
+      <a href="record.html" class="ph-calendar-record" aria-label="Quick record audio in Planetary Calendar">● Record</a>
+      <div class="ph-calendar-nav" aria-label="Planetary calendar navigation">
+        <div class="ph-calendar-view-toggle" role="group" aria-label="Calendar view">
+          <button id="calendarMonthViewButton" type="button" aria-pressed="false">Month</button>
+          <button id="calendarDayViewButton" class="is-active" type="button" aria-pressed="true">Day</button>
+          <button id="calendarHourViewButton" type="button" aria-pressed="false">Hour</button>
+        </div>
+        <div class="ph-calendar-date-navigation" id="calendarDateNavigation">
+        <button class="ph-calendar-nav-button" id="calendarPrevDay" type="button" aria-label="Previous planetary day">←</button>
+        <label class="ph-calendar-date-control"><span class="ph-sr-only">Jump to date</span><input id="calendarDatePick" type="date"/></label>
+        <button class="ph-calendar-today" id="calendarToday" type="button">Today</button>
+        <button class="ph-calendar-nav-button" id="calendarNextDay" type="button" aria-label="Next planetary day">→</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="ph-calendar-secondary-controls" id="calendarSecondaryControls">
+      <details class="ph-calendar-sky-calendars" id="calendarSkyCalendars">
+        <summary><span>Calendars</span><span class="ph-calendar-sky-count" id="calendarSkyCount">0 shown</span></summary>
+        <div class="ph-calendar-sky-calendars-body">
+          <div class="ph-calendar-default-sky-control">
+            <label for="calendarPersonalSkySelect">Default</label>
+            <select id="calendarPersonalSkySelect" aria-label="Default saved sky"></select>
+          </div>
+          <div class="ph-calendar-sky-overlay-list" id="calendarSkyOverlayList" aria-label="Saved sky calendar overlays"></div>
+          <p class="ph-calendar-personal-source" id="calendarPersonalSource">Turn on saved skies to overlay their transits.</p>
+          <p class="ph-tiny ph-calendar-sky-note">Default marks the primary saved sky. Shown calendars are independent and can be combined.</p>
+        </div>
+      </details>
+      <details class="ph-calendar-display" id="calendarDisplay">
+        <summary><span>Display options</span><span class="ph-calendar-display-summary" id="calendarDisplaySummary">Glyphs · Names</span></summary>
+        <div class="ph-calendar-display-body" id="calendarDisplayOptions"><fieldset class="ph-calendar-option-group"><legend>Event types</legend><p class="ph-tiny">Choose what appears on your calendar. Rise and set times appear in Day view only.</p>
+          <label><input type="checkbox" data-calendar-event-type="sunHorizon"><span>Sunrise &amp; sunset</span></label>
+          <label><input type="checkbox" data-calendar-event-type="moonHorizon"><span>Moonrise &amp; moonset</span></label>
+          <label><input type="checkbox" data-calendar-event-type="ingress" checked><span>Sign ingresses</span></label>
+          <label><input type="checkbox" data-calendar-event-type="station" checked><span>Stations (direct / retrograde)</span></label>
+          <label><input type="checkbox" data-calendar-event-type="conjunction" checked><span>Planetary conjunctions</span></label>
+          <label><input type="checkbox" data-calendar-event-type="lunation" checked><span>New &amp; full Moons</span></label>
+          <label><input type="checkbox" data-calendar-event-type="personal" checked><span>Saved-sky transits</span></label>
+          <label><input type="checkbox" data-calendar-event-type="alert" checked><span>Saved alert occurrences</span></label>
+          </fieldset><fieldset class="ph-calendar-option-group"><legend>Event details</legend>
+          <label><input type="checkbox" id="calendarDisplayGlyphs" checked><span>Glyphs</span></label>
+          <label><input type="checkbox" id="calendarDisplayNames" checked><span>Names</span></label>
+          <label><input type="checkbox" id="calendarDisplayReferents"><span>Referents</span></label>
+          </fieldset>
+        </div>
+      </details>
+    </div>
+
+    <div class="ph-calendar-day-view" id="calendarDayView">
+    <div class="ph-calendar-events-context ph-calendar-events-wide">
+      <p class="ph-calendar-context-label">Events in this planetary day</p>
+      <div class="ph-calendar-event-lane" id="calendarEventLane" aria-live="polite"></div>
+        <details class="ph-calendar-alerts" id="calendarAlerts">
+          <summary><span>Alerts</span><span class="ph-calendar-alert-count" id="calendarAlertCount">0</span></summary>
+          <div class="ph-calendar-alert-body">
+            <div class="ph-calendar-alert-list" id="calendarAlertList"></div>
+            <div class="ph-calendar-alert-builder">
+              <label><span>Event</span><select id="calendarAlertType">
+                <option value="ingress">Ingress</option>
+                <option value="aspect">Exact aspect</option>
+                <option value="station">Station</option>
+                <option value="degree">Reaches degree</option>
+                <option value="rise">Rise</option>
+                <option value="set">Set</option>
+              </select></label>
+              <label><span>Body</span><select id="calendarAlertBody"></select></label>
+              <label class="ph-alert-target-body"><span>Other body</span><select id="calendarAlertTargetBody"></select></label>
+              <label class="ph-alert-aspect"><span>Aspect</span><select id="calendarAlertAspect">
+                <option value="0">Conjunction · 0°</option>
+                <option value="60">Sextile · 60°</option>
+                <option value="90">Square · 90°</option>
+                <option value="120">Trine · 120°</option>
+                <option value="180">Opposition · 180°</option>
+              </select></label>
+              <label class="ph-alert-sign"><span>Sign</span><select id="calendarAlertSign"></select></label>
+              <label class="ph-alert-degree"><span>Degree</span><input id="calendarAlertDegree" type="number" min="0" max="29" step="1" value="0"/></label>
+              <label class="ph-alert-minute"><span>Minute</span><input id="calendarAlertMinute" type="number" min="0" max="59" step="1" value="0"/></label>
+              <button class="ph-calendar-alert-add" id="calendarAlertAdd" type="button">Add alert</button>
+            </div>
+            <div class="ph-calendar-alert-notify-row">
+              <button id="calendarAlertNotifications" type="button">Enable browser notifications</button>
+              <span class="ph-tiny" id="calendarAlertStatus">Astronomy Engine calculates the next exact event.</span>
+            </div>
+          </div>
+        </details>
+        <p class="ph-calendar-note-summary" id="calendarNoteSummary">No journal notes on this planetary day yet.</p>
+    </div>
+
+    <div class="ph-calendar-timeline" id="planetaryDayTimeline" aria-label="Twenty-four planetary hours"></div>
+    </div>
+
+  <section class="ph-calendar-hour-view" id="daySummary" hidden aria-label="Planetary calendar hour view">
     <div class="ph-top-instrument-grid" aria-label="Planetary day, living hour, and local sky">
       <div class="ph-top-left-stack">
         <div class="ph-day-frame ph-top-day-frame" aria-label="Planetary day ruler and solar frame">
@@ -2346,109 +2448,10 @@
       </section>
   </section>
 
-
-
-  <section class="ph-panel ph-planetary-calendar" id="tableSection" aria-labelledby="planetaryCalendarHeading">
-    <div class="ph-calendar-header">
-      <div>
-        <p class="eyebrow" id="calendarViewEyebrow">Planetary calendar · Day</p>
-        <h2 id="planetaryCalendarHeading">Planetary <span class="red">Calendar</span></h2>
-        <p class="ph-calendar-date" id="calendarDayTitle">—</p>
-        <p class="ph-tiny ph-calendar-frame-note" id="calendarFrameNote">The planetary day runs from local sunrise to the following sunrise.</p>
-      </div>
-      <a href="record.html" class="ph-calendar-record" aria-label="Quick record audio in Planetary Calendar">● Record</a>
-      <div class="ph-calendar-nav" aria-label="Planetary calendar navigation">
-        <div class="ph-calendar-view-toggle" role="group" aria-label="Calendar view">
-          <button id="calendarMonthViewButton" type="button" aria-pressed="false">Month</button>
-          <button id="calendarDayViewButton" class="is-active" type="button" aria-pressed="true">Day</button>
-        </div>
-        <button class="ph-calendar-nav-button" id="calendarPrevDay" type="button" aria-label="Previous planetary day">←</button>
-        <label class="ph-calendar-date-control"><span class="ph-sr-only">Jump to date</span><input id="calendarDatePick" type="date"/></label>
-        <button class="ph-calendar-today" id="calendarToday" type="button">Today</button>
-        <button class="ph-calendar-nav-button" id="calendarNextDay" type="button" aria-label="Next planetary day">→</button>
-      </div>
-    </div>
-
-    <div class="ph-calendar-secondary-controls">
-      <details class="ph-calendar-sky-calendars" id="calendarSkyCalendars">
-        <summary><span>Calendars</span><span class="ph-calendar-sky-count" id="calendarSkyCount">0 shown</span></summary>
-        <div class="ph-calendar-sky-calendars-body">
-          <div class="ph-calendar-default-sky-control">
-            <label for="calendarPersonalSkySelect">Default</label>
-            <select id="calendarPersonalSkySelect" aria-label="Default saved sky"></select>
-          </div>
-          <div class="ph-calendar-sky-overlay-list" id="calendarSkyOverlayList" aria-label="Saved sky calendar overlays"></div>
-          <p class="ph-calendar-personal-source" id="calendarPersonalSource">Turn on saved skies to overlay their transits.</p>
-          <p class="ph-tiny ph-calendar-sky-note">Default marks the primary saved sky. Shown calendars are independent and can be combined.</p>
-        </div>
-      </details>
-      <details class="ph-calendar-display" id="calendarDisplay">
-        <summary><span>Display options</span><span class="ph-calendar-display-summary" id="calendarDisplaySummary">Glyphs · Names</span></summary>
-        <div class="ph-calendar-display-body" id="calendarDisplayOptions"><fieldset class="ph-calendar-option-group"><legend>Event types</legend><p class="ph-tiny">Choose what appears on your calendar. Rise and set times appear in Day view only.</p>
-          <label><input type="checkbox" data-calendar-event-type="sunHorizon"><span>Sunrise &amp; sunset</span></label>
-          <label><input type="checkbox" data-calendar-event-type="moonHorizon"><span>Moonrise &amp; moonset</span></label>
-          <label><input type="checkbox" data-calendar-event-type="ingress" checked><span>Sign ingresses</span></label>
-          <label><input type="checkbox" data-calendar-event-type="station" checked><span>Stations (direct / retrograde)</span></label>
-          <label><input type="checkbox" data-calendar-event-type="conjunction" checked><span>Planetary conjunctions</span></label>
-          <label><input type="checkbox" data-calendar-event-type="lunation" checked><span>New &amp; full Moons</span></label>
-          <label><input type="checkbox" data-calendar-event-type="personal" checked><span>Saved-sky transits</span></label>
-          <label><input type="checkbox" data-calendar-event-type="alert" checked><span>Saved alert occurrences</span></label>
-          </fieldset><fieldset class="ph-calendar-option-group"><legend>Event details</legend>
-          <label><input type="checkbox" id="calendarDisplayGlyphs" checked><span>Glyphs</span></label>
-          <label><input type="checkbox" id="calendarDisplayNames" checked><span>Names</span></label>
-          <label><input type="checkbox" id="calendarDisplayReferents"><span>Referents</span></label>
-          </fieldset>
-        </div>
-      </details>
-    </div>
-
-    <div class="ph-calendar-day-view" id="calendarDayView">
-    <div class="ph-calendar-events-context ph-calendar-events-wide">
-      <p class="ph-calendar-context-label">Events in this planetary day</p>
-      <div class="ph-calendar-event-lane" id="calendarEventLane" aria-live="polite"></div>
-        <details class="ph-calendar-alerts" id="calendarAlerts">
-          <summary><span>Alerts</span><span class="ph-calendar-alert-count" id="calendarAlertCount">0</span></summary>
-          <div class="ph-calendar-alert-body">
-            <div class="ph-calendar-alert-list" id="calendarAlertList"></div>
-            <div class="ph-calendar-alert-builder">
-              <label><span>Event</span><select id="calendarAlertType">
-                <option value="ingress">Ingress</option>
-                <option value="aspect">Exact aspect</option>
-                <option value="station">Station</option>
-                <option value="degree">Reaches degree</option>
-                <option value="rise">Rise</option>
-                <option value="set">Set</option>
-              </select></label>
-              <label><span>Body</span><select id="calendarAlertBody"></select></label>
-              <label class="ph-alert-target-body"><span>Other body</span><select id="calendarAlertTargetBody"></select></label>
-              <label class="ph-alert-aspect"><span>Aspect</span><select id="calendarAlertAspect">
-                <option value="0">Conjunction · 0°</option>
-                <option value="60">Sextile · 60°</option>
-                <option value="90">Square · 90°</option>
-                <option value="120">Trine · 120°</option>
-                <option value="180">Opposition · 180°</option>
-              </select></label>
-              <label class="ph-alert-sign"><span>Sign</span><select id="calendarAlertSign"></select></label>
-              <label class="ph-alert-degree"><span>Degree</span><input id="calendarAlertDegree" type="number" min="0" max="29" step="1" value="0"/></label>
-              <label class="ph-alert-minute"><span>Minute</span><input id="calendarAlertMinute" type="number" min="0" max="59" step="1" value="0"/></label>
-              <button class="ph-calendar-alert-add" id="calendarAlertAdd" type="button">Add alert</button>
-            </div>
-            <div class="ph-calendar-alert-notify-row">
-              <button id="calendarAlertNotifications" type="button">Enable browser notifications</button>
-              <span class="ph-tiny" id="calendarAlertStatus">Astronomy Engine calculates the next exact event.</span>
-            </div>
-          </div>
-        </details>
-        <p class="ph-calendar-note-summary" id="calendarNoteSummary">No journal notes on this planetary day yet.</p>
-    </div>
-
-    <div class="ph-calendar-timeline" id="planetaryDayTimeline" aria-label="Twenty-four planetary hours"></div>
-    </div>
-
     <div class="ph-calendar-month-view" id="calendarMonthView" hidden aria-label="Planetary calendar month view">
       <div class="ph-calendar-month-scroll" tabindex="0" role="region" aria-label="Scrollable monthly calendar"><div class="ph-calendar-weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
       <div class="ph-calendar-month-grid" id="calendarMonthGrid"></div></div>
-      <p class="ph-tiny ph-calendar-month-help">Tap a date to open its planetary hours. <span class="ph-calendar-month-help-mobile">Swipe sideways to see the rest of the week.</span></p>
+      <p class="ph-tiny ph-calendar-month-help">Tap a date to open its Day view. <span class="ph-calendar-month-help-mobile">Swipe sideways to see the rest of the week.</span></p>
     </div>
   </section>
 
@@ -2458,7 +2461,7 @@
       <p><b>Sunrise-to-sunrise frame.</b> The planetary day begins at local sunrise and ends at the next local sunrise.</p>
       <p><b>Bright and dark.</b> Bright hours run from sunrise to sunset. Dark hours run from sunset to the following sunrise.</p>
       <p><b>Location packets.</b> Manual Location Mode pairs a named place with latitude, longitude, and timezone so historical dates and birth times are not mixed with the wrong local frame.</p>
-      <p><b>Planetary calendar.</b> Month view shows Astronomy Engine ingresses, stations, conjunctions, lunations, exact major transits to any shown saved-sky calendars, saved alerts, and journal activity at a glance. Default marks the primary saved sky; shown calendars can be combined independently. Tap a date to drill into the sunrise-to-sunrise Day view with its planetary hours and notes.</p>
+      <p><b>Planetary calendar.</b> Hour view contains the living heptagram, day ruler, Moon, current placements, and wanderer visibility. Month view shows Astronomy Engine ingresses, stations, conjunctions, lunations, exact major transits to any shown saved-sky calendars, saved alerts, and journal activity at a glance. Default marks the primary saved sky; shown calendars can be combined independently. Tap a date to drill into the sunrise-to-sunrise Day view with its planetary hours and notes.</p>
       <p><b>Statements.</b> Each focus statement combines the day ruler as the broad field, the hour ruler as the method, and the ruler's ordinal appearance in the planetary day. The page says “Moon hour,” “Jupiter day,” and so on to keep timing conditions distinct from planets as bodies.</p>
       <p><b>Animated heptagram.</b> The ring keeps the Chaldean order. The hour ruler glows inside the current day. The heptagram advances one day-ruler step per sunrise-to-sunrise day, so the full star is drawn over seven planetary days.</p>
     </details>
@@ -2579,6 +2582,10 @@
     calendarDayTitle: document.getElementById('calendarDayTitle'),
     calendarMonthViewButton: document.getElementById('calendarMonthViewButton'),
     calendarDayViewButton: document.getElementById('calendarDayViewButton'),
+    calendarHourViewButton: document.getElementById('calendarHourViewButton'),
+    calendarHourView: document.getElementById('daySummary'),
+    calendarDateNavigation: document.getElementById('calendarDateNavigation'),
+    calendarSecondaryControls: document.getElementById('calendarSecondaryControls'),
     calendarDayView: document.getElementById('calendarDayView'),
     calendarMonthView: document.getElementById('calendarMonthView'),
     calendarMonthGrid: document.getElementById('calendarMonthGrid'),
@@ -5083,18 +5090,22 @@
   }
 
   function syncCalendarView(base, day, frame) {
-    const month = state.calendarView === 'month';
-    if (el.calendarDayView) el.calendarDayView.hidden = month;
-    if (el.calendarMonthView) el.calendarMonthView.hidden = !month;
-    if (el.calendarMonthViewButton) {
-      el.calendarMonthViewButton.classList.toggle('is-active', month);
-      el.calendarMonthViewButton.setAttribute('aria-pressed', month ? 'true' : 'false');
-    }
-    if (el.calendarDayViewButton) {
-      el.calendarDayViewButton.classList.toggle('is-active', !month);
-      el.calendarDayViewButton.setAttribute('aria-pressed', month ? 'false' : 'true');
-    }
-    if (el.calendarViewEyebrow) el.calendarViewEyebrow.textContent = 'Planetary calendar · ' + (month ? 'Month' : 'Day');
+    const view = state.calendarView;
+    const month = view === 'month';
+    const hour = view === 'hour';
+    [[el.calendarMonthView,el.calendarMonthViewButton,'month'],
+      [el.calendarDayView,el.calendarDayViewButton,'day'],
+      [el.calendarHourView,el.calendarHourViewButton,'hour']].forEach(function (entry) {
+      const active = view === entry[2];
+      if (entry[0]) entry[0].hidden = !active;
+      if (entry[1]) {
+        entry[1].classList.toggle('is-active',active);
+        entry[1].setAttribute('aria-pressed',String(active));
+      }
+    });
+    if (el.calendarDateNavigation) el.calendarDateNavigation.hidden = hour;
+    if (el.calendarSecondaryControls) el.calendarSecondaryControls.hidden = hour;
+    if (el.calendarViewEyebrow) el.calendarViewEyebrow.textContent = 'Planetary calendar · ' + (month ? 'Month' : hour ? 'Hour' : 'Day');
     if (month) {
       const range = calendarMonthRange(base);
       const monthLabel = new Date(range.start).toLocaleDateString('en-US',{timeZone:state.tz,month:'long',year:'numeric'});
@@ -5106,7 +5117,7 @@
     } else {
       const calendarDateLabel = new Date(frame.localNow).toLocaleDateString('en-US', {timeZone: state.tz, weekday:'long', month:'long', day:'numeric', year:'numeric'});
       if (el.calendarDayTitle) el.calendarDayTitle.textContent = calendarDateLabel + ' · ' + day.name + ' day';
-      if (el.calendarFrameNote) el.calendarFrameNote.textContent = 'The planetary day runs from local sunrise to the following sunrise.';
+      if (el.calendarFrameNote) el.calendarFrameNote.textContent = hour ? 'A living heptagram, hour clock, and local sky guide.' : 'The planetary day runs from local sunrise to the following sunrise.';
       if (el.calendarPrevDay) el.calendarPrevDay.setAttribute('aria-label','Previous planetary day');
       if (el.calendarNextDay) el.calendarNextDay.setAttribute('aria-label','Next planetary day');
     }
@@ -5174,6 +5185,7 @@
   }
 
   function scrollToHour(index) {
+    if (state.calendarView !== 'day') { state.calendarView = 'day'; rebuild(); }
     const row = document.getElementById('ph-hour-row-' + index);
     if (!row) return;
     row.scrollIntoView({behavior: 'smooth', block: 'center'});
@@ -5839,8 +5851,9 @@
       setCalendarSkyOverlayIds(ids);
       rebuild();
     });
-    if (el.calendarMonthViewButton) el.calendarMonthViewButton.addEventListener('click', function () { state.calendarView = 'month'; rebuild(); });
-    if (el.calendarDayViewButton) el.calendarDayViewButton.addEventListener('click', function () { state.calendarView = 'day'; rebuild(); });
+    [[el.calendarMonthViewButton,'month'],[el.calendarDayViewButton,'day'],[el.calendarHourViewButton,'hour']].forEach(function (entry) {
+      if (entry[0]) entry[0].addEventListener('click', function () { if (state.calendarView !== entry[1]) { state.calendarView = entry[1]; rebuild(); } });
+    });
     if (el.calendarPrevDay) el.calendarPrevDay.addEventListener('click', function () { if (state.calendarView === 'month') shiftCalendarMonth(-1); else shiftManualDay(-1); });
     if (el.calendarNextDay) el.calendarNextDay.addEventListener('click', function () { if (state.calendarView === 'month') shiftCalendarMonth(1); else shiftManualDay(1); });
     if (el.calendarToday) el.calendarToday.addEventListener('click', function () {
