@@ -3698,7 +3698,10 @@ body:has(.relphi-attune-reader),body:has(.relphi-focus-reader){
 #shortListPanel .relphi-conclude-split[hidden]{display:none}
 #shortListPanel .relphi-conclude-split>button{height:var(--relphi-chrome-control-size);min-height:var(--relphi-chrome-control-size);margin:0;padding:.35rem .55rem;border:1.25px solid #b9afa7;border-radius:8px 0 0 8px;background:#fff;color:#312b27;font:850 .72rem Montserrat,Arial,sans-serif;white-space:nowrap}
 #shortListPanel .relphi-conclude-split>[data-conclude-menu][hidden]{display:none}
-#shortListPanel .relphi-conclude-split>[data-conclude-menu]{border-left:0;border-radius:0 8px 8px 0;padding:.3rem .45rem}
+#shortListPanel .relphi-conclude-split>[data-conclude-menu]{border-left:0;border-radius:0 8px 8px 0;width:var(--relphi-chrome-control-size);padding:0;display:grid;place-items:center}
+#shortListPanel .relphi-conclude-split>[data-conclude-menu]>svg{display:block;width:20px;height:20px;transition:transform .14s ease;pointer-events:none}
+#shortListPanel .relphi-conclude-split>[data-conclude-menu][aria-expanded="true"]>svg{transform:rotate(180deg)}
+@media(prefers-reduced-motion:reduce){#shortListPanel .relphi-conclude-split>[data-conclude-menu]>svg{transition:none}}
 #shortListPanel .relphi-conclude-flyout{position:absolute;top:calc(100% + .4rem);right:0;z-index:1800;width:min(12.5rem,80vw);padding:.5rem;display:grid;gap:.25rem;border:1px solid #d9cec5;border-radius:10px;background:#fffdf8;color:#211c18;box-shadow:0 12px 32px #211c1840;font:700 .76rem Montserrat,Arial,sans-serif}
 #shortListPanel .relphi-conclude-flyout button{width:100%;text-align:left;min-height:2rem;border:0;border-radius:5px;background:transparent;color:inherit;font:inherit;padding:.35rem .5rem}
 #shortListPanel .relphi-conclude-flyout button:hover,#shortListPanel .relphi-conclude-flyout button:focus-visible{background:#eee5d8}
