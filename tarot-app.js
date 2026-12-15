@@ -2717,6 +2717,7 @@
   }
 
   const CARD_ROW_ENVELOPE_W = 174;
+  const FREE_ROW_MAX_COLUMNS = 10;
   const CARD_ROW_ENVELOPE_H = 390;
   const CARD_ROW_VISIBLE_CARD_H = Math.round(CARD_ROW_ENVELOPE_W * 866 / 500);
   const CARD_ROW_ZOOM_MIN = .02;
@@ -2763,7 +2764,7 @@
       (!state.rowSacredMethod || state.rowSacredMethod==='free');
   }
   function rowDefaultColumnCount() {
-    if(isUnstructuredFreeRow())return Math.min(10,Math.max(1,rowSlotCount()));
+    if(isUnstructuredFreeRow())return Math.min(FREE_ROW_MAX_COLUMNS,Math.max(1,rowSlotCount()));
     // The default spread should not reflow while zooming. Zoom scales the table; it does not
     // recompute the envelope grid or move cards into different rows.
     const logicalWidth = cardRowAvailableWidth();
@@ -2781,7 +2782,7 @@
     return CARD_ROW_ENVELOPE_H + rowDefaultStepY() * (rows - 1);
   }
   function freeRowAnchor(index) {
-    const rowStart=Math.floor(index/10)*10;
+    const rowStart=Math.floor(index/FREE_ROW_MAX_COLUMNS)*FREE_ROW_MAX_COLUMNS;
     for(let i=index-1;i>=rowStart;i--){
       const saved=state.rowEnvelopeLayout?.[i];
       if(saved&&Number.isFinite(Number(saved.x))&&Number.isFinite(Number(saved.y))){
@@ -2793,7 +2794,7 @@
   function rowEnvelopeDefaultPosition(index) {
     if(isUnstructuredFreeRow()){
       const anchor=freeRowAnchor(index);
-      return anchor?{x:anchor.x+(index-anchor.index)*CARD_ROW_ENVELOPE_W*anchor.scale,y:anchor.y}:{x:(index%10)*rowDefaultStepX(),y:Math.floor(index/10)*rowDefaultStepY()};
+      return anchor?{x:anchor.x+(index-anchor.index)*CARD_ROW_ENVELOPE_W*anchor.scale,y:anchor.y}:{x:(index%FREE_ROW_MAX_COLUMNS)*rowDefaultStepX(),y:Math.floor(index/FREE_ROW_MAX_COLUMNS)*rowDefaultStepY()};
     }
     const cols = rowDefaultColumnCount();
     return { x: (index % cols) * rowDefaultStepX(), y: Math.floor(index / cols) * rowDefaultStepY() };
