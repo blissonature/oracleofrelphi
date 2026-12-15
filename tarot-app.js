@@ -418,7 +418,7 @@
     if (!items.length) return '';
     const tiles = items.map((entry, index) => {
       const item = entry.item;
-      return `<article class="locked-ingredient-card"><header><span class="locked-ingredient-type">${escapeHtml(ingredientTypeLabel(entry.ref, item, index))}</span><h4>${escapeHtml(item.name)}</h4></header><p class="locked-ingredient-operation">${escapeHtml(item.operation)}</p><p class="locked-ingredient-question">${escapeHtml(item.question)}</p><p class="locked-ingredient-contribution">${escapeHtml(item.contribution)}</p></article>`;
+      return `<article class="locked-ingredient-card"><header><span class="locked-ingredient-type">${escapeHtml(ingredientTypeLabel(entry.ref, item, index))}</span><h4>${escapeHtml(item.name)}</h4></header><p class="locked-ingredient-question">${escapeHtml(item.question)}</p><details class="locked-ingredient-reference"><summary>Reference</summary><p class="locked-ingredient-operation">${escapeHtml(item.operation)}</p><p class="locked-ingredient-contribution">${escapeHtml(item.contribution)}</p></details></article>`;
     }).join('');
     return `<section class="locked-ingredients locked-ingredients--tiles"><h3>Ingredients</h3><div class="locked-ingredient-grid">${tiles}</div></section>`;
   }
@@ -2763,7 +2763,7 @@
       (!state.rowSacredMethod || state.rowSacredMethod==='free');
   }
   function rowDefaultColumnCount() {
-    if(isUnstructuredFreeRow())return Math.max(1,rowSlotCount());
+    if(isUnstructuredFreeRow())return Math.min(10,Math.max(1,rowSlotCount()));
     // The default spread should not reflow while zooming. Zoom scales the table; it does not
     // recompute the envelope grid or move cards into different rows.
     const logicalWidth = cardRowAvailableWidth();
@@ -2781,7 +2781,8 @@
     return CARD_ROW_ENVELOPE_H + rowDefaultStepY() * (rows - 1);
   }
   function freeRowAnchor(index) {
-    for(let i=index-1;i>=0;i--){
+    const rowStart=Math.floor(index/10)*10;
+    for(let i=index-1;i>=rowStart;i--){
       const saved=state.rowEnvelopeLayout?.[i];
       if(saved&&Number.isFinite(Number(saved.x))&&Number.isFinite(Number(saved.y))){
         return {index:i,x:Number(saved.x),y:Number(saved.y),scale:rowCardTransform(i).scale};
@@ -2792,7 +2793,7 @@
   function rowEnvelopeDefaultPosition(index) {
     if(isUnstructuredFreeRow()){
       const anchor=freeRowAnchor(index);
-      return anchor?{x:anchor.x+(index-anchor.index)*CARD_ROW_ENVELOPE_W*anchor.scale,y:anchor.y}:{x:index*CARD_ROW_ENVELOPE_W,y:0};
+      return anchor?{x:anchor.x+(index-anchor.index)*CARD_ROW_ENVELOPE_W*anchor.scale,y:anchor.y}:{x:(index%10)*rowDefaultStepX(),y:Math.floor(index/10)*rowDefaultStepY()};
     }
     const cols = rowDefaultColumnCount();
     return { x: (index % cols) * rowDefaultStepX(), y: Math.floor(index / cols) * rowDefaultStepY() };
@@ -3434,7 +3435,7 @@
     workspace.addEventListener('wheel', event => {
       // Guided Crafted readings are already fitted to their prescribed layout.
       // Only Free and Bespoke expose board zoom/pan.
-      if (wrap.classList.contains('relphi-hide-zoom-toolbar')) return;
+      if (wrap.classList.contains('relphi-hide-zoom-toolbar') || window.RelphiDrawingBoardFlow?.viewportGesturesAllowed?.(wrap) === false) return;
       // Two-finger trackpad scrolling should scroll the page/area, not zoom the table.
       // Trackpad pinch-to-zoom is reported by Chromium/Edge as a wheel event with ctrlKey.
       // Some platforms use metaKey for zoom gestures, so accept either modifier.
@@ -3447,7 +3448,7 @@
     }, { passive:false });
     workspace.addEventListener('pointerdown', event => {
       if (event.button !== 0) return;
-      if (wrap.classList.contains('relphi-hide-zoom-toolbar')) return;
+      if (wrap.classList.contains('relphi-hide-zoom-toolbar') || window.RelphiDrawingBoardFlow?.viewportGesturesAllowed?.(wrap) === false) return;
       // Only gestures that actually begin on the felt may pan the Drawing Board.
       // The workspace extends beyond the felt on narrow/touch layouts; claiming that
       // surrounding whitespace breaks ordinary page scrolling.
@@ -3875,7 +3876,7 @@
     const quickReversals = $('rowAllowReversalsQuick'); if (quickReversals) quickReversals.addEventListener('change', () => { if(state.rowSacredMethod){renderShortList();return;} state.rowAllowReversals = quickReversals.checked; renderShortList(); });
     qsa('[data-row-card]', wrap).forEach(cardEl => {
       cardEl.addEventListener('click', event => {
-        if(cardEl.dataset.rowFaceDown==='true'){event.preventDefault();event.stopPropagation();const index=Number(cardEl.closest('[data-row-index]')?.dataset.rowIndex);if(window.RelphiDrawingBoardFlow?.turnCard)window.RelphiDrawingBoardFlow.turnCard(index);else revealRowCard(index);return;}
+        if(cardEl.dataset.rowFaceDown==='true'){event.preventDefault();event.stopPropagation();const index=Number(cardEl.closest('[data-row-index]')?.dataset.rowIndex);if(window.RelphiDrawingBoardFlow?.turnCard)window.RelphiDrawingBoardFlow.turnCard(index,{keyboard:event.detail===0});else revealRowCard(index);return;}
         if (event.target.closest('[data-shortlist], [data-filter], [data-row-transform-handle], [data-row-reverse]')) return;
         const rowItem = cardEl.closest('.card-row-item[data-row-index]');
         if (rowItem && cardEl.closest('.card-row-board')) {
@@ -11131,7 +11132,7 @@ ${notes || ''}`;
     const landingLedger = $('landingShowLedger'); if (landingLedger) landingLedger.addEventListener('click', event => { event.preventDefault(); collapseCardRow(); setVisible('shortListPanel', false); state.mode = 'all'; state.query = ''; state.cardFilters = []; state.selected = null; renderBrowse(); showPanel('browsePanel'); $('browsePanel')?.scrollIntoView({ behavior:'smooth', block:'start' }); });
     updateClearKeywordButtons();
     if (isDedicatedSkyChartPage()) requestAnimationFrame(restoreDedicatedSkyChartView);
-    else if (!openDateFromHash(initialHash)) { const filter = new URLSearchParams(location.search).get('filter'); if (filter) applyChipFilter(filter); else updateSummary([]); }
+    else if (!openDateFromHash(initialHash)) { const params=new URLSearchParams(location.search);const cardId=params.get('card');const filter=params.get('filter');if(cardId&&cardById(cardId)&&!isDedicatedDrawingBoardPage())openFullEntryById(cardId);else if(filter)applyChipFilter(filter);else updateSummary([]); }
   }
   document.addEventListener('DOMContentLoaded', init);
 })();
