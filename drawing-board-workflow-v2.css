@@ -45,10 +45,10 @@
    so the sticker stays attached to the card's top edge and shares its orientation. */
 
 #shortListPanel .card-row-workspace-toolbar.relphi-board-controller{position:absolute!important;left:.65rem!important;bottom:.65rem!important;right:auto!important;top:auto!important;z-index:1500!important;display:flex!important;align-items:flex-end!important;gap:.4rem!important;width:auto!important;max-width:calc(100% - 1.3rem)!important;margin:0!important;padding:.38rem!important;border:1px solid rgba(17,17,17,.22)!important;border-radius:11px!important;background:rgba(255,253,248,.94)!important;box-shadow:0 8px 24px rgba(0,0,0,.18)!important;backdrop-filter:blur(8px)!important}
-#shortListPanel .relphi-zoom-row{display:flex!important;align-items:center!important;gap:.3rem!important;min-width:0!important}
+#shortListPanel .relphi-zoom-row:not([hidden]){display:flex!important;align-items:center!important;gap:.3rem!important;min-width:0!important}
 #shortListPanel .relphi-zoom-row #rowZoom{appearance:auto!important;width:7.25rem!important;min-width:4.8rem!important;max-width:7.25rem!important;height:1rem!important;margin:0!important;padding:0!important;accent-color:var(--relphi-board-red)!important}
 #shortListPanel .relphi-zoom-row #rowZoomValue{min-width:2.7rem!important;font-size:.65rem!important;font-weight:900!important;text-align:center!important}
-#shortListPanel .relphi-zoom-step,#shortListPanel .relphi-icon-button,#shortListPanel .relphi-tool-trigger{display:inline-grid!important;place-items:center!important;width:2rem!important;min-width:2rem!important;height:2rem!important;margin:0!important;padding:.25rem!important;border:1px solid rgba(17,17,17,.34)!important;border-radius:7px!important;background:#fff!important;color:#111!important;box-shadow:none!important}
+#shortListPanel .relphi-icon-button,#shortListPanel .relphi-tool-trigger{display:inline-grid!important;place-items:center!important;width:2rem!important;min-width:2rem!important;height:2rem!important;margin:0!important;padding:.25rem!important;border:1px solid rgba(17,17,17,.34)!important;border-radius:7px!important;background:#fff!important;color:#111!important;box-shadow:none!important}
 #shortListPanel .relphi-icon-button svg,#shortListPanel .relphi-tool-trigger svg{width:1.15rem!important;height:1.15rem!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
 #shortListPanel .relphi-workspace-tools{position:relative!important;display:flex!important;align-items:center!important;gap:.3rem!important}
 /* Keep the description-layer card name centered on the card, independent of the add/remove control. */
@@ -166,7 +166,7 @@
   #shortListPanel .relphi-zoom-row{gap:.22rem!important}
   #shortListPanel .relphi-zoom-row #rowZoom{width:min(25vw,6rem)!important;min-width:3.5rem!important}
   #shortListPanel .relphi-zoom-row #rowZoomValue{min-width:2.25rem!important;font-size:.58rem!important}
-  #shortListPanel .relphi-zoom-step,#shortListPanel .relphi-icon-button,#shortListPanel .relphi-tool-trigger{width:1.85rem!important;min-width:1.85rem!important;height:1.85rem!important}
+  #shortListPanel .relphi-icon-button,#shortListPanel .relphi-tool-trigger{width:1.85rem!important;min-width:1.85rem!important;height:1.85rem!important}
   #shortListPanel .relphi-reading-options-drawer{position:absolute!important;inset:.35rem!important;width:auto!important;max-width:none!important;height:auto!important;max-height:none!important;box-sizing:border-box!important}
   #shortListPanel .relphi-draw-options{grid-template-columns:1fr!important}
   #shortListPanel .relphi-draw-options>label:not(:first-child){width:100%!important;white-space:normal!important}
@@ -186,7 +186,6 @@
 }
 @media(max-width:430px){
   #shortListPanel .relphi-workspace-tools{gap:.18rem!important}
-  #shortListPanel .relphi-zoom-step:first-child{display:none!important}
   #shortListPanel .relphi-tool-flyout{left:auto!important;right:0!important;width:min(20rem,calc(100vw - 1.4rem))!important}
 }
 
@@ -204,6 +203,7 @@
 #shortListPanel .relphi-board-reading-text>header span{font-size:.7rem!important;color:#655d56!important}
 #shortListPanel .relphi-reading-text-list{display:grid!important;gap:.55rem!important}
 #shortListPanel .relphi-reading-text-card{display:grid!important;gap:.28rem!important;min-width:0!important;max-width:100%!important;padding:.68rem .75rem!important;border:1px solid #ded5cc!important;border-radius:9px!important;background:#fff!important;text-align:left!important;overflow:visible!important}
+#shortListPanel .relphi-summary-focus{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 #shortListPanel .relphi-reading-text-position{display:block!important;min-width:0!important;max-width:100%!important;max-height:none!important;margin:0!important;color:#5f5751!important;font-size:.7rem!important;font-weight:850!important;line-height:1.25!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere!important;word-break:normal!important}
 #shortListPanel .relphi-reading-text-card h3{margin:0!important;color:#171412!important;font-size:.9rem!important;line-height:1.2!important}
 #shortListPanel .relphi-reading-text-association{margin:0!important;color:#655d56!important;font-size:.72rem!important;font-weight:750!important;line-height:1.35!important}
