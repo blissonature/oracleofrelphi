@@ -89,8 +89,24 @@ try{
     const done=()=>dialog.getByRole('button',{name:'Finish shuffling'});
     const reveal=()=>dialog.getByRole('button',{name:'Deal',exact:true});
     const card=i=>dialog.locator('[data-fan-index="'+i+'"]');
-    const gather=async(destination='bottom',cut=0)=>{const before=await snap();await page.locator('#clearShortListCardsOnly').click();if(before.rowDrawDeck.length<78){const menu=page.locator('#relphiGatherCards');await menu.waitFor();await menu.locator('input[value="'+destination+'"]').check();if(destination==='cut')await menu.getByRole('slider',{name:'Cut position'}).fill(String(cut));await menu.getByRole('button',{name:'Gather',exact:true}).click();await menu.waitFor({state:'detached'});}const after=await snap();assert.equal(after.shortList.length,0);assert.equal(after.rowDrawDeck.length,78);assert.equal(new Set(after.rowDrawDeck.map(x=>x.cardId)).size,78);const missing=before.shortList.map((cardId,i)=>({cardId,reversed:!!before.rowCardReversals[i]})).filter(e=>!before.rowDrawDeck.some(x=>x.cardId===e.cardId));const index=destination==='top'?0:destination==='bottom'?before.rowDrawDeck.length:cut;assert.deepEqual(after.rowDrawDeck,[...before.rowDrawDeck.slice(0,index),...missing,...before.rowDrawDeck.slice(index)]);verify(after);return after;};
-    await draw.click();await done().waitFor({state:'visible'});
+    const prepare=async(choice='use')=>{await page.locator('[data-prepare="'+choice+'"]').click();};
+    const startDraw=async()=>{const needs=!(await snap()).rowDeckPrepared;await draw.click();if(needs)await prepare();};
+    const gather=async(destination='bottom',cut=0,remember=false)=>{
+      const before=await snap();
+      await page.locator('[data-conclude-menu]').click();
+      const menu=page.locator('#relphiGatherCards');await menu.waitFor();
+      await menu.locator('[data-gather-remember]').setChecked(remember);
+      await menu.locator('[data-gather="'+destination+'"]').click();
+      if(destination==='cut'){await menu.getByRole('slider',{name:'Cut position'}).fill(String(cut));await menu.locator('[data-confirm-cut]').click();}
+      await menu.waitFor({state:'detached'});
+      const after=await snap();
+      assert.equal(after.shortList.length,0);assert.equal(after.rowDeckPrepared,false);assert.equal(after.rowDrawDeck.length,78);assert.equal(new Set(after.rowDrawDeck.map(x=>x.cardId)).size,78);
+      const missing=before.shortList.map((cardId,i)=>({cardId,reversed:!!before.rowCardReversals[i]})).filter(e=>!before.rowDrawDeck.some(x=>x.cardId===e.cardId));
+      const index=destination==='top'?0:destination==='bottom'?before.rowDrawDeck.length:cut;
+      assert.deepEqual(after.rowDrawDeck,destination==='original'?before.rowDrawAudit.initialDeck.map(cardId=>({cardId,reversed:false})):[...before.rowDrawDeck.slice(0,index),...missing,...before.rowDrawDeck.slice(index)]);
+      verify(after);return after;
+    };
+    await draw.click();await prepare('shuffle');await done().waitFor({state:'visible'});
     let initial=await snap();
     assert.equal(initial.rowDrawDeck.length,78);assert.equal(initial.rowShuffleCount,1);
     assert.equal(new Set(initial.rowDrawDeck.map(e=>e.cardId)).size,78);
@@ -118,21 +134,21 @@ try{
     await page.locator('#redoShortList').click();let redone=await snap();assert.deepEqual(redone.shortList,first.shortList);assert.deepEqual(redone.rowDrawDeck,first.rowDrawDeck);verify(redone);
     await page.locator('[data-row-face-down=true]').first().press('Enter');
     const turned=await snap();assert.deepEqual(turned.rowCardFaceDown,[false,true]);assert.deepEqual(turned.shortList,redone.shortList);assert.deepEqual(turned.rowDrawDeck,redone.rowDrawDeck);verify(turned);
-    await draw.click();await reveal().waitFor({state:'visible'});await card(2).press('Enter');await dialog.getByRole('button',{name:'Cancel'}).click();await dialog.waitFor({state:'detached'});assert.deepEqual((await snap()).rowDrawDeck,redone.rowDrawDeck);
+    await startDraw();await reveal().waitFor({state:'visible'});await card(2).press('Enter');await dialog.getByRole('button',{name:'Cancel'}).click();await dialog.waitFor({state:'detached'});assert.deepEqual((await snap()).rowDrawDeck,redone.rowDrawDeck);
     await shuffle.click();await done().waitFor({state:'visible'});
     for(let i=1;i<22;i++){await dialog.getByRole('button',{name:'Shuffle again'}).click();await done().waitFor({state:'visible'});}
     assert.equal((await snap()).rowShuffleCount,22);assert.equal(await dialog.getByRole('button',{name:'Shuffle again'}).isDisabled(),true);
     await done().click();await dialog.waitFor({state:'detached'});assert.equal(await shuffle.isDisabled(),true);
-    await draw.click();await reveal().waitFor({state:'visible'});await card(0).press('Enter');await reveal().click();await dialog.waitFor({state:'detached'});
+    await startDraw();await reveal().waitFor({state:'visible'});await card(0).press('Enter');await reveal().click();await dialog.waitFor({state:'detached'});
     const after=await snap();assert.equal(after.rowShuffleCount,0);assert.equal(after.shortList.length,3);verify(after);
     const gathered=await gather('cut',7);await page.reload();await draw.waitFor();assert.deepEqual((await snap()).rowDrawDeck,gathered.rowDrawDeck);await page.locator('#relphiBoardSettingsButton').click();
     await page.locator('#relphiFreeRepeats').check();await page.locator('#relphiFreeReversals').uncheck();
     assert.equal(await page.locator('#relphiFanPicker').isDisabled(),true);
     await page.locator('#relphiDrawAnimations').uncheck();
     await page.locator('#relphiConfirmFreeSettings').click();
-    await draw.click();await dialog.waitFor({state:'detached'});
+    await startDraw();await dialog.waitFor({state:'detached'});
     let repeat=await snap();assert.equal(repeat.shortList.length,1);assert.equal(repeat.rowDrawDeck.length,78);assert.ok(repeat.rowDrawDeck.every(e=>!e.reversed));assert.equal(repeat.rowDrawAudit.events.at(-1).type,'replacement');verify(repeat);
-    const top=repeat.rowDrawDeck[0].cardId;await draw.click();repeat=await snap();assert.equal(repeat.shortList.length,2);assert.equal(repeat.shortList[1],top);assert.equal(repeat.rowShuffleCount,0);assert.equal(await dialog.count(),0);verify(repeat);
+    const top=repeat.rowDrawDeck[0].cardId;await startDraw();repeat=await snap();assert.equal(repeat.shortList.length,2);assert.equal(repeat.shortList[1],top);assert.equal(repeat.rowShuffleCount,0);assert.equal(await dialog.count(),0);verify(repeat);
     await page.reload();await page.getByRole('button',{name:'Resume Sacred-Reading Mode'}).click();
     assert.deepEqual((await snap()).rowDrawDeck,repeat.rowDrawDeck);assert.deepEqual((await snap()).rowDrawAudit,repeat.rowDrawAudit);
     await gather();
@@ -140,7 +156,7 @@ try{
     await page.locator('#relphiFreeRepeats').uncheck();await page.locator('#relphiFreeReversals').check();
     assert.equal(await page.locator('#relphiFanPicker').isChecked(),true);
     await page.locator('#relphiConfirmFreeSettings').click();
-    await draw.click();await reveal().waitFor({state:'visible'});
+    await startDraw();await reveal().waitFor({state:'visible'});
     assert.ok(!(await dialog.locator('[data-fan-instruction]').textContent()).includes('in order'));
     for(const i of [8,3,12,0,9,16,2,11,7,20])await card(i).press('Enter');
     await reveal().click();await dialog.waitFor({state:'detached'});
@@ -169,7 +185,7 @@ try{
     };
     await packed(10);
     const firstTen=(await snap()).shortList.slice();
-    await draw.click();await reveal().waitFor({state:'visible'});
+    await startDraw();await reveal().waitFor({state:'visible'});
     for(const i of [9,2,15,4,13,16,1,7,11,0])await card(i).press('Enter');
     await reveal().click();await dialog.waitFor({state:'detached'});
     await packed(20);
@@ -248,7 +264,7 @@ try{
     }
     await page.locator('.relphi-focus-close').click();
     await gather('bottom');
-    await draw.click();await reveal().waitFor({state:'visible'});
+    await startDraw();await reveal().waitFor({state:'visible'});
     const point=await dialog.locator('[data-deck-fan]').evaluate(fan=>{const r=fan.getBoundingClientRect();for(let y=r.top+2;y<r.bottom-2;y+=3)for(let x=r.left+2;x<r.right-2;x+=3){const b=document.elementFromPoint(x,y)?.closest('[data-fan-index]');if(b&&!b.disabled)return {x,y,i:Number(b.dataset.fanIndex)};}return null;});
     assert.ok(point,'visible card edge');
     if(viewport.width<700)await page.touchscreen.tap(point.x,point.y);else await page.mouse.click(point.x,point.y);
@@ -267,7 +283,7 @@ try{
     await page.locator('[data-template-id="celtic-cross-10"]').click();
     await page.locator('#relphiApplyOptions').click();
     await page.locator('.relphi-board-toast-action').click();
-    await page.locator('[data-attune-random]').click();
+    await prepare();
     const picks=[8,3,12,0,9,16,2,11,7,20];
     await card(picks[0]).waitFor({state:'visible'});
     await page.waitForFunction(()=>!document.querySelector('[data-fan-index="8"]')?.disabled);
@@ -314,7 +330,7 @@ try{
     await page.locator('[data-position-label="2"]').fill('Third question');
     await page.locator('#relphiApplyOptions').click();
     await page.locator('.relphi-board-toast-action').click();
-    await page.locator('[data-attune-random]').click();
+    await prepare();
     await reveal().waitFor();
     for(const i of [2,5,1,0])await card(i).press('Enter');
     assert.equal(await dialog.locator('[aria-pressed=true]').count(),3);
@@ -324,7 +340,38 @@ try{
     assert.deepEqual(bespoke.rowCardFaceDown,[true,true,true]);
     assert.equal(await page.locator('[data-row-face-down=true]').count(),3);
     verify(bespoke);
-    await gather('bottom');await page.locator('#relphiBoardSettingsButton').click();page.once('dialog',d=>d.accept());await page.locator('#relphiSurrenderDeck').click();const surrendered=await snap();assert.deepEqual(surrendered.rowDrawDeck,surrendered.rowDrawAudit.initialDeck.map(cardId=>({cardId,reversed:false})));assert.equal(surrendered.rowDrawAudit.events.at(-1).type,'surrender');verify(surrendered);await page.reload();await draw.waitFor();assert.deepEqual((await snap()).rowDrawDeck,surrendered.rowDrawDeck);console.log('PASS Gather Top/Bottom/Cut, persistence, Surrender',viewport.width);
+    await gather('bottom');
+    // Zodiac polarity axis geometry, pair selection, art-first reveal, and single-click Conclude.
+    await page.locator('[data-reading-method="templates"]').click();
+    await page.locator('[data-template-id="six-polarities-houses-12"]').click();
+    await page.locator('#relphiApplyOptions').click();
+    await page.locator('.relphi-board-toast-action').click();
+    await prepare();
+    const polar=(await snap());
+    assert.equal(polar.rowDeckPrepared,true);
+    assert.equal(await page.locator('.relphi-polarity-axes line').count(),6);
+    const geometry=await page.locator('.card-row-board>.card-row-item').evaluateAll(items=>items.map(item=>{const r=item.querySelector('.card-row-drop-card,.card-row-card-wrap').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2,w:r.width,h:r.height}}));
+    assert.ok(geometry[0].x<geometry[1].x&&geometry[0].y<geometry[1].y,'Aries above the left horizon; Libra below the right');
+    assert.ok(geometry[6].y<geometry[7].y,'Cancer above Capricorn');
+    assert.match(await dialog.locator('[data-fan-title]').textContent(),/Aries/);
+    await card(8).press('Enter');assert.match(await dialog.locator('[data-fan-title]').textContent(),/Libra/);
+    await card(3).press('Enter');await card(2).press('Enter');
+    assert.equal(await dialog.locator('[aria-pressed=true]').count(),2);
+    assert.equal(await card(8).evaluate(b=>getComputedStyle(b).opacity),'1');
+    assert.ok((await card(8).locator('img').getAttribute('src')).includes('card-back'));
+    await reveal().click();await dialog.waitFor({state:'detached'});
+    assert.deepEqual((await snap()).rowCardFaceDown,[true,true]);
+    await startDraw();assert.match(await dialog.locator('[data-fan-title]').textContent(),/Taurus/);
+    await card(0).press('Enter');assert.match(await dialog.locator('[data-fan-title]').textContent(),/Scorpio/);await card(1).press('Enter');await reveal().click();await dialog.waitFor({state:'detached'});
+    assert.deepEqual((await snap()).rowCardFaceDown,[true,true,true,true]);
+    await gather('original',0,true);
+    await startDraw();await card(0).press('Enter');await reveal().click();await dialog.waitFor({state:'detached'});
+    await page.locator('#clearShortListCardsOnly').click();
+    assert.equal(await page.locator('#relphiGatherCards').count(),0);
+    assert.equal((await snap()).shortList.length,0);
+    assert.deepEqual((await snap()).rowDrawDeck,(await snap()).rowDrawAudit.initialDeck.map(cardId=>({cardId,reversed:false})));
+    console.log('PASS polarity pair order, opaque face-down deal, original order, remembered single-click Conclude '+viewport.width);
+    await page.locator('#relphiBoardSettingsButton').click();page.once('dialog',d=>d.accept());await page.locator('#relphiSurrenderDeck').click();const surrendered=await snap();assert.deepEqual(surrendered.rowDrawDeck,surrendered.rowDrawAudit.initialDeck.map(cardId=>({cardId,reversed:false})));assert.equal(surrendered.rowDrawAudit.events.at(-1).type,'surrender');verify(surrendered);await page.reload();await draw.waitFor();assert.deepEqual((await snap()).rowDrawDeck,surrendered.rowDrawDeck);console.log('PASS Gather Top/Bottom/Cut, persistence, Surrender',viewport.width);
     assert.deepEqual(errors,[]);console.log('PASS seeded shuffle and replay '+viewport.width+'px '+url);await page.close();
   }
 }finally{await browser.close();}
