@@ -11,7 +11,7 @@ try {
     ['https://cdn.jsdelivr.net/gh/cosinekitty/astronomy@master/source/js/astronomy.browser.min.js','vendor/astronomy-engine/astronomy.browser.min.js']
   ]) await context.route(url,route=>route.fulfill({path:path.resolve(file),contentType:'application/javascript'}));
   const page=await context.newPage();
-  await page.goto('http://127.0.0.1:4173/planetaryhours.html',{waitUntil:'domcontentloaded'});
+  await page.goto('http://127.0.0.1:4173/planetaryhours.html#phShare=1&lat=40.7608&lon=-111.8910&tz=America%2FDenver&loc=Salt%20Lake%20City&dt=2026-12-14T19%3A00%3A00.000Z',{waitUntil:'domcontentloaded'});
   const section=page.locator('#tableSection');
   await section.locator('.ph-calendar-hour').nth(23).waitFor({timeout:45000});
   assert.equal(await section.locator('.ph-calendar-hour').count(),24);
