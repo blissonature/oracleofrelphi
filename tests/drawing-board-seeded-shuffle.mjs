@@ -103,22 +103,30 @@ try{
       await page.reload();await shuffle.waitFor();
       await settings.click();assert.equal(await backChoice.inputValue(),'emblem');
       await page.locator('#relphiCancelFreeSettings').click();
+      // Arm the observer before the user action so hosted asset-loading and
+      // locator polling cannot skip the acceleration portion of the split.
+      await page.evaluate(()=>{
+        window.__relphiShuffleObservation=new Promise(resolve=>{
+          let canvas=null,details=null;
+          const frames=[];
+          const tick=timestamp=>{
+            if(!canvas){
+              canvas=document.querySelector('[data-flexible-shuffle]');
+              if(!canvas){requestAnimationFrame(tick);return;}
+              const fan=canvas.parentElement,cards=[...fan.querySelectorAll('[data-fan-index]')];
+              const back=new URL(window.RelphiDrawingBoardOptionsBridge.cardBackPath(),document.baseURI).href;
+              details={count:cards.length,concealed:cards.every(card=>card.disabled&&getComputedStyle(card).visibility==='hidden'&&card.querySelector('img').src===back),blocked:fan.parentElement.querySelector('[data-fan-cancel]').disabled};
+            }
+            if(!canvas.isConnected){resolve({...details,frames});return;}
+            frames.push({timestamp,phase:canvas.dataset.shufflePhase,bend:Number(canvas.dataset.shuffleBend),roll:Number(canvas.dataset.shuffleRoll),left:Number(canvas.dataset.leftPacketRoll),right:Number(canvas.dataset.rightPacketRoll)});
+            requestAnimationFrame(tick);
+          };requestAnimationFrame(tick);
+        });
+      });
       await shuffle.click();
       const canvas=dialog.locator('[data-flexible-shuffle]');
       await canvas.waitFor();
-      const observation=await page.evaluate(()=>new Promise(resolve=>{
-        const canvas=document.querySelector('[data-flexible-shuffle]');
-        const fan=canvas.parentElement,cards=[...fan.querySelectorAll('[data-fan-index]')];
-        const back=new URL(window.RelphiDrawingBoardOptionsBridge.cardBackPath(),document.baseURI).href;
-        const concealed=cards.every(card=>card.disabled&&getComputedStyle(card).visibility==='hidden'&&card.querySelector('img').src===back);
-        const blocked=fan.parentElement.querySelector('[data-fan-cancel]').disabled;
-        const frames=[];
-        const tick=timestamp=>{
-          if(!canvas.isConnected){resolve({count:cards.length,concealed,blocked,frames});return;}
-          frames.push({timestamp,phase:canvas.dataset.shufflePhase,bend:Number(canvas.dataset.shuffleBend),roll:Number(canvas.dataset.shuffleRoll),left:Number(canvas.dataset.leftPacketRoll),right:Number(canvas.dataset.rightPacketRoll)});
-          requestAnimationFrame(tick);
-        };requestAnimationFrame(tick);
-      }));
+      const observation=await page.evaluate(()=>window.__relphiShuffleObservation);
       assert.equal(observation.count,78);assert.equal(observation.concealed,true);assert.equal(observation.blocked,true);
       const frames=observation.frames;
       assert.deepEqual([...new Set(frames.map(f=>f.phase))],['split','riffle','bridge','cascade','settle']);
