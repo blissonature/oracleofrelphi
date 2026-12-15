@@ -993,23 +993,23 @@ body.relphi-attune-open{overflow:hidden!important}
 #shortListPanel .card-row-drawing-board>summary[hidden]{display:none!important}
 #shortListPanel .relphi-global-board-actions{display:none!important}
 #shortListPanel .relphi-board-commandbar{
-  display:flex!important;
+  display:grid!important;
   --relphi-chrome-control-size:2.25rem;
   min-width:0;
-  flex-wrap:wrap;
-  justify-content:flex-start;
-  align-content:start;
+  grid-template-columns:max-content minmax(0,1fr) max-content;
+  grid-template-areas:'title settings sky' 'methods actions actions';
+  grid-auto-rows:minmax(var(--relphi-chrome-control-size),auto);
   align-items:center!important;
-  gap:.35rem .45rem!important;
+  gap:.35rem .65rem!important;
   width:100%!important;
   box-sizing:border-box!important;
   margin:0!important;
-  padding:.4rem .55rem!important;
+  padding:.55rem .75rem!important;
   border-bottom:1px solid var(--relphi-board-line)!important;
   background:#fff!important;
 }
 #shortListPanel .relphi-reading-methods {
-  flex:0 0 auto;
+  grid-area:methods;
   display:flex;
   align-items:center;
   gap:.38rem;
@@ -1035,8 +1035,7 @@ body.relphi-attune-open{overflow:hidden!important}
 #shortListPanel .relphi-reading-methods>button[aria-pressed="true"] {background:#dc1f18;border-color:#b81712;color:#fff;opacity:1}
 #shortListPanel .relphi-reading-methods>button:focus-visible {outline:2px solid #dc1f18;outline-offset:2px}
 #shortListPanel .relphi-board-command-left{
-  flex:0 1 auto;
-  max-width:100%;
+  grid-area:settings;
   display:flex;
   align-items:center!important;
   gap:.38rem!important;
@@ -1045,8 +1044,7 @@ body.relphi-attune-open{overflow:hidden!important}
   min-width:0!important;
 }
 #shortListPanel .relphi-board-command-title{
-  flex:0 1 auto;
-  max-width:100%;
+  grid-area:title;
   display:inline-flex;
   align-items:center!important;
   gap:.42rem!important;
@@ -1099,15 +1097,28 @@ body.relphi-attune-open{overflow:hidden!important}
   background:#fff5f3!important;
   color:#a61712!important;
 }
-#shortListPanel .relphi-board-sky-row{flex:0 1 auto;min-width:0;max-width:100%}
+#shortListPanel .relphi-board-sky-row{grid-area:sky;justify-self:end;min-width:0;max-width:100%}
 #shortListPanel .relphi-board-commandbar > [hidden]{display:none}
-#shortListPanel .drawing-board-top-actions.relphi-board-command-actions:not([hidden]){
-  display:contents!important;
+#shortListPanel .drawing-board-top-actions.relphi-board-command-actions{
+  grid-area:actions;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:.38rem!important;
+  flex:0 1 auto;
+  flex-wrap:wrap;
+  min-width:0;
+  max-width:100%;
+  width:auto;
+  margin:0!important;
+  padding:0!important;
+  pointer-events:auto;
+  touch-action:manipulation;
 }
 #shortListPanel .relphi-board-action-group:not([hidden]){
   display:flex;
   align-items:center;
-  justify-content:flex-start;
+  justify-content:flex-end;
   flex:0 0 auto;
   flex-wrap:nowrap;
   gap:.38rem;
@@ -1353,6 +1364,20 @@ body.relphi-attune-open{overflow:hidden!important}
 }
 #shortListPanel .relphi-board-settings-panel .relphi-options-heading{display:none!important}
 
+@media(max-width:760px){
+  #shortListPanel .relphi-board-commandbar{
+    grid-template-columns:minmax(0,1fr) max-content;
+    grid-template-areas:'title settings' 'methods sky' 'actions actions';
+  }
+  #shortListPanel .relphi-board-command-left{justify-content:flex-end}
+}
+@media(max-width:600px){
+  #shortListPanel .relphi-board-commandbar{
+    grid-template-columns:minmax(0,1fr) minmax(0,auto);
+    grid-template-areas:'title settings' 'methods methods' 'sky sky' 'actions actions';
+  }
+  #shortListPanel .relphi-board-sky-row{justify-self:end}
+}
 @media(max-width:760px){
   #shortListPanel .relphi-board-settings-panel{
     left:.35rem!important;
@@ -2096,7 +2121,15 @@ body.relphi-attune-open{overflow:hidden!important}
   white-space:nowrap!important;
 }
 
+@media(max-width:760px){
+  #shortListPanel .drawing-board-top-actions.relphi-board-command-actions{
+    width:100%;
+  }
+}
 @media(max-width:360px){
+  #shortListPanel .relphi-board-commandbar:has(#relphiResetBoard:not([hidden])){
+    grid-template-areas:'title title' 'methods methods' 'settings settings' 'sky sky' 'actions actions';
+  }
   #shortListPanel .relphi-reading-methods,
   #shortListPanel .relphi-board-action-group:not([hidden]){gap:.15rem}
   #shortListPanel .relphi-board-commandbar{
