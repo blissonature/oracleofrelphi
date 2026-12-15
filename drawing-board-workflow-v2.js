@@ -973,7 +973,7 @@
       if(!split){split=document.createElement('div');split.className='relphi-conclude-split';historyActions.appendChild(split);}
       split.prepend(clear);
       let toggle=split.querySelector('[data-conclude-menu]');
-      if(!toggle){toggle=document.createElement('button');toggle.type='button';toggle.dataset.concludeMenu='';toggle.textContent='⌄';toggle.setAttribute('aria-label','Conclude options');toggle.onclick=()=>concludeSacredReading(panel(),true);split.appendChild(toggle);}
+      if(!toggle){toggle=document.createElement('button');toggle.type='button';toggle.dataset.concludeMenu='';toggle.innerHTML=boardChevron('down');toggle.setAttribute('aria-label','Conclude options');toggle.setAttribute('aria-controls','relphiGatherCards');toggle.setAttribute('aria-expanded','false');toggle.onclick=()=>concludeSacredReading(panel(),true);split.appendChild(toggle);}
       split.hidden=!readingActive()||configuringCrafted();toggle.hidden=openingKeyActive();toggle.disabled=activeDraw;
     }
     let consult=topActions.querySelector('#relphiFocusConsult');
@@ -1444,6 +1444,11 @@
     if(record?.cards?.length)showBoardToast('Your reading is concluded. Save its method and results if you wish.',{title:'Reading record',duration:30000,actionLabel:'Download record',onAction:()=>bridge.downloadConcludedRecord(record)});
     return true;
   }
+  function closeConcludeMenu(menu){
+    if(!menu)return;
+    const toggle=menu.closest('.relphi-conclude-split')?.querySelector('[data-conclude-menu]');
+    menu.remove();toggle?.setAttribute('aria-expanded','false');
+  }
   function concludeSacredReading(root=panel(),forceMenu=false) {
     if(!root||!readingActive()||activeDraw)return false;
     const snap=currentSnapshot()||{};
@@ -1451,19 +1456,19 @@
     const saved=safeLocalJson('relphiGatherChoice',null);
     if(!forceMenu&&['top','bottom','original'].includes(saved))return finishSacredReading(root,saved);
     const existing=root.querySelector('#relphiGatherCards');
-    if(existing){existing.remove();return false;}
+    if(existing){closeConcludeMenu(existing);return false;}
     const menu=document.createElement('div');menu.id='relphiGatherCards';menu.className='relphi-conclude-flyout';menu.setAttribute('aria-label','Conclude options');
     menu.innerHTML='<label><input type="checkbox" data-gather-remember> Remember my choice</label><button type="button" data-gather="top">Return to top</button><button type="button" data-gather="bottom">Return to bottom</button><button type="button" data-gather="cut">Let me cut</button><button type="button" data-gather="original">Original order</button><div data-cut-controls hidden><label>Cut after <output></output><input type="range" aria-label="Cut position" min="0" max="'+snap.rowDrawDeck.length+'" value="'+Math.floor(snap.rowDrawDeck.length/2)+'"></label><button type="button" data-confirm-cut>Conclude</button></div>';
-    const split=root.querySelector('.relphi-conclude-split');if(!split)return false;split.append(menu);
+    const split=root.querySelector('.relphi-conclude-split');if(!split)return false;split.append(menu);split.querySelector('[data-conclude-menu]')?.setAttribute('aria-expanded','true');
     const remember=menu.querySelector('[data-gather-remember]');remember.checked=!!saved;
     remember.onchange=()=>{if(!remember.checked)try{localStorage.removeItem('relphiGatherChoice');}catch(_){}};
-    const execute=(choice,cut=0)=>{try{if(remember.checked)localStorage.setItem('relphiGatherChoice',JSON.stringify(choice));else localStorage.removeItem('relphiGatherChoice');}catch(_){}menu.remove();finishSacredReading(root,choice,cut);};
+    const execute=(choice,cut=0)=>{try{if(remember.checked)localStorage.setItem('relphiGatherChoice',JSON.stringify(choice));else localStorage.removeItem('relphiGatherChoice');}catch(_){}closeConcludeMenu(menu);finishSacredReading(root,choice,cut);};
     const range=menu.querySelector('input[type=range]'),cut=menu.querySelector('[data-cut-controls]');const update=()=>{cut.querySelector('output').textContent=range.value+' cards';};range.oninput=update;update();
     menu.querySelectorAll('[data-gather]').forEach(button=>button.onclick=()=>{if(button.dataset.gather==='cut'){cut.hidden=false;range.focus();}else execute(button.dataset.gather);});
     menu.querySelector('[data-confirm-cut]').onclick=()=>execute('cut',Number(range.value));
     if(saved==='cut'&&!forceMenu){cut.hidden=false;range.focus();}
     else menu.querySelector('[data-gather]').focus();
-    menu.addEventListener('keydown',event=>{if(event.key==='Escape'){menu.remove();split.querySelector('[data-conclude-menu]')?.focus();}});
+    menu.addEventListener('keydown',event=>{if(event.key==='Escape'){closeConcludeMenu(menu);split.querySelector('[data-conclude-menu]')?.focus();}});
     return true;
   }
 
@@ -2204,7 +2209,7 @@
     const glyph=buildingGlyphIdentity(key,value);
     return glyph?'<svg class="relphi-building-glyph" data-building-glyph="'+escapeHtml(glyph)+'" viewBox="-19 -19 38 38" aria-hidden="true"></svg>':'';
   }
-  function buildingChevron(direction){
+  function boardChevron(direction){
     return '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><use href="'+escapeHtml(location.href.split('#')[0])+'#relphi-chevron-'+direction+'"/></svg>';
   }
   const BUILDING_PURPOSES=Object.freeze({element:'Feelings, passions, thoughts, resources',planet:'What is at work?',aspect:'How do things relate?',sign:'How is it expressed?',house:'What area of life?',need:'What needs to be met?'});
@@ -2237,7 +2242,7 @@
     return '<section class="relphi-building-picker"><header class="relphi-block-section-heading"><div><h3>Building Blocks</h3><p>Choose the principles relevant to your question.</p></div><span data-building-count aria-live="polite">'+count+' selected</span></header>'+
       '<div class="relphi-building-grid">'+fields.map((field,index)=>{
         const {key,label,items}=field,values=buildingValues(session,field).map(item=>item.value),open=key===active,panelId='relphiBuildingPalette-'+key;
-        return '<button type="button" class="relphi-building-tile" data-building-tile="'+key+'" aria-expanded="'+open+'" aria-controls="'+panelId+'"'+off+' style="--building-row:'+(Math.floor(index/2)+1)+';--building-col:'+(index%2+1)+'"><span class="relphi-building-category-copy"><strong>'+escapeHtml(label)+'</strong><small>'+escapeHtml(BUILDING_PURPOSES[key])+'</small></span><span class="relphi-building-chip" data-building-chip'+(values.length?'':' hidden')+'>'+values.length+'</span>'+buildingChevron('down')+'</button>'+
+        return '<button type="button" class="relphi-building-tile" data-building-tile="'+key+'" aria-expanded="'+open+'" aria-controls="'+panelId+'"'+off+' style="--building-row:'+(Math.floor(index/2)+1)+';--building-col:'+(index%2+1)+'"><span class="relphi-building-category-copy"><strong>'+escapeHtml(label)+'</strong><small>'+escapeHtml(BUILDING_PURPOSES[key])+'</small></span><span class="relphi-building-chip" data-building-chip'+(values.length?'':' hidden')+'>'+values.length+'</span>'+boardChevron('down')+'</button>'+
           '<div id="'+panelId+'" class="relphi-building-palette" data-building-palette="'+key+'" role="group" aria-label="'+escapeHtml(label)+' options"'+(open?'':' hidden')+'>'+items.map(item=>'<button type="button" data-building-option="'+escapeHtml(item.value)+'"'+(key==='house'?' aria-label="'+escapeHtml(item.label+': '+window.RelphiPlacementVocab.house[Number(item.value)])+'"':'')+' aria-pressed="'+values.includes(item.value)+'"'+off+'>'+buildingDisplayMarkup(field,item)+'</button>').join('')+'</div>';
       }).join('')+'<p class="relphi-building-empty" data-building-empty'+(active?' hidden':'')+'>Choose a category to explore its symbols.</p></div></section>';
   }
@@ -6045,7 +6050,7 @@
       resetBoardGlobal(root);
       return;
     }
-    const openConclude=root?.querySelector('#relphiGatherCards');if(openConclude&&!event.target.closest?.('.relphi-conclude-split'))openConclude.remove();
+    const openConclude=root?.querySelector('#relphiGatherCards');if(openConclude&&!event.target.closest?.('.relphi-conclude-split'))closeConcludeMenu(openConclude);
     const item=event.target.closest?.('#shortListPanel .card-row-board>.card-row-item[data-row-index]');
     const positionSticker=event.target.closest?.('#shortListPanel .card-row-position-panel');
     if(positionSticker&&root?.contains(positionSticker)&&(craftedReadingActive()||surfaceReadingSession||recursionActive()||boardHasCraftedStructure(root))){
