@@ -5656,7 +5656,7 @@
           if(finished)return;
           const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
           if(ctx&&back.naturalWidth){
-            const dpr=Math.min(2,window.devicePixelRatio||1);
+            const dpr=Math.min(2,window.devicePixelRatio||1,Math.sqrt(800000/Math.max(1,stageW*stageH)));
             canvas.width=Math.max(1,Math.round(stageW*dpr));canvas.height=Math.max(1,Math.round(stageH*dpr));
             canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
             canvas.setAttribute('aria-hidden','true');canvas.dataset.flexibleShuffle='true';
@@ -5671,6 +5671,12 @@
             const hand=card=>card.rotated?-1:1;
             const angle=card=>card.rotated?90:-90;
             const key=(kind,h,tip,level)=>kind+':'+h+':'+tip+':'+level;
+            // Rasterize the whole selected back once before slicing it. SVG
+            // source-rectangle behavior otherwise varies with intrinsic size.
+            const flatSurface=document.createElement('canvas');
+            flatSurface.width=Math.ceil(cardW*raster);flatSurface.height=Math.ceil(cardH*raster);
+            const flatCtx=flatSurface.getContext('2d');flatCtx.scale(raster,raster);
+            flatCtx.beginPath();flatCtx.roundRect(0,0,cardW,cardH,4);flatCtx.clip();flatCtx.drawImage(back,0,0,cardW,cardH);
             const sprite=(kind,h,tip,level)=>{
               const id=key(kind,h,tip,level);
               if(cache.has(id))return cache.get(id);
@@ -5689,12 +5695,12 @@
                 const inner=(1+tip*2*u)/2;
                 return [h*(arc+lift*inner*inner),y];
               };
-              const step=cardH/segments,sourceStep=back.naturalHeight/segments;
+              const step=cardH/segments,sourceStep=flatSurface.height/segments;
               let a=point(-.5);
               for(let j=0;j<segments;j++){
                 const b=point((j+1)/segments-.5),overlap=j===segments-1?0:.55;
                 g.save();g.transform(width,0,(b[0]-a[0])/step,(b[1]-a[1])/step,a[0]+cardW*(1-width)/2,a[1]);
-                g.drawImage(back,0,j*sourceStep,back.naturalWidth,sourceStep*(1+overlap/step),0,0,cardW,step+overlap);
+                g.drawImage(flatSurface,0,j*sourceStep,flatSurface.width,sourceStep*(1+overlap/step),0,0,cardW,step+overlap);
                 g.fillStyle='rgba(220,205,180,.55)';g.fillRect(0,0,.7,step+overlap);g.fillRect(cardW-.7,0,.7,step+overlap);
                 g.restore();a=b;
               }
@@ -5718,6 +5724,15 @@
             });
             if(finished)return;
             fan.append(canvas);buttons.forEach(({button})=>{button.style.visibility='hidden';});
+            // Only visible representative layers need painting: most card
+            // surfaces are entirely occluded within each packet. Preserve the
+            // first/last ranks of each packet and their audited interleave.
+            const visible=new Set();
+            for(const side of [-1,1]){
+              const packet=split.filter(card=>card.side===side),n=Math.min(7,packet.length);
+              for(let i=0;i<n;i++)visible.add(packet[Math.round(i*(packet.length-1)/Math.max(1,n-1))]);
+            }
+            const visibleCards=split.filter(card=>visible.has(card));
             const flat=(card,x,y,roll)=>paint(card,x,y,roll,'bridge',0);
             function paint(card,x,y,roll,kind,amount){
               const h=hand(card),tip=-card.side*h;
@@ -5725,8 +5740,7 @@
               if(kind==='riffle'&&level===levels){kind='bridge';level=joinLevel;}
               ctx.save();ctx.translate(stageW/2+x,stageH/2+y);ctx.rotate(roll*Math.PI/180);
               if(level===0){
-                ctx.beginPath();ctx.roundRect(-cardW/2,-cardH/2,cardW,cardH,4);ctx.clip();
-                ctx.drawImage(back,-cardW/2,-cardH/2,cardW,cardH);
+                ctx.drawImage(flatSurface,-cardW/2,-cardH/2,cardW,cardH);
               }else{
                 const surface=cache.get(key(kind,h,kind==='riffle'?tip:0,level));
                 ctx.drawImage(surface,-cardW/2-pad,-cardH/2-pad,spriteW,spriteH);
@@ -5753,13 +5767,13 @@
               let phaseBend=0,phaseRoll=0;
               if(t<splitTime){
                 setPhase('split');const q=ease(t/splitTime);phaseRoll=-90*q;
-                for(const card of split)flat(card,card.side*offset*q,packetY(card)*q,phaseRoll);
+                for(const card of visibleCards)flat(card,card.side*offset*q,packetY(card)*q,phaseRoll);
               }else if(t<riffleStart){
                 setPhase('orient');const q=ease((t-splitTime)/rotateTime);phaseRoll=-90+(split[count-1].rotated?180*q:0);
-                for(const card of split)flat(card,card.side*offset,packetY(card),-90+(card.rotated?180*q:0));
+                for(const card of visibleCards)flat(card,card.side*offset,packetY(card),-90+(card.rotated?180*q:0));
               }else if(t<riffleEnd){
                 setPhase('riffle');const local=t-riffleStart;phaseRoll=angle(split[count-1]);
-                for(const card of split){
+                for(const card of visibleCards){
                   const pre=.5*ease(local/flexTime);
                   const released=ease((local-flexTime-layer(card)*riffleSpan)/releaseTime);
                   const q=mix(pre,1,released);
@@ -5769,7 +5783,7 @@
               }else if(t<bridgeEnd){
                 const local=t-riffleEnd,rise=ease(local/bridgeRise);
                 setPhase(local<bridgeRise?'bridge':'cascade');phaseRoll=angle(split[count-1]);
-                for(const card of split){
+                for(const card of visibleCards){
                   const released=ease((local-bridgeRise-layer(card)*bridgeSpan)/bridgeRelease);
                   const bend=mix(joined,peak,rise)*(1-released);
                   phaseBend=Math.max(phaseBend,bend/peak);
@@ -5779,7 +5793,7 @@
               }else{
                 setPhase('settle');const q=ease((t-bridgeEnd)/settleTime);
                 phaseRoll=angle(split[count-1])+finalTurn*q;
-                for(const card of split)flat(card,0,0,angle(card)+finalTurn*q);
+                flat(split[count-1],0,0,phaseRoll);
               }
               // A single compact observation for full-motion acceptance.
               canvas.dataset.shuffleBend=phaseBend.toFixed(3);
