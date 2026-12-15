@@ -113,7 +113,6 @@
 .relphi-focus-entry{min-width:0!important;min-height:0!important;margin:0!important;padding:.2rem .4rem .9rem!important;overflow:auto!important;overscroll-behavior:contain!important;background:#fffdf8!important;color:#111!important;text-align:left!important}
 .relphi-focus-entry>.eyebrow{margin:.1rem 0 .45rem!important}
 .relphi-focus-entry .tarot-card-art{display:none!important}
-.relphi-focus-entry .full-entry-row-button{display:none!important}
 .relphi-focus-entry .full-entry-hero.system-card{grid-template-columns:1fr!important;grid-template-areas:"title" "ingredients"!important}
 .relphi-focus-entry .full-entry-hero .full-entry-title-block{grid-area:title!important;max-width:none!important}
 .relphi-focus-entry .full-entry-hero .locked-ingredients{grid-area:ingredients!important}
@@ -998,7 +997,7 @@ body.relphi-attune-open{overflow:hidden!important}
   --relphi-chrome-control-size:2.25rem;
   min-width:0;
   grid-template-columns:max-content minmax(0,1fr) max-content;
-  grid-template-areas:'title title sky' 'methods settings actions';
+  grid-template-areas:'title settings sky' 'methods actions actions';
   grid-auto-rows:minmax(var(--relphi-chrome-control-size),auto);
   align-items:center!important;
   gap:.35rem .65rem!important;
@@ -1365,7 +1364,7 @@ body.relphi-attune-open{overflow:hidden!important}
 }
 #shortListPanel .relphi-board-settings-panel .relphi-options-heading{display:none!important}
 
-@media(max-width:960px){
+@media(max-width:760px){
   #shortListPanel .relphi-board-commandbar{
     grid-template-columns:minmax(0,1fr) max-content;
     grid-template-areas:'title settings' 'methods sky' 'actions actions';
@@ -3685,8 +3684,27 @@ body:has(.relphi-attune-reader),body:has(.relphi-focus-reader){
 
 
 /* Deck selection uses the felt viewport; Focus is the original full-screen reader. */
-#shortListPanel .relphi-deck-fan-dialog{position:absolute;inset:.5rem;z-index:1650;display:flex;flex-direction:column;justify-content:center;align-items:stretch;max-width:none;border-radius:9px}
-#shortListPanel .relphi-deck-fan-dialog [data-deck-fan]{width:100%;flex:none}
+#shortListPanel .relphi-deck-fan-dialog{position:absolute;inset:.5rem;z-index:1650;display:flex;flex-direction:column;align-items:stretch;max-width:none;border-radius:9px;padding:.75rem;background:#7d1f28;color:#fff3de;box-sizing:border-box}
+#shortListPanel .relphi-deck-fan-dialog h2{margin:0 0 .35rem;color:inherit;font-size:1.1rem}
+#shortListPanel .relphi-deck-fan-dialog p{margin:0 0 .55rem;font-size:.8rem}
+#shortListPanel .relphi-deck-fan-dialog [data-deck-fan]{position:relative;width:100%;min-height:0;flex:1 1 0;overflow:hidden;isolation:isolate}
+.relphi-fan-footer{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:.38rem}
+.relphi-fan-footer [aria-live]{margin-right:auto;font-size:.75rem}
+.relphi-fan-footer button:not([hidden]),.relphi-gather-dialog button:not([hidden]){min-height:2.25rem;padding:.4rem .68rem;border:1.25px solid #b9afa7;border-radius:8px;background:#fff;color:#312b27;font:850 .76rem Montserrat,Arial,sans-serif;cursor:pointer}
+.relphi-fan-footer button.primary,.relphi-gather-dialog button.primary{background:#a61712;border-color:#a61712;color:#fff}
+.relphi-fan-footer button:disabled{opacity:.45;cursor:default}
+.relphi-fan-footer button:focus-visible,.relphi-gather-dialog button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.relphi-gather-dialog{width:min(25rem,calc(100% - 2rem));max-height:calc(100dvh - 2rem);box-sizing:border-box;padding:1.15rem;border:1px solid #d9cec5;border-radius:16px;background:#fffdf8;color:#211c18;box-shadow:0 26px 70px rgba(27,21,17,.28);font:700 .82rem Montserrat,Arial,sans-serif;overflow:auto}
+.relphi-gather-dialog::backdrop{background:rgba(31,25,21,.58);backdrop-filter:blur(5px)}
+.relphi-gather-dialog form{display:grid;gap:.75rem}
+.relphi-gather-dialog h2,.relphi-gather-dialog p{margin:0}
+.relphi-gather-dialog h2{font-size:1.2rem}
+.relphi-gather-dialog fieldset{display:flex;flex-wrap:wrap;gap:.5rem .8rem;margin:0;padding:.65rem;border:1px solid #d9cec5;border-radius:8px;background:#fbf8f4}
+.relphi-gather-dialog legend{padding:0 .2rem;font-size:.7rem;color:#5e554f}
+.relphi-gather-dialog label:not([hidden]){display:flex;align-items:center;gap:.35rem;flex-wrap:wrap}
+.relphi-gather-dialog input{accent-color:#b81712}
+.relphi-gather-dialog input[type=range]{width:100%}
+.relphi-gather-dialog .relphi-board-settings-footer{display:flex;justify-content:flex-end;gap:.38rem}
 
 /* Option A: one unobtrusive page wordmark in the existing floating-logo clearance.
    It is outside the board renderer and scrolls normally; the real nav stays fixed. */
