@@ -8908,7 +8908,7 @@
       const end = normDeg(cusps[(i + 1) % cusps.length]);
       const span = forwardArc(start, end) || 30;
       const offset = forwardArc(start, lon);
-      if (offset < span || Math.abs(offset - span) < 1e-7) return i + 1;
+      if (offset < span) return i + 1;
     }
     return null;
   }
@@ -8918,7 +8918,7 @@
     if(!record)throw new Error('Connect a saved sky first.');
     system=normalizeSkyHouseSystem(system);
     const raw=record.placements||record.positions||record.points||record.bodies||{};
-    const p=cloneBoardValue(raw,{});
+    const p=Array.isArray(raw)?Object.fromEntries(raw.map((item,i)=>[String(item?.name||item?.label||item?.body||item?.point||i),cloneBoardValue(item,{})])):cloneBoardValue(raw,{});
     const lookup=names=>Object.entries(p).find(([key,item])=>names.includes(String(key).toLowerCase())||names.includes(String(item?.name||item?.label||item?.body||'').toLowerCase()))?.[1];
     const longitude=(item,signOnly=false)=>{
       if(item?.longitude!=null&&item.longitude!==''&&Number.isFinite(Number(item.longitude)))return normDeg(Number(item.longitude));
