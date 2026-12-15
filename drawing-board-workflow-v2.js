@@ -5497,9 +5497,12 @@
         const speed=document.createElement('label');speed.className='relphi-shuffle-speed';
         speed.innerHTML='<span>Speed</span><input class="relphi-range" type="range" aria-label="Shuffle speed" min="0.5" max="4" step="0.25"><output></output>';
         const slider=speed.querySelector('input'),value=speed.querySelector('output');
-        const showSpeed=()=>{slider.value=String(shuffleSpeed);value.textContent=shuffleSpeed+'×';slider.setAttribute('aria-valuetext',shuffleSpeed+' times speed');};
-        showSpeed();
-        slider.oninput=()=>{const next=normalizeShuffleSpeed(Number(slider.value));changePlaybackRate?.(next);shuffleSpeed=next;writeDrawUIPrefs({...drawUIPrefs(),shuffleSpeed});showSpeed();};
+        const showSpeed=()=>{value.textContent=shuffleSpeed+'×';slider.setAttribute('aria-valuetext',shuffleSpeed+' times speed');};
+        slider.value=String(shuffleSpeed);showSpeed();
+        // Native range owns the thumb throughout a drag. Do not write its
+        // value back or serialize preferences on every pointer movement.
+        slider.oninput=()=>{const next=normalizeShuffleSpeed(Number(slider.value));if(next!==shuffleSpeed){changePlaybackRate?.(next);shuffleSpeed=next;}showSpeed();};
+        slider.onchange=()=>writeDrawUIPrefs({...drawUIPrefs(),shuffleSpeed});
         footer.insertBefore(speed,footer.querySelector('[data-fan-cancel]'));
       }
       const workspace=panel()?.querySelector('.card-row-workspace');
