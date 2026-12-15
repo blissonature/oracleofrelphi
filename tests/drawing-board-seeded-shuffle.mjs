@@ -112,7 +112,8 @@ try{
     assert.equal(new Set(initial.rowDrawDeck.map(e=>e.cardId)).size,78);
     assert.ok(initial.rowDrawDeck.some(e=>e.reversed)&&initial.rowDrawDeck.some(e=>!e.reversed));
     verify(initial);
-    await dialog.getByRole('button',{name:'Shuffle again'}).click();
+    assert.equal(await dialog.getByRole('button',{name:'Shuffle again'}).count(),0);
+    await shuffle.click();
     await done().waitFor({state:'visible'});
     let shuffled=await snap();assert.equal(shuffled.rowShuffleCount,2);verify(shuffled);
     await done().click();await reveal().waitFor({state:'visible'});
@@ -133,11 +134,11 @@ try{
     assert.equal(undone.shortList.length,0);assert.deepEqual(undone.rowDrawDeck,shuffled.rowDrawDeck);assert.equal(undone.rowShuffleCount,2);verify(undone);
     await page.locator('#redoShortList').click();let redone=await snap();assert.deepEqual(redone.shortList,first.shortList);assert.deepEqual(redone.rowDrawDeck,first.rowDrawDeck);verify(redone);
     await page.locator('[data-row-face-down=true]').first().press('Enter');
-    const turned=await snap();assert.deepEqual(turned.rowCardFaceDown,[false,true]);assert.deepEqual(turned.shortList,redone.shortList);assert.deepEqual(turned.rowDrawDeck,redone.rowDrawDeck);verify(turned);
+    await page.locator('.relphi-summary-art').waitFor();assert.equal(await page.locator('.relphi-summary-art').count(),1);const turned=await snap();assert.deepEqual(turned.rowCardFaceDown,[false,true]);assert.deepEqual(turned.shortList,redone.shortList);assert.deepEqual(turned.rowDrawDeck,redone.rowDrawDeck);verify(turned);
     await startDraw();await reveal().waitFor({state:'visible'});await card(2).press('Enter');await dialog.getByRole('button',{name:'Cancel'}).click();await dialog.waitFor({state:'detached'});assert.deepEqual((await snap()).rowDrawDeck,redone.rowDrawDeck);
     await shuffle.click();await done().waitFor({state:'visible'});
-    for(let i=1;i<22;i++){await dialog.getByRole('button',{name:'Shuffle again'}).click();await done().waitFor({state:'visible'});}
-    assert.equal((await snap()).rowShuffleCount,22);assert.equal(await dialog.getByRole('button',{name:'Shuffle again'}).isDisabled(),true);
+    for(let i=1;i<22;i++){if(i===1){const deck=dialog.getByRole('button',{name:'Riffle the deck again'});if(viewport.width<700)await deck.tap();else await deck.click();}else await shuffle.click();await done().waitFor({state:'visible'});}
+    assert.equal((await snap()).rowShuffleCount,22);assert.equal(await shuffle.isDisabled(),true);
     await done().click();await dialog.waitFor({state:'detached'});assert.equal(await shuffle.isDisabled(),true);
     await startDraw();await reveal().waitFor({state:'visible'});await card(0).press('Enter');await reveal().click();await dialog.waitFor({state:'detached'});
     const after=await snap();assert.equal(after.rowShuffleCount,0);assert.equal(after.shortList.length,3);verify(after);
