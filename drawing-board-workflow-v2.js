@@ -383,18 +383,31 @@
   const POLARITIES_ID='six-polarities-houses-12'; // stable saved-template identity; now Zodiac Polarities
   const HOUSE_AXES_ID='six-polarities-connected-houses-12';
   const POLARITY_AXES=Object.freeze(['Self–Other','Mine–Ours','Word–Meaning','Interior–Form','Heart–Field','Distinction–Dissolution']);
-  function polarityPositions(cusps=null){
-    const scale=.38;
-    return HOUSE_POLARITY_LABELS.map((label,index)=>{
-      const round=Math.floor(index/2),houseIndex=round+(index%2)*6;
-      // Zodiac orientation matches Sky Chart, offset clockwise by half a sign.
-      // House mode uses the actual cusp longitudes, never the zodiac offset.
+  function polarityPositions(cusps=null,viewport=null){
+    // The zodiac is fixed to Sky Chart's orientation; a 15° clockwise offset
+    // puts Aries just above the left horizon. House mode uses true cusp angles.
+    const points=HOUSE_POLARITY_LABELS.map((label,index)=>{
+      const houseIndex=Math.floor(index/2)+(index%2)*6;
       const angle=Math.PI+(cusps?Number(cusps[houseIndex])*Math.PI/180:houseIndex*Math.PI/6+Math.PI/12);
-      const x=CANVAS_W/2+405*Math.cos(angle)-CARD_W*scale/2;
-      const y=385+250*Math.sin(angle)-CARD_H*scale/2;
-      const name=cusps?'House '+(houseIndex+1):label.replace(/^\d+ · /,'');
-      return position('polarity-'+(index+1),name,index+1,transform(x/CANVAS_W,y/CANVAS_H,scale));
+      return {label:cusps?'House '+(houseIndex+1):label.replace(/^\d+ · /,''),x:Math.cos(angle),y:Math.sin(angle)};
     });
+    const W=Math.max(1,viewport?.width||1000),H=Math.max(1,viewport?.height||580);
+    let best=null;
+    // Fit an upright, non-overlapping equal-card ellipse, including the
+    // position sticker above each card. Search aspect ratios, not card identities.
+    for(let step=0;step<=60;step++){
+      const ratio=1.15+step*.025,rx=Math.min(445,375*ratio),ry=rx/ratio;
+      let limit=2.5;
+      for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++){
+        limit=Math.min(limit,Math.max(rx*Math.abs(points[i].x-points[j].x)/(CARD_W+6),ry*Math.abs(points[i].y-points[j].y)/(CARD_H+57)));
+      }
+      const scale=Math.max(.32,limit*.98);
+      const width=rx*(Math.max(...points.map(p=>p.x))-Math.min(...points.map(p=>p.x)))+CARD_W*scale;
+      const height=ry*(Math.max(...points.map(p=>p.y))-Math.min(...points.map(p=>p.y)))+(CARD_H+51)*scale;
+      const score=scale*Math.min(W/width,H/height),feasible=limit>=.32;
+      if(!best||(feasible&&!best.feasible)||(feasible===best.feasible&&(score>best.score+1e-6||(Math.abs(score-best.score)<=1e-6&&Math.abs(ratio-1.6)<Math.abs(best.ratio-1.6)))))best={rx,ry,scale,score,ratio,feasible};
+    }
+    return points.map((p,index)=>position('polarity-'+(index+1),p.label,index+1,transform((CANVAS_W/2+best.rx*p.x)/CANVAS_W,(CANVAS_H/2+best.ry*p.y)/CANVAS_H,best.scale)));
   }
   const HOUSE_POLARITIES = {
     version:1,id:'six-polarities-houses-12',name:'Six Polarities · Zodiac',cardCount:12,source:'shipped',editable:false,
@@ -957,10 +970,10 @@
     if(clear){
       let split=historyActions.querySelector('.relphi-conclude-split');
       if(!split){split=document.createElement('div');split.className='relphi-conclude-split';historyActions.appendChild(split);}
-      split.appendChild(clear);
+      split.prepend(clear);
       let toggle=split.querySelector('[data-conclude-menu]');
       if(!toggle){toggle=document.createElement('button');toggle.type='button';toggle.dataset.concludeMenu='';toggle.textContent='⌄';toggle.setAttribute('aria-label','Conclude options');toggle.onclick=()=>concludeSacredReading(panel(),true);split.appendChild(toggle);}
-      split.hidden=!readingActive()||configuringCrafted();toggle.hidden=openingKeyActive();
+      split.hidden=!readingActive()||configuringCrafted();toggle.hidden=openingKeyActive();toggle.disabled=activeDraw;
     }
     let consult=topActions.querySelector('#relphiFocusConsult');
     if(!consult){
@@ -2980,7 +2993,7 @@
     const countLabel=item=>item.methodOperations?item.methodOperations.length+' operations':item.cardCount+' cards';
     const tiles=entries.map(item=>'<button type="button" class="relphi-template-tile" data-template-id="'+escapeHtml(item.id)+'" aria-pressed="'+String(selected?.id===item.id)+'" '+(hasCards?'disabled':'')+'>'+templateArt(item)+'<strong>'+escapeHtml(item.name)+'</strong><small>'+escapeHtml(countLabel(item))+'</small></button>').join('');
     const list=selected?.methodOperations?'<ol class="relphi-template-preview">'+selected.methodOperations.map(op=>'<li><strong>'+escapeHtml(op.name)+'</strong> · '+escapeHtml(op.structure)+'</li>').join('')+'</ol>':'<ol class="relphi-template-preview">'+positions.map(item=>'<li>'+escapeHtml(item.label)+'</li>').join('')+'</ol>';
-    const note=[POLARITIES_ID,HOUSE_AXES_ID].includes(selected?.id)?'<p class="relphi-template-detail-note">Six opposite axes · two cards per round · review all twelve in zodiac order.</p>':selected?.id===RECURSION_ID?'<p class="relphi-template-detail-note relphi-recursion-template-note">Four recursive levels · '+RECURSION_CARD_COUNT+' cards. Mem, Aleph and Shin occupy the three black circles. Earth opens the next level and receives card '+RECURSION_CARD_COUNT+' on Level '+RECURSION_LEVELS+'.</p>':'';
+    const note=[POLARITIES_ID,HOUSE_AXES_ID].includes(selected?.id)?'<p class="relphi-template-detail-note">Six opposite axes · two cards per round · turn over the cards on the felt.</p>':selected?.id===RECURSION_ID?'<p class="relphi-template-detail-note relphi-recursion-template-note">Four recursive levels · '+RECURSION_CARD_COUNT+' cards. Mem, Aleph and Shin occupy the three black circles. Earth opens the next level and receives card '+RECURSION_CARD_COUNT+' on Level '+RECURSION_LEVELS+'.</p>':'';
     return '<section class="relphi-referent-panel"><div class="relphi-template-picker"><div class="relphi-template-grid" role="group" aria-label="Choose template">'+tiles+'</div>'+
       (selected?'<section class="relphi-template-detail"><header><h3>'+escapeHtml(selected.name)+'</h3><small>'+escapeHtml(countLabel(selected))+'</small></header>'+templateArt(selected,true)+note+list+'<div class="relphi-template-modify"><button type="button" id="relphiModifyTemplate" '+(hasCards?'disabled':'')+'>Modify a copy</button><span>The original remains unchanged.</span></div></section>':'')+'</div></section>';
   }
@@ -4680,7 +4693,9 @@
   }
   function launchConfiguredReading(root,draft) {
     const prefabs=prefabBridge();let prefab=adaptiveReadingPrefab(draftPrefab(draft));
-    if(prefab?.id===HOUSE_AXES_ID){const sky=window.RelphiSkyConnector?.context?.();if(!sky?.enabled||sky.cusps?.length!==12){showBoardToast(sky?.houseError||'Connect a sky or select an Ascendant with Whole Sign houses first.',{title:'House Polarities'});return false;}prefab={...prefab,positions:polarityPositions(sky.cusps),houseSystem:sky.houseSystem,connectedSkyId:sky.savedSkyId,ascendantSign:sky.ascendantSign};}
+    const felt=root?.querySelector('.card-row-workspace'),viewport={width:felt?.clientWidth||1000,height:felt?.clientHeight||580};
+    if(prefab?.id===POLARITIES_ID)prefab={...prefab,positions:polarityPositions(null,viewport)};
+    if(prefab?.id===HOUSE_AXES_ID){const sky=window.RelphiSkyConnector?.context?.();if(!sky?.enabled||sky.cusps?.length!==12){showBoardToast(sky?.houseError||'Connect a sky or select an Ascendant with Whole Sign houses first.',{title:'House Polarities'});return false;}prefab={...prefab,positions:polarityPositions(sky.cusps,viewport),houseSystem:sky.houseSystem,connectedSkyId:sky.savedSkyId,ascendantSign:sky.ascendantSign};}
     const craftedPath=String(optionsSession?.path||'');
     if(!optionsBridge()||!prefabs||!prefab?.positions?.length||!craftedPath||readingActive())return false;
     const cardSource=optionsSession?.sacredCardSource==='physical'?'physical':'digital';
@@ -5834,8 +5849,6 @@
 
   function globalCapture(event) {
     const root=panel();
-    const command=event.target.closest?.('#shortListPanel #clearShortListCardsOnly');
-    if(command&&root?.contains(command)){event.preventDefault();event.stopImmediatePropagation();concludeSacredReading(root);return;}
     const settingsTrigger=event.target.closest?.('#shortListPanel #relphiBoardSettingsButton');
     if(settingsTrigger&&root?.contains(settingsTrigger)){
       event.preventDefault();
@@ -5850,6 +5863,7 @@
       resetBoardGlobal(root);
       return;
     }
+    const openConclude=root?.querySelector('#relphiGatherCards');if(openConclude&&!event.target.closest?.('.relphi-conclude-split'))openConclude.remove();
     const item=event.target.closest?.('#shortListPanel .card-row-board>.card-row-item[data-row-index]');
     const positionSticker=event.target.closest?.('#shortListPanel .card-row-position-panel');
     if(positionSticker&&root?.contains(positionSticker)&&(craftedReadingActive()||surfaceReadingSession||recursionActive()||boardHasCraftedStructure(root))){
