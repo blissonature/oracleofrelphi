@@ -10845,7 +10845,7 @@ html body #browsePanel .or-card.relphi-surface .or-card-layer.relphi-info-layer 
 .card-row-workspace-toolbar .card-row-zoom-label input[type="range"] {
   width: min(52vw, 18rem) !important;
 }
-.card-row-workspace-toolbar button {
+.card-row-workspace-toolbar button:not(.relphi-zoom-step) {
   border-radius: 999px !important;
   border: 1.5px solid #111 !important;
   background: #111 !important;
@@ -14108,7 +14108,8 @@ label {
   font-size: .86rem;
   font-weight: 800;
 }
-.result-zoom-control button {
+.result-zoom-control button,
+.card-row-workspace-toolbar button.relphi-zoom-step {
   width: 1.8rem;
   height: 1.8rem;
   border: 1px solid rgba(17,17,17,.38);
@@ -14560,7 +14561,8 @@ html body .or-card-grid.tarot-result-grid[data-result-density="compact"] .or-car
   right: .05rem !important;
   bottom: .05rem !important;
 }
-html body .result-zoom-control button {
+html body .result-zoom-control button,
+html body .card-row-workspace-toolbar button.relphi-zoom-step {
   width: 1.35rem !important;
   min-width: 1.35rem !important;
   max-width: 1.35rem !important;
