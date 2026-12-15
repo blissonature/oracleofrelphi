@@ -924,9 +924,9 @@
     reset.disabled=reset.hidden||!boardCanReset(root);
     bar.querySelector('.relphi-board-command-left').prepend(reset);
     if(clear){
-      clear.textContent='Conclude';
+      clear.textContent=openingKeyActive()?'Conclude':'Gather All Cards';
       clear.title='Conclude the sacred reading';
-      clear.setAttribute('aria-label','Conclude the sacred reading');
+      clear.setAttribute('aria-label',openingKeyActive()?'Conclude the sacred reading':'Gather All Cards');
     }
     const freeMode=!craftedReadingActive();
     bar.classList.toggle('relphi-board-free-mode',freeMode);
@@ -1242,6 +1242,11 @@
     draft.stickers=false;
     const prefs=freeSettingsSession.uiPrefs ||= drawUIPrefs();
     free.innerHTML=(craftedReadingActive()?'':'<div class="relphi-free-settings-fields"><label class="relphi-free-pack">Sub-pack<select id="relphiFreePack">'+packOptions(draft.pack||'full')+'</select></label>'+keywordDraftMarkup(draft)+'<div class="relphi-free-toggles"><label><input id="relphiFreeReversals" type="checkbox" '+(draft.reversals!==false?'checked':'')+'> Reversals</label><label><input id="relphiFreeRepeats" type="checkbox" '+(draft.repeats?'checked':'')+'> Repeats</label></div></div>')+'<div class="relphi-free-toggles"><label><input id="relphiFanPicker" type="checkbox" '+(prefs.fan?'checked':'')+' '+(draft.repeats?'disabled':'')+'> Fan Picker</label><label><input id="relphiDrawAnimations" type="checkbox" '+(prefs.animations?'checked':'')+'> Animations</label></div><div class="relphi-board-settings-footer"><button type="button" id="relphiCancelFreeSettings">Cancel</button><button type="button" id="relphiConfirmFreeSettings" class="primary">Confirm</button></div>';
+    if(!readingActive()&&currentSnapshot()?.rowDrawAudit){
+      const surrender=document.createElement('button');surrender.type='button';surrender.id='relphiSurrenderDeck';surrender.textContent='Surrender the Deck';surrender.title='Restore sequential order and upright orientation';
+      surrender.onclick=()=>{if(!window.confirm('Surrender the deck? Its accumulated order and orientations will be lost. Saved reading records are unchanged.'))return;if(optionsBridge()?.surrenderDeck?.()){settingsBaseline=currentSnapshot();showBoardToast('The deck has returned to sequential order.',{title:'Deck surrendered'});renderFreeSettings(root);}};
+      free.querySelector('.relphi-board-settings-footer').prepend(surrender);
+    }
     body.appendChild(free);
     renderBoardConfiguration(root);
 
@@ -1394,14 +1399,34 @@
     return true;
   }
 
-  function concludeSacredReading(root=panel()) {
+  function finishSacredReading(root,choice='bottom',cut=0){
     if(!root||!readingActive())return false;
     const opening=openingKeyActive(),bridge=optionsBridge();
+    if(!opening&&!bridge?.gatherDeck?.(choice,cut))return false;
     const record=bridge?.concludedRecord?.();
     if(!resetBoardGlobal(root,{openSettings:false,conclude:true}))return false;
     if(opening)window.RelphiCrowleyHarmonicBridge?.forgetSelections?.();
     if(record?.cards?.length)showBoardToast('Your reading is concluded. Save its method and results if you wish.',{title:'Reading record',duration:30000,actionLabel:'Download record',onAction:()=>bridge.downloadConcludedRecord(record)});
     return true;
+  }
+  function concludeSacredReading(root=panel()) {
+    if(!root||!readingActive()||activeDraw)return false;
+    const snap=currentSnapshot()||{};
+    if(openingKeyActive()||!snap.rowDrawAudit||snap.rowDrawDeck.length===snap.rowDrawAudit.initialDeck.length)return finishSacredReading(root);
+    if(root.querySelector('#relphiGatherCards'))return false;
+    const saved=safeLocalJson('relphiGatherChoice',null);
+    const dialog=document.createElement('dialog');dialog.id='relphiGatherCards';dialog.setAttribute('aria-labelledby','relphiGatherHeading');
+    dialog.className='relphi-gather-dialog';
+    dialog.innerHTML='<form method="dialog"><h2 id="relphiGatherHeading">Gather All Cards</h2><p>Choose where returned cards go.</p><fieldset><legend>Return packet</legend><label><input type="radio" name="gather" value="top"> Top</label><label><input type="radio" name="gather" value="bottom"> Bottom</label><label><input type="radio" name="gather" value="cut"> Let me cut</label></fieldset><label data-gather-cut hidden>Cut after <output></output><input aria-label="Cut position" type="range" min="0" max="'+snap.rowDrawDeck.length+'" value="'+Math.floor(snap.rowDrawDeck.length/2)+'"></label><label><input type="checkbox" name="remember"> Remember my choice</label><div class="relphi-board-settings-footer"><button type="button" data-gather-cancel>Cancel</button><button type="submit" class="primary">Gather</button></div></form>';
+    root.appendChild(dialog);
+    const form=dialog.querySelector('form'),range=form.querySelector('input[type=range]'),cutLabel=form.querySelector('[data-gather-cut]'),choice=['top','bottom','cut'].includes(saved)?saved:'bottom';
+    form.querySelector('input[value="'+choice+'"]').checked=true;form.elements.remember.checked=!!saved;
+    const update=()=>{cutLabel.hidden=form.elements.gather.value!=='cut';cutLabel.querySelector('output').textContent=range.value+' cards';};
+    form.addEventListener('change',update);range.addEventListener('input',update);update();
+    dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+    form.querySelector('[data-gather-cancel]').onclick=()=>dialog.close();
+    form.addEventListener('submit',event=>{event.preventDefault();const value=form.elements.gather.value;try{if(form.elements.remember.checked)localStorage.setItem('relphiGatherChoice',JSON.stringify(value));else localStorage.removeItem('relphiGatherChoice');}catch(_){}const index=Number(range.value);dialog.close();finishSacredReading(root,value,index);});
+    dialog.showModal();return true;
   }
 
   function installSacredResumeGate(root=panel()) {
@@ -3397,7 +3422,7 @@
     removeSacredResumeGate(root);sacredResumeGateHandled=true;
     delete window.RELPHI_ASTROLOGICAL_TAROT_CONTEXT;
     const next={...previous,rowSacredMethod:'',shortList:[],shortListSelection:[],shortListSelectMode:false,shortListPositionLabels:[],shortListPositionCardIds:[],shortListName:'',shortListNotes:'',
-      rowEnvelopeLayout:{},rowCardTransforms:{},rowLayoutSpacingAccepted:false,rowPositionMeta:[],rowActiveLayout:null,rowLayoutLocked:false,rowLayoutDesignMode:false,rowCardReversals:{},rowCardManual:[],rowCardFaceDown:[],rowDrawDeck:[],rowDrawDeckSignature:'',rowDrawAudit:null,
+      rowEnvelopeLayout:{},rowCardTransforms:{},rowLayoutSpacingAccepted:false,rowPositionMeta:[],rowActiveLayout:null,rowLayoutLocked:false,rowLayoutDesignMode:false,rowCardReversals:{},rowCardManual:[],rowCardFaceDown:[],
       rowDrawScope:conclude?(previous.rowDrawScope||'full'):'full',rowTagQuery:conclude?(previous.rowTagQuery||''):'',rowSelectedTags:conclude?(previous.rowSelectedTags||[]):[],rowTagMatchMode:conclude?(previous.rowTagMatchMode||'any'):'any',rowAllowRepeats:conclude&&!!previous.rowAllowRepeats,rowAllowReversals:!conclude||previous.rowAllowReversals!==false,
       rowZoom:1,rowPanX:0,rowPanY:0,rowTransformTarget:0,rowShuffled:false,rowShuffleCount:0,rowEnvelopeArt:{},customCardArt:{},cardRowBoardOpen:true};
     if(!conclude){const prefs=safeLocalJson('relphiFreeDrawPreferences',{})||{};Object.assign(next,{rowDrawScope:prefs.pack||'full',rowSelectedTags:prefs.keywordTags||[],rowTagMatchMode:prefs.keywordMatchMode||'any',rowAllowRepeats:!!prefs.repeats,rowAllowReversals:prefs.reversals!==false});const background=boardBackgroundDefault();Object.assign(next,{rowEnvelopeColor:'#f3f0ea',rowEnvelopeImage:'',rowTableColor:String(background.color||'#7d1f28'),rowTableImage:background.mode==='image'?String(background.image||''):'',rowSnapEnabled:true,rowSnapGrid:'one-eighth',rowRotationSnapEnabled:true,rowRotationSnapDegrees:15});}
@@ -3520,9 +3545,6 @@
     snap.rowTagMatchMode=draft.keywordMatchMode==='all' ? 'all' : 'any';
     snap.rowAllowRepeats=!!draft.repeats;
     snap.rowAllowReversals=!!draft.reversals;
-    snap.rowDrawDeck=[];
-    snap.rowDrawDeckSignature='';
-    snap.rowDrawAudit=null;
     bridge.restore(snap);
   }
   function showBoardToast(message,{title='Reading ready',duration=7600,actionLabel='',onAction=null}={}) {
@@ -4703,7 +4725,7 @@
       const snap=bridge?.capture?.();
       if(!bridge||!snap)return;
       sacredResumeGateHandled=true;
-      Object.assign(snap,{rowSacredMethod:'templates',shortList:[],shortListSelection:[],shortListPositionLabels:[],shortListPositionCardIds:[],rowEnvelopeLayout:{},rowCardTransforms:{},rowPositionMeta:[],rowCardReversals:{},rowCardManual:[],rowCardFaceDown:[],rowDrawDeck:[],rowDrawDeckSignature:'',rowDrawAudit:null,rowLayoutLocked:true,rowLayoutDesignMode:false,rowAllowReversals:false,rowAllowRepeats:false,rowDrawScope:'full',rowActiveLayout:{...clone(method),cardCount:0,positions:[]}});
+      Object.assign(snap,{rowSacredMethod:'templates',shortList:[],shortListSelection:[],shortListPositionLabels:[],shortListPositionCardIds:[],rowEnvelopeLayout:{},rowCardTransforms:{},rowPositionMeta:[],rowCardReversals:{},rowCardManual:[],rowCardFaceDown:[],rowLayoutLocked:true,rowLayoutDesignMode:false,rowAllowReversals:false,rowAllowRepeats:false,rowDrawScope:'full',rowActiveLayout:{...clone(method),cardCount:0,positions:[]}});
       bridge.restore(snap,{clearHistory:true});
       optionsSession=null;
       markSettingsConfirmed();
@@ -5569,13 +5591,17 @@
             const source=presentation.order[rank],side=source<presentation.cut?-1:1;
             const offset=side*Math.min(cardW*.68,stageW*.22);
             const packet=pose(offset,-cardH*.035,12,side*13,side*20,-5);
+            const rot=presentation.rotation;const rotated=rot&&source>=rot.offset&&source<rot.offset+rot.length;
+            const turned=rotated?pose(offset,-cardH*.035,12,side*13+180,side*20,-5):packet;
             entry.button.style.transformOrigin='50% 50%';
             entry.button.style.transform=stack;
-            return {entry,packet,side,source};
+            return {entry,packet,turned,side,source,rotated};
           });
           await Promise.all(split.map(({entry,packet})=>animate(entry.button,[{transform:stack},{transform:packet}],{duration:420,fill:'forwards',easing:'ease-in-out'})));
           if(finished)return;
-          await Promise.all(split.map(({entry,packet,side},rank)=>animate(entry.button,[{transform:packet},{transform:pose(side*cardW*.24,-cardH*.075,28,side*5,side*10,-8),offset:.45},{transform:stack}],{duration:340,delay:rank*12,fill:'forwards',easing:'ease-in-out'})));
+          await Promise.all(split.map(({entry,packet,turned})=>animate(entry.button,[{transform:packet},{transform:turned}],{duration:320,fill:'forwards',easing:'ease-in-out'})));
+          if(finished)return;
+          await Promise.all(split.map(({entry,turned,side,rotated},rank)=>animate(entry.button,[{transform:turned},{transform:pose(side*cardW*.24,-cardH*.075,28,side*5+(rotated?180:0),side*10,-8),offset:.45},{transform:rotated?pose(0,0,0,180,0,0):stack}],{duration:340,delay:rank*12,fill:'forwards',easing:'ease-in-out'})));
           if(finished)return;
           }
           if(shuffleOnly){buttons.forEach(({button})=>{button.getAnimations().forEach(a=>a.cancel());button.style.transform=stack;});finishShuffleAnimation();return;}
