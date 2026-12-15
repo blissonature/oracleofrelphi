@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import { chromium } from 'playwright';
 
 const base=process.env.RELPHI_BASE||'http://127.0.0.1:8765';
@@ -244,7 +245,16 @@ try{
       const missing=before.shortList.map((cardId,i)=>({cardId,reversed:!!before.rowCardReversals[i]})).filter(e=>!before.rowDrawDeck.some(x=>x.cardId===e.cardId));
       const index=destination==='top'?0:destination==='bottom'?before.rowDrawDeck.length:cut;
       assert.deepEqual(after.rowDrawDeck,destination==='original'?before.rowDrawAudit.initialDeck.map(cardId=>({cardId,reversed:false})):[...before.rowDrawDeck.slice(0,index),...missing,...before.rowDrawDeck.slice(index)]);
-      verify(after);return after;
+      verify(after);
+      const record=page.locator('[data-reading-record-prompt]');
+      await record.waitFor();
+      assert.equal(await page.locator('.relphi-board-toast').count(),0);
+      const placement=await record.evaluate(stage=>{
+        const felt=stage.parentElement.getBoundingClientRect(),heading=stage.querySelector('h2').getBoundingClientRect(),footer=stage.querySelector('.relphi-fan-footer').getBoundingClientRect();
+        return {centerX:Math.abs((heading.left+heading.right)/2-(felt.left+felt.right)/2),centerY:Math.abs((heading.top+footer.bottom)/2-(felt.top+felt.bottom)/2),shared:stage.classList.contains('relphi-felt-prompt')};
+      });
+      assert.ok(placement.shared&&placement.centerX<2&&placement.centerY<8,'Reading record shares centered felt layout');
+      return after;
     };
     await draw.click();await prepare('shuffle');await done().waitFor({state:'visible'});
     let initial=await snap();
@@ -282,7 +292,13 @@ try{
     await done().click();await dialog.waitFor({state:'detached'});assert.equal(await shuffle.isDisabled(),true);
     await startDraw();await reveal().waitFor({state:'visible'});await card(0).press('Enter');await reveal().click();await dialog.waitFor({state:'detached'});
     const after=await snap();assert.equal(after.rowShuffleCount,0);assert.equal(after.shortList.length,3);verify(after);
-    const gathered=await gather('cut',7);await page.reload();await draw.waitFor();assert.deepEqual((await snap()).rowDrawDeck,gathered.rowDrawDeck);await page.locator('#relphiBoardSettingsButton').click();
+    const gathered=await gather('cut',7);
+    const [recordDownload]=await Promise.all([page.waitForEvent('download'),page.locator('[data-record-download]').click()]);
+    assert.match(recordDownload.suggestedFilename(),/^relphi-reading-.*\.json$/);
+    const recordData=JSON.parse(await readFile(await recordDownload.path(),'utf8'));
+    assert.ok(recordData.concludedAt&&recordData.cards.length===after.shortList.length);
+    assert.deepEqual(recordData.audit.finalDeck,gathered.rowDrawDeck);
+    await page.locator('[data-reading-record-prompt]').waitFor({state:'detached'});await page.reload();await draw.waitFor();assert.deepEqual((await snap()).rowDrawDeck,gathered.rowDrawDeck);await page.locator('#relphiBoardSettingsButton').click();
     await page.locator('#relphiFreeRepeats').check();await page.locator('#relphiFreeReversals').uncheck();
     assert.equal(await page.locator('#relphiFanPicker').isDisabled(),true);
     await page.locator('#relphiDrawAnimations').uncheck();
@@ -293,6 +309,8 @@ try{
     await page.reload();await page.getByRole('button',{name:'Resume Sacred-Reading Mode'}).click();
     assert.deepEqual((await snap()).rowDrawDeck,repeat.rowDrawDeck);assert.deepEqual((await snap()).rowDrawAudit,repeat.rowDrawAudit);
     await gather();
+    await page.locator('[data-record-dismiss]').click();
+    await page.locator('[data-reading-record-prompt]').waitFor({state:'detached'});
     await page.locator('#relphiBoardSettingsButton').click();
     await page.locator('#relphiFreeRepeats').uncheck();await page.locator('#relphiFreeReversals').check();
     assert.equal(await page.locator('#relphiFanPicker').isChecked(),true);
