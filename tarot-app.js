@@ -1068,7 +1068,7 @@
     if (has('rowLayoutSpacingAccepted')) state.rowLayoutSpacingAccepted=!!snapshot.rowLayoutSpacingAccepted;
     if (has('rowDrawDeck')) state.rowDrawDeck = cloneBoardValue(snapshot.rowDrawDeck, []);
     state.rowDrawAudit = cloneBoardValue(snapshot.rowDrawAudit, null);
-    state.rowDeckPrepared = snapshot.rowDeckPrepared ?? !!(state.shortList.length || state.rowShuffleCount);
+    state.rowDeckPrepared = snapshot.rowDeckPrepared ?? !!(state.shortList.length || snapshot.rowShuffleCount);
     if (has('rowDrawDeckSignature')) state.rowDrawDeckSignature = String(snapshot.rowDrawDeckSignature || '');
     state.rowCardReversals = { ...(snapshot.rowCardReversals || {}) };
     state.rowCardFaceDown = Array.isArray(snapshot.rowCardFaceDown) ? snapshot.rowCardFaceDown.slice(0,state.shortList.length).map(Boolean) : [];
@@ -2607,7 +2607,7 @@
       if(JSON.stringify(signature(i))!==JSON.stringify(first))break;
       count++;
     }
-    return Math.max(1,layout==='six-polarities-houses-12'?Math.min(count,2-targetIndex%2):count);
+    return Math.max(1,['six-polarities-houses-12','six-polarities-connected-houses-12'].includes(layout)?Math.min(count,2-targetIndex%2):count);
   }
   function rowFanPresentation(input=rowInteractionInput(),targetIndex=state.shortList.length){
     const scope=positionDrawScope(targetIndex);
@@ -2635,6 +2635,7 @@
   }
   function drawRandomRowCard(chosenIndex,interaction=rowInteractionInput(),selectionMethod='top',{targetIndex=state.shortList.length,faceDown=false}={}){
     if(crowleyOpeningActive()||window.RelphiDrawingBoardFlow?.canDraw?.()===false||state.rowLayoutDesignMode)return false;
+    if(window.RelphiDrawingBoardFlow&&!state.rowDeckPrepared)return false;
     const index=state.shortList.length,scope=positionDrawScope(targetIndex);
     ensureRowDrawDeck(interaction);
     reconcileRowDeckRules(interaction);
@@ -3308,6 +3309,7 @@
     capture() { return cloneBoardValue(boardSnapshot(), {}); },
     readingMethod() { return String(state.rowSacredMethod || ''); },
     draw:drawRandomRowCard,
+    resolveSkyHouses:resolveReadingSkyHouses,
     fanPresentation:rowFanPresentation,
     fanFace:rowFanFace,
     revealCard:revealRowCard,
@@ -3537,7 +3539,7 @@
   }
 
   function polarityAxesHtml(){
-    if(!['six-polarities-houses-12','six-polarities-zodiac-12'].includes(state.rowActiveLayout?.id))return '';
+    if(!['six-polarities-houses-12','six-polarities-connected-houses-12'].includes(state.rowActiveLayout?.id))return '';
     const axes=Array.from({length:6},(_,i)=>{
       const a=rowEnvelopePosition(i*2),b=rowEnvelopePosition(i*2+1);
       return '<line x1="'+(a.x+CARD_ROW_ENVELOPE_W/2)+'" y1="'+(a.y+CARD_ROW_VISIBLE_CARD_H/2)+'" x2="'+(b.x+CARD_ROW_ENVELOPE_W/2)+'" y2="'+(b.y+CARD_ROW_VISIBLE_CARD_H/2)+'" />';
@@ -8909,6 +8911,43 @@
       if (offset < span || Math.abs(offset - span) < 1e-7) return i + 1;
     }
     return null;
+  }
+  // Resolve a copy of a Saved Sky using the reading's selected system.
+  // Never mutate or overwrite the source sky or silently substitute another method.
+  function resolveReadingSkyHouses(record,system='whole-sign'){
+    if(!record)throw new Error('Connect a saved sky first.');
+    system=normalizeSkyHouseSystem(system);
+    const raw=record.placements||record.positions||record.points||record.bodies||{};
+    const p=cloneBoardValue(raw,{});
+    const lookup=names=>Object.entries(p).find(([key,item])=>names.includes(String(key).toLowerCase())||names.includes(String(item?.name||item?.label||item?.body||'').toLowerCase()))?.[1];
+    const longitude=(item,signOnly=false)=>{
+      if(item?.longitude!=null&&item.longitude!==''&&Number.isFinite(Number(item.longitude)))return normDeg(Number(item.longitude));
+      const sign=SIGNS.findIndex(s=>s.toLowerCase()===String(item?.sign||item?.zodiac||'').toLowerCase());
+      if(sign<0||(!signOnly&&item?.degree==null&&item?.degrees==null))return NaN;
+      return normDeg(sign*30+Number(item.degree??item.degrees??0)+Number(item.minute??item.minutes??0)/60);
+    };
+    const rising=lookup(['ascendant','asc','rising','ascendant sign','ascendantsign']),mc=lookup(['mc','midheaven','medium coeli']);
+    const asc=longitude(rising,system==='whole-sign'),mid=longitude(mc);
+    if(!Number.isFinite(asc))throw new Error('This house system requires a valid Ascendant.');
+    if(!['whole-sign','equal-house'].includes(system)&&!Number.isFinite(mid))throw new Error('This house system requires a valid Midheaven.');
+    const ctx={...(p._houseContext||{})},profile=record.calcProfile||record.metadata?.calcProfile||record.metadata||{};
+    if(!Number.isFinite(ctx.siderealDegrees)||!Number.isFinite(ctx.obliquityDegrees)||!Number.isFinite(ctx.latitude)){
+      const lat=Number(profile.latitude),lon=Number(profile.longitude);
+      const dt=ctx.dateISO?new Date(ctx.dateISO):profile.dateTime?dateFromLocalDateTimeInZone(profile.dateTime,profile.timeZone):null;
+      if(dt&&Number.isFinite(dt.getTime())&&Number.isFinite(lat)&&Number.isFinite(lon)&&window.Astronomy){
+        Object.assign(ctx,{dateISO:dt.toISOString(),latitude:lat,longitude:lon,siderealDegrees:localSiderealDegrees(dt,lon),obliquityDegrees:trueObliquityDegrees(dt)});
+      }
+    }
+    const calculation=window.RelphiHouseSystems.calculateCusps({system,ascendant:asc,midheaven:Number.isFinite(mid)?mid:asc,latitude:ctx.latitude,siderealDegrees:ctx.siderealDegrees,obliquityDegrees:ctx.obliquityDegrees});
+    for(const [key,item] of Object.entries(p)){
+      if(key.startsWith('_')||!item||typeof item!=='object'||Array.isArray(item))continue;
+      const lon=longitude(item,system==='whole-sign');
+      if(Number.isFinite(lon))p[key]={...item,...longitudeToPlacement(lon,'completed'),house:houseFromCusps(lon,calculation.cusps),houseSystem:calculation.label};
+      else {delete item.house;delete item.houseNumber;}
+    }
+    p._houseCusps=calculation.cusps.map((lon,i)=>({house:i+1,...longitudeToPlacement(lon)}));
+    p._houseSystem=calculation.label;p._houseContext=ctx;p._houseCalculation=calculation;
+    return {...record,placements:p,houseSystem:system};
   }
   function assignCalculatedHouses(placements, houseSystem = 'whole-sign') {
     const system = normalizeSkyHouseSystem(houseSystem);
