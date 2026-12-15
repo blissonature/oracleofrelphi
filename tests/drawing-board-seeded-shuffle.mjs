@@ -77,8 +77,8 @@ function verify(snapshot){
 }
 const browser=await chromium.launch();
 try{
-  // Exercise the full-motion bridge, not merely the reduced-motion shuffle
-  // state machine. Each back must genuinely bend, then flatten and clean up.
+  // Full-motion acceptance uses the actual dedicated Drawing Board and
+  // observes every phase of its single canvas timeline at desktop/mobile.
   for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
     const page=await browser.newPage({viewport,hasTouch:viewport.width<700,reducedMotion:'no-preference'});
     const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(45000);
@@ -86,51 +86,48 @@ try{
       await page.goto(preview||base+'/drawing-board.html');
       const shuffle=page.locator('#relphiShuffleDeck'),dialog=page.locator('.relphi-deck-fan-dialog');
       await shuffle.waitFor();
+      assert.equal(await page.locator('body.relphi-dedicated-board').count(),1);
       await shuffle.click();
-      const fan=dialog.locator('[data-deck-fan]');
-      await page.waitForFunction(()=>{
-        const fan=document.querySelector('[data-deck-fan][data-bridge-phase]');
-        if(!fan)return false;
-        const card=fan.querySelector('[data-fan-index]');
-        const strips=card?.querySelectorAll('[data-bridge-slice]');
-        if(strips?.length!==12)return false;
-        const a=new DOMMatrixReadOnly(getComputedStyle(strips[0]).transform);
-        const b=new DOMMatrixReadOnly(getComputedStyle(strips[6]).transform);
-        return Math.abs(a.c-b.c)>.25&&a.a<.95;
-      });
-      const bent=await fan.evaluate(fan=>{
-        const cards=[...fan.querySelectorAll('[data-fan-index]')];
-        const allBacks=cards.every(card=>{
-          const img=card.querySelector('img');
-          const strips=[...card.querySelectorAll('[data-bridge-slice]')];
-          return img&&getComputedStyle(img).visibility==='hidden'&&strips.length===12&&strips.every(s=>s.style.backgroundImage.includes(img.currentSrc||img.src));
-        });
-        return {count:cards.length,allBacks,blocked:cards.every(c=>c.disabled),doneDisabled:fan.parentElement.querySelector('[data-fan-cancel]').disabled};
-      });
-      assert.equal(bent.count,78);assert.equal(bent.allBacks,true);assert.equal(bent.blocked,true);assert.equal(bent.doneDisabled,true);
-      await page.waitForFunction(()=>{
-        const fan=document.querySelector('[data-deck-fan][data-bridge-phase="cascade"]');
-        if(!fan)return false;
-        const strips=fan.querySelectorAll('[data-bridge-slice="0"]');
-        if(strips.length<2)return false;
-        const a=new DOMMatrixReadOnly(getComputedStyle(strips[0]).transform);
-        const b=new DOMMatrixReadOnly(getComputedStyle(strips[strips.length-1]).transform);
-        return Math.abs(a.a-b.a)>.035;
-      });
+      const canvas=dialog.locator('[data-flexible-shuffle]');
+      await canvas.waitFor();
+      const observation=await page.evaluate(()=>new Promise(resolve=>{
+        const canvas=document.querySelector('[data-flexible-shuffle]');
+        const fan=canvas.parentElement,cards=[...fan.querySelectorAll('[data-fan-index]')];
+        const back=new URL(window.RelphiDrawingBoardOptionsBridge.cardBackPath(),document.baseURI).href;
+        const concealed=cards.every(card=>card.disabled&&getComputedStyle(card).visibility==='hidden'&&card.querySelector('img').src===back);
+        const blocked=fan.parentElement.querySelector('[data-fan-cancel]').disabled;
+        const frames=[];
+        const tick=timestamp=>{
+          if(!canvas.isConnected){resolve({count:cards.length,concealed,blocked,frames});return;}
+          frames.push({timestamp,phase:canvas.dataset.shufflePhase,bend:Number(canvas.dataset.shuffleBend),roll:Number(canvas.dataset.shuffleRoll)});
+          requestAnimationFrame(tick);
+        };requestAnimationFrame(tick);
+      }));
+      assert.equal(observation.count,78);assert.equal(observation.concealed,true);assert.equal(observation.blocked,true);
+      const frames=observation.frames;
+      assert.deepEqual([...new Set(frames.map(f=>f.phase))],['split','orient','riffle','bridge','cascade','settle']);
+      const riffle=frames.filter(f=>f.phase==='riffle'),bridge=frames.filter(f=>f.phase==='bridge'),cascade=frames.filter(f=>f.phase==='cascade'),settle=frames.filter(f=>f.phase==='settle');
+      assert.ok(riffle.some(f=>f.bend>.15&&f.bend<.8),'Riffle must flex before releasing');
+      assert.ok(riffle.every(f=>Math.abs(Math.abs(f.roll)-90)<.1),'Riffle remains lengthwise, from left to right');
+      assert.ok(bridge.some(f=>f.bend>.85),'Bridge reaches a pronounced arch');
+      assert.ok(cascade.some(f=>f.bend>.1&&f.bend<.7),'Arch progressively releases');
+      assert.ok(settle.some(f=>Math.abs(f.roll)>25&&Math.abs(f.roll)<65),'Final turn has intermediate frames');
+      assert.ok(Math.abs(settle.at(-1).roll)<10,'Visible card must finish upright before renderer handoff');
+      assert.ok(riffle.length>=12&&cascade.length>=12&&settle.length>=5,'Motion needs multiple presented frames per phase');
+      const gaps=frames.slice(1).map((f,i)=>f.timestamp-frames[i].timestamp).sort((a,b)=>a-b);
+      console.log('Full-motion '+viewport.width+'×'+viewport.height+': '+frames.length+' frames, median '+gaps[Math.floor(gaps.length/2)].toFixed(1)+'ms, p95 '+gaps[Math.floor(gaps.length*.95)].toFixed(1)+'ms');
       const done=dialog.getByRole('button',{name:'Finish shuffling'});
-      await done.waitFor();await page.waitForFunction(()=>!document.querySelector('[data-bridge-phase]')&&!document.querySelector('[data-fan-cancel]').disabled);
-      assert.equal(await fan.locator('[data-bridge-slice]').count(),0);
+      await done.waitFor();await page.waitForFunction(()=>!document.querySelector('[data-flexible-shuffle]')&&!document.querySelector('[data-fan-cancel]').disabled);
       const top=dialog.getByRole('button',{name:'Riffle the deck again'});
       assert.equal(await top.locator('img').evaluate(img=>getComputedStyle(img).visibility),'visible');
       const before=await page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture());
       verify(before);assert.equal(before.rowShuffleCount,1);
       if(viewport.width<700)await top.tap();else await top.click();
-      await page.waitForFunction(()=>!!document.querySelector('[data-bridge-phase]'));
-      await done.click();
+      await canvas.waitFor();await done.click();
       const after=await page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture());
       verify(after);assert.equal(after.rowShuffleCount,2);assert.equal(await dialog.count(),0);
       assert.deepEqual(errors,[]);
-      console.log('Full-motion flexible bridge verified at '+viewport.width+'×'+viewport.height);
+      console.log('Continuous flexible riffle, bridge and settle verified at '+viewport.width+'×'+viewport.height);
     }finally{await page.close();}
   }
   for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
