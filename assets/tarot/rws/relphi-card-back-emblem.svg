@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 866" role="img" aria-label="Relphi Emblem card back">
+<rect width="500" height="866" rx="25" fill="#111"/>
+<rect x="17" y="17" width="466" height="832" rx="15" fill="#faf8f2"/>
+<defs><g id="half"><path d="M29 29H175L29 175Z" fill="#df1c14"/><path d="M471 29H325L471 175Z" fill="#111"/><path d="M250 49L442 241L250 433L58 241Z" fill="#fff"/><g transform="translate(250 241) rotate(45)"><circle cx="-60" cy="-60" r="46" fill="#df1c14"/><circle cx="60" cy="-60" r="46" fill="#050505"/><circle cx="-60" cy="60" r="46" fill="#050505"/><circle cx="60" cy="60" r="46" fill="#050505"/></g></g></defs>
+<use href="#half"/><use href="#half" transform="rotate(180 250 433)"/>
+<path d="M250 49L442 241L58 625L250 817L442 625L58 241Z" stroke="#111" stroke-width="16" stroke-linejoin="miter" fill="none"/>
+<rect x="29" y="29" width="442" height="808" rx="8" stroke="#111" stroke-width="3" fill="none"/>
+</svg>
