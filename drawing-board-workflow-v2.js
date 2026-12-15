@@ -41,6 +41,7 @@
   let freeSettingsSession = null;
   let boardSetupConfirmed = false;
   let boardConfigurationOpen = false;
+  let viewportControlsExpanded = false;
   let boardBackgroundMode = '';
   const DRAW_UI_PREFS_KEY='relphiDrawingBoardDrawUI';
   function drawUIPrefs(){const p=safeLocalJson(DRAW_UI_PREFS_KEY,{});return {fan:p?.fan!==false,animations:p?.animations!==false};}
@@ -68,7 +69,7 @@
   function canDraw(){return !configuringCrafted()&&sacredResumeGateHandled;}
   const READING_METHOD_TITLES=Object.freeze({free:'Free Reading',bespoke:'Bespoke Reading',templates:'Template Reading',blocks:'Building Blocks Reading',surface:'See What Surfaces',astro:'Astrological Tarot Reading'});
   // Native bridge persists the method. This workflow owns transitions and permissions.
-  window.RelphiDrawingBoardFlow=Object.freeze({canDraw,drawNext:drawNextLogical,clearCards:clearCardsOnly,fit:zoomExtents,openFocus,turnCard:turnDealtCard,conclude:concludeSacredReading,onRestore(){sacredResumeGateHandled=false;}});
+  window.RelphiDrawingBoardFlow=Object.freeze({canDraw,drawNext:drawNextLogical,clearCards:clearCardsOnly,fit:zoomExtents,viewportGesturesAllowed,openFocus,turnCard:turnDealtCard,conclude:concludeSacredReading,onRestore(){sacredResumeGateHandled=false;}});
   function zoomToolbarVisibleForState(root=panel()) {
     if(!root)return true;
     if(configuringCrafted()){
@@ -78,6 +79,7 @@
     if(craftedReadingActive()||boardHasCraftedStructure(root))return persistedCraftedPath(root)==='bespoke';
     return true;
   }
+  function viewportGesturesAllowed(root=panel()) { return viewportControlsExpanded && zoomToolbarVisibleForState(root); }
   function cardControlsPath(root=panel()) {
     if(configuringCrafted())return optionsSession?.path==='bespoke'?'bespoke':'';
     if(craftedReadingActive()||boardHasCraftedStructure(root)) return persistedCraftedPath(root)==='bespoke' ? 'bespoke' : '';
@@ -1503,7 +1505,7 @@
     const begin = event => {
       if(event.target.closest?.('.relphi-deck-fan-dialog'))return;
       if (event.touches.length !== 2) return;
-      if (!zoomToolbarVisibleForState(root)) return;
+      if (!viewportGesturesAllowed(root)) return;
       const input = control();
       if (!input) return;
       pinching = true;
@@ -1654,7 +1656,17 @@
     zoomRow.append(zoomIn,fit);
     // Snaps, background, and independent transforms now live in Settings.
     // Keep the zoom bar devoted to zoom itself.
-    toolbar.appendChild(zoomRow);
+    const toggle=document.createElement('button');
+    toggle.type='button';toggle.className='relphi-tool-trigger relphi-viewport-toggle';
+    const syncViewportControls=()=>{
+      toggle.setAttribute('aria-expanded',String(viewportControlsExpanded));
+      toggle.setAttribute('aria-label',viewportControlsExpanded?'Collapse pan and zoom':'Enable pan and zoom');
+      toggle.title=viewportControlsExpanded?'Collapse pan and zoom':'Enable pan and zoom';
+      toggle.innerHTML=viewportControlsExpanded?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m14.5 14.5 5 5M7 10h6M10 7v6"/></svg>';
+      zoomRow.hidden=!viewportControlsExpanded;
+    };
+    toggle.addEventListener('click',()=>{viewportControlsExpanded=!viewportControlsExpanded;syncViewportControls();});
+    toolbar.append(toggle,zoomRow);syncViewportControls();
     syncTransformEditingAvailability(root);
     nativeOptions.hidden = true;
     nativeOptions.setAttribute('aria-hidden','true');
@@ -1689,7 +1701,7 @@
     const interpretation=String(entry?.interpretation || '').trim();
     return `<article class="relphi-reading-text-card${reversed ? ' is-reversed' : ''}">
       <p class="relphi-reading-text-position">${escapeHtml(position)}</p>
-      <h3>${escapeHtml(title)}${reversed ? ' · reversed' : ''}</h3>
+      <h3><button type="button" class="relphi-summary-focus" data-summary-focus="${entry.index}">${escapeHtml(title)}${reversed ? ' · reversed' : ''}</button></h3>
       ${association ? `<p class="relphi-reading-text-association">${escapeHtml(association)}</p>` : ''}
       ${interpretation ? `<p class="relphi-reading-text-interpretation">${escapeHtml(interpretation)}</p>` : ''}
       ${entry.skyHits?.length ? `<section class="relphi-reading-text-sky"><h3>Sky Connector</h3>${entry.skyHits.map(hit=>`<div class="relphi-reading-text-sky-hit"><p class="relphi-reading-text-association">${escapeHtml(hit.placement)}</p>${hit.referents.length?`<p class="relphi-reading-text-interpretation"><em>${escapeHtml(hit.referents.join(' · '))}</em></p>`:''}</div>`).join('')}</section>` : ''}
@@ -1715,6 +1727,7 @@
       <div><strong>Reading Summary</strong><span>Question, card, correspondence, Sky Connector hits, and Relphi interpretation.</span></div>
     </header>
     <div class="relphi-reading-text-list">${entries.map(readingTextEntryMarkup).join('')}</div>`;
+    section.querySelectorAll('[data-summary-focus]').forEach(button=>button.addEventListener('click',()=>openFocus(Number(button.dataset.summaryFocus))));
   }
 
   function installExportArea(root) {
@@ -4846,7 +4859,7 @@
   }
   function cardAt(index, root = panel()) { return focusItem(index,root)?.querySelector('[data-row-card]') || null; }
   function revealedCardAt(index,root=panel()){const card=cardAt(index,root);return card?.dataset.rowFaceDown==='true'?null:card;}
-  async function turnDealtCard(index){
+  async function turnDealtCard(index,{keyboard=false}={}){
     const card=cardAt(index);
     if(activeDraw||!canDraw()||card?.dataset.rowFaceDown!=='true')return false;
     activeDraw=true;
@@ -4857,7 +4870,7 @@
       const face=cardAt(index);
       if(motion&&face?.animate)try{await face.animate([{transform:'rotateY(-90deg)'},{transform:'rotateY(0deg)'}],{duration:270,easing:'ease-out'}).finished;}catch(_){}
       completeReadingDraw(index);
-      face?.focus();
+      if(keyboard)face?.focus({preventScroll:true});
       return true;
     }finally{activeDraw=false;ensureBoardChrome(panel());}
   }
@@ -4874,23 +4887,6 @@
     const art=card?.querySelector?.('.or-card-art');
     if (art?.tagName === 'IMG') return art;
     return art?.querySelector?.('img') || card?.querySelector?.('img') || null;
-  }
-  function addFocusReversedMeaning(entry, cardId, reversed) {
-    entry.querySelectorAll('[data-relphi-focus-reversed]').forEach(node=>node.remove());
-    if (!reversed) return;
-    const meaning=window.RelphiTarotReversedMeanings?.meaningFor?.(cardId) || '';
-    if (!meaning) return;
-    const section=document.createElement('section');
-    section.className='interpretation-card--priority relphi-focus-reversed';
-    section.dataset.relphiFocusReversed=cardId;
-    const heading=document.createElement('h3'); heading.textContent='Relphi-derived reversed interpretation';
-    const body=document.createElement('p'); body.textContent=meaning;
-    section.append(heading,body);
-    const block=entry.querySelector('.full-entry-title-block');
-    const upright=block?.querySelector(':scope > .locked-relphi-priority,:scope > .uhn-panel');
-    if (upright) upright.insertAdjacentElement('afterend',section);
-    else if (block) block.appendChild(section);
-    else entry.prepend(section);
   }
   function addFocusSurfaceContext(entry,index,cardId) {
     entry.querySelectorAll('[data-relphi-focus-surface-context]').forEach(node=>node.remove());
@@ -4943,11 +4939,17 @@
 
     replaceFocusArt(reader,focusArtImage(card),cardId,reversed);
     if (entry) {
-      entry.innerHTML=ledgerBridge()?.renderCardEntry?.(cardId,'Tarot Ledger entry') || '<p>Card entry unavailable.</p>';
-      entry.querySelectorAll('.tarot-card-art,.full-entry-row-button').forEach(node=>node.remove());
-      addFocusReversedMeaning(entry,cardId,reversed);
+      const source=ledgerBridge()?.drawingBoardReadingEntries?.().find(item=>item.index===index);
+      const title=source?.title||ledgerBridge()?.titleFor?.(cardId)||cardId;
+      const target=new URL('/tarot.html',location.origin);
+      target.searchParams.set('card',cardId);
+      target.searchParams.set('filter',title.split(' / ')[0]);
+      entry.innerHTML='<div class="full-entry-title-block"><h2>'+escapeHtml(title)+'</h2>'+
+        (source?.association?'<p class="relphi-reading-text-association">'+escapeHtml(source.association)+'</p>':'')+
+        '<section class="interpretation-card--priority"><h3>Relphi-derived '+(reversed?'reversed ':'')+'interpretation</h3><p>'+escapeHtml(source?.interpretation||'')+'</p></section>'+
+        (source?.skyHits?.length?'<section><h3>Sky Connector</h3>'+source.skyHits.map(hit=>'<p>'+escapeHtml(hit.placement)+(hit.referents?.length?' · '+escapeHtml(hit.referents.join(' · ')):'')+'</p>').join('')+'</section>':'')+
+        '<a class="relphi-focus-ledger-link" href="'+escapeHtml(target.href)+'" target="_blank" rel="noopener">Full card entry in Tarot Ledger ↗</a></div>';
       addFocusSurfaceContext(entry,index,cardId);
-      ledgerBridge()?.bindCardEntry?.(entry);
       entry.scrollTop=0;
     }
   }
@@ -4960,15 +4962,9 @@
     const cardId=String(card.dataset.rowCard||'');
     const reversed=focusCardIsReversed(index);
     const entries=ledgerBridge()?.drawingBoardReadingEntries?.() || [];
-    const source=entries.find(item=>item?.cardId===cardId && String(item?.position||'')===positionLabel(index))
-      || entries[index] || {};
-    const entry=reader.querySelector('.relphi-focus-entry');
+    const source=entries.find(item=>item.index===index)||{};
     const title=String(ledgerBridge()?.titleFor?.(cardId) || source.title || cardId.replace(/_/g,' ')).trim();
-    const upright=entry?.querySelector('.locked-relphi-priority,.uhn-panel');
-    const reversedSection=entry?.querySelector('[data-relphi-focus-reversed] p');
-    const interpretation=reversed
-      ? String(reversedSection?.textContent || window.RelphiTarotReversedMeanings?.meaningFor?.(cardId) || source.interpretation || '').trim()
-      : String(source.interpretation || upright?.textContent || '').trim();
+    const interpretation=String(source.interpretation||'').trim();
     const image=focusArtImage(cardAt(index));
     return {position:positionLabel(index),title,reversed,interpretation,image,cardId};
   }
@@ -5310,7 +5306,7 @@
     reader.setAttribute('role','dialog');
     reader.setAttribute('aria-modal','true');
     reader.setAttribute('aria-label',positionLabel(index,root));
-    reader.innerHTML=`<div class="relphi-focus-shell"><section class="relphi-focus-position-panel" aria-label="Reading question or position"><span class="relphi-focus-reversed-badge" hidden>Reversed</span><strong class="relphi-focus-position"></strong><button type="button" class="relphi-focus-close" aria-label="Close focused card">×</button></section><nav class="relphi-recursion-depth" aria-label="Recursion depth" hidden></nav><div class="relphi-focus-main"><section class="relphi-focus-art-pane" aria-label="Card art"><div class="relphi-focus-art-frame"></div><div class="relphi-focus-art-actions"><button type="button" class="relphi-focus-unpack" hidden>Unpack this card</button></div></section><article class="relphi-focus-entry tarot-detail" aria-label="Full Tarot Ledger entry"></article><section class="relphi-recursion-portal-focus" hidden></section></div><footer><button type="button" class="relphi-focus-prev" aria-label="Previous position">‹</button><div class="relphi-focus-navigator"><div class="relphi-focus-strip" aria-label="Reading positions"></div></div><button type="button" class="relphi-focus-next" aria-label="Next position">›</button></footer></div>`;
+    reader.innerHTML=`<div class="relphi-focus-shell"><section class="relphi-focus-position-panel" aria-label="Reading question or position"><span class="relphi-focus-reversed-badge" hidden>Reversed</span><strong class="relphi-focus-position"></strong><button type="button" class="relphi-focus-close" aria-label="Close focused card">×</button></section><nav class="relphi-recursion-depth" aria-label="Recursion depth" hidden></nav><div class="relphi-focus-main"><section class="relphi-focus-art-pane" aria-label="Card art"><div class="relphi-focus-art-frame"></div><div class="relphi-focus-art-actions"><button type="button" class="relphi-focus-unpack" hidden>Unpack this card</button></div></section><article class="relphi-focus-entry tarot-detail" aria-label="Reading interpretation"></article><section class="relphi-recursion-portal-focus" hidden></section></div><footer><button type="button" class="relphi-focus-prev" aria-label="Previous position">‹</button><div class="relphi-focus-navigator"><div class="relphi-focus-strip" aria-label="Reading positions"></div></div><button type="button" class="relphi-focus-next" aria-label="Next position">›</button></footer></div>`;
     renderFocusEntry(reader,index);
     renderFocusStrip(reader,index,{preserveScroll:false});
     installFocusStripScrub(reader);
@@ -5540,7 +5536,7 @@
         button.onclick=()=>{if(shuffleOnly||!ready||finished||dialog.dataset.picking)return;if(!multi)return revealSingle();const at=chosen.indexOf(i);if(at>=0)chosen.splice(at,1);else if(chosen.length<limit)chosen.push(i);updateSelection();};
         buttons[i].revealSingle=revealSingle;
       }
-      const selectionInstruction=()=>configuredPositionCount()?'Select up to '+limit+' cards for the next compatible positions, then Deal face down.':'Select up to '+limit+' cards in order, then Deal face down.';
+      const selectionInstruction=()=>configuredPositionCount()?'Select up to '+limit+' cards for the next compatible positions, then Deal face down.':'Select up to '+limit+' cards, then Deal face down.';
       confirm.onclick=async()=>{
         if(shuffleOnly){if(ready&&!finished)finish({type:'again',input:optionsBridge()?.interactionInput?.()});return;}
         if(!ready||finished||!chosen.length||dialog.dataset.picking)return;
