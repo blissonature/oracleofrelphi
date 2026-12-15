@@ -5643,100 +5643,166 @@
         (async()=>{
           if(presentation.shuffled){
           title.textContent='Riffle shuffle';instruction.textContent='Dividing and interleaving the deck';
-          // The short ends meet along the long axis. Carry the actual packet
-          // rotation and interleaving into a continuous, flexible bridge.
-          const bridgePose=(rank,side,rotated,spread=1,roll=null,compression=0)=>{
-            const layer=count>1?rank/(count-1):0;
-            return pose(side*cardH*.13*spread*(1-.85*compression),-layer*cardH*.065*spread,0,roll??(-90+(rotated?180:0)));
-          };
+          // The audited order remains authoritative. A single transient
+          // canvas presents those same face-down cards from split to rest.
+          const offset=Math.min(cardH*.43,stageW*.22);
           const split=buttons.map((entry,rank)=>{
             const source=presentation.order[rank],side=source<presentation.cut?-1:1;
-            const offset=side*Math.min(cardH*.42,stageW*.22);
-            const packet=pose(offset,-cardH*.035,12,-90+side*8,0,-5);
-            const rot=presentation.rotation;const rotated=!!(rot&&source>=rot.offset&&source<rot.offset+rot.length);
-            const turned=rotated?pose(offset,-cardH*.035,12,90+side*8,0,-5):packet;
-            entry.button.style.transformOrigin='50% 50%';
-            entry.button.style.transform=stack;
-            return {entry,packet,turned,side,source,rotated};
+            const rot=presentation.rotation,rotated=!!(rot&&source>=rot.offset&&source<rot.offset+rot.length);
+            return {entry,rank,side,source,rotated};
           });
-          await Promise.all(split.map(({entry,packet})=>animate(entry.button,[{transform:stack},{transform:packet}],{duration:420,fill:'forwards',easing:'ease-in-out'})));
+          const back=buttons[0].button.firstElementChild;
+          try{await back.decode();}catch(_){}
           if(finished)return;
-          await Promise.all(split.map(({entry,packet,turned})=>animate(entry.button,[{transform:packet},{transform:turned}],{duration:320,fill:'forwards',easing:'ease-in-out'})));
-          if(finished)return;
-          await Promise.all(split.map(({entry,turned,side,rotated},rank)=>animate(entry.button,[{transform:turned},{transform:pose(side*cardH*.24,-cardH*.045,12,-90+side*4+(rotated?180:0),0,-5),offset:.45},{transform:bridgePose(rank,side,rotated)}],{duration:340,delay:rank*7,fill:'forwards',easing:'ease-in-out'})));
-          if(finished)return;
-          title.textContent='Bridge';instruction.textContent='Bending and cascading the interleaved deck';
-
-          // Deform the very same face-down buttons, not a second deck or a
-          // rigid-card tilt. Each strip samples its own portion of the selected
-          // back artwork. Arc-length coordinates preserve the card's length
-          // while its endpoints converge and its centre rises. The two packet
-          // orientations share the same upward bow in screen space.
-          const segments=12,step=cardH/segments,peak=1.30;
-          const meshes=split.map(({entry,side,rotated},rank)=>{
-            const button=entry.button,img=button.firstElementChild;
-            button.style.transform=bridgePose(rank,side,rotated);
-            button.getAnimations().forEach(a=>a.cancel());
-            const visibility=img.style.visibility;
-            const strips=Array.from({length:segments},(_,j)=>{
-              const strip=document.createElement('span');
-              strip.dataset.bridgeSlice=String(j);
-              strip.style.cssText='position:absolute;left:0;top:0;width:'+cardW+'px;height:'+(step+(j===segments-1?0:.65))+'px;display:block;pointer-events:none;transform-origin:0 0;background-repeat:no-repeat;background-size:'+cardW+'px '+cardH+'px;background-position:0 '+(-j*step)+'px;';
-              strip.style.boxShadow='inset .6px 0 #d5c9b5,inset -.6px 0 #d5c9b5';
-              strip.style.backgroundImage='url('+JSON.stringify(img.currentSrc||img.src)+')';
-              if(j===0)strip.style.borderRadius='4px 4px 0 0';
-              if(j===segments-1)strip.style.borderRadius='0 0 4px 4px';
-              button.append(strip);return strip;
-            });
-            img.style.visibility='hidden';
-            return {button,img,visibility,strips,rank,side,rotated};
-          });
-          const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
-          const paintBridge=(mesh,bend,spread)=>{
-            const {button,strips,rank,side,rotated}=mesh;
-            button.style.transform=bridgePose(rank,side,rotated,spread,null,Math.min(1,bend/peak));
-            const k=2*bend,hand=rotated?-1:1,width=1-.24*bend/peak;
-            const point=u=>k<.00001?[0,cardH*(u+.5)]:[
-              hand*cardH*.95*(Math.cos(k*u)-Math.cos(k*.5))/k,
-              cardH*(.5+Math.sin(k*u)/k)
-            ];
-            let a=point(-.5);
-            for(let j=0;j<segments;j++){
-              const b=point((j+1)/segments-.5);
-              strips[j].style.transform='matrix('+width+',0,'+((b[0]-a[0])/step)+','+((b[1]-a[1])/step)+','+(a[0]+cardW*(1-width)/2)+','+a[1]+')';
-              a=b;
-            }
-          };
-          meshes.forEach(mesh=>paintBridge(mesh,0,1));
-          fan.dataset.bridgePhase='bend';
-          try{
-            await new Promise(resolve=>{
-              const start=performance.now(),hold=360,stagger=Math.min(7,260/Math.max(1,count-1)),release=420;
-              const end=hold+(count-1)*stagger+release;
-              const frame=now=>{
-                if(finished||!dialog.isConnected){resolve();return;}
-                const t=now-start;
-                if(t>=hold)fan.dataset.bridgePhase='cascade';
-                for(const mesh of meshes){
-                  const progress=ease((t-hold-mesh.rank*stagger)/release);
-                  const bend=peak*ease(t/hold)*(1-progress);
-                  paintBridge(mesh,bend,1-progress);
-                }
-                if(t<end)requestAnimationFrame(frame);else resolve();
+          const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+          if(ctx&&back.naturalWidth){
+            const dpr=Math.min(2,window.devicePixelRatio||1);
+            canvas.width=Math.max(1,Math.round(stageW*dpr));canvas.height=Math.max(1,Math.round(stageH*dpr));
+            canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+            canvas.setAttribute('aria-hidden','true');canvas.dataset.flexibleShuffle='true';
+            // Cache the textured bends at modest raster resolution. The frame
+            // loop now blits each card once rather than writing 936 transforms
+            // and causing style/layout/paint work on every browser frame.
+            const segments=24,levels=40,peak=1.30,joinLevel=6,joined=peak*joinLevel/levels;
+            const pad=cardH*.32,spriteW=cardW+2*pad,spriteH=cardH+2*pad;
+            const raster=Math.min(dpr,300/cardH),cache=new Map();
+            const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+            const mix=(a,b,t)=>a+(b-a)*t;
+            const hand=card=>card.rotated?-1:1;
+            const angle=card=>card.rotated?90:-90;
+            const key=(kind,h,tip,level)=>kind+':'+h+':'+tip+':'+level;
+            const sprite=(kind,h,tip,level)=>{
+              const id=key(kind,h,tip,level);
+              if(cache.has(id))return cache.get(id);
+              const surface=document.createElement('canvas');
+              surface.width=Math.ceil(spriteW*raster);surface.height=Math.ceil(spriteH*raster);
+              const g=surface.getContext('2d');g.scale(raster,raster);g.translate(pad,pad);
+              const q=level/levels;
+              // The inward short edge rises during the riffle. At q=1
+              // the flex is exactly the shallow bow that starts the bridge.
+              const bend=kind==='riffle'?joined*ease(q):peak*q,k=2*bend;
+              const lift=kind==='riffle'?cardH*.23*Math.sin(Math.PI*q):0;
+              const width=1-.24*bend/peak;
+              const point=u=>{
+                const arc=k<.00001?0:cardH*.95*(Math.cos(k*u)-Math.cos(k*.5))/k;
+                const y=k<.00001?cardH*(u+.5):cardH*(.5+Math.sin(k*u)/k);
+                const inner=(1+tip*2*u)/2;
+                return [h*(arc+lift*inner*inner),y];
               };
-              requestAnimationFrame(frame);
-            });
-          }finally{
-            delete fan.dataset.bridgePhase;
-            for(const mesh of meshes){
-              mesh.strips.forEach(strip=>strip.remove());
-              mesh.img.style.visibility=mesh.visibility;
+              const step=cardH/segments,sourceStep=back.naturalHeight/segments;
+              let a=point(-.5);
+              for(let j=0;j<segments;j++){
+                const b=point((j+1)/segments-.5),overlap=j===segments-1?0:.55;
+                g.save();g.transform(width,0,(b[0]-a[0])/step,(b[1]-a[1])/step,a[0]+cardW*(1-width)/2,a[1]);
+                g.drawImage(back,0,j*sourceStep,back.naturalWidth,sourceStep*(1+overlap/step),0,0,cardW,step+overlap);
+                g.fillStyle='rgba(220,205,180,.55)';g.fillRect(0,0,.7,step+overlap);g.fillRect(cardW-.7,0,.7,step+overlap);
+                g.restore();a=b;
+              }
+              cache.set(id,surface);return surface;
+            };
+            // Prepare the curvature samples before moving the cards, yielding
+            // between small batches so even mobile input remains responsive.
+            const jobs=[];
+            const variants=new Set(split.map(card=>hand(card)+':'+(-card.side*hand(card))));
+            for(const variant of variants){
+              const [h,tip]=variant.split(':').map(Number);
+              for(let i=1;i<levels;i++)jobs.push(['riffle',h,tip,i]);
             }
+            for(const h of new Set(split.map(hand)))for(let i=1;i<=levels;i++)jobs.push(['bridge',h,0,i]);
+            await new Promise(resolve=>{
+              let i=0;const prepare=()=>{
+                const until=performance.now()+5;
+                do{if(finished||!dialog.isConnected){resolve();return;}sprite(...jobs[i++]);}while(i<jobs.length&&performance.now()<until);
+                if(i<jobs.length)requestAnimationFrame(prepare);else resolve();
+              };requestAnimationFrame(prepare);
+            });
+            if(finished)return;
+            fan.append(canvas);buttons.forEach(({button})=>{button.style.visibility='hidden';});
+            const flat=(card,x,y,roll)=>paint(card,x,y,roll,'bridge',0);
+            function paint(card,x,y,roll,kind,amount){
+              const h=hand(card),tip=-card.side*h;
+              let level=Math.round(Math.max(0,Math.min(1,amount))*levels);
+              if(kind==='riffle'&&level===levels){kind='bridge';level=joinLevel;}
+              ctx.save();ctx.translate(stageW/2+x,stageH/2+y);ctx.rotate(roll*Math.PI/180);
+              if(level===0){
+                ctx.beginPath();ctx.roundRect(-cardW/2,-cardH/2,cardW,cardH,4);ctx.clip();
+                ctx.drawImage(back,-cardW/2,-cardH/2,cardW,cardH);
+              }else{
+                const surface=cache.get(key(kind,h,kind==='riffle'?tip:0,level));
+                ctx.drawImage(surface,-cardW/2-pad,-cardH/2-pad,spriteW,spriteH);
+              }
+              ctx.restore();
+            }
+            const splitTime=620,rotateTime=520,flexTime=280,riffleSpan=1020,releaseTime=420;
+            const riffleStart=splitTime+rotateTime,riffleEnd=riffleStart+flexTime+riffleSpan+releaseTime;
+            const bridgeRise=680,bridgeSpan=720,bridgeRelease=720;
+            const bridgeEnd=riffleEnd+bridgeRise+bridgeSpan+bridgeRelease,settleTime=650,total=bridgeEnd+settleTime;
+            const layer=card=>card.rank/Math.max(1,count-1);
+            const packetY=card=>-cardH*.055*(card.side<0?card.source/Math.max(1,presentation.cut-1):(card.source-presentation.cut)/Math.max(1,count-presentation.cut-1));
+            const joinedX=card=>card.side*cardH*.13;
+            const joinedY=card=>-layer(card)*cardH*.065;
+            const finalTurn=-angle(split[count-1]); // the visible top finishes upright
+            let phase='';
+            const setPhase=name=>{
+              if(name===phase)return;phase=name;canvas.dataset.shufflePhase=name;
+              title.textContent=name==='bridge'||name==='cascade'?'Bridge':name==='settle'?'Squaring the deck':'Riffle shuffle';
+              instruction.textContent=name==='riffle'?'Flexing and releasing the inward edges':name==='bridge'?'Arching the interleaved deck':name==='cascade'?'Releasing the arch card by card':name==='settle'?'Returning the deck to rest':'Dividing and orienting the packets';
+            };
+            const render=t=>{
+              ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,stageW,stageH);
+              let phaseBend=0,phaseRoll=0;
+              if(t<splitTime){
+                setPhase('split');const q=ease(t/splitTime);phaseRoll=-90*q;
+                for(const card of split)flat(card,card.side*offset*q,packetY(card)*q,phaseRoll);
+              }else if(t<riffleStart){
+                setPhase('orient');const q=ease((t-splitTime)/rotateTime);phaseRoll=-90;
+                for(const card of split)flat(card,card.side*offset,packetY(card),-90+(card.rotated?180*q:0));
+              }else if(t<riffleEnd){
+                setPhase('riffle');const local=t-riffleStart;phaseRoll=angle(split[count-1]);
+                for(const card of split){
+                  const pre=.5*ease(local/flexTime);
+                  const released=ease((local-flexTime-layer(card)*riffleSpan)/releaseTime);
+                  const q=mix(pre,1,released);
+                  phaseBend=Math.max(phaseBend,q);
+                  paint(card,mix(card.side*offset,joinedX(card),released),mix(packetY(card),joinedY(card),released),angle(card),'riffle',q);
+                }
+              }else if(t<bridgeEnd){
+                const local=t-riffleEnd,rise=ease(local/bridgeRise);
+                setPhase(local<bridgeRise?'bridge':'cascade');phaseRoll=angle(split[count-1]);
+                for(const card of split){
+                  const released=ease((local-bridgeRise-layer(card)*bridgeSpan)/bridgeRelease);
+                  const bend=mix(joined,peak,rise)*(1-released);
+                  phaseBend=Math.max(phaseBend,bend/peak);
+                  const compression=mix(1,.15,rise);
+                  paint(card,joinedX(card)*compression*(1-released),joinedY(card)*(1-released),angle(card),'bridge',bend/peak);
+                }
+              }else{
+                setPhase('settle');const q=ease((t-bridgeEnd)/settleTime);
+                phaseRoll=angle(split[count-1])+finalTurn*q;
+                for(const card of split)flat(card,0,0,angle(card)+finalTurn*q);
+              }
+              // A single compact observation for full-motion acceptance.
+              canvas.dataset.shuffleBend=phaseBend.toFixed(3);
+              canvas.dataset.shuffleRoll=phaseRoll.toFixed(2);
+            };
+            try{
+              render(0);
+              await new Promise(resolve=>{
+                let start=null;
+                const frame=now=>{
+                  if(finished||!dialog.isConnected){resolve();return;}
+                  if(start===null)start=now;
+                  const t=Math.min(total,now-start);render(t);
+                  if(t<total)requestAnimationFrame(frame);else resolve();
+                };requestAnimationFrame(frame);
+              });
+            }finally{
+              // Last painted top card is exactly the native upright stack.
+              buttons.forEach(({button})=>{button.style.transform=stack;button.style.visibility='';});
+              canvas.remove();cache.clear();
+            }
+            if(finished)return;
           }
-          if(finished)return;
-          // Rotate the now-flat deck back to the existing centred stack.
-          await Promise.all(meshes.map(({button,rank,side,rotated})=>animate(button,[{transform:bridgePose(rank,side,rotated,0)},{transform:rotated?pose(0,0,0,180):stack}],{duration:260,fill:'forwards',easing:'ease-in-out'})));
-          if(finished)return;
           }
           if(shuffleOnly){buttons.forEach(({button})=>{button.getAnimations().forEach(a=>a.cancel());button.style.transform=stack;});finishShuffleAnimation();return;}
           title.textContent=multi?'Choose cards':'Choose a card';instruction.textContent=multi?selectionInstruction():'Select any face-down card from the fan.';updateReferent();
