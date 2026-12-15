@@ -5755,7 +5755,7 @@
                 setPhase('split');const q=ease(t/splitTime);phaseRoll=-90*q;
                 for(const card of split)flat(card,card.side*offset*q,packetY(card)*q,phaseRoll);
               }else if(t<riffleStart){
-                setPhase('orient');const q=ease((t-splitTime)/rotateTime);phaseRoll=-90;
+                setPhase('orient');const q=ease((t-splitTime)/rotateTime);phaseRoll=-90+(split[count-1].rotated?180*q:0);
                 for(const card of split)flat(card,card.side*offset,packetY(card),-90+(card.rotated?180*q:0));
               }else if(t<riffleEnd){
                 setPhase('riffle');const local=t-riffleStart;phaseRoll=angle(split[count-1]);
