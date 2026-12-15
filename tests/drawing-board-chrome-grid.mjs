@@ -14,14 +14,15 @@ try {
     await page.locator('.card-row-workspace').waitFor({state:'visible'});
     await page.evaluate(async()=>{await document.fonts.ready;});
     const check=async label=>{
-      const report=await chrome.evaluate(bar=>{
+      const report=await page.waitForFunction(()=>{
+        const bar=document.querySelector('.relphi-board-commandbar');if(!bar?.isConnected||!bar.getBoundingClientRect().width||!bar.querySelector('#drawRandomRowCard'))return false;
         const visible=n=>n&&!n.hidden&&getComputedStyle(n).display!=='none'&&n.getBoundingClientRect().width>0&&n.getBoundingClientRect().height>0;
         const box=n=>{const r=n.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height,center:(r.top+r.bottom)/2};};
         const groups=Object.fromEntries(['.relphi-board-command-title','.relphi-reading-methods','.relphi-board-command-left','.relphi-board-sky-row','.relphi-board-command-actions'].map(sel=>[sel,box(bar.querySelector(sel))]));
         const controls=[...bar.querySelectorAll('button,select')].filter(visible).map(n=>({id:n.id||n.getAttribute('aria-label')||n.dataset.readingMethod||n.textContent,...box(n)}));
         const nav=document.querySelector('#menuButton'),brand=document.querySelector('.drawing-board-brand-copy'),felt=document.querySelector('.card-row-workspace');
         return {bar:box(bar),felt:box(felt),groups,controls,nav:box(nav),brand:box(brand),columns:getComputedStyle(bar).gridTemplateColumns,areas:getComputedStyle(bar).gridTemplateAreas,scroll:bar.scrollWidth,client:bar.clientWidth};
-      });
+      }).then(handle=>handle.jsonValue());
       const {bar,groups,controls}=report;
       const title=groups['.relphi-board-command-title'],methods=groups['.relphi-reading-methods'],settings=groups['.relphi-board-command-left'],sky=groups['.relphi-board-sky-row'],actions=groups['.relphi-board-command-actions'];
       const near=(a,b)=>Math.abs(a-b)<1.5;
