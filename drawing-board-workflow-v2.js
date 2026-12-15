@@ -5669,7 +5669,14 @@
             const segments=24,levels=40,peak=1.30,joinLevel=6,joined=peak*joinLevel/levels;
             const pad=cardH*.32,spriteW=cardW+2*pad,spriteH=cardH+2*pad;
             const raster=Math.min(dpr,300/cardH),cache=new Map();
-            const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+            const clamp01=t=>Math.max(0,Math.min(1,t));
+            // Separate physical timing curves, all with zero endpoint velocity.
+            // Smootherstep also has zero endpoint acceleration, for the hands
+            // taking up and setting down the deck without a mechanical stop.
+            const deliberate=t=>{t=clamp01(t);return t*t*t*(10+t*(-15+6*t));};
+            const load=t=>{t=clamp01(t);return t*t*t*(4-3*t);};
+            // Stored tension releases quickly, then dissipates toward rest.
+            const spring=t=>{t=clamp01(t);return 1-Math.pow(1-t,4)*(1+4*t);};
             const mix=(a,b,t)=>a+(b-a)*t;
             const hand=card=>card.rotated?-1:1;
             const angle=card=>card.rotated?90:-90;
@@ -5689,7 +5696,7 @@
               const q=level/levels;
               // The inward short edge rises during the riffle. At q=1
               // the flex is exactly the shallow bow that starts the bridge.
-              const bend=kind==='riffle'?joined*ease(q):peak*q,k=2*bend;
+              const bend=kind==='riffle'?joined*deliberate(q):peak*q,k=2*bend;
               const lift=kind==='riffle'?cardH*.23*Math.sin(Math.PI*q):0;
               const width=1-.24*bend/peak;
               const point=u=>{
@@ -5753,10 +5760,10 @@
             // Packet separation itself establishes orientation: turn the
             // chosen reversed packet clockwise and the other counterclockwise.
             // No extra half-turn is needed after the packets are separated.
-            const splitTime=620,flexTime=280,riffleSpan=1020,releaseTime=420;
+            const splitTime=780,flexTime=380,riffleSpan=1020,releaseTime=480;
             const riffleStart=splitTime,riffleEnd=riffleStart+flexTime+riffleSpan+releaseTime;
-            const bridgeRise=680,bridgeSpan=720,bridgeRelease=720;
-            const bridgeEnd=riffleEnd+bridgeRise+bridgeSpan+bridgeRelease,settleTime=650,total=bridgeEnd+settleTime;
+            const bridgeRise=800,bridgeSpan=720,bridgeRelease=780;
+            const bridgeEnd=riffleEnd+bridgeRise+bridgeSpan+bridgeRelease,settleTime=820,total=bridgeEnd+settleTime;
             const layer=card=>card.rank/Math.max(1,count-1);
             const packetY=card=>-cardH*.055*(card.sourceSide<0?card.source/Math.max(1,presentation.cut-1):(card.source-presentation.cut)/Math.max(1,count-presentation.cut-1));
             const joinedX=card=>card.side*cardH*.13;
@@ -5772,29 +5779,29 @@
               ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,stageW,stageH);
               let phaseBend=0,phaseRoll=0;
               if(t<splitTime){
-                setPhase('split');const q=ease(t/splitTime);phaseRoll=angle(split[count-1])*q;
+                setPhase('split');const q=deliberate(t/splitTime);phaseRoll=angle(split[count-1])*q;
                 for(const card of visibleCards)flat(card,card.side*offset*q,packetY(card)*q,angle(card)*q);
               }else if(t<riffleEnd){
                 setPhase('riffle');const local=t-riffleStart;phaseRoll=angle(split[count-1]);
                 for(const card of visibleCards){
-                  const pre=.5*ease(local/flexTime);
-                  const released=ease((local-flexTime-layer(card)*riffleSpan)/releaseTime);
+                  const pre=.5*load(local/flexTime);
+                  const released=spring((local-flexTime-layer(card)*riffleSpan)/releaseTime);
                   const q=mix(pre,1,released);
                   phaseBend=Math.max(phaseBend,q);
                   paint(card,mix(card.side*offset,joinedX(card),released),mix(packetY(card),joinedY(card),released),angle(card),'riffle',q);
                 }
               }else if(t<bridgeEnd){
-                const local=t-riffleEnd,rise=ease(local/bridgeRise);
+                const local=t-riffleEnd,rise=load(local/bridgeRise);
                 setPhase(local<bridgeRise?'bridge':'cascade');phaseRoll=angle(split[count-1]);
                 for(const card of visibleCards){
-                  const released=ease((local-bridgeRise-layer(card)*bridgeSpan)/bridgeRelease);
+                  const released=spring((local-bridgeRise-layer(card)*bridgeSpan)/bridgeRelease);
                   const bend=mix(joined,peak,rise)*(1-released);
                   phaseBend=Math.max(phaseBend,bend/peak);
                   const compression=mix(1,.15,rise);
                   paint(card,joinedX(card)*compression*(1-released),joinedY(card)*(1-released),angle(card),'bridge',bend/peak);
                 }
               }else{
-                setPhase('settle');const q=ease((t-bridgeEnd)/settleTime);
+                setPhase('settle');const q=deliberate((t-bridgeEnd)/settleTime);
                 phaseRoll=angle(split[count-1])+finalTurn*q;
                 flat(split[count-1],0,0,phaseRoll);
               }
@@ -5802,7 +5809,7 @@
               canvas.dataset.shuffleBend=phaseBend.toFixed(3);
               canvas.dataset.shuffleRoll=phaseRoll.toFixed(2);
               if(phase==='split'){
-                const q=ease(t/splitTime);
+                const q=deliberate(t/splitTime);
                 canvas.dataset.leftPacketRoll=(angle(split.find(card=>card.side<0))*q).toFixed(2);
                 canvas.dataset.rightPacketRoll=(angle(split.find(card=>card.side>0))*q).toFixed(2);
               }
