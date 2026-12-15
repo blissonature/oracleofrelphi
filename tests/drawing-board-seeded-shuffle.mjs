@@ -172,7 +172,22 @@ try{
       await canvas.waitFor();assert.equal(await speed.inputValue(),'2');
       await page.waitForFunction(()=>Number(document.querySelector('[data-flexible-shuffle]')?.dataset.shuffleTime)>100);
       const clock=()=>canvas.evaluate(c=>({time:Number(c.dataset.shuffleTime),wall:performance.now()}));
-      const prior=await clock();await speed.fill('1');
+      const prior=await clock();
+      const rect=await speed.boundingBox();assert.ok(rect&&rect.width>=60);
+      const y=rect.y+rect.height/2, x=q=>rect.x+8+(rect.width-16)*q;
+      const isTouch=viewport.width<700;
+      const cdp=isTouch?await page.context().newCDPSession(page):null;
+      const touch=(type,px)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:px,y,id:1}]});
+      // Keep a single pointer down while crossing several slider stops.
+      if(isTouch)await touch('touchStart',x(1.5/3.5));else{await page.mouse.move(x(1.5/3.5),y);await page.mouse.down();}
+      const move=async q=>{if(isTouch)await touch('touchMove',x(q));else await page.mouse.move(x(q),y,{steps:3});return Number(await speed.inputValue());};
+      const low=await move(.02),middle=await move(.35),lower=await move(.14);
+      assert.ok(low<middle&&lower<middle,'A single continuous drag tracks each movement');
+      const afterDrag=await speed.boundingBox();
+      assert.ok(Math.abs(afterDrag.x-rect.x)<1&&Math.abs(afterDrag.width-rect.width)<1,'The slider track stays still while its value changes');
+      if(isTouch){await touch('touchEnd');await cdp.detach();}else await page.mouse.up();
+      assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('relphiDrawingBoardDrawUI')).shuffleSpeed),lower);
+      await speed.fill('1');
       assert.equal(await speed.getAttribute('aria-valuetext'),'1 times speed');
       const next=await clock();
       assert.ok(next.time>=prior.time&&next.time-prior.time<=2*(next.wall-prior.wall)+100,'Speed change preserves the current pose');
@@ -182,7 +197,9 @@ try{
       await done.click();
       const after=await page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture());
       verify(after);assert.equal(after.rowShuffleCount,2);assert.equal(await dialog.count(),0);
-      await page.reload();await shuffle.waitFor();await shuffle.click();await speed.waitFor();assert.equal(await speed.inputValue(),'1');
+      await page.reload();await shuffle.waitFor();
+      const resume=page.locator('[data-sacred-reading-resume]');if(await resume.isVisible())await resume.click();
+      await shuffle.click();await speed.waitFor();assert.equal(await speed.inputValue(),'1');
       await speed.fill('2');await done.click();
       console.log('PASS default 2×, live speed adjustment, no clock jump, persistence '+viewport.width);
       assert.deepEqual(errors,[]);
