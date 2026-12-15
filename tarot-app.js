@@ -870,7 +870,6 @@
   function renderCardSurface(card, options={}) {
     const context = options.context || 'browse';
     const glyphTags = context === 'short-list' ? '' : renderGlyphChips(card);
-    const inShortList = state.shortList.includes(card.card_id);
     const selected = !!options.selected;
     const detailSelected = !!options.detailSelected;
     const uniqueHitSources = Array.from(new Set((options.hitSources || []).map(item => String(item || '').trim()).filter(Boolean)));
@@ -880,8 +879,6 @@
     const connectedSkyEntry = window.RelphiSkyConnector?.tarotActivations?.().find(entry => entry.cardId === card.card_id) || null;
     const connectedSkyHits = (connectedSkyEntry?.hits || []).filter(hit => hit.kind === 'decan-card');
     const connectedSkyMark = connectedSkyHits.length ? `<span class="relphi-connected-sky-mark" data-connected-sky-card="${escapeHtml(card.card_id)}" title="${escapeHtml(connectedSkyHits.map(hit=>hit.reason).join(' · '))}" aria-label="${escapeHtml(connectedSkyHits.length)} connected sky activation${connectedSkyHits.length===1?'':'s'}"><svg aria-hidden="true" viewBox="0 0 32 32" width="24" height="24">${(window.RelphiSkyWheelSpec?.COLORS || []).map((color,i)=>{const a=(180+i*30)*Math.PI/180,b=a+Math.PI/6;return `<path fill="${color}" d="M16 16 L${16+15*Math.cos(a)} ${16+15*Math.sin(a)} A15 15 0 0 1 ${16+15*Math.cos(b)} ${16+15*Math.sin(b)} Z"/>`;}).join('')}</svg></span>` : '';
-    const addLabel = inShortList ? 'Remove card from Drawing Board' : 'Add card to Drawing Board';
-    const add = options.selectable === false || options.context==='short-list' ? '' : `<button class="or-card-add or-card-layer-add" type="button" data-shortlist="${escapeHtml(card.card_id)}" aria-pressed="${inShortList?'true':'false'}" aria-label="${addLabel}" title="${addLabel}">${inShortList?'−':'+'}</button>`;
     const layerSources = '';
     const layerTitle = String(options.layerTitle || normalizedTitle(card)).trim();
     const rawLayerText = String(options.layerText || layerInterpretation(card)).trim();
@@ -890,7 +887,7 @@
     const essenceClass = card.card_type === 'Major' && !options.essenceText ? ' or-card-essence--major' : '';
     const dragAttrs = context === 'short-list'
       ? ' draggable="true" data-row-card="' + escapeHtml(card.card_id) + '"'
-      : (context === 'browse' ? ' draggable="true" data-drag-card="' + escapeHtml(card.card_id) + '"' : '');
+      : '';
     const positionLabel = String(options.positionLabel || '').trim();
     const placementText = String(options.placementText || positionLabel || '').trim();
     const placementGlyph = String(options.placementGlyph || options.positionGlyph || '').trim();
@@ -912,7 +909,7 @@
       <img class="or-card-art relphi-surface-face" src="${escapeHtml(rwsImagePath(card))}" alt="${escapeHtml(rwsImageAlt(card))}" loading="lazy"${context === 'short-list' ? ` data-relphi-adaptive-art="true" data-relphi-art-card="${escapeHtml(card.card_id)}" data-relphi-full-src="${escapeHtml(rwsImagePath(card))}" data-relphi-art-tier="full"` : ''}>
       ${inlinePositionSticker}${houseNumberSticker}
       ${glyphTags ? `<div class="or-card-badges relphi-sticker-row">${glyphTags}</div>` : ''}${badge}${connectedSkyMark}${placementBubble}
-      <div class="or-card-layer relphi-info-layer" data-id="${escapeHtml(card.card_id)}"><div class="or-layer-head relphi-info-static"><span class="or-card-title-banner card-title-link" role="button" tabindex="0" data-card-id="${escapeHtml(card.card_id)}">${layerTitleHtml}</span>${add}</div><div class="or-card-essence${essenceClass}">${escapeHtml(essenceText)}</div><div class="or-layer-scroll relphi-info-scroll"><span>${escapeHtml(nbHyphens(layerText))}</span>${layerSources}</div></div>${placementLayer}
+      <div class="or-card-layer relphi-info-layer" data-id="${escapeHtml(card.card_id)}"><div class="or-layer-head relphi-info-static"><span class="or-card-title-banner card-title-link" role="button" tabindex="0" data-card-id="${escapeHtml(card.card_id)}">${layerTitleHtml}</span></div><div class="or-card-essence${essenceClass}">${escapeHtml(essenceText)}</div><div class="or-layer-scroll relphi-info-scroll"><span>${escapeHtml(nbHyphens(layerText))}</span>${layerSources}</div></div>${placementLayer}
     </article>`;
   }
   function cloneBoardValue(value, fallback = {}) {
@@ -3878,7 +3875,7 @@
     qsa('[data-row-card]', wrap).forEach(cardEl => {
       cardEl.addEventListener('click', event => {
         if(cardEl.dataset.rowFaceDown==='true'){event.preventDefault();event.stopPropagation();const index=Number(cardEl.closest('[data-row-index]')?.dataset.rowIndex);if(window.RelphiDrawingBoardFlow?.turnCard)window.RelphiDrawingBoardFlow.turnCard(index,{keyboard:event.detail===0});else revealRowCard(index);return;}
-        if (event.target.closest('[data-shortlist], [data-filter], [data-row-transform-handle], [data-row-reverse]')) return;
+        if (event.target.closest('[data-filter], [data-row-transform-handle], [data-row-reverse]')) return;
         const rowItem = cardEl.closest('.card-row-item[data-row-index]');
         if (rowItem && cardEl.closest('.card-row-board')) {
           event.preventDefault();
@@ -3980,13 +3977,6 @@
     });
     requestAnimationFrame(()=>syncBoardArtResolution(wrap));
     document.dispatchEvent(new CustomEvent('relphi:drawing-board-rendered', { detail:drawingBoardPrefabState() }));
-  }
-  function toggleShortList(id) {
-    if (!id) return;
-    const adding = !state.shortList.includes(id);
-    const next = adding ? [...state.shortList, id] : state.shortList.filter(x => x !== id);
-    commitShortList(next);
-    if (adding) scrollCardRowToEnd();
   }
   function applyChipFilter(value) {
     value = String(value || '').trim();
@@ -4257,11 +4247,10 @@
     if (list.length && (!state.selected || !list.some(card => card.card_id === state.selected.card_id))) state.selected = list[0];
     const activeDetailId = state.selected && list.some(c => c.card_id === state.selected.card_id) ? state.selected.card_id : '';
     const panel = $('cardList');
-    const resultTools = list.length ? `<button type="button" data-add-results-to-row>Add shown to Drawing Board</button>` : '';
     const resultZoom = Math.max(0.35, Math.min(4.8, Number(state.resultZoom) || 1));
     const resultCardWidth = Math.max(3.5, Math.min(48, 10 * resultZoom)).toFixed(2) + 'rem';
     const visualTools = list.length ? `<div class="result-visual-tools" aria-label="Visual result controls"><div class="result-zoom-control" aria-label="Results zoom"><span>Zoom</span><button type="button" data-result-zoom-step="-0.1" aria-label="Zoom results out">−</button><input data-result-zoom type="range" min="0.35" max="4.8" step="0.01" value="${resultZoom}" aria-label="Results zoom"><button type="button" data-result-zoom-step="0.1" aria-label="Zoom results in">+</button><output>${Math.round(resultZoom * 100)}%</output></div><button type="button" class="result-glyph-toggle" data-result-glyph-toggle aria-pressed="${state.resultGlyphsVisible ? 'true' : 'false'}">${state.resultGlyphsVisible ? 'Hide glyphs' : 'Show glyphs'}</button><label>Arrange <select data-result-layout><option value="auto" ${state.resultLayout === 'auto' ? 'selected' : ''}>Auto flow</option><option value="2" ${state.resultLayout === '2' ? 'selected' : ''}>2 columns</option><option value="3" ${state.resultLayout === '3' ? 'selected' : ''}>3 columns</option><option value="4" ${state.resultLayout === '4' ? 'selected' : ''}>4 columns</option></select></label></div>` : '';
-    const filterBar = (state.cardFilters.length || resultTools || visualTools) ? `<div class="active-filter-row active-filter-row--results">${state.cardFilters.length ? `<strong>Filters</strong>${state.cardFilters.map(f => `<button type="button" data-remove-filter="${escapeHtml(f)}">${escapeHtml(filterDisplayName(f))} ×</button>`).join('')}<button type="button" data-clear-filters>Clear filters</button>` : ''}${resultTools}${visualTools}</div>` : '';
+    const filterBar = (state.cardFilters.length || visualTools) ? `<div class="active-filter-row active-filter-row--results">${state.cardFilters.length ? `<strong>Filters</strong>${state.cardFilters.map(f => `<button type="button" data-remove-filter="${escapeHtml(f)}">${escapeHtml(filterDisplayName(f))} ×</button>`).join('')}<button type="button" data-clear-filters>Clear filters</button>` : ''}${visualTools}</div>` : '';
     panel.innerHTML = `${filterBar}<div class="or-card-grid tarot-result-grid" style="--result-zoom:${resultZoom};--result-card-w:${resultCardWidth};" data-result-layout="${escapeHtml(state.resultLayout || 'auto')}" data-result-glyphs="${state.resultGlyphsVisible ? 'on' : 'off'}">${list.map(card => renderCardSurface(card,{context:'browse', detailSelected: card.card_id === activeDetailId})).join('') || '<p class="empty-state">No cards are showing.</p>'}</div>`;
     const applyResultZoom = () => {
       const grid = panel.querySelector('.tarot-result-grid');
@@ -4294,12 +4283,6 @@
     qsa('[data-remove-filter]', panel).forEach(btn => btn.addEventListener('click', () => { state.cardFilters = state.cardFilters.filter(f => f !== btn.dataset.removeFilter); renderBrowse(); }));
     const clearFilters = panel.querySelector('[data-clear-filters]');
     if (clearFilters) clearFilters.addEventListener('click', () => { state.cardFilters = []; renderBrowse(); });
-    const addShown = panel.querySelector('[data-add-results-to-row]');
-    if (addShown) addShown.addEventListener('click', () => {
-      const ids = list.map(card => card.card_id);
-      const next = state.rowAllowRepeats ? [...state.shortList, ...ids] : [...state.shortList, ...ids.filter(id => !state.shortList.includes(id))];
-      commitShortList(next);
-    });
     const resultZoomControl = panel.querySelector('[data-result-zoom]');
     const setResultZoom = value => {
       state.resultZoom = Math.max(0.35, Math.min(4.8, Number(value) || 1));
@@ -4318,8 +4301,7 @@
     if (resultGlyphToggle) resultGlyphToggle.addEventListener('click', () => { state.resultGlyphsVisible = !state.resultGlyphsVisible; renderBrowse(); });
     const resultLayoutControl = panel.querySelector('[data-result-layout]');
     if (resultLayoutControl) resultLayoutControl.addEventListener('change', () => { state.resultLayout = resultLayoutControl.value || '3'; renderBrowse(); });
-    panel.addEventListener('click', (event) => { if (userHasTextSelection()) return; const titleBtn = event.target.closest('[data-card-id]'); if (titleBtn && panel.contains(titleBtn)) { event.preventDefault(); event.stopPropagation(); inspectBrowseResult(titleBtn.dataset.cardId); return; } const cardEl = event.target.closest('.or-card[data-id]'); if (!cardEl || !panel.contains(cardEl) || event.target.closest('[data-shortlist]') || event.target.closest('[data-filter]') || event.target.closest('.or-card-layer')) return; const id = cardEl.dataset.id; event.preventDefault(); inspectBrowseResult(id); });
-    qsa('[data-shortlist]', panel).forEach(btn => btn.addEventListener('click', (event) => { event.stopPropagation(); toggleShortList(btn.dataset.shortlist); }));
+    panel.addEventListener('click', (event) => { if (userHasTextSelection()) return; const titleBtn = event.target.closest('[data-card-id]'); if (titleBtn && panel.contains(titleBtn)) { event.preventDefault(); event.stopPropagation(); inspectBrowseResult(titleBtn.dataset.cardId); return; } const cardEl = event.target.closest('.or-card[data-id]'); if (!cardEl || !panel.contains(cardEl) || event.target.closest('[data-filter]') || event.target.closest('.or-card-layer')) return; const id = cardEl.dataset.id; event.preventDefault(); inspectBrowseResult(id); });
     qsa('[data-filter]', panel).forEach(chip => chip.addEventListener('click', (event) => { event.stopPropagation(); applyChipFilter(chip.dataset.filter); }));
     const resultGrid = panel.querySelector('.tarot-result-grid');
     if (resultGrid) {
@@ -4332,7 +4314,6 @@
         chip.addEventListener('blur', settleGlyphs);
       });
     }
-    qsa('[data-drag-card]', panel).forEach(cardEl => cardEl.addEventListener('dragstart', event => { if (event.target.closest('.or-card-layer')) { event.preventDefault(); return; } setDragCardPayload(event, cardEl.dataset.dragCard || cardEl.dataset.id); }));
     renderDetail(state.selected && list.some(c => c.card_id === state.selected.card_id) ? state.selected : null);
     renderShortList();
   }
@@ -5902,7 +5883,7 @@
     const phHash = 'planetaryhours.html#dt=' + encodeURIComponent(date.toISOString());
     $('dateOutput').innerHTML = `<h3>Date Field</h3><p><strong>${escapeHtml(date.toLocaleDateString(undefined, { weekday:'long', year:'numeric', month:'long', day:'numeric' }))}</strong></p><p><a class="date-ph-link" href="${escapeHtml(phHash)}">Jump to this date in Planetary Hours</a></p><ul class="date-fact-list"><li title="Planetary day ruler"><strong>${escapeHtml(planetGlyph)}</strong> ${escapeHtml(planet)}</li><li title="Approximate solar sign"><strong>${escapeHtml(signGlyph)}</strong> ${escapeHtml(sign)} ${Math.floor(solarDegree)}°</li><li title="Theme tags">${escapeHtml([...(PLANET_THEMES[planet] || []), signInfo.element, signInfo.mode].filter(Boolean).join(', '))}</li></ul><h3>Derived cards <span class="generated-note date-field-rule" title="${escapeHtml(ruleText)}">?<span class="rule-text">${escapeHtml(ruleText)}</span></span></h3><div class="mini-card-row">${related.map(hitCardButton).join('')}</div>`;
     qsa('[data-card-id]', $('dateOutput')).forEach(btn => btn.addEventListener('click', () => openFullEntryById(btn.dataset.cardId)));
-    qsa('.or-card[data-id]', $('dateOutput')).forEach(cardEl => cardEl.addEventListener('click', (event) => { if (event.target.closest('[data-shortlist]') || event.target.closest('[data-filter]') || event.target.closest('[data-card-id]')) return; openFullEntryById(cardEl.dataset.id); }));
+    qsa('.or-card[data-id]', $('dateOutput')).forEach(cardEl => cardEl.addEventListener('click', (event) => { if (event.target.closest('[data-filter]') || event.target.closest('[data-card-id]')) return; openFullEntryById(cardEl.dataset.id); }));
   }
 
 
@@ -11029,8 +11010,6 @@ ${notes || ''}`;
     ['cardDetail','spreadCardDetail','shortListPanel'].forEach(id => { const el = $(id); if (el) el.addEventListener('click', event => {
       const filter = event.target.closest('[data-filter]');
       if (filter) { event.preventDefault(); event.stopPropagation(); applyChipFilter(filter.dataset.filter); return; }
-      const btn = event.target.closest('[data-shortlist]');
-      if (btn) { event.preventDefault(); event.stopPropagation(); toggleShortList(btn.dataset.shortlist); return; }
       const fullEntry = event.target.closest('[data-card-id]');
       if (fullEntry) { event.preventDefault(); event.stopPropagation(); openFullEntryById(fullEntry.dataset.cardId); return; }
     }); });
@@ -11100,14 +11079,12 @@ ${notes || ''}`;
       if (removeChartFilter) { event.preventDefault(); event.stopPropagation(); toggleChartResultFilter(rootId, removeChartFilter.dataset.chartFilterRemove); return; }
       const clearLocalFilters = event.target.closest('[data-chart-filter-clear]');
       if (clearLocalFilters) { event.preventDefault(); event.stopPropagation(); clearChartResultFilters(chartResultFilterKey(rootId)); return; }
-      const shortlist = event.target.closest('[data-shortlist]');
-      if (shortlist) { event.preventDefault(); event.stopPropagation(); toggleShortList(shortlist.dataset.shortlist); return; }
       const btn = event.target.closest('[data-card-id]');
       if (btn) { event.preventDefault(); event.stopPropagation(); openFullEntryById(btn.dataset.cardId); return; }
       const placementToggle = event.target.closest('[data-placement-toggle]');
       if (placementToggle) { event.preventDefault(); event.stopPropagation(); const card = placementToggle.closest('.or-card'); const layer = card?.querySelector('[data-placement-layer]'); if (card && layer) { const open = layer.hidden; card.classList.toggle('placement-layer-active', open); layer.hidden = !open; } return; }
       const cardEl = event.target.closest('.or-card[data-id]');
-      if (cardEl && !event.target.closest('.or-card-add,.or-chip,.relphi-filter-chip,.or-placement-bubble')) { event.preventDefault(); openFullEntryById(cardEl.dataset.id); }
+      if (cardEl && !event.target.closest('.or-chip,.relphi-filter-chip,.or-placement-bubble')) { event.preventDefault(); openFullEntryById(cardEl.dataset.id); }
     }); });
     $('dateMode').addEventListener('click', openDate); $('readDate').addEventListener('click', readDate);
     bindAstroTextAutoImport();
