@@ -935,6 +935,7 @@
       rowLayoutSpacingAccepted:!!state.rowLayoutSpacingAccepted,
       rowDrawDeck: cloneBoardValue(state.rowDrawDeck, []),
       rowDrawAudit: cloneBoardValue(state.rowDrawAudit, null),
+      rowDeckPrepared: !!state.rowDeckPrepared,
       rowDrawDeckSignature: String(state.rowDrawDeckSignature || ''),
       rowCardReversals: { ...(state.rowCardReversals || {}) },
       rowCardManual: rowCardManualArray(),
@@ -1067,6 +1068,7 @@
     if (has('rowLayoutSpacingAccepted')) state.rowLayoutSpacingAccepted=!!snapshot.rowLayoutSpacingAccepted;
     if (has('rowDrawDeck')) state.rowDrawDeck = cloneBoardValue(snapshot.rowDrawDeck, []);
     state.rowDrawAudit = cloneBoardValue(snapshot.rowDrawAudit, null);
+    state.rowDeckPrepared = snapshot.rowDeckPrepared ?? !!(state.shortList.length || state.rowShuffleCount);
     if (has('rowDrawDeckSignature')) state.rowDrawDeckSignature = String(snapshot.rowDrawDeckSignature || '');
     state.rowCardReversals = { ...(snapshot.rowCardReversals || {}) };
     state.rowCardFaceDown = Array.isArray(snapshot.rowCardFaceDown) ? snapshot.rowCardFaceDown.slice(0,state.shortList.length).map(Boolean) : [];
@@ -2513,7 +2515,7 @@
     if(kind==='initial'||kind==='manual')state.rowShuffleCount=(Number(state.rowShuffleCount)||0)+1;
     return {count:n,cut,order,rotation:{offset,length},shuffled:true};
   }
-  function ensureRowDrawDeck(input=rowInteractionInput()){
+  function ensureRowDrawDeck(input=rowInteractionInput(),shuffle=true){
     if([ROW_SHUFFLE_VERSION,LEGACY_ROW_SHUFFLE_VERSION].includes(state.rowDrawAudit?.version)&&state.rowDrawDeckSignature===state.rowDrawAudit.version)return null;
     const seed=Array.from(crypto.getRandomValues(new Uint32Array(4)));
     if(!seed.some(Boolean))seed[0]=1;
@@ -2523,7 +2525,7 @@
     state.rowDrawDeckSignature=ROW_SHUFFLE_VERSION;
     state.rowShuffleCount=0;
     if(!state.rowSacredMethod)state.rowSacredMethod='free';
-    const result=rowRiffle('initial',input);
+    const result=shuffle?rowRiffle('initial',input):null;
     queueDrawingBoardSave();
     return result;
   }
@@ -2544,13 +2546,15 @@
   }
   function gatherRowDeck(destination='bottom',cutIndex=0){
     if(!state.rowDrawAudit||crowleyOpeningActive())return true;
-    if(!['top','bottom','cut'].includes(destination))return false;
+    if(!['top','bottom','cut','original'].includes(destination))return false;
     const deck=state.rowDrawDeck,present=new Set(deck.map(e=>e.cardId)),returned=[];
     const add=(cardId,reversed)=>{if(!present.has(cardId)&&state.rowDrawAudit.initialDeck.includes(cardId)){present.add(cardId);returned.push({cardId,reversed:!!reversed});}};
     state.shortList.forEach((id,i)=>add(id,rowCardIsReversed(i)));
     state.rowDrawAudit.initialDeck.forEach(id=>add(id,false));
     const index=destination==='top'?0:destination==='bottom'?deck.length:Math.max(0,Math.min(deck.length,Math.trunc(Number(cutIndex)||0)));
     if(returned.length){deck.splice(index,0,...returned);state.rowDrawAudit.events.push({type:'gather',destination,index,entries:cloneBoardValue(returned,[])});}
+    if(destination==='original'){const ids=state.rowDrawAudit.initialDeck.slice();state.rowDrawDeck=ids.map(cardId=>({cardId,reversed:false}));state.rowDrawAudit.events.push({type:'surrender',ids});}
+    state.rowDeckPrepared=false;
     state.rowShuffleCount=0;
     queueDrawingBoardSave();
     return true;
@@ -2587,7 +2591,7 @@
     if(!state.rowActiveLayout&&!state.shortListPositionLabels.length)return available;
     if(!['bespoke','templates'].includes(state.rowSacredMethod)||targetIndex!==state.shortList.length)return Math.min(1,available);
     const layout=state.rowActiveLayout?.id||'';
-    if(['relphi-recursion-13','relphi-recursion-22','six-polarities-houses-12'].includes(layout))return Math.min(1,available);
+    if(['relphi-recursion-13','relphi-recursion-22'].includes(layout))return Math.min(1,available);
     const signature=i=>{
       const meta={...state.rowActiveLayout?.positions?.[i],...state.rowPositionMeta?.[i]};
       const pack=positionDrawScope(i);
@@ -2603,7 +2607,7 @@
       if(JSON.stringify(signature(i))!==JSON.stringify(first))break;
       count++;
     }
-    return Math.max(1,count);
+    return Math.max(1,layout==='six-polarities-houses-12'?Math.min(count,2-targetIndex%2):count);
   }
   function rowFanPresentation(input=rowInteractionInput(),targetIndex=state.shortList.length){
     const scope=positionDrawScope(targetIndex);
@@ -3314,6 +3318,8 @@
     shuffle:shuffleRowDeck,
     drawLimit:rowDrawLimit,
     prepareDeck:ensureRowDrawDeck,
+    deckPrepared:()=>!!state.rowDeckPrepared,
+    acceptDeck(){ensureRowDrawDeck(rowInteractionInput(),false);state.rowDeckPrepared=true;queueDrawingBoardSave();return true;},
     gatherDeck:gatherRowDeck,
     surrenderDeck:surrenderRowDeck,
     interactionInput:rowInteractionInput,
