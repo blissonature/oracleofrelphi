@@ -41,7 +41,7 @@ jobs:
       - name: Desktop and mobile exact hosted preview
         if: startsWith(github.ref_name, 'drawing-board-seeded-shuffle-preview')
         env:
-          RELPHI_PREVIEW: https://oracleofrelphi.com/drawing-board-preview/tarot.html?ref=${{ github.sha }}&board=workflow-v2&standaloneDrawingBoard=1#tarot
+          RELPHI_PREVIEW: https://oracleofrelphi.com/drawing-board-preview/drawing-board.html?ref=${{ github.sha }}
         run: |
           node tests/drawing-board-paired-ritual.mjs
           node tests/drawing-board-checkbox-convention.mjs
