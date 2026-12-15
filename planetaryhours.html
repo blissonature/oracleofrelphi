@@ -1464,10 +1464,10 @@
   .ph-calendar-nav { grid-column:1/-1; display:grid; grid-template-columns:auto auto minmax(8rem,1fr) auto auto; align-items:center; gap:.4rem; width:100%; }
   .ph-calendar-view-toggle { display:inline-flex; align-items:center; border-bottom:1px solid var(--relphi-board-line); gap:0; }
   .ph-calendar-nav button,
-  .ph-calendar-date-control input { width:100%; min-width:0; padding:.5rem .55rem; font-variant-numeric:tabular-nums; }
+  .ph-calendar-date-control input { box-sizing:border-box; min-height:44px; margin:0; border:1px solid var(--relphi-board-line-strong); border-radius:var(--relphi-radius-md); background:var(--relphi-board-surface); color:var(--relphi-board-ink); font:800 .82rem/1.15 Montserrat,Arial,sans-serif; box-shadow:none; }
   .ph-calendar-nav button { min-width:44px; padding:.5rem .7rem; cursor:pointer; }
   .ph-calendar-today { padding-inline:.85rem; color:var(--relphi-board-red-dark); }
-  .ph-calendar-date-control input { padding:.46rem .72rem; font-variant-numeric:tabular-nums; }
+  .ph-calendar-date-control input { width:100%; min-width:0; padding:.5rem .55rem; font-variant-numeric:tabular-nums; }
   .ph-calendar-view-toggle button { min-width:0; min-height:44px; margin:0; padding:.5rem .85rem; border:0; border-bottom:2px solid transparent; border-radius:0; background:transparent; box-shadow:none; color:var(--relphi-board-muted); font-weight:850; }
   .ph-calendar-view-toggle button.is-active { border-bottom-color:var(--relphi-board-red); color:var(--relphi-board-red-dark); background:transparent; }
   .ph-calendar-nav button:hover,
@@ -1773,8 +1773,10 @@
   @media (max-width:760px) {
     .ph-calendar-day-ruler-context .ph-day-ruler-photo-label { display:block !important; color:#111 !important; }
     .ph-calendar-day-ruler-context #dayRulerFocus { display:block !important; margin-top:.24rem !important; color:#555 !important; font-size:.8rem !important; line-height:1.35 !important; font-weight:700 !important; }
-    .ph-calendar-header { align-items:flex-start; }
+    .ph-calendar-header { align-items:start; grid-template-columns:minmax(0,1fr); }
+    .ph-calendar-record { justify-self:start; }
     .ph-calendar-nav { grid-template-columns:44px minmax(0,1fr) auto 44px; }
+    .ph-calendar-date-control { min-width:0; }
     .ph-calendar-view-toggle { grid-column:1 / -1; width:max-content; }
     .ph-calendar-date-control input { width:100%; min-width:0; box-sizing:border-box; }
       .ph-calendar-timeline::before { left:3.7rem; }
