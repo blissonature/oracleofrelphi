@@ -1,7 +1,7 @@
 name: Drawing Board seeded shuffle acceptance
 on:
   push:
-    branches: [drawing-board-seeded-shuffle-20261209, drawing-board-seeded-shuffle-preview-20261209]
+    branches: [drawing-board-seeded-shuffle-20261209, 'drawing-board-seeded-shuffle-preview-*']
   pull_request:
     paths:
       - 'style.css'
