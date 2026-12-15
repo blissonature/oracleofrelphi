@@ -11,6 +11,7 @@ try {
     ['https://cdn.jsdelivr.net/gh/cosinekitty/astronomy@master/source/js/astronomy.browser.min.js','vendor/astronomy-engine/astronomy.browser.min.js']
   ]) await context.route(url,route=>route.fulfill({path:path.resolve(file),contentType:'application/javascript'}));
   const page=await context.newPage();
+  await page.clock.setFixedTime(new Date('2026-12-15T19:00:00Z'));
   await page.goto('http://127.0.0.1:4173/planetaryhours.html#phShare=1&lat=40.7608&lon=-111.8910&tz=America%2FDenver&loc=Salt%20Lake%20City&dt=2026-12-14T19%3A00%3A00.000Z',{waitUntil:'domcontentloaded'});
   const section=page.locator('#tableSection');
   await section.locator('.ph-calendar-hour').nth(23).waitFor({timeout:45000});
@@ -21,8 +22,27 @@ try {
   const hour=page.locator('#calendarHourViewButton'), station=page.locator('#daySummary');
   assert.equal(await page.locator('h1').count(),1);
   assert.equal(await station.isVisible(),false);
-  const initialDate=await page.locator('#calendarDatePick').inputValue();
+  const initialDate=await page.locator('#datePick').inputValue();
   const initialLocation=await page.locator('#settingsSummary').innerText();
+  assert.equal(await page.locator('input[type=date]').count(),1,'Exactly one editable date');
+  const choose=page.locator('#calendarChooseDate'), date=page.locator('#datePick'), settings=page.locator('#settingsDetails');
+  await choose.click();
+  assert.equal(await settings.getAttribute('open'),'');
+  assert.equal(await date.evaluate(e=>document.activeElement===e),true);
+  await date.fill('2026-12-16');
+  assert.match(await page.locator('#calendarDayTitle').innerText(),/December 14/);
+  await page.locator('#cancelWhereWhen').click();
+  assert.equal(await date.inputValue(),initialDate);
+  await choose.click();
+  await date.fill('2026-12-16');
+  await page.locator('#applyDT').click();
+  assert.match(await page.locator('#calendarDayTitle').innerText(),/December 16/);
+  assert.equal(await settings.getAttribute('open'),null);
+  await choose.click();
+  await date.fill(initialDate);
+  await page.locator('#applyDT').click();
+  assert.match(await page.locator('#calendarDayTitle').innerText(),/December 14/);
+  console.log('PASS one date input, open editor, apply and cancel',width);
   await hour.click();
   assert.equal(await hour.getAttribute('aria-pressed'),'true');
   assert.equal(await day.getAttribute('aria-pressed'),'false');
@@ -48,7 +68,7 @@ try {
   await day.click();
   assert.equal(await station.isVisible(),false);
   assert.equal(await page.locator('#calendarDayView').isVisible(),true);
-  assert.equal(await page.locator('#calendarDatePick').inputValue(),initialDate);
+  assert.equal(await page.locator('#datePick').inputValue(),initialDate);
   assert.equal(await page.locator('#settingsSummary').innerText(),initialLocation);
   await month.click();
   assert.equal(await station.isVisible(),false);
@@ -98,6 +118,20 @@ try {
   await section.locator('.ph-calendar-month-day').first().waitFor({timeout:45000});
   assert.equal(await month.getAttribute('aria-pressed'),'true');
   assert.ok(await section.locator('.ph-calendar-month-day').count()>=28);
+  const past=section.locator('[data-calendar-month-date="2026-12-14"]'), today=section.locator('[data-calendar-month-date="2026-12-15"]'), future=section.locator('[data-calendar-month-date="2026-12-16"]');
+  assert.match(await past.getAttribute('class'),/is-past/);
+  assert.match(await today.getAttribute('class'),/is-today/);
+  assert.match(await future.getAttribute('class'),/is-future/);
+  assert.equal(await today.getAttribute('aria-current'),'date');
+  assert.notEqual(await past.evaluate(e=>getComputedStyle(e).backgroundColor),await future.evaluate(e=>getComputedStyle(e).backgroundColor));
+  assert.notEqual(await today.evaluate(e=>getComputedStyle(e).backgroundColor),await future.evaluate(e=>getComputedStyle(e).backgroundColor));
+  assert.equal(await section.locator('.ph-calendar-month-event .ph-calendar-house-token').count(),0);
+  assert.equal(await section.locator('.ph-calendar-month-event .ph-calendar-event-referents').count(),0);
+  assert.ok(await section.locator('.ph-calendar-month-event[title]').count()>0);
+  await page.locator('#calendarDisplayReferents').check();
+  assert.equal(await section.locator('.ph-calendar-month-event .ph-calendar-event-referents').count(),0);
+  await page.locator('#calendarDisplayReferents').uncheck();
+  console.log('PASS compact event identities, full tooltip, and past/today/future hierarchy',width);
   const monthEvents=section.locator('.ph-calendar-month-event');
   for(const type of ['station','conjunction','lunation','personal','alert']) await option(type).uncheck();
   assert.equal(await monthEvents.count(),0);
@@ -126,6 +160,10 @@ try {
   assert.equal(await section.locator('.ph-calendar-hour').count(),24);
   assert.match(await row.locator('a').first().getAttribute('href'),/sky-chart\.html/);
   await page.locator('#calendarToday').click();
+  await choose.click();
+  assert.equal(await date.isEnabled(),true);
+  assert.equal(await date.inputValue(),'2026-12-15');
+  await page.locator('#cancelWhereWhen').click();
   console.log('PASS actual calendar day/month, date navigation, note persistence, display/sky controls and layout',width);
   await context.close();
  }
