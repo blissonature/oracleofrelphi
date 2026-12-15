@@ -5014,8 +5014,6 @@
   }
   function cardDetailHtml(card, eyebrow = 'Selected card') {
     if (!card) return '<h2>No card selected</h2><p>Search, show all, or draw a spread to inspect cards.</p>';
-    const inShortList = state.shortList.includes(card.card_id);
-    const rowButtonLabel = inShortList ? 'Remove from Drawing Board' : 'Add to Drawing Board';
     const glyphTags = renderGlyphChips(card);
     return `
       <p class="eyebrow">${escapeHtml(eyebrow)}</p>
@@ -5029,7 +5027,6 @@
             <div class="full-entry-title-block">
               <div class="full-entry-title-row"><h2>${titleWithBreaksHtml(card)}</h2><div class="or-card-badges relphi-sticker-row detail-glyph-panel" aria-label="Clickable card filters">${glyphTags}</div></div>
               ${UHN_ORDER.has(card.card_id) ? uhnPanelHtml(card) : (lockedRelphiInterpretation(card) ? `<section class="interpretation-card--priority locked-relphi-priority"><h3>Relphi-derived interpretation</h3><p>${escapeHtml(lockedRelphiInterpretation(card))}</p></section>` : '')}
-              <button class="significator-pick full-entry-row-button" type="button" data-shortlist="${escapeHtml(card.card_id)}" aria-label="${escapeHtml(rowButtonLabel)}" aria-pressed="${inShortList?'true':'false'}"><span class="row-add-label">${rowButtonLabel}</span><span class="row-add-icon" aria-hidden="true">${inShortList?'−':'+'}</span></button>
             </div>
             ${lockedIngredientsHtml(card)}
           </section>
