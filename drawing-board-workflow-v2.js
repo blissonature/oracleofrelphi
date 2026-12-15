@@ -5411,8 +5411,7 @@
     return new Promise(resolve=>{
       const dialog=document.createElement('section');
       dialog.className='relphi-deck-fan-dialog';
-      dialog.style.cssText='padding:12px;background:#7d1f28;color:#fff3de;box-sizing:border-box';
-      dialog.innerHTML='<h2 data-fan-title style="margin:0 0 8px;color:inherit">Choose a card</h2><p data-fan-instruction style="margin:0 0 12px">Select any face-down card from the fan.</p><div data-deck-fan style="position:relative;min-height:0;flex:1 1 0;overflow:hidden;isolation:isolate"></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span aria-live="polite">'+count+' cards available</span><button type="button" data-fan-cancel>Cancel</button></div>';
+      dialog.innerHTML='<h2 data-fan-title>Choose a card</h2><p data-fan-instruction>Select any face-down card from the fan.</p><div data-deck-fan></div><div class="relphi-fan-footer"><span aria-live="polite">'+count+' cards available</span><button type="button" data-fan-cancel>Cancel</button></div>';
       const fan=dialog.querySelector('[data-deck-fan]');
       const footer=dialog.querySelector('[data-fan-cancel]').parentElement;
       const confirm=document.createElement('button');confirm.type='button';confirm.className='primary';confirm.textContent=shuffleOnly?'Shuffle again':deferred?'Deal':'Reveal';confirm.disabled=true;confirm.hidden=!multi&&!shuffleOnly;footer.append(confirm);
