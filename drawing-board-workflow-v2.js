@@ -380,25 +380,30 @@
     '5 · Leo · Heart','11 · Aquarius · Field',
     '6 · Virgo · Distinction','12 · Pisces · Dissolution'
   ];
-  const POLARITIES_ID='six-polarities-houses-12';
+  const POLARITIES_ID='six-polarities-houses-12'; // stable saved-template identity; now Zodiac Polarities
+  const HOUSE_AXES_ID='six-polarities-connected-houses-12';
   const POLARITY_AXES=Object.freeze(['Self–Other','Mine–Ours','Word–Meaning','Interior–Form','Heart–Field','Distinction–Dissolution']);
-  function polarityPositions(){
-    const scale=.42;
+  function polarityPositions(cusps=null){
+    const scale=.38;
     return HOUSE_POLARITY_LABELS.map((label,index)=>{
       const round=Math.floor(index/2),houseIndex=round+(index%2)*6;
-      // Aries is at 9 o'clock; Taurus proceeds toward 8 o'clock, Cancer at 6.
-      const angle=Math.PI+houseIndex*Math.PI/6+Math.PI/12;
-      const x=CANVAS_W/2+430*Math.cos(angle)-CARD_W*scale/2;
-      const y=385+260*Math.sin(angle)-CARD_H*scale/2;
-      return position('polarity-'+(index+1),label.replace(/^\d+ · /,''),index+1,transform(x/CANVAS_W,y/CANVAS_H,scale));
+      // Zodiac orientation matches Sky Chart, offset clockwise by half a sign.
+      // House mode uses the actual cusp longitudes, never the zodiac offset.
+      const angle=Math.PI+(cusps?Number(cusps[houseIndex])*Math.PI/180:houseIndex*Math.PI/6+Math.PI/12);
+      const x=CANVAS_W/2+405*Math.cos(angle)-CARD_W*scale/2;
+      const y=385+250*Math.sin(angle)-CARD_H*scale/2;
+      const name=cusps?'House '+(houseIndex+1):label.replace(/^\d+ · /,'');
+      return position('polarity-'+(index+1),name,index+1,transform(x/CANVAS_W,y/CANVAS_H,scale));
     });
   }
   const HOUSE_POLARITIES = {
-    version:1,id:'six-polarities-houses-12',name:'Six Polarities · Houses',cardCount:12,source:'shipped',editable:false,
+    version:1,id:'six-polarities-houses-12',name:'Six Polarities · Zodiac',cardCount:12,source:'shipped',editable:false,
     positions:polarityPositions(),
     rules:{ allowReversals:true, allowRepeats:false, drawScope:'full' }
   };
 
+
+  const CONNECTED_HOUSE_POLARITIES={...HOUSE_POLARITIES,id:HOUSE_AXES_ID,name:'Six Polarities · Houses',positions:polarityPositions(Array.from({length:12},(_,i)=>i*30))};
 
   const RECURSION_ID = 'relphi-recursion-13';
   const LEGACY_RECURSION_ID = 'relphi-recursion-22';
@@ -487,6 +492,7 @@
     SATURN_SQUARE,
     CELTIC_CROSS,
     HOUSE_POLARITIES,
+    CONNECTED_HOUSE_POLARITIES,
     RELPHI_RECURSION,
     {
       version:1,
@@ -622,7 +628,7 @@
     return result;
   }
   function polarityRound(index){
-    if(activeLayoutId()!==POLARITIES_ID)return null;
+    if(![POLARITIES_ID,HOUSE_AXES_ID].includes(activeLayoutId()))return null;
     const order=orderedNativePositionIndices(),logical=order.indexOf(index);
     if(order.length!==12||logical<0)return null;
     const round=Math.floor(logical/2);
@@ -2974,7 +2980,7 @@
     const countLabel=item=>item.methodOperations?item.methodOperations.length+' operations':item.cardCount+' cards';
     const tiles=entries.map(item=>'<button type="button" class="relphi-template-tile" data-template-id="'+escapeHtml(item.id)+'" aria-pressed="'+String(selected?.id===item.id)+'" '+(hasCards?'disabled':'')+'>'+templateArt(item)+'<strong>'+escapeHtml(item.name)+'</strong><small>'+escapeHtml(countLabel(item))+'</small></button>').join('');
     const list=selected?.methodOperations?'<ol class="relphi-template-preview">'+selected.methodOperations.map(op=>'<li><strong>'+escapeHtml(op.name)+'</strong> · '+escapeHtml(op.structure)+'</li>').join('')+'</ol>':'<ol class="relphi-template-preview">'+positions.map(item=>'<li>'+escapeHtml(item.label)+'</li>').join('')+'</ol>';
-    const note=selected?.id===POLARITIES_ID?'<p class="relphi-template-detail-note">Six opposite axes · two cards per round · review all twelve in zodiac order.</p>':selected?.id===RECURSION_ID?'<p class="relphi-template-detail-note relphi-recursion-template-note">Four recursive levels · '+RECURSION_CARD_COUNT+' cards. Mem, Aleph and Shin occupy the three black circles. Earth opens the next level and receives card '+RECURSION_CARD_COUNT+' on Level '+RECURSION_LEVELS+'.</p>':'';
+    const note=[POLARITIES_ID,HOUSE_AXES_ID].includes(selected?.id)?'<p class="relphi-template-detail-note">Six opposite axes · two cards per round · review all twelve in zodiac order.</p>':selected?.id===RECURSION_ID?'<p class="relphi-template-detail-note relphi-recursion-template-note">Four recursive levels · '+RECURSION_CARD_COUNT+' cards. Mem, Aleph and Shin occupy the three black circles. Earth opens the next level and receives card '+RECURSION_CARD_COUNT+' on Level '+RECURSION_LEVELS+'.</p>':'';
     return '<section class="relphi-referent-panel"><div class="relphi-template-picker"><div class="relphi-template-grid" role="group" aria-label="Choose template">'+tiles+'</div>'+
       (selected?'<section class="relphi-template-detail"><header><h3>'+escapeHtml(selected.name)+'</h3><small>'+escapeHtml(countLabel(selected))+'</small></header>'+templateArt(selected,true)+note+list+'<div class="relphi-template-modify"><button type="button" id="relphiModifyTemplate" '+(hasCards?'disabled':'')+'>Modify a copy</button><span>The original remains unchanged.</span></div></section>':'')+'</div></section>';
   }
@@ -4655,7 +4661,7 @@
   }
 
   function usesAuthoredSpreadGeometry(prefab) {
-    const protectedIds=new Set(['saturn-square-9','celtic-cross-10',POLARITIES_ID,RECURSION_ID,LEGACY_RECURSION_ID,...Object.keys(SHAPED_SPREADS)]);
+    const protectedIds=new Set(['saturn-square-9','celtic-cross-10',POLARITIES_ID,HOUSE_AXES_ID,RECURSION_ID,LEGACY_RECURSION_ID,...Object.keys(SHAPED_SPREADS)]);
     return protectedIds.has(prefab?.id) || protectedIds.has(prefab?.basedOn);
   }
   function adaptiveReadingPrefab(prefab) {
@@ -4671,7 +4677,8 @@
     return {...prefab,positions};
   }
   function launchConfiguredReading(root,draft) {
-    const prefabs=prefabBridge(),prefab=adaptiveReadingPrefab(draftPrefab(draft));
+    const prefabs=prefabBridge();let prefab=adaptiveReadingPrefab(draftPrefab(draft));
+    if(prefab?.id===HOUSE_AXES_ID){const sky=window.RelphiSkyConnector?.context?.();if(!sky?.enabled||sky.cusps?.length!==12){showBoardToast(sky?.houseError||'Connect a sky or select an Ascendant with Whole Sign houses first.',{title:'House Polarities'});return false;}prefab={...prefab,positions:polarityPositions(sky.cusps),houseSystem:sky.houseSystem,connectedSkyId:sky.savedSkyId,ascendantSign:sky.ascendantSign};}
     const craftedPath=String(optionsSession?.path||'');
     if(!optionsBridge()||!prefabs||!prefab?.positions?.length||!craftedPath||readingActive())return false;
     const cardSource=optionsSession?.sacredCardSource==='physical'?'physical':'digital';
@@ -4716,7 +4723,7 @@
     const surfaceKinds=session.path==='surface' ? selectedSurfaceKinds(session) : [];
     if(session.path==='astro'&&!session.astrologyResolved){showBoardToast('Choose and prepare the sky before starting the Astrological Tarot Reading.',{title:'Astrological Tarot Reading',duration:5200});return}
     const astrologyRequested=session.path==='astro'&&!!session.astrologyResolved;
-    if(astrologyRequested){writeStickerVisibility(draft.stickers);surfaceReadingSession=null;recursionSession=null;recursionPortalLevel=0;if(!launchConfiguredReading(root,draft)){showBoardToast('The reading layout could not be established. Your Astrological Tarot setup has been kept open.',{title:'Astrological Tarot Reading',duration:5200});return}showBoardToast('Your selected astrological questions are established. Attune to the first referent before revealing its card.',{title:'Astrological Tarot Reading',duration:0,actionLabel:'Attune',onAction:()=>{const next=nextUndrawnNativeIndex(panel());if(next!=null)openAttune(next);}});return}
+    if(astrologyRequested){writeStickerVisibility(draft.stickers);surfaceReadingSession=null;recursionSession=null;recursionPortalLevel=0;if(!launchConfiguredReading(root,draft)){showBoardToast('The reading layout could not be established. Your Astrological Tarot setup has been kept open.',{title:'Astrological Tarot Reading',duration:5200});return}showBoardToast('Your selected astrological questions are established. Attune to the first referent before revealing its card.',{title:'Astrological Tarot Reading',duration:0,actionLabel:'Draw',onAction:()=>{const next=nextUndrawnNativeIndex(panel());if(next!=null)drawReferent(next);}});return}
     if(session.path==='surface'){
       if(!surfaceKinds.length)return;
       writeStickerVisibility(draft.stickers);
@@ -4728,7 +4735,7 @@
         return;
       }
       // Start Reading is the only start action. Go directly into the first sacred attunement.
-      setTimeout(()=>{const next=nextUndrawnNativeIndex(panel());if(next!=null)openAttune(next);},0);
+      setTimeout(()=>{const next=nextUndrawnNativeIndex(panel());if(next!=null)drawReferent(next);},0);
       return;
     }
     const recursionRequested=[RECURSION_ID,LEGACY_RECURSION_ID].includes(draft.templateId) || [RECURSION_ID,LEGACY_RECURSION_ID].includes(draft.basedOnTemplateId);
@@ -4786,7 +4793,7 @@
           onAction:()=>{const first=recursionIndicesForLevel(1)[0];if(Number.isInteger(first))openAttune(first);}
         });
       }else{
-        showBoardToast('Your '+pathTitle.toLowerCase()+' referents and draw settings are established. Attune to the first referent before revealing its card.',{title:pathTitle,duration:0,actionLabel:'Attune',onAction:()=>{const next=nextUndrawnNativeIndex(panel());if(next!=null)openAttune(next);}});
+        showBoardToast('Your '+pathTitle.toLowerCase()+' referents and draw settings are established. Choose cards for the referents.',{title:pathTitle,duration:0,actionLabel:'Draw',onAction:()=>{const next=nextUndrawnNativeIndex(panel());if(next!=null)drawReferent(next);}});
       }
       return;
     }
@@ -5391,7 +5398,7 @@
     if (leaving>=0 && leaving!==next && isCrossingPosition(leaving)) acknowledgeCelticCrossing();
     if(cardAt(next)?.dataset.rowFaceDown==='true'){closeFocus({acknowledge:true,advanceSurface:false});cardAt(next)?.focus();return;}
     if (cardAt(next)) openFocus(next);
-    else if (surfaceReadingSession || recursionActive() || craftedReadingActive()) openAttune(next);
+    else if (surfaceReadingSession || recursionActive() || craftedReadingActive()) drawReferent(next);
     else drawInto(focusItem(next),next);
   }
   function navigateFocusBy(delta) {
@@ -5434,12 +5441,12 @@
     const snap=currentSnapshot()||{},prefs=drawUIPrefs();
     const top=!shuffleOnly&&(snap.rowAllowRepeats||!prefs.fan);
     const reduced=!prefs.animations||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if(top&&reduced){const result=commit(0,interaction,'top',true);if(result)completeReadingDraw(targetIndex);return result;}
+    if(top&&reduced)return commit(0,interaction,'top',true);
     const presentation=shuffleOnly||optionsBridge()?.fanPresentation?.(interaction,targetIndex);
     const count=top?Math.min(1,presentation?.count||0):presentation?.count||0,limit=shuffleOnly?0:presentation?.limit||0;
     if(!count||(!shuffleOnly&&!limit))return false;
     const deferred=!shuffleOnly;
-    const multi=deferred&&!top&&limit>1;
+    const multi=deferred&&!top;
     const chosen=[];
     return new Promise(resolve=>{
       const dialog=document.createElement('section');
@@ -5447,7 +5454,7 @@
       dialog.innerHTML='<h2 data-fan-title>Choose a card</h2><p data-fan-instruction>Select any face-down card from the fan.</p><div data-deck-fan></div><div class="relphi-fan-footer"><span aria-live="polite">'+count+' cards available</span><button type="button" data-fan-cancel>Cancel</button></div>';
       const fan=dialog.querySelector('[data-deck-fan]');
       const footer=dialog.querySelector('[data-fan-cancel]').parentElement;
-      const confirm=document.createElement('button');confirm.type='button';confirm.className='primary';confirm.textContent=shuffleOnly?'Shuffle again':deferred?'Deal':'Reveal';confirm.disabled=true;confirm.hidden=!multi&&!shuffleOnly;footer.append(confirm);
+      const confirm=document.createElement('button');confirm.type='button';confirm.className='primary';confirm.textContent=shuffleOnly?'Shuffle again':'Deal';confirm.disabled=true;confirm.hidden=!multi&&!shuffleOnly;footer.append(confirm);
       if(shuffleOnly){const done=footer.querySelector('[data-fan-cancel]');done.textContent='Done';done.disabled=true;done.setAttribute('aria-label','Finish shuffling');}
       const selectedLabel=footer.querySelector('[aria-live]');
       const reduce=reduced;
@@ -5526,9 +5533,8 @@
           img.style.filter='';img.style.outline='';img.style.translate='';entry.marker.hidden=true;
           fan.querySelectorAll('button').forEach(b=>{b.disabled=true;});
           // Keep all card backs opaque during transfer.
-          const face=null;
           const cancel=dialog.querySelector('[data-fan-cancel]');cancel.disabled=true;
-          title.textContent=deferred?'Deal the card':'Turn the card';instruction.textContent=deferred?'Place it face down on the board.':'Your selected card';
+          title.textContent='Deal the card';instruction.textContent='Place it face down on the board.';
           try{
             if(motion){
               const pull=cardH*.22;
@@ -5536,13 +5542,6 @@
               await animate(button,[{transform:startPose},{transform:bend,offset:.38},{transform:stack}],{duration:580,fill:'forwards',easing:'cubic-bezier(.3,.1,.22,1)'});
               button.style.transform=stack;button.getAnimations().forEach(a=>a.cancel());
               if(finished)return;
-              if(face?.src){
-                const preload=new Image();preload.src=face.src;try{await preload.decode();}catch(_){}
-                await animate(img,[{transform:'perspective(900px) rotateY(0deg)'},{transform:'perspective(900px) rotateY(90deg)'}],{duration:250,fill:'forwards',easing:'ease-in'});
-                img.src=face.src;img.style.rotate=face.reversed?'180deg':'';
-                await animate(img,[{transform:'perspective(900px) rotateY(-90deg)'},{transform:'perspective(900px) rotateY(0deg)'}],{duration:300,fill:'forwards',easing:'ease-out'});
-                img.style.transform='none';img.getAnimations().forEach(a=>a.cancel());
-              }
               // Transfer the same visible card across the native render boundary,
               // after its pose is centered, without a screen-position change.
               const start=button.getBoundingClientRect();
@@ -5565,7 +5564,6 @@
               }
             }else if(!commit(i,interaction,top?'top':'fan',deferred)){finish(false);return;}
             finish(true);
-            if(!deferred)completeReadingDraw(targetIndex);
           }finally{button.remove();if(!finished)finish(false);}
 
         };
@@ -5751,7 +5749,7 @@
     const id=layout.id || '';
     const isCeltic=id==='celtic-cross-10' || layout.basedOn==='celtic-cross-10';
     root.classList.toggle('relphi-celtic-cross',isCeltic);
-    root.classList.toggle('relphi-six-polarities',id==='six-polarities-houses-12' || layout.basedOn==='six-polarities-houses-12');
+    root.classList.toggle('relphi-six-polarities',[POLARITIES_ID,HOUSE_AXES_ID].includes(id)||[POLARITIES_ID,HOUSE_AXES_ID].includes(layout.basedOn));
     root.classList.toggle('relphi-recursion-layout',!!recursionLayout());
     const snap=isCeltic?currentSnapshot():null;
     const acknowledged=!!snap?.rowPositionMeta?.some?.(meta=>meta?.celticCrossAcknowledged);
