@@ -176,11 +176,15 @@ try{
     const fullLink=page.locator('.relphi-focus-ledger-link');
     const fullUrl=new URL(await fullLink.getAttribute('href'));
     assert.equal(fullUrl.searchParams.get('card'),(await snap()).shortList[9]);
-    const popupPromise=page.waitForEvent('popup');await fullLink.click();const ledger=await popupPromise;
-    const ledgerButton=ledger.locator('#cardDetail .full-entry-row-button');await ledgerButton.waitFor({state:'visible',timeout:60000});
-    assert.equal(await ledgerButton.getAttribute('data-shortlist'),fullUrl.searchParams.get('card'));
-    assert.equal(await ledger.locator('#cardDetail .locked-ingredient-reference[open]').count(),0);
-    await ledger.close();
+    // The hosted preview alias intentionally substitutes Drawing Board for tarot.html.
+    // Its local server therefore cannot serve Ledger; the hosted pass can and does.
+    if(preview || !process.env.GITHUB_REF_NAME?.startsWith('drawing-board-seeded-shuffle-preview')){
+      const popupPromise=page.waitForEvent('popup');await fullLink.click();const ledger=await popupPromise;
+      const ledgerButton=ledger.locator('#cardDetail .full-entry-row-button');await ledgerButton.waitFor({state:'visible',timeout:60000});
+      assert.equal(await ledgerButton.getAttribute('data-shortlist'),fullUrl.searchParams.get('card'));
+      assert.equal(await ledger.locator('#cardDetail .locked-ingredient-reference[open]').count(),0);
+      await ledger.close();
+    }
     await page.locator('.relphi-focus-close').click();
     await gather('bottom');
     await draw.click();await reveal().waitFor({state:'visible'});
