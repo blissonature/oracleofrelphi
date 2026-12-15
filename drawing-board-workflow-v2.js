@@ -26,6 +26,7 @@
   let suppressStripClickUntil = 0;
   let selectedReadingIndex = -1;
   let activeDraw = false;
+  let repeatRiffle = null;
   let openTool = '';
   let transformEditingUnlocked = false;
   let showPositionStickers = readStickerVisibility();
@@ -986,10 +987,10 @@
     syncCardConsultation(root);
     if(draw){draw.textContent='Draw';draw.title='Draw a card';draw.setAttribute('aria-label','Draw a card');drawActions.appendChild(draw);}
     let shuffle=topActions.querySelector('#relphiShuffleDeck');
-    if(!shuffle){shuffle=document.createElement('button');shuffle.type='button';shuffle.id='relphiShuffleDeck';shuffle.textContent='Shuffle';shuffle.onclick=async()=>{if(activeDraw||configuringCrafted())return;const input=optionsBridge()?.interactionInput?.();activeDraw=true;try{if(await openShuffleStage(optionsBridge()?.shuffle?.(input)))optionsBridge()?.acceptDeck?.();}finally{activeDraw=false;ensureBoardChrome(panel());}};}
+    if(!shuffle){shuffle=document.createElement('button');shuffle.type='button';shuffle.id='relphiShuffleDeck';shuffle.textContent='Shuffle';shuffle.onclick=async()=>{if(repeatRiffle){repeatRiffle();return;}if(activeDraw||configuringCrafted())return;const input=optionsBridge()?.interactionInput?.();activeDraw=true;try{if(await openShuffleStage(optionsBridge()?.shuffle?.(input)))optionsBridge()?.acceptDeck?.();}finally{activeDraw=false;ensureBoardChrome(panel());}};}
     const drawSnap=currentSnapshot()||{},riffles=Number(drawSnap.rowShuffleCount)||0;
     shuffle.hidden=configuringCrafted()||openingKeyActive()||(freeMode&&freeDrawMethod==='physical');
-    shuffle.disabled=riffles>=22||activeDraw;
+    shuffle.disabled=riffles>=22||(activeDraw&&!repeatRiffle);
     shuffle.title='Riffle shuffle · '+riffles+' of 22';shuffle.setAttribute('aria-label',shuffle.title);
     drawActions.insertBefore(shuffle,draw||null);
     if(draw&&freeMode&&freeDrawMethod!=='physical')draw.disabled=optionsBridge()?.drawLimit?.()===0;
@@ -1272,8 +1273,8 @@
     freeSettingsSession.descriptionLayers ??= optionsBridge()?.descriptionLayersEnabled?.()!==false;
     free.innerHTML=(craftedReadingActive()?'':'<div class="relphi-free-settings-fields"><label class="relphi-free-pack">Sub-pack<select id="relphiFreePack">'+packOptions(draft.pack||'full')+'</select></label>'+keywordDraftMarkup(draft)+'<div class="relphi-free-toggles"><label><input id="relphiFreeReversals" type="checkbox" '+(draft.reversals!==false?'checked':'')+'> Reversals</label><label><input id="relphiFreeRepeats" type="checkbox" '+(draft.repeats?'checked':'')+'> Repeats</label></div></div>')+'<div class="relphi-free-toggles"><label><input id="relphiFanPicker" type="checkbox" '+(prefs.fan?'checked':'')+' '+(draft.repeats?'disabled':'')+'> Fan Picker</label><label><input id="relphiDrawAnimations" type="checkbox" '+(prefs.animations?'checked':'')+'> Animations</label><label><input id="relphiDescriptionLayers" type="checkbox" '+(freeSettingsSession.descriptionLayers?'checked':'')+'> Description Layers</label></div><div class="relphi-board-settings-footer"><button type="button" id="relphiCancelFreeSettings">Cancel</button><button type="button" id="relphiConfirmFreeSettings" class="primary">Confirm</button></div>';
     if(!readingActive()&&currentSnapshot()?.rowDrawAudit){
-      const surrender=document.createElement('button');surrender.type='button';surrender.id='relphiSurrenderDeck';surrender.textContent='Surrender the Deck';surrender.title='Restore sequential order and upright orientation';
-      surrender.onclick=()=>{if(!window.confirm('Surrender the deck? Its accumulated order and orientations will be lost. Saved reading records are unchanged.'))return;if(optionsBridge()?.surrenderDeck?.()){settingsBaseline=currentSnapshot();showBoardToast('The deck has returned to sequential order.',{title:'Deck surrendered'});renderFreeSettings(root);}};
+      const surrender=document.createElement('button');surrender.type='button';surrender.id='relphiSurrenderDeck';surrender.textContent='Relinquish the Deck';surrender.title='Restore sequential order and upright orientation';
+      surrender.onclick=()=>{if(!window.confirm('Relinquish the deck? Its accumulated order and orientations will be lost. Saved reading records are unchanged.'))return;if(optionsBridge()?.surrenderDeck?.()){settingsBaseline=currentSnapshot();showBoardToast('The deck has returned to sequential order.',{title:'Deck relinquished'});renderFreeSettings(root);}};
       free.querySelector('.relphi-board-settings-footer').prepend(surrender);
     }
     body.appendChild(free);
@@ -1733,6 +1734,7 @@
     const association=String(entry?.association || '').trim();
     const interpretation=String(entry?.interpretation || '').trim();
     return `<article class="relphi-reading-text-card${reversed ? ' is-reversed' : ''}">
+      ${entry.thumbnail ? `<img class="relphi-summary-art" src="${escapeHtml(entry.thumbnail)}" alt="" width="36" height="62"${reversed?' style="rotate:180deg"':''}>` : ''}
       <p class="relphi-reading-text-position">${escapeHtml(position)}</p>
       <h3><button type="button" class="relphi-summary-focus" data-summary-focus="${entry.index}">${escapeHtml(title)}${reversed ? ' · reversed' : ''}</button></h3>
       ${association ? `<p class="relphi-reading-text-association">${escapeHtml(association)}</p>` : ''}
@@ -1743,7 +1745,7 @@
   function installReadingTextArea(root) {
     const workspace=root.querySelector('.card-row-workspace');
     if (!workspace) return;
-    const entries=ledgerBridge()?.drawingBoardReadingEntries?.() || [];
+    const entries=(ledgerBridge()?.drawingBoardReadingEntries?.() || []).map(entry=>({...entry,thumbnail:ledgerBridge()?.summaryArt?.(entry.index)||''}));
     let section=root.querySelector('#drawing-board-reading-text');
     const documentActions=root.querySelector('#drawing-board-document-actions');
     const anchor=documentActions||workspace;
@@ -4905,6 +4907,7 @@
     const motion=drawUIPrefs().animations&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     try{
       const back=card.closest('.card-row-card-wrap');
+      if(motion)await optionsBridge()?.prepareTurnArt?.(index);
       let fold=null;
       if(motion&&back?.animate)try{
         fold=back.animate([{rotate:'y 0deg'},{rotate:'y 90deg'}],{duration:240,fill:'forwards',easing:'ease-in'});
@@ -4914,7 +4917,9 @@
       fold?.cancel();
       const face=cardAt(index),front=face?.closest('.card-row-card-wrap');
       if(motion&&front?.animate)try{
-        await front.animate([{rotate:'y -90deg'},{rotate:'y 0deg'}],{duration:280,easing:'ease-out'}).finished;
+        const edge=front.animate([{rotate:'y -90deg'},{rotate:'y -90deg'}],{duration:1,fill:'forwards'});
+        const img=focusArtImage(face);if(img){img.loading='eager';try{await img.decode();}catch(_){}}
+        const unfold=front.animate([{rotate:'y -90deg'},{rotate:'y 0deg'}],{duration:280,easing:'ease-out'});edge.cancel();await unfold.finished;
       }catch(_){} 
       completeReadingDraw(index);
       if(keyboard)face?.focus({preventScroll:true});
@@ -5472,7 +5477,7 @@
       dialog.innerHTML='<h2 data-fan-title>Choose a card</h2><p data-fan-instruction>Select any face-down card from the fan.</p><div data-deck-fan></div><div class="relphi-fan-footer"><span aria-live="polite">'+count+' cards available</span><button type="button" data-fan-cancel>Cancel</button></div>';
       const fan=dialog.querySelector('[data-deck-fan]');
       const footer=dialog.querySelector('[data-fan-cancel]').parentElement;
-      const confirm=document.createElement('button');confirm.type='button';confirm.className='primary';confirm.textContent=shuffleOnly?'Shuffle again':'Deal';confirm.disabled=true;confirm.hidden=!multi&&!shuffleOnly;footer.append(confirm);
+      const confirm=document.createElement('button');confirm.type='button';confirm.className='primary';confirm.textContent='Deal';confirm.disabled=true;confirm.hidden=!multi;if(!shuffleOnly)footer.append(confirm);
       if(shuffleOnly){const done=footer.querySelector('[data-fan-cancel]');done.textContent='Done';done.disabled=true;done.setAttribute('aria-label','Finish shuffling');}
       const selectedLabel=footer.querySelector('[aria-live]');
       const reduce=reduced;
@@ -5516,7 +5521,7 @@
       const indexAt=(x,y)=>{const hit=document.elementFromPoint(x,y)?.closest('[data-fan-index]');return hit&&fan.contains(hit)?Number(hit.dataset.fanIndex):-1;};
       const title=dialog.querySelector('[data-fan-title]'),instruction=dialog.querySelector('[data-fan-instruction]');
       const animate=async(el,frames,options)=>{try{await el.animate(frames,options).finished;}catch(_){}};
-      const finish=result=>{if(finished)return;finished=true;dialog.remove();syncCardConsultation();ensureBoardChrome(panel());resolve(result);};
+      const finish=result=>{if(finished)return;finished=true;if(shuffleOnly)repeatRiffle=null;dialog.remove();syncCardConsultation();ensureBoardChrome(panel());resolve(result);};
       dialog.addEventListener('cancel',event=>{event.preventDefault();if(!dialog.dataset.picking)finish(null);});
       dialog.querySelector('[data-fan-cancel]').onclick=()=>finish(shuffleOnly?'done':null);
       for(let i=0;i<count;i++){
@@ -5590,7 +5595,7 @@
       }
       const selectionInstruction=()=>configuredPositionCount()?'Select up to '+limit+' cards for the next compatible positions, then Deal face down.':'Select up to '+limit+' cards, then Deal face down.';
       confirm.onclick=async()=>{
-        if(shuffleOnly){if(ready&&!finished)finish({type:'again',input:optionsBridge()?.interactionInput?.()});return;}
+        if(shuffleOnly)return;
         if(!ready||finished||!chosen.length||dialog.dataset.picking)return;
         if(chosen.length===1)return buttons[chosen[0]].revealSingle();
         dialog.dataset.picking='true';
@@ -5621,11 +5626,11 @@
         }finally{transfers.forEach(({button})=>button.remove());finish(result);}
       };
       if(multi){title.textContent='Choose cards';instruction.textContent=selectionInstruction();}if(!shuffleOnly)updateReferent();
-      const finishShuffleAnimation=()=>{ready=true;title.textContent='Deck shuffled';instruction.textContent='Shuffle again, or finish when you are ready.';selectedLabel.textContent=(currentSnapshot()?.rowShuffleCount||0)+' of 22 riffles';confirm.disabled=(currentSnapshot()?.rowShuffleCount||0)>=22;const done=footer.querySelector('[data-fan-cancel]');done.disabled=false;done.focus();};
+      const finishShuffleAnimation=()=>{ready=true;title.textContent='Deck shuffled';instruction.textContent='Click Shuffle or tap the deck to riffle again, or choose Done.';const riffles=currentSnapshot()?.rowShuffleCount||0;selectedLabel.textContent=riffles+' of 22 riffles';const done=footer.querySelector('[data-fan-cancel]');done.disabled=false;if(riffles<22){repeatRiffle=()=>{if(ready&&!finished)finish({type:'again',input:optionsBridge()?.interactionInput?.()});};const top=buttons[buttons.length-1]?.button;if(top){top.disabled=false;top.removeAttribute('aria-hidden');top.tabIndex=0;top.setAttribute('aria-label','Riffle the deck again');top.onclick=repeatRiffle;}}ensureBoardChrome(panel());};
       fan.style.touchAction='none';
-      fan.onpointermove=event=>{if(!ready||dialog.dataset.picking)return;highlight(indexAt(event.clientX,event.clientY));};
+      fan.onpointermove=event=>{if(shuffleOnly||!ready||dialog.dataset.picking)return;highlight(indexAt(event.clientX,event.clientY));};
       fan.onpointerleave=()=>{if(!gesture)highlight(-1);};
-      fan.onpointerdown=event=>{if(!ready||event.pointerType==='mouse'||dialog.dataset.picking)return;gesture=event.pointerId;fan.setPointerCapture(event.pointerId);highlight(indexAt(event.clientX,event.clientY));event.preventDefault();};
+      fan.onpointerdown=event=>{if(shuffleOnly||!ready||event.pointerType==='mouse'||dialog.dataset.picking)return;gesture=event.pointerId;fan.setPointerCapture(event.pointerId);highlight(indexAt(event.clientX,event.clientY));event.preventDefault();};
       fan.onpointerup=event=>{if(gesture!==event.pointerId)return;const index=indexAt(event.clientX,event.clientY);gesture=null;if(fan.hasPointerCapture(event.pointerId))fan.releasePointerCapture(event.pointerId);if(index>=0)buttons[index].button.click();else highlight(-1);};
       fan.onpointercancel=()=>{gesture=null;highlight(-1);};
       syncCardConsultation();
@@ -5650,6 +5655,12 @@
           await Promise.all(split.map(({entry,packet,turned})=>animate(entry.button,[{transform:packet},{transform:turned}],{duration:320,fill:'forwards',easing:'ease-in-out'})));
           if(finished)return;
           await Promise.all(split.map(({entry,turned,side,rotated},rank)=>animate(entry.button,[{transform:turned},{transform:pose(side*cardW*.24,-cardH*.075,28,side*5+(rotated?180:0),side*10,-8),offset:.45},{transform:rotated?pose(0,0,0,180,0,0):stack}],{duration:340,delay:rank*12,fill:'forwards',easing:'ease-in-out'})));
+          if(finished)return;
+          title.textContent='Bridge';instruction.textContent='Arching and cascading the interleaved deck';
+          const arch=rank=>pose(0,-cardH*.10*Math.sin(Math.PI*(rank+1)/(count+1)),24,0,0,-28+56*rank/Math.max(1,count-1));
+          await Promise.all(buttons.map(({button},rank)=>animate(button,[{transform:stack},{transform:arch(rank)}],{duration:300,fill:'forwards',easing:'ease-out'})));
+          if(finished)return;
+          await Promise.all(buttons.map(({button},rank)=>animate(button,[{transform:arch(rank)},{transform:pose(0,-cardH*.025,8,0,0,8),offset:.55},{transform:stack}],{duration:350,delay:rank*7,fill:'forwards',easing:'ease-in-out'})));
           if(finished)return;
           }
           if(shuffleOnly){buttons.forEach(({button})=>{button.getAnimations().forEach(a=>a.cancel());button.style.transform=stack;});finishShuffleAnimation();return;}
