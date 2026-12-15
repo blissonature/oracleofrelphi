@@ -1,0 +1,36 @@
+name: Hosted Calendar preview acceptance
+on:
+  push:
+    branches: [preview/planetary-calendar-relphi-20261214]
+jobs:
+  hosted:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.55.0
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {chromium} from 'playwright';
+          const browser=await chromium.launch();
+          const url='https://oracleofrelphi.com/drawing-board-preview/tarot.html?ref='+process.env.GITHUB_SHA+'#phShare=1&lat=40.7608&lon=-111.8910&tz=America%2FDenver&loc=Salt%20Lake%20City&dt=2026-12-14T19%3A00%3A00.000Z';
+          try {
+            for (const width of [1440,390]) {
+              const page=await browser.newPage({viewport:{width,height:900}});
+              page.on('pageerror',e=>console.log('pageerror',e.message));
+              await page.goto(url,{waitUntil:'domcontentloaded',timeout:90000});
+              await page.locator('#tableSection .ph-calendar-hour').nth(23).waitFor({timeout:120000});
+              assert.equal(await page.locator('#tableSection .ph-calendar-hour').count(),24);
+              assert.equal(await page.locator('#tableSection').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 253, 248)');
+              await page.locator('#calendarMonthViewButton').click();
+              await page.locator('#calendarMonthGrid .ph-calendar-month-day').first().waitFor({timeout:60000});
+              assert.ok(await page.locator('#calendarMonthGrid .ph-calendar-month-day').count()>=28);
+              console.log('PASS hosted exact preview',width,url);
+              await page.close();
+            }
+          } finally {await browser.close();}
+          JS
