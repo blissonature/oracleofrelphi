@@ -99,7 +99,7 @@ try{
         const frames=[];
         const tick=timestamp=>{
           if(!canvas.isConnected){resolve({count:cards.length,concealed,blocked,frames});return;}
-          frames.push({timestamp,phase:canvas.dataset.shufflePhase,bend:Number(canvas.dataset.shuffleBend),roll:Number(canvas.dataset.shuffleRoll)});
+          frames.push({timestamp,phase:canvas.dataset.shufflePhase,bend:Number(canvas.dataset.shuffleBend),roll:Number(canvas.dataset.shuffleRoll),left:Number(canvas.dataset.leftPacketRoll),right:Number(canvas.dataset.rightPacketRoll)});
           requestAnimationFrame(tick);
         };requestAnimationFrame(tick);
       }));
@@ -111,6 +111,8 @@ try{
       assert.ok(splitting.some(f=>Math.abs(f.roll)>20&&Math.abs(f.roll)<70),'Packet turns while moving apart');
       assert.ok(splitting.every((f,i)=>!i||direction*(f.roll-splitting[i-1].roll)>=-.1),'One uninterrupted quarter-turn establishes orientation');
       assert.ok(Math.abs(splitting.at(-1).roll)>75,'Split ends lengthwise before the riffle');
+      assert.ok(splitting.some(f=>f.left<-20&&f.right>20),'Both packets turn outward while separating');
+      assert.ok(splitting.at(-1).left<-75&&splitting.at(-1).right>75,'Opposed quarter-turns end lengthwise');
       const riffle=frames.filter(f=>f.phase==='riffle'),bridge=frames.filter(f=>f.phase==='bridge'),cascade=frames.filter(f=>f.phase==='cascade'),settle=frames.filter(f=>f.phase==='settle');
       assert.ok(riffle.some(f=>f.bend>.15&&f.bend<.8),'Riffle must flex before releasing');
       assert.ok(riffle.every(f=>Math.abs(Math.abs(f.roll)-90)<.1),'Riffle remains lengthwise, from left to right');
