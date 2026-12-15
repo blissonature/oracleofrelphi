@@ -1594,6 +1594,11 @@
   .ph-calendar-display-summary { color:var(--relphi-board-muted); font-size:.66rem; font-weight:800; }
   .ph-calendar-display-body { display:grid; gap:.28rem; padding:.6rem .72rem .7rem; border-top:1px solid var(--relphi-board-line); }
   .ph-calendar-display-body label { display:flex; align-items:center; gap:.55rem; min-height:36px; padding:.25rem .4rem; border-radius:var(--relphi-radius-sm); color:var(--relphi-board-ink); cursor:pointer; font:750 .82rem/1.3 Montserrat,Arial,sans-serif; }
+  .ph-calendar-option-group { display:grid; gap:.15rem; min-width:0; margin:0; padding:.15rem 0 .45rem; border:0; }
+  .ph-calendar-option-group + .ph-calendar-option-group { border-top:1px solid var(--relphi-board-line); padding-top:.6rem; }
+  .ph-calendar-option-group legend { padding:0 .4rem; color:var(--relphi-board-muted); font-size:.76rem; font-weight:850; }
+  .ph-calendar-option-group p { margin:.1rem .4rem .35rem; font-size:.74rem; }
+  .ph-calendar-event-empty { margin:0; padding:.45rem 0; color:var(--relphi-board-muted); font-size:.85rem; }
   .ph-calendar-display-body label:hover { background:var(--relphi-board-paper); }
   .ph-calendar-display-body input { width:1rem; height:1rem; margin:0; accent-color:var(--relphi-red); }
   .ph-calendar-glyph {
@@ -2378,11 +2383,21 @@
         </div>
       </details>
       <details class="ph-calendar-display" id="calendarDisplay">
-        <summary><span>Display</span><span class="ph-calendar-display-summary" id="calendarDisplaySummary">Glyphs · Names</span></summary>
-        <div class="ph-calendar-display-body" role="group" aria-label="Planetary Calendar event display">
+        <summary><span>Display options</span><span class="ph-calendar-display-summary" id="calendarDisplaySummary">Glyphs · Names</span></summary>
+        <div class="ph-calendar-display-body" id="calendarDisplayOptions"><fieldset class="ph-calendar-option-group"><legend>Event types</legend><p class="ph-tiny">Choose what appears on your calendar. Rise and set times appear in Day view only.</p>
+          <label><input type="checkbox" data-calendar-event-type="sunHorizon"><span>Sunrise &amp; sunset</span></label>
+          <label><input type="checkbox" data-calendar-event-type="moonHorizon"><span>Moonrise &amp; moonset</span></label>
+          <label><input type="checkbox" data-calendar-event-type="ingress" checked><span>Sign ingresses</span></label>
+          <label><input type="checkbox" data-calendar-event-type="station" checked><span>Stations (direct / retrograde)</span></label>
+          <label><input type="checkbox" data-calendar-event-type="conjunction" checked><span>Planetary conjunctions</span></label>
+          <label><input type="checkbox" data-calendar-event-type="lunation" checked><span>New &amp; full Moons</span></label>
+          <label><input type="checkbox" data-calendar-event-type="personal" checked><span>Saved-sky transits</span></label>
+          <label><input type="checkbox" data-calendar-event-type="alert" checked><span>Saved alert occurrences</span></label>
+          </fieldset><fieldset class="ph-calendar-option-group"><legend>Event details</legend>
           <label><input type="checkbox" id="calendarDisplayGlyphs" checked><span>Glyphs</span></label>
           <label><input type="checkbox" id="calendarDisplayNames" checked><span>Names</span></label>
           <label><input type="checkbox" id="calendarDisplayReferents"><span>Referents</span></label>
+          </fieldset>
         </div>
       </details>
     </div>
@@ -2571,6 +2586,7 @@
     calendarSkyOverlayList: document.getElementById('calendarSkyOverlayList'),
     calendarSkyCount: document.getElementById('calendarSkyCount'),
     calendarDisplaySummary: document.getElementById('calendarDisplaySummary'),
+    calendarDisplayOptions: document.getElementById('calendarDisplayOptions'),
     calendarDisplayGlyphs: document.getElementById('calendarDisplayGlyphs'),
     calendarDisplayNames: document.getElementById('calendarDisplayNames'),
     calendarDisplayReferents: document.getElementById('calendarDisplayReferents'),
@@ -4428,25 +4444,37 @@
     opposition:'awareness through polarity, contrast, and exchange'
   });
 
+  const calendarEventTypeDefaults = Object.freeze({"sunHorizon":false,"moonHorizon":false,"ingress":true,"station":true,"conjunction":true,"lunation":true,"personal":true,"alert":true});
+
+  function normalizeCalendarDisplay(value) {
+    const parsed = value && typeof value === 'object' ? value : {};
+    const events = {};
+    Object.keys(calendarEventTypeDefaults).forEach(function (key) {
+      events[key] = typeof parsed.events?.[key] === 'boolean' ? parsed.events[key] : calendarEventTypeDefaults[key];
+    });
+    return {glyphs:parsed.glyphs !== false,names:parsed.names !== false,referents:parsed.referents === true,events:events};
+  }
+
   function calendarDisplayState() {
-    const fallback = {glyphs:true,names:true,referents:false};
-    try {
-      const parsed = JSON.parse(localStorage.getItem(calendarDisplayStorageKey) || 'null');
-      return parsed && typeof parsed === 'object'
-        ? {glyphs:parsed.glyphs !== false,names:parsed.names !== false,referents:parsed.referents === true}
-        : fallback;
-    } catch (error) { return fallback; }
+    try { return normalizeCalendarDisplay(JSON.parse(localStorage.getItem(calendarDisplayStorageKey) || 'null')); }
+    catch (error) { return normalizeCalendarDisplay(null); }
   }
 
   function setCalendarDisplayState(next) {
-    const value = {
-      glyphs:next && next.glyphs !== false,
-      names:next && next.names !== false,
-      referents:!!(next && next.referents)
-    };
+    const value = normalizeCalendarDisplay(next);
     try { localStorage.setItem(calendarDisplayStorageKey, JSON.stringify(value)); } catch (error) {}
     syncCalendarDisplayState(value);
     return value;
+  }
+
+  function calendarEventType(event) {
+    if (event.type === 'rise-set') return event.primaryMeta?.body === 'Moon' || /^Moon/i.test(event.action || '') ? 'moonHorizon' : 'sunHorizon';
+    return event.type;
+  }
+
+  function visibleCalendarEvents(events, display) {
+    const options = (display || calendarDisplayState()).events;
+    return events.filter(function (event) { return options[calendarEventType(event)] !== false; });
   }
 
   function syncCalendarDisplayState(value) {
@@ -4460,12 +4488,9 @@
     if (el.calendarDisplayGlyphs) el.calendarDisplayGlyphs.checked = display.glyphs;
     if (el.calendarDisplayNames) el.calendarDisplayNames.checked = display.names;
     if (el.calendarDisplayReferents) el.calendarDisplayReferents.checked = display.referents;
+    if (el.calendarDisplayOptions) el.calendarDisplayOptions.querySelectorAll('[data-calendar-event-type]').forEach(function (input) { input.checked = display.events[input.dataset.calendarEventType]; });
     if (el.calendarDisplaySummary) {
-      const active = [];
-      if (display.glyphs) active.push('Glyphs');
-      if (display.names) active.push('Names');
-      if (display.referents) active.push('Referents');
-      el.calendarDisplaySummary.textContent = active.length ? active.join(' · ') : 'Coordinates only';
+      el.calendarDisplaySummary.textContent = Object.values(display.events).filter(Boolean).length + '/' + Object.keys(display.events).length + ' event types';
     }
   }
 
@@ -5014,7 +5039,8 @@
       const time = new Date(rule.nextAt);
       return {time:time, type:'alert', label:phAlertOccurrenceLabel(rule, time), rule:rule, isAlert:true};
     });
-    const allEvents = automatic.concat(personal, alerts).sort(function (a,b) { return a.time - b.time; });
+    const display = calendarDisplayState();
+    const allEvents = visibleCalendarEvents(automatic.concat(personal, alerts), display).sort(function (a,b) { return a.time - b.time; });
     const byDate = {};
     allEvents.forEach(function (event) {
       const key = dateInputValueFor(event.time, state.tz);
@@ -5035,7 +5061,7 @@
       const dayNumber = dt ? dt.day : toLocalWallDate(date,state.tz).getDate();
       const monthNumber = dt ? dt.month : toLocalWallDate(date,state.tz).getMonth()+1;
       const events = byDate[key] || [];
-      const visibleLimit = calendarDisplayState().referents ? 2 : 3;
+      const visibleLimit = display.referents ? 2 : 3;
       const visible = events.slice(0,visibleLimit);
       const eventMarkup = visible.map(function (event) {
         const aspectPresentation = calendarEventClassAndStyle(event);
@@ -5047,7 +5073,7 @@
       if (monthNumber !== range.month) classes.push('is-outside');
       if (key === todayKey) classes.push('is-today');
       if (key === selectedKey) classes.push('is-selected');
-      const ariaEvents = events.length ? events.map(function (event) { return calendarMonthEventLabel(event); }).join('; ') : 'No planetary events';
+      const ariaEvents = events.length ? events.map(function (event) { return calendarMonthEventLabel(event); }).join('; ') : 'No selected planetary events';
       return '<button class="' + classes.join(' ') + '" type="button" data-calendar-month-date="' + htmlText(key) + '" aria-label="' + htmlText(key + '. ' + ariaEvents + (notes ? '. ' + notes + ' notes.' : '')) + '">' +
         '<span class="ph-calendar-month-top"><span class="ph-calendar-month-number">' + dayNumber + '</span>' + (notes ? '<span class="ph-calendar-month-note-badge">' + notes + ' note' + (notes===1?'':'s') + '</span>' : '') + '</span>' +
         '<span class="ph-calendar-month-events">' + eventMarkup + more + '</span>' +
@@ -5073,7 +5099,7 @@
       const range = calendarMonthRange(base);
       const monthLabel = new Date(range.start).toLocaleDateString('en-US',{timeZone:state.tz,month:'long',year:'numeric'});
       if (el.calendarDayTitle) el.calendarDayTitle.textContent = monthLabel;
-      if (el.calendarFrameNote) el.calendarFrameNote.textContent = 'Ingresses, stations, conjunctions, lunations, transits to shown saved-sky calendars, saved alerts, and journal activity at a glance.';
+      if (el.calendarFrameNote) el.calendarFrameNote.textContent = 'Selected planetary events, shown saved-sky calendars, and journal activity at a glance.';
       if (el.calendarPrevDay) el.calendarPrevDay.setAttribute('aria-label','Previous month');
       if (el.calendarNextDay) el.calendarNextDay.setAttribute('aria-label','Next month');
       renderCalendarMonth(base);
@@ -5133,10 +5159,11 @@
       return true;
     }).sort(function (a,b) { return new Date(a.time) - new Date(b.time); });
     state.calendarEvents = ordered;
-    el.calendarEventLane.innerHTML = ordered.map(function (event) {
+    const visible = visibleCalendarEvents(ordered);
+    el.calendarEventLane.innerHTML = visible.length ? visible.map(function (event) {
       const aspectPresentation = calendarEventClassAndStyle(event);
       return '<span class="ph-calendar-event' + (event.isAlert ? ' is-alert' : '') + (event.isPersonal ? ' is-personal' : '') + (event.isSkyEvent ? ' is-sky-event' : '') + aspectPresentation.className + '"' + aspectPresentation.style + '><strong>' + htmlText(fmtHM(event.time)) + '</strong> ' + calendarEventMarkup(event) + '</span>';
-    }).join('');
+    }).join('') : '<p class="ph-calendar-event-empty">No selected events in this planetary day.</p>';
     renderCalendarFittedGlyphs(el.calendarEventLane);
   }
 
@@ -5364,6 +5391,7 @@
     lastCalendarRender = {frame:frame, rows:rows, dayKey:dayKey, idx:idx};
     const store = loadCalendarNotes();
     const audioRecords = calendarAudioRecords();
+    const display = calendarDisplayState();
     el.calendarTimeline.innerHTML = rows.map(function (r, i) {
       const notes = calendarNotesForHour(frame, r, store);
       const hourKey = calendarHourKey(frame, r);
@@ -5385,7 +5413,7 @@
         return '<article class="ph-calendar-note"><div><p><a href="record.html?play=' + encodeURIComponent(record.id) + '">▶ ' + label + '</a></p><small>' + htmlText(stamp) + ' · ' + Math.round(Number(record.durationSeconds)||0) + ' sec · saved in this browser</small></div></article>';
       }).join('');
       const draft = state.calendarDrafts && state.calendarDrafts[hourKey] ? state.calendarDrafts[hourKey] : '';
-      const hourEvents = (state.calendarEvents || []).filter(function (event) {
+      const hourEvents = visibleCalendarEvents(state.calendarEvents || [], display).filter(function (event) {
         const when = new Date(event.time).getTime();
         return when >= r.start.getTime() && (when < r.end.getTime() || (r.index === 24 && when === r.end.getTime()));
       });
@@ -5784,15 +5812,17 @@
     }
     if (el.prevDayCue) el.prevDayCue.addEventListener('click', function () { shiftManualDay(-1); });
     if (el.nextDayCue) el.nextDayCue.addEventListener('click', function () { shiftManualDay(1); });
-    [el.calendarDisplayGlyphs, el.calendarDisplayNames, el.calendarDisplayReferents].forEach(function (control) {
-      if (!control) return;
-      control.addEventListener('change', function () {
-        setCalendarDisplayState({
-          glyphs:!!(el.calendarDisplayGlyphs && el.calendarDisplayGlyphs.checked),
-          names:!!(el.calendarDisplayNames && el.calendarDisplayNames.checked),
-          referents:!!(el.calendarDisplayReferents && el.calendarDisplayReferents.checked)
-        });
-      });
+    if (el.calendarDisplayOptions) el.calendarDisplayOptions.addEventListener('change', function (event) {
+      const input = event.target;
+      const next = calendarDisplayState();
+      if (input.matches('[data-calendar-event-type]')) {
+        next.events[input.dataset.calendarEventType] = input.checked;
+      } else if (input === el.calendarDisplayGlyphs) next.glyphs = input.checked;
+      else if (input === el.calendarDisplayNames) next.names = input.checked;
+      else if (input === el.calendarDisplayReferents) next.referents = input.checked;
+      else return;
+      setCalendarDisplayState(next);
+      if (input.matches('[data-calendar-event-type]') || state.calendarView === 'month' && input === el.calendarDisplayReferents) rebuild();
     });
     if (el.calendarPersonalSkySelect) el.calendarPersonalSkySelect.addEventListener('change', function () {
       const id = el.calendarPersonalSkySelect.value;
@@ -5873,6 +5903,7 @@
     window.addEventListener('storage', function (event) {
       if (event.key === calendarDisplayStorageKey) {
         syncCalendarDisplayState();
+        rebuild();
         return;
       }
       if (event.key === defaultSkyStorageKey || event.key === calendarSkyOverlayStorageKey || event.key === 'relphiSkyLibraryV1') {
