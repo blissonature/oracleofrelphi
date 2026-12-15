@@ -9278,24 +9278,6 @@ html body .chart-house-grid .or-card.tarot-card-surface.relphi-surface--card .or
   transform: scale(1.08) !important;
 }
 
-/* v206 compact row button on narrow full-entry layouts */
-.full-entry-row-button .row-add-icon { display: none; }
-@media (max-width: 720px) {
-  .full-entry-row-button {
-    width: 2.15rem !important;
-    min-width: 2.15rem !important;
-    height: 2.15rem !important;
-    padding: 0 !important;
-    display: inline-grid !important;
-    place-items: center !important;
-    border-radius: .35rem !important;
-    font-size: 1.2rem !important;
-    line-height: 1 !important;
-  }
-  .full-entry-row-button .row-add-label { display: none !important; }
-  .full-entry-row-button .row-add-icon { display: inline !important; }
-}
-
 /* v206 Universal Human Needs order bubble */
 .or-chip--uhn {
   font-weight: 950 !important;
