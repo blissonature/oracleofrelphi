@@ -173,7 +173,14 @@ try{
     }else{await face.press('Enter');await page.locator('[data-row-index="9"] [data-row-card]:not([data-row-face-down])').waitFor();}
     await page.locator('[data-summary-focus="9"]').click();await page.locator('.relphi-focus-ledger-link').waitFor();
     assert.equal(await page.locator('.relphi-focus-entry .locked-ingredients').count(),0);
-    assert.ok((await page.locator('.relphi-focus-ledger-link').getAttribute('href')).includes('card='));
+    const fullLink=page.locator('.relphi-focus-ledger-link');
+    const fullUrl=new URL(await fullLink.getAttribute('href'));
+    assert.equal(fullUrl.searchParams.get('card'),(await snap()).shortList[9]);
+    const popupPromise=page.waitForEvent('popup');await fullLink.click();const ledger=await popupPromise;
+    const ledgerButton=ledger.locator('#cardDetail .full-entry-row-button');await ledgerButton.waitFor({state:'visible',timeout:60000});
+    assert.equal(await ledgerButton.getAttribute('data-shortlist'),fullUrl.searchParams.get('card'));
+    assert.equal(await ledger.locator('#cardDetail .locked-ingredient-reference[open]').count(),0);
+    await ledger.close();
     await page.locator('.relphi-focus-close').click();
     await gather('bottom');
     await draw.click();await reveal().waitFor({state:'visible'});
