@@ -489,6 +489,11 @@
   state.customCardArt = customCardArtStore;
   function customCardArtFor(card) { return ''; }
   const RWS_ART_VERSION = 'border-preserving-crop-352';
+  const ROW_BACKS=Object.freeze({classic:'assets/tarot/rws/relphi-card-back.svg?v=20261209-living-axis',emblem:'assets/tarot/rws/relphi-card-back-emblem.svg?v=1'});
+  const ROW_BACK_PREF='relphiBoardCardBackV1';
+  function rowCardBackChoice(){try{const key=localStorage.getItem(ROW_BACK_PREF);return Object.hasOwn(ROW_BACKS,key)?key:'classic';}catch(_){return 'classic';}}
+  function rowCardBackPath(){return ROW_BACKS[rowCardBackChoice()];}
+  function setRowCardBackChoice(key){if(!Object.hasOwn(ROW_BACKS,key)||key===rowCardBackChoice())return;try{localStorage.setItem(ROW_BACK_PREF,key);}catch(_){return;}refreshShortListViews();}
   function rwsImagePath(card) { return card?.card_id ? `assets/tarot/rws/${card.card_id}.webp?v=${RWS_ART_VERSION}` : ''; }
   function rwsExportImagePath(card) { return rwsImagePath(card); }
   function rwsImageAlt(card) { return `${title(card)} card art`; }
@@ -3313,6 +3318,9 @@
     fanPresentation:rowFanPresentation,
     fanFace:rowFanFace,
     async prepareTurnArt(index){const card=cardById(state.shortList[index]);if(!card)return;const image=new Image();image.src=rwsImagePath(card);try{await image.decode();}catch(_){}},
+    cardBackChoice:rowCardBackChoice,
+    cardBackPath:rowCardBackPath,
+    setCardBackChoice:setRowCardBackChoice,
     revealCard:revealRowCard,
     finishDescriptionTurn:finishRowDescriptionTurn,
     activateDescription:activateRowDescription,
@@ -3665,7 +3673,7 @@
 
   function rowCardEnvelopeHtml(card, index, panel) {
     const selected = state.shortListSelection.includes(card.card_id);
-    if(rowCardIsFaceDown(index))return `<div class="card-row-item" data-row-index="${index}" style="${cardRowItemStyle(index)}">${panel}<div class="card-row-card-wrap"><button type="button" class="or-card tarot-card-surface relphi-surface relphi-surface--card card-row-card" data-row-card="" data-row-face-down="true" aria-label="Turn over card at position ${index+1}"><img class="or-card-art relphi-surface-face" src="assets/tarot/rws/relphi-card-back.svg?v=20261209-living-axis" alt="" draggable="false"></button></div></div>`;
+    if(rowCardIsFaceDown(index))return `<div class="card-row-item" data-row-index="${index}" style="${cardRowItemStyle(index)}">${panel}<div class="card-row-card-wrap"><button type="button" class="or-card tarot-card-surface relphi-surface relphi-surface--card card-row-card" data-row-card="" data-row-face-down="true" aria-label="Turn over card at position ${index+1}"><img class="or-card-art relphi-surface-face" src="${escapeHtml(rowCardBackPath())}" alt="" draggable="false"></button></div></div>`;
     const transformTarget = index === rowTransformTargetIndex(rowSlotCount());
     const transform = rowCardTransform(index);
     const miniDescription = Number(transform?.scale) > 0 && Number(transform.scale) < COMPACT_CARD_DESCRIPTION_SCALE_THRESHOLD;
@@ -5674,7 +5682,7 @@
       return `<article class="${baseClass} is-facedown" data-spread-index="${index}" data-card-number="${cardNo}" data-index="${index}" tabindex="0" aria-label="Reveal ${escapeHtml(item.position)}. ${escapeHtml(meaning)}">
         ${sticker}
         <button class="question-card turn-card card-back-tile" type="button" data-index="${index}" aria-label="Reveal ${escapeHtml(item.position)}">
-          <img class="card-back-art" src="assets/tarot/rws/relphi-card-back.svg?v=20261209-living-axis" alt="" aria-hidden="true" loading="lazy">
+          <img class="card-back-art" src="${escapeHtml(rowCardBackPath())}" alt="" aria-hidden="true" loading="lazy">
           <span class="card-back-pattern" aria-hidden="true"></span>
         </button>
       </article>`;
