@@ -196,7 +196,36 @@ try{
     await page.waitForFunction(w=>{const el=document.querySelector('[data-row-index="9"] .card-row-card-wrap');return el&&el.getBoundingClientRect().width<w*.85&&el.querySelector('[data-row-card]:not([data-row-face-down])');},originalWidth);
     await page.waitForFunction(w=>{const el=document.querySelector('[data-row-index="9"] .card-row-card-wrap');return el&&Math.abs(el.getBoundingClientRect().width-w)<1&&!el.getAnimations().length;},originalWidth);
     console.log('PASS animated back-to-edge-to-face turnover '+viewport.width);
-    if(viewport.width>=700){await page.mouse.move(1,1);await page.waitForFunction(()=>{const layer=document.querySelector('[data-row-index="9"] .relphi-info-layer');return layer&&Number(getComputedStyle(layer).opacity)<.01;});}
+    const revealed=page.locator('[data-row-index="9"] .card-row-card');
+    const layerVisible=(index,shown)=>page.waitForFunction(({index,shown})=>{
+      const layer=document.querySelector('[data-row-index="'+index+'"] .relphi-info-layer');
+      return layer && (shown?Number(getComputedStyle(layer).opacity)>.95&&!layer.inert:Number(getComputedStyle(layer).opacity)<.01&&layer.inert);
+    },{index,shown});
+    await layerVisible(9,false);
+    if(viewport.width>=700){
+      await page.mouse.move(1,1);
+      await revealed.hover();
+      await layerVisible(9,true);
+      await page.mouse.move(1,1);
+      await layerVisible(9,false);
+    }
+    if(viewport.width>=700)await revealed.click();else await revealed.tap();
+    await layerVisible(9,true);
+    await page.locator('#relphiBoardSettingsButton').click();
+    await page.locator('#relphiDescriptionLayers').uncheck();
+    await page.locator('#relphiConfirmFreeSettings').click();
+    await layerVisible(9,false);
+    if(viewport.width>=700){await revealed.hover();await revealed.click();}else await revealed.tap();
+    await layerVisible(9,false);
+    await page.reload();
+    await page.getByRole('button',{name:'Resume Sacred-Reading Mode'}).click();
+    await page.locator('#relphiBoardSettingsButton').click();
+    assert.equal(await page.locator('#relphiDescriptionLayers').isChecked(),false);
+    await page.locator('#relphiDescriptionLayers').check();
+    await page.locator('#relphiConfirmFreeSettings').click();
+    if(viewport.width>=700)await revealed.click();else await revealed.tap();
+    await layerVisible(9,true);
+    console.log('PASS art-first reveal, explicit descriptions, preference persistence '+viewport.width);
     // Verify the actual disabled preference as well.
     await page.evaluate(()=>{const key='relphiDrawingBoardDrawUI',p=JSON.parse(localStorage.getItem(key)||'{}');localStorage.setItem(key,JSON.stringify({...p,animations:false}));});
     await page.locator('[data-row-index="8"] [data-row-face-down]').press('Enter');
@@ -261,7 +290,7 @@ try{
     await page.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.capture().rowCardFaceDown[0]===false);
     await page.locator('[data-row-index="0"] [data-row-card]:not([data-row-face-down])').waitFor();
     assert.equal(await page.locator('[data-row-face-down=true]').count(),9);
-    await page.waitForFunction(()=>document.querySelector('[data-row-index="0"] [data-row-card]')?.getAnimations().every(a=>a.playState!=='running'));
+    await page.waitForFunction(()=>document.querySelector('[data-row-index="0"] .card-row-card-wrap')?.getAnimations().every(a=>a.playState!=='running'));
     await page.locator('[data-row-index="2"] [data-row-face-down]').press('Enter');
     await page.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.capture().rowCardFaceDown[2]===false);
     const celticTurned=await snap();
