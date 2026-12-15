@@ -5645,9 +5645,9 @@
           title.textContent='Riffle shuffle';instruction.textContent='Dividing and interleaving the deck';
           // The short ends meet along the long axis. Carry the actual packet
           // rotation and interleaving into a continuous, flexible bridge.
-          const bridgePose=(rank,side,rotated,spread=1,roll=null)=>{
+          const bridgePose=(rank,side,rotated,spread=1,roll=null,compression=0)=>{
             const layer=count>1?rank/(count-1):0;
-            return pose(side*cardH*.13*spread,-layer*cardH*.065*spread,0,roll??(-90+(rotated?180:0)));
+            return pose(side*cardH*.13*spread*(1-.85*compression),-layer*cardH*.065*spread,0,roll??(-90+(rotated?180:0)));
           };
           const split=buttons.map((entry,rank)=>{
             const source=presentation.order[rank],side=source<presentation.cut?-1:1;
@@ -5682,6 +5682,7 @@
               const strip=document.createElement('span');
               strip.dataset.bridgeSlice=String(j);
               strip.style.cssText='position:absolute;left:0;top:0;width:'+cardW+'px;height:'+(step+(j===segments-1?0:.65))+'px;display:block;pointer-events:none;transform-origin:0 0;background-repeat:no-repeat;background-size:'+cardW+'px '+cardH+'px;background-position:0 '+(-j*step)+'px;';
+              strip.style.boxShadow='inset .6px 0 #d5c9b5,inset -.6px 0 #d5c9b5';
               strip.style.backgroundImage='url('+JSON.stringify(img.currentSrc||img.src)+')';
               if(j===0)strip.style.borderRadius='4px 4px 0 0';
               if(j===segments-1)strip.style.borderRadius='0 0 4px 4px';
@@ -5693,7 +5694,7 @@
           const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
           const paintBridge=(mesh,bend,spread)=>{
             const {button,strips,rank,side,rotated}=mesh;
-            button.style.transform=bridgePose(rank,side,rotated,spread);
+            button.style.transform=bridgePose(rank,side,rotated,spread,null,Math.min(1,bend/peak));
             const k=2*bend,hand=rotated?-1:1,width=1-.24*bend/peak;
             const point=u=>k<.00001?[0,cardH*(u+.5)]:[
               hand*cardH*.95*(Math.cos(k*u)-Math.cos(k*.5))/k,
