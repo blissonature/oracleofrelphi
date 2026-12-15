@@ -3690,6 +3690,10 @@ body:has(.relphi-attune-reader),body:has(.relphi-focus-reader){
 #shortListPanel .relphi-deck-fan-dialog [data-deck-fan]{position:relative;width:100%;min-height:0;flex:1 1 0;overflow:hidden;isolation:isolate}
 .relphi-fan-footer{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:.38rem}
 .relphi-fan-footer [aria-live]{margin-right:auto;font-size:.75rem}
+.relphi-fan-footer .relphi-shuffle-speed{display:flex;align-items:center;gap:.38rem;min-width:0;max-width:100%;font:800 .75rem Montserrat,Arial,sans-serif;color:inherit}
+.relphi-fan-footer .relphi-shuffle-speed input{width:clamp(4rem,19vw,9rem);min-width:0;margin:0;accent-color:#fff3de;cursor:pointer;touch-action:pan-x}
+.relphi-fan-footer .relphi-shuffle-speed output{min-width:3.15ch;text-align:right;font-variant-numeric:tabular-nums}
+.relphi-fan-footer .relphi-shuffle-speed input:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .relphi-fan-footer button:not([hidden]){min-height:2.25rem;padding:.4rem .68rem;border:1.25px solid #b9afa7;border-radius:8px;background:#fff;color:#312b27;font:850 .76rem Montserrat,Arial,sans-serif;cursor:pointer}
 .relphi-fan-footer button.primary{background:#a61712;border-color:#a61712;color:#fff}
 .relphi-fan-footer button:disabled{opacity:.45;cursor:default}
