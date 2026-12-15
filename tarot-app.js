@@ -2714,7 +2714,7 @@
   }
 
   const CARD_ROW_ENVELOPE_W = 174;
-  const FREE_ROW_MAX_COLUMNS = 10;
+  const FREE_ROW_CUSTOM_COLUMNS = 10;
   const CARD_ROW_ENVELOPE_H = 390;
   const CARD_ROW_VISIBLE_CARD_H = Math.round(CARD_ROW_ENVELOPE_W * 866 / 500);
   const CARD_ROW_ZOOM_MIN = .02;
@@ -2760,8 +2760,29 @@
       !(state.shortListPositionCardIds||[]).some(Boolean) && !(state.rowPositionMeta||[]).length &&
       (!state.rowSacredMethod || state.rowSacredMethod==='free');
   }
+  function autoFreeRowLayout() {
+    return isUnstructuredFreeRow() && !Object.keys(state.rowEnvelopeLayout || {}).length &&
+      !Object.keys(state.rowCardTransforms || {}).length;
+  }
+  function freeRowOptimalColumns(count = rowSlotCount()) {
+    count=Math.max(1,count);
+    const workspace=$('shortListPanel')?.querySelector('.card-row-workspace');
+    const toolbar=workspace?.querySelector('.card-row-workspace-toolbar.relphi-board-controller');
+    const toolbarH=toolbar && getComputedStyle(toolbar).display!=='none' ? toolbar.offsetHeight : 0;
+    const width=Math.max(1,(workspace?.clientWidth || cardRowAvailableWidth())-8);
+    const height=Math.max(1,(workspace?.clientHeight || 558)-toolbarH-8);
+    let best={cols:1,fit:0,unused:Infinity};
+    for(let cols=1;cols<=count;cols++){
+      const rows=Math.ceil(count/cols);
+      const fit=Math.min(width/(cols*CARD_ROW_ENVELOPE_W),height/(rows*CARD_ROW_VISIBLE_CARD_H));
+      const unused=cols*rows-count;
+      if(fit>best.fit+1e-9 || (Math.abs(fit-best.fit)<=1e-9 && unused<best.unused))best={cols,fit,unused};
+    }
+    return best.cols;
+  }
   function rowDefaultColumnCount() {
-    if(isUnstructuredFreeRow())return Math.min(FREE_ROW_MAX_COLUMNS,Math.max(1,rowSlotCount()));
+    if(autoFreeRowLayout())return freeRowOptimalColumns();
+    if(isUnstructuredFreeRow())return Math.min(FREE_ROW_CUSTOM_COLUMNS,Math.max(1,rowSlotCount()));
     // The default spread should not reflow while zooming. Zoom scales the table; it does not
     // recompute the envelope grid or move cards into different rows.
     const logicalWidth = cardRowAvailableWidth();
@@ -2779,7 +2800,7 @@
     return CARD_ROW_ENVELOPE_H + rowDefaultStepY() * (rows - 1);
   }
   function freeRowAnchor(index) {
-    const rowStart=Math.floor(index/FREE_ROW_MAX_COLUMNS)*FREE_ROW_MAX_COLUMNS;
+    const rowStart=Math.floor(index/FREE_ROW_CUSTOM_COLUMNS)*FREE_ROW_CUSTOM_COLUMNS;
     for(let i=index-1;i>=rowStart;i--){
       const saved=state.rowEnvelopeLayout?.[i];
       if(saved&&Number.isFinite(Number(saved.x))&&Number.isFinite(Number(saved.y))){
@@ -2789,9 +2810,13 @@
     return null;
   }
   function rowEnvelopeDefaultPosition(index) {
+    if(autoFreeRowLayout()){
+      const cols=freeRowOptimalColumns();
+      return {x:(index%cols)*rowDefaultStepX(),y:Math.floor(index/cols)*rowDefaultStepY()};
+    }
     if(isUnstructuredFreeRow()){
       const anchor=freeRowAnchor(index);
-      return anchor?{x:anchor.x+(index-anchor.index)*CARD_ROW_ENVELOPE_W*anchor.scale,y:anchor.y}:{x:(index%FREE_ROW_MAX_COLUMNS)*rowDefaultStepX(),y:Math.floor(index/FREE_ROW_MAX_COLUMNS)*rowDefaultStepY()};
+      return anchor?{x:anchor.x+(index-anchor.index)*CARD_ROW_ENVELOPE_W*anchor.scale,y:anchor.y}:{x:(index%FREE_ROW_CUSTOM_COLUMNS)*rowDefaultStepX(),y:Math.floor(index/FREE_ROW_CUSTOM_COLUMNS)*rowDefaultStepY()};
     }
     const cols = rowDefaultColumnCount();
     return { x: (index % cols) * rowDefaultStepX(), y: Math.floor(index / cols) * rowDefaultStepY() };
@@ -3292,6 +3317,7 @@
     downloadConcludedRecord(record){if(record?.concludedAt)download('relphi-reading-'+localTimestampSlug(new Date(record.concludedAt))+'.json',JSON.stringify(record,null,2),'application/json');},
     clearCards:clearShortListCardsOnlyNative,
     applyGeometry:applyBoardGeometry,
+    reflowFreeCards(){if(autoFreeRowLayout())applyCardRowLayoutLive();},
     restore:restoreDrawingBoardOptionsSnapshot,
     changedFrom:drawingBoardOptionsChangedFrom,
     saveAndClear:saveDrawingBoardOptionsAndClear
