@@ -9,7 +9,9 @@ assert.doesNotMatch(flow,/MutationObserver|relphi-drawing-board-ui-(?:ready|stab
 assert.match(app,/function applyBoardGeometry\(geometry\)/);
 assert.match(app,/applyGeometry:\s*applyBoardGeometry/);
 assert.match(flow,/bridge\.applyGeometry\(\{rowZoom:/);
-assert.match(flow,/bridge\.applyGeometry\(\{rowEnvelopeLayout:/);
+assert.match(app,/reflowFreeCards\(\)\{if\(autoFreeRowLayout\(\)\)applyCardRowLayoutLive\(\);\}/);
+assert.match(flow,/bridge\.reflowFreeCards\?\.\(\)/);
+assert.doesNotMatch(flow,/bridge\.applyGeometry\(\{rowEnvelopeLayout:/,'native geometry owns automatic card placement');
 assert.match(flow,/bridge\.clearCards\(\)/);
 assert.equal((app.match(/window\.addEventListener\('resize', \(\) => applyCardRowLayoutLive\(\)\)/g)||[]).length,1);
 assert.doesNotMatch(app,/wrap\.addEventListener\('(click|pointerdown)'/,'no persistent board listeners installed by each render');
