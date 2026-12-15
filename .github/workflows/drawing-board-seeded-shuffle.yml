@@ -33,6 +33,10 @@ jobs:
           node tests/drawing-board-paired-ritual.mjs
           node tests/drawing-board-checkbox-convention.mjs
           node tests/drawing-board-chrome-grid.mjs
+      - name: Desktop and mobile shuffle and full-motion bridge
+        if: ${{ !cancelled() }}
+        run: |
+          curl --fail --silent http://127.0.0.1:8765/drawing-board.html >/dev/null || (python3 -m http.server 8765 >/tmp/relphi-shuffle-http.log 2>&1 &)
           node tests/drawing-board-seeded-shuffle.mjs
       - name: Desktop and mobile exact hosted preview
         if: startsWith(github.ref_name, 'drawing-board-seeded-shuffle-preview')
