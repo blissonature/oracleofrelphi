@@ -2429,21 +2429,39 @@
     configs.forEach((x,i)=>add('configuration','configuration:'+i,String(x.label||x.name||x.type||'Configuration'),Number(x.count)||1,String(x.participants||x.bodies||'')));
     return out;
   }
-  function astrologyCardHits(payload) {
+  function astrologyCardHits(payload,skySlot) {
     if(window.RelphiSkyCardHits?.analyzePayload)return window.RelphiSkyCardHits.analyzePayload(payload);
-    const cards=Array.isArray(window.RELPHI_TAROT_CARDS)?window.RELPHI_TAROT_CARDS:[],map=new Map(),add=(card,reason)=>{
-      if(!card)return;const id=card.card_id||card.stable_symbol_id;if(!id)return;const hit=map.get(id)||{id,name:card.name||card.systems?.golden_dawn_rws?.display_name||id,arcana:card.arcana||'',count:0,reasons:[]};hit.count++;hit.reasons.push(reason);map.set(id,hit);
+    const cards=Array.isArray(window.RELPHI_TAROT_CARDS)?window.RELPHI_TAROT_CARDS:[],map=new Map(),add=(card,reason,subjectId)=>{
+      if(!card)return;const id=card.card_id||card.stable_symbol_id;if(!id)return;const hit=map.get(id)||{id,name:card.name||card.systems?.golden_dawn_rws?.display_name||id,arcana:card.arcana||'',count:0,reasons:[],subjectIds:[]};hit.count++;hit.reasons.push(reason);hit.subjectIds.push(subjectId);map.set(id,hit);
     };
     const split=v=>String(v||'').split(',').map(x=>x.trim()),majorFor=(field,value)=>cards.find(card=>card.arcana==='Major'&&split(card.astrology?.[field]).includes(value));
-    astrologyPayloadRecords(payload).forEach(r=>{add(majorFor('sign',r.sign),r.body+' in '+r.sign);add(cards.find(card=>(card.card_id||card.stable_symbol_id)===ASTRO_DECAN_CARDS[r.signIndex]?.[r.decan]),r.body+' in '+r.sign+' decan '+(r.decan+1));});
+    astrologyPayloadRecords(payload).forEach(r=>{add(majorFor('sign',r.sign),r.body+' in '+r.sign,skySlot+':'+r.key);add(cards.find(card=>(card.card_id||card.stable_symbol_id)===ASTRO_DECAN_CARDS[r.signIndex]?.[r.decan]),r.body+' in '+r.sign+' decan '+(r.decan+1),skySlot+':'+r.key);});
     return [...map.values()].sort((a,b)=>b.count-a.count);
   }
   function astrologyPatterns(payload,skySlot) {
     const records=astrologyPayloadRecords(payload),patterns=[],countBy=key=>records.reduce((m,r)=>(m[r[key]]=(m[r[key]]||0)+1,m),{});
     [['sign','sign'],['mode','mode'],['element','element'],['decan','decan']].forEach(([key,type])=>Object.entries(countBy(key)).filter(([,n])=>n>=3).forEach(([value,n])=>patterns.push({type,value:type==='decan'?'Decan '+(Number(value)+1):value,count:n,score:n+(type==='sign'?2:type==='mode'?1:0),subjectIds:records.filter(r=>String(r[key])===String(value)).map(r=>skySlot+':'+r.key)})));
     const sorted=records.slice().sort((a,b)=>a.lon-b.lon);for(let i=0;i<sorted.length;i++){const cluster=[sorted[i]];for(let j=i+1;j<sorted.length;j++){const d=Math.min(Math.abs(sorted[j].lon-sorted[i].lon),360-Math.abs(sorted[j].lon-sorted[i].lon));if(d<=10)cluster.push(sorted[j])}if(cluster.length>=3)patterns.push({type:'cluster',value:cluster.map(r=>r.body).join(' · '),count:cluster.length,score:cluster.length+2,subjectIds:cluster.map(r=>skySlot+':'+r.key)})}
-    const cfg=payload?.configurations||payload?.aspectConfigurations||payload?.patterns?.configurations||[];(Array.isArray(cfg)?cfg:[]).forEach(x=>patterns.push({type:'configuration',value:String(x.name||x.type||x.label||'Configuration'),count:Number(x.members?.length||x.points?.length||3),score:7}));
-    return patterns.sort((a,b)=>b.score-a.score||b.count-a.count).filter((p,i,a)=>a.findIndex(q=>q.type===p.type&&q.value===p.value)===i);
+    const cfg=payload?.configurations||payload?.aspectConfigurations||payload?.patterns?.configurations||[];
+    // Consume canonical explicit vertex/edge IDs only; never parse prose
+    // labels or infer aspects from a configuration name.
+    const placementKeys=new Set(records.map(r=>r.key));
+    const localId=id=>{
+      if(typeof id!=='string')return null;
+      if(placementKeys.has(id))return skySlot+':'+id;
+      if(id.startsWith(skySlot+':')&&placementKeys.has(id.slice(2)))return id;
+      // A stored single-sky payload can retain its original A label.
+      if(id.startsWith('A:')&&placementKeys.has(id.slice(2)))return skySlot+':'+id.slice(2);
+      return null;
+    };
+    (Array.isArray(cfg)?cfg:[]).forEach((x,i)=>{
+      const vertices=Array.isArray(x.vertices)?x.vertices.map(localId):[];
+      const edges=Array.isArray(x.edges)?x.edges.map(e=>({left:localId(e.left),right:localId(e.right),aspect:e.aspect,entailed:e.entailed===true})):[];
+      const graph=vertices.length&&vertices.every(Boolean)&&edges.length&&edges.every(e=>e.left&&e.right&&e.aspect)?{type:x.type,vertices,edges}:null;
+      const subjectIds=graph?vertices:[];
+      patterns.push({type:'configuration',instanceId:skySlot+':'+String(x.key||i),value:String(x.name||x.type||x.label||'Configuration'),count:vertices.length||Number(x.members?.length||x.points?.length||3),score:7,subjectIds,graph});
+    });
+    return patterns.sort((a,b)=>b.score-a.score||b.count-a.count).filter((p,i,a)=>a.findIndex(q=>p.instanceId?q.instanceId===p.instanceId:q.type===p.type&&q.value===p.value)===i);
   }
   function astrologyEvidenceKey(item){return item.kind+':'+String(item.id||item.value||'').toLowerCase()}
   function astrologyQuestionSuggestions(analysis,enabledKeys) {
@@ -2453,13 +2471,13 @@
     return synthesis.questions;
   }
   function astrologyAnalyzeResolved(skyA,skyB) {
-    const perSky=[skyA,skyB].filter(Boolean).map((sky,index)=>{const slot=index?'B':'A',name=sky.name||('Sky '+slot);return {slot,name,hits:astrologyCardHits(sky),patterns:astrologyPatterns(sky,slot),skyEvidence:astrologySkyEvidence(sky,name,slot)}});
-    const hits=new Map(),patternMap=new Map();perSky.forEach(s=>{s.hits.forEach(h=>{const x=hits.get(h.id)||{...h,count:0,reasons:[]};x.count+=h.count;x.reasons.push(...h.reasons);hits.set(h.id,x)});s.patterns.forEach(p=>{const key=p.type+':'+p.value,x=patternMap.get(key)||{...p,count:0,skies:[],subjectIds:[]};x.subjectIds=[...new Set([...x.subjectIds,...(p.subjectIds||[])])];x.count+=(Number(p.count)||0);x.score=Math.max(Number(x.score)||0,Number(p.score)||0);if(!x.skies.includes(s.name))x.skies.push(s.name);patternMap.set(key,x)})});const patterns=[...patternMap.values()].sort((a,b)=>(b.count||0)-(a.count||0));
+    const perSky=[skyA,skyB].filter(Boolean).map((sky,index)=>{const slot=index?'B':'A',name=sky.name||('Sky '+slot);return {slot,name,hits:astrologyCardHits(sky,slot),patterns:astrologyPatterns(sky,slot),skyEvidence:astrologySkyEvidence(sky,name,slot)}});
+    const hits=new Map(),patternMap=new Map();perSky.forEach(s=>{s.hits.forEach(h=>{const x=hits.get(h.id)||{...h,count:0,reasons:[],subjectIds:[]};x.count+=h.count;x.reasons.push(...h.reasons);x.subjectIds=[...new Set([...x.subjectIds,...(h.subjectIds||[])])];hits.set(h.id,x)});s.patterns.forEach(p=>{const key=p.instanceId||p.type+':'+p.value,x=patternMap.get(key)||{...p,count:0,skies:[],subjectIds:[]};x.subjectIds=[...new Set([...x.subjectIds,...(p.subjectIds||[])])];x.count+=(Number(p.count)||0);x.score=Math.max(Number(x.score)||0,Number(p.score)||0);if(!x.skies.includes(s.name))x.skies.push(s.name);patternMap.set(key,x)})});const patterns=[...patternMap.values()].sort((a,b)=>(b.count||0)-(a.count||0));
     const hitList=[...hits.values()].sort((a,b)=>b.count-a.count),cards=Array.isArray(window.RELPHI_TAROT_CARDS)?window.RELPHI_TAROT_CARDS:[],cardById=new Map(cards.map(card=>[card.card_id||card.stable_symbol_id,card])),tagCounts=new Map(),rulerCounts=new Map(),polarity={Active:0,Passive:0},ignoreTags=new Set(['active','passive','sign','zodiac template','yin arc (libra through pisces)','yang arc (aries through virgo)']);
     const polaritySign=(polarity)=>{const total=polarity.Active+polarity.Passive;if(!total||polarity.Active===polarity.Passive)return null;const winner=polarity.Active>polarity.Passive?'Active':'Passive',share=polarity[winner]/total,excess=share-.5,index=Math.min(5,Math.floor(excess/(.5/6))),signs=winner==='Active'?['Aries','Gemini','Leo','Libra','Sagittarius','Aquarius']:['Taurus','Cancer','Virgo','Scorpio','Capricorn','Pisces'];return {winner,share,excess,index,sign:signs[index],total}};
     hitList.forEach(hit=>{const card=cardById.get(hit.id);if(!card)return;const weight=Math.max(1,Number(hit.count)||1);(card.tags||[]).forEach(tag=>{const key=String(tag).trim(),lower=key.toLowerCase();if(lower==='active')polarity.Active+=weight;else if(lower==='passive')polarity.Passive+=weight;if(!ignoreTags.has(lower))tagCounts.set(key,(tagCounts.get(key)||0)+weight)});if(!(card.tags||[]).some(tag=>['active','passive'].includes(String(tag).toLowerCase()))&&card.polarity&&polarity[card.polarity]!=null)polarity[card.polarity]+=weight;[card.astrology?.planet,card.astrology?.sign_ruler,card.astrology?.decan_ruler].filter(Boolean).forEach(ruler=>rulerCounts.set(ruler,(rulerCounts.get(ruler)||0)+weight))});
     const ranked=map=>[...map].map(([value,count])=>({value,count})).sort((a,b)=>b.count-a.count||a.value.localeCompare(b.value)),topTags=ranked(tagCounts),topRulers=ranked(rulerCounts),evidence=[];
-    hitList.forEach(h=>evidence.push({kind:'hit',id:h.id,value:h.name,count:h.count,raw:h}));perSky.forEach(s=>s.skyEvidence.forEach(x=>evidence.push({...x,raw:x})));patterns.forEach((p,i)=>evidence.push({kind:'pattern',id:p.type+':'+p.value+':'+i,value:p.value,count:p.count||0,subjectIds:p.subjectIds||[],raw:p}));topRulers.forEach(x=>evidence.push({kind:'ruler',id:x.value,value:x.value,count:x.count,raw:x}));topTags.forEach(x=>evidence.push({kind:'tag',id:x.value,value:x.value,count:x.count,raw:x}));
+    hitList.forEach(h=>evidence.push({kind:'hit',id:h.id,value:h.name,count:h.count,subjectIds:h.subjectIds||[],raw:h}));perSky.forEach(s=>s.skyEvidence.forEach(x=>evidence.push({...x,raw:x})));patterns.forEach((p,i)=>evidence.push({kind:'pattern',id:p.type+':'+p.value+':'+i,value:p.value,count:p.count||0,subjectIds:p.subjectIds||[],raw:p}));topRulers.forEach(x=>evidence.push({kind:'ruler',id:x.value,value:x.value,count:x.count,raw:x}));topTags.forEach(x=>evidence.push({kind:'tag',id:x.value,value:x.value,count:x.count,raw:x}));
     if(polarity.Active||polarity.Passive)evidence.push({kind:'polarity',id:'active-passive',value:'Active '+polarity.Active+' · Passive '+polarity.Passive,count:polarity.Active+polarity.Passive,raw:polarity});
     const polarityDiagnostic=polaritySign(polarity),signCounts=new Map();patterns.filter(p=>p.type==='sign').forEach(p=>signCounts.set(p.value,(signCounts.get(p.value)||0)+(p.count||0)));if(polarityDiagnostic){polarityDiagnostic.observedCount=signCounts.get(polarityDiagnostic.sign)||0;polarityDiagnostic.observed=polarityDiagnostic.observedCount>0;polarityDiagnostic.signCounts=Object.fromEntries(signCounts)}const analysis={perSky,hits:hitList,patterns,topTags,topRulers,polarity,polarityDiagnostic,evidence};analysis.questions=astrologyQuestionSuggestions(analysis);return analysis;
   }
