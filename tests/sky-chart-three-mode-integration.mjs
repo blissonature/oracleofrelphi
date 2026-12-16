@@ -297,6 +297,18 @@ try{
  assert.equal(new URL(fixture.url()).searchParams.get('view'),null,'Back must restore Sky Chart rather than reload Tarot Ledger');
  assert.equal(new URL(fixture.url()).searchParams.get('ref'),revision);
  assert.ok(!handoffErrors.some(e=>/SecurityError|history state|history\.replaceState|history\.pushState/i.test(e)),handoffErrors.join('; '));
+ // The Ledger command must navigate to the actual Sky Chart document.
+ const ledger=await context.newPage();
+ await ledger.goto('http://127.0.0.1:4173/tarot.html',{waitUntil:'domcontentloaded'});
+ await ledger.locator('#oracleCommand').fill('/chart');
+ await ledger.locator('#oracleCommand').press('Enter');
+ await ledger.waitForURL('**/sky-chart.html*');
+ await ledger.waitForSelector('body.sky-chart-page #skyFoundationRoot[aria-busy="false"]',{timeout:45000});
+ assert.equal(await ledger.locator('[data-sky-experience]').count(),3);
+ await ledger.goBack({waitUntil:'domcontentloaded'});
+ await ledger.waitForSelector('body.tarot-ledger-page #oracleCommand');
+ await ledger.close();
+ console.log('PASS /chart dedicated navigation and browser Back',viewport.width);
  await fixture.close();
  console.log('PASS exact-preview card handoff and browser Back',viewport.width);
  if(!mobile){
@@ -346,6 +358,17 @@ try{
  await mode('comparison');
  await page.waitForSelector('#skyFoundationWheelMount svg[data-outer-sky="B"]');
  await checkTransientHover();
+ // Both cards must retain their natural panel geometry; the taller center
+ // workspace must not stretch either side card to its bottom edge.
+ const sideCards=page.locator('#skyFoundationA,#skyFoundationB');
+ const geometry=await sideCards.evaluateAll(cards=>cards.map(card=>{
+   const rect=card.getBoundingClientRect();
+   return {width:rect.width,alignSelf:getComputedStyle(card).alignSelf,
+     parentAlignment:getComputedStyle(card.parentElement).alignItems};
+ }));
+ assert.equal(geometry.length,2);
+ assert.ok(Math.abs(geometry[0].width-geometry[1].width)<2,'Compare cards have equal widths');
+ for(const card of geometry)assert.ok(card.alignSelf==='start'||(card.alignSelf==='auto'&&card.parentAlignment==='start'),'Side cards must retain natural height rather than stretch to the center workspace');
  for(const slot of ['A','B']){
  const panel=page.locator('#skyFoundation'+slot),tab=panel.locator('[data-sky-drawer-tab="placements"]');
  if(!await panel.locator('.sky-foundation-ledger').isVisible())await tab.click();
