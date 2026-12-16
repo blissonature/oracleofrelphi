@@ -2211,7 +2211,7 @@
             <select id="calendarPersonalSkySelect" aria-label="Default saved sky"></select>
           </div>
           <div class="ph-calendar-sky-overlay-list" id="calendarSkyOverlayList" aria-label="Saved sky calendar overlays"></div>
-          <p class="ph-calendar-personal-source" id="calendarPersonalSource">Turn on saved skies to overlay their transits.</p>
+          <p class="ph-calendar-personal-source" id="calendarPersonalSource">Moving-sky events are included automatically. Turn on saved skies to overlay their transits.</p>
           <p class="ph-tiny ph-calendar-sky-note">Default marks the primary saved sky. Shown calendars are independent and can be combined.</p>
         </div>
       </details>
@@ -2222,8 +2222,9 @@
           <label><input type="checkbox" data-calendar-event-type="moonHorizon"><span>Moonrise &amp; moonset</span></label>
           <label><input type="checkbox" data-calendar-event-type="ingress" checked><span>Sign ingresses</span></label>
           <label><input type="checkbox" data-calendar-event-type="station" checked><span>Stations (direct / retrograde)</span></label>
-          <label><input type="checkbox" data-calendar-event-type="conjunction" checked><span>Planetary conjunctions</span></label>
-          <label><input type="checkbox" data-calendar-event-type="lunation" checked><span>New &amp; full Moons</span></label>
+          <label><input type="checkbox" data-calendar-event-type="conjunction" checked><span>Moving-sky conjunctions</span></label>
+          <label><input type="checkbox" data-calendar-event-type="aspect" checked><span>Moving-sky sextiles, squares, trines &amp; oppositions</span></label>
+          <label><input type="checkbox" data-calendar-event-type="lunation" checked><span>Lunar phases (new, quarters, full)</span></label>
           <label><input type="checkbox" data-calendar-event-type="personal" checked><span>Saved-sky transits</span></label>
           <label><input type="checkbox" data-calendar-event-type="alert" checked><span>Saved alert occurrences</span></label>
           </fieldset><fieldset class="ph-calendar-option-group"><legend>Event details</legend><p class="ph-tiny">Month shows a compact event summary. Day shows full placements and optional referents.</p>
@@ -3256,7 +3257,7 @@
     if (event.aspectId) return calendarAspectId(event.aspectId);
     if (event.aspect != null) return calendarAspectId(event.aspect);
     if (event.type === 'conjunction') return 'conjunction';
-    if (event.type === 'lunation') return String(event.lunationName || event.label || '').toLowerCase().includes('full') ? 'opposition' : 'conjunction';
+    if (event.type === 'lunation') return String(event.lunationName || event.label || '').toLowerCase().includes('quarter') ? 'square' : String(event.lunationName || event.label || '').toLowerCase().includes('full') ? 'opposition' : 'conjunction';
     if (event.type === 'alert' && event.rule && event.rule.type === 'aspect') return calendarAspectId(event.rule.aspect);
     return '';
   }
@@ -3380,10 +3381,10 @@
 
     if (event.type === 'personal' && primary && secondary) {
       main = calendarPlacementMarkup(primary, compact ? 'body' : false) + ' ' + calendarAspectMarkup(aspect, compact) + ' ' + calendarPlacementMarkup(secondary, compact ? 'body' : false);
-    } else if (event.type === 'conjunction' && primary && secondary) {
-      main = calendarPlacementMarkup(primary, compact ? 'body' : false) + ' ' + calendarAspectMarkup('conjunction', compact) + ' ' + calendarPlacementMarkup(secondary, compact ? 'body' : false);
+    } else if ((event.type === 'conjunction' || event.type === 'aspect') && primary && secondary) {
+      main = calendarPlacementMarkup(primary, compact ? 'body' : false) + ' ' + calendarAspectMarkup(aspect, compact) + ' ' + calendarPlacementMarkup(secondary, compact ? 'body' : false);
     } else if (event.type === 'lunation' && primary && secondary) {
-      const lunationAspect = String(event.label || '').toLowerCase().includes('full') ? 'opposition' : 'conjunction';
+      const lunationAspect = calendarEventAspectId(event);
       main = '<span class="ph-calendar-event-kind">' + htmlText(String(event.lunationName || event.label || 'Lunation').split(' · ')[0]) + '</span>' + (compact ? '' : ' ' +
         calendarPlacementMarkup(primary, compact ? 'body' : false) + ' ' + calendarAspectMarkup(lunationAspect, compact) + ' ' + calendarPlacementMarkup(secondary, compact ? 'body' : false));
     } else if (event.type === 'ingress' && primary) {
@@ -4358,7 +4359,7 @@
   const planetaryMonthEventCache = new Map();
   const personalTransitEventCache = new Map();
   const personalTransitBodies = ['Sun','Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune','Pluto'];
-  const personalAspectAngles = [
+  const calendarMajorAspectAngles = [
     {angle:0,name:'conjunct'},
     {angle:60,name:'sextile'},
     {angle:90,name:'square'},
@@ -4455,7 +4456,7 @@
     opposition:'awareness through polarity, contrast, and exchange'
   });
 
-  const calendarEventTypeDefaults = Object.freeze({"sunHorizon":false,"moonHorizon":false,"ingress":true,"station":true,"conjunction":true,"lunation":true,"personal":true,"alert":true});
+  const calendarEventTypeDefaults = Object.freeze({"sunHorizon":false,"moonHorizon":false,"ingress":true,"station":true,"conjunction":true,"aspect":true,"lunation":true,"personal":true,"alert":true});
 
   function normalizeCalendarDisplay(value) {
     const parsed = value && typeof value === 'object' ? value : {};
@@ -4755,7 +4756,7 @@
         const color = calendarSourceColor(id);
         return '<label class="ph-calendar-sky-overlay"><input type="checkbox" data-calendar-sky-overlay="' + htmlText(id) + '"' + (shown.has(id) ? ' checked' : '') + '><span class="ph-calendar-sky-color" style="--ph-calendar-source-color:' + color + '" aria-hidden="true"></span><span class="ph-calendar-sky-overlay-name">' + htmlText(name) + '</span>' + badge + '</label>';
       }).join('') : '<p class="ph-calendar-alert-empty">No saved skies yet.</p>';
-      if (el.calendarSkyCount) el.calendarSkyCount.textContent = shown.size + ' shown';
+      if (el.calendarSkyCount) el.calendarSkyCount.textContent = 'Moving sky' + (shown.size ? ' + ' + shown.size : '');
     }
     if (el.calendarPersonalSource) {
       const shownRecords = visibleCalendarSkyRecords();
@@ -4790,7 +4791,7 @@
         const b = new Date(t);
         const lonB = phAstronomyLongitude(body, b);
         targets.forEach(function (target) {
-          personalAspectAngles.forEach(function (aspect) {
+          calendarMajorAspectAngles.forEach(function (aspect) {
             const targetLongitudes = (aspect.angle === 0 || aspect.angle === 180)
               ? [phNormDeg(target.longitude + aspect.angle)]
               : [phNormDeg(target.longitude + aspect.angle), phNormDeg(target.longitude - aspect.angle)];
@@ -4873,8 +4874,8 @@
     const jump = Number.isFinite(maxJump) ? maxJump : 90;
     let a = new Date(startDate);
     let fa = Number(fn(a));
-    for (let t = a.getTime() + stepMs; t <= endDate.getTime(); t += stepMs) {
-      const b = new Date(t);
+    while (a < endDate) {
+      const b = new Date(Math.min(a.getTime() + stepMs,endDate.getTime()));
       const fb = Number(fn(b));
       if (Number.isFinite(fa) && Number.isFinite(fb)) {
         const crossing = (fa === 0 || fb === 0 || (fa < 0 && fb > 0) || (fa > 0 && fb < 0));
@@ -4895,8 +4896,8 @@
       const stepHours = body === 'Moon' ? 4 : (['Mercury','Venus','Mars','Sun'].includes(body) ? 8 : 18);
       let a = new Date(startDate);
       let lonA = phAstronomyLongitude(body, a);
-      for (let t = a.getTime() + stepHours * 3600000; t <= endDate.getTime(); t += stepHours * 3600000) {
-        const b = new Date(t);
+      while (a < endDate) {
+        const b = new Date(Math.min(a.getTime() + stepHours * 3600000,endDate.getTime()));
         const lonB = phAstronomyLongitude(body, b);
         const signA = Math.floor(phNormDeg(lonA) / 30);
         const signB = Math.floor(phNormDeg(lonB) / 30);
@@ -4929,41 +4930,61 @@
     return events;
   }
 
-  function phMonthConjunctionEvents(startDate, endDate) {
+  // One moving-sky pass: unordered body pairs, both orientations of each
+  // non-antipodal angle, shared ephemeris samples, half-open time range.
+  function phMovingSkyAspectEvents(startDate, endDate) {
     const events = [];
-    for (let i = 0; i < alertBodies.length; i += 1) {
-      for (let j = i + 1; j < alertBodies.length; j += 1) {
-        const a = alertBodies[i], b = alertBodies[j];
-        const stepHours = (a === 'Moon' || b === 'Moon') ? 4 : 10;
-        phFindRootsInRange(function (date) {
-          return phSignedAngle(phAstronomyLongitude(a, date) - phAstronomyLongitude(b, date));
-        }, startDate, endDate, stepHours, 90).forEach(function (root) {
-          if ((a === 'Sun' && b === 'Moon') || (a === 'Moon' && b === 'Sun')) events.push({time:root,type:'lunation',body:a,targetBody:b,label:'New Moon'});
-          else events.push({time:root,type:'conjunction',body:a,targetBody:b,label:a + ' conjunct ' + b});
-        });
+    const step = 4 * 3600000;
+    const endMs = endDate.getTime();
+    const sample = function (date) { return alertBodies.map(function (body) { return phAstronomyLongitude(body,date); }); };
+    let left = new Date(startDate), lonLeft = sample(left);
+    while (left.getTime() < endMs) {
+      const right = new Date(Math.min(left.getTime() + step,endMs));
+      const lonRight = sample(right);
+      for (let i=0; i<alertBodies.length; i+=1) {
+        for (let j=i+1; j<alertBodies.length; j+=1) {
+          const body = alertBodies[i], targetBody = alertBodies[j];
+          const isSunMoon = body === 'Sun' && targetBody === 'Moon';
+          const relativeLeft = lonLeft[i]-lonLeft[j], relativeRight = lonRight[i]-lonRight[j];
+          calendarMajorAspectAngles.forEach(function (aspect) {
+            const targets = aspect.angle === 0 || aspect.angle === 180 ? [aspect.angle] : [aspect.angle,-aspect.angle];
+            targets.forEach(function (target) {
+              const fa = phSignedAngle(relativeLeft-target), fb = phSignedAngle(relativeRight-target);
+              if (!Number.isFinite(fa) || !Number.isFinite(fb) || Math.abs(fb-fa)>90) return;
+              if (!(fa===0 || fb===0 || fa*fb<0)) return;
+              const fn = function (date) { return phSignedAngle(phAstronomyLongitude(body,date)-phAstronomyLongitude(targetBody,date)-target); };
+              const root = Math.abs(fa)<1e-7 ? new Date(left) : Math.abs(fb)<1e-7 ? new Date(right) : phAlertBisect(fn,left,right,fa,fb);
+              if (!root || root<startDate || root>=endDate || Math.abs(fn(root))>0.002) return;
+              if (events.some(function (event) { return event.body===body && event.targetBody===targetBody && event.aspect===aspect.angle && Math.abs(event.time-root)<1000; })) return;
+              let type = aspect.angle===0 ? 'conjunction' : 'aspect';
+              let label = body+' '+aspect.name+' '+targetBody;
+              // Sun–Moon conjunction, opposition and squares are phase events,
+              // not duplicate ordinary aspects. The signed target determines the quarter.
+              if (isSunMoon && [0,90,180].includes(aspect.angle)) {
+                type='lunation';
+                label=aspect.angle===0 ? 'New Moon' : aspect.angle===180 ? 'Full Moon' : target===-90 ? 'First Quarter' : 'Last Quarter';
+              }
+              events.push({time:root,type:type,body:body,targetBody:targetBody,aspect:aspect.angle,aspectId:calendarAspectId(aspect.angle),label:label});
+            });
+          });
+        }
       }
+      left=right;
+      lonLeft=lonRight;
     }
     return events;
-  }
-
-  function phMonthFullMoonEvents(startDate, endDate) {
-    return phFindRootsInRange(function (date) {
-      return phSignedAngle((phAstronomyLongitude('Moon', date) - phAstronomyLongitude('Sun', date)) - 180);
-    }, startDate, endDate, 4, 90).map(function (root) {
-      return {time:root,type:'lunation',body:'Moon',targetBody:'Sun',label:'Full Moon'};
-    });
   }
 
   function detailedAutomaticEvent(event) {
     if (!event || !event.time) return event;
     const primary = event.body ? phEventBodyMeta(event.body, event.time) : null;
     const secondary = event.targetBody ? phEventBodyMeta(event.targetBody, event.time) : null;
-    if (event.type === 'conjunction' && primary && secondary) {
-      event.aspectId = 'conjunction';
-      event.label = phPlacementLabel(primary) + ' conjunct ' + phPlacementLabel(secondary);
+    if ((event.type === 'conjunction' || event.type === 'aspect') && primary && secondary) {
+      event.aspectId = calendarAspectId(event.aspect);
+      event.label = phPlacementLabel(primary) + ' ' + calendarAspectName(event.aspectId) + ' ' + phPlacementLabel(secondary);
     } else if (event.type === 'lunation' && primary && secondary) {
       event.lunationName = String(event.label || 'Lunation').split(' · ')[0];
-      event.aspectId = event.lunationName.toLowerCase().includes('full') ? 'opposition' : 'conjunction';
+      event.aspectId = calendarAspectId(event.aspect);
       event.label = String(event.label || 'Lunation') + ' · ' + phPlacementLabel(primary) + ' · ' + phPlacementLabel(secondary);
     } else if (event.type === 'ingress' && primary) {
       if (event.sign) { primary.sign = event.sign; primary.degree = 0; primary.minute = 0; }
@@ -4982,8 +5003,7 @@
     try {
       events = events.concat(phMonthIngressEvents(startDate, endDate));
       events = events.concat(phMonthStationEvents(startDate, endDate));
-      events = events.concat(phMonthConjunctionEvents(startDate, endDate));
-      events = events.concat(phMonthFullMoonEvents(startDate, endDate));
+      events = events.concat(phMovingSkyAspectEvents(startDate, endDate));
     } catch (error) {}
     const seen = new Set();
     events = events.map(detailedAutomaticEvent);
@@ -4998,9 +5018,10 @@
 
   function automaticPlanetaryMonthEvents(range) {
     if (!window.Astronomy) return [];
-    const key = [range.year, range.month, state.tz].join('|');
+    const key = [range.year, range.month, state.tz, state.lat, state.lon].join('|');
     if (planetaryMonthEventCache.has(key)) return planetaryMonthEventCache.get(key);
     const events = automaticPlanetaryEventsForRange(range.start, range.end);
+    if (planetaryMonthEventCache.size >= 24) planetaryMonthEventCache.delete(planetaryMonthEventCache.keys().next().value);
     planetaryMonthEventCache.set(key, events);
     return events;
   }
