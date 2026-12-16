@@ -5518,6 +5518,18 @@
       const confirm=document.createElement('button');confirm.type='button';confirm.className='primary';confirm.textContent='Deal';confirm.disabled=true;confirm.hidden=!multi;if(!shuffleOnly)footer.append(confirm);
       if(shuffleOnly){const done=footer.querySelector('[data-fan-cancel]');done.textContent='Done';done.disabled=true;done.setAttribute('aria-label','Finish shuffling');}
       const selectedLabel=footer.querySelector('[aria-live]');
+      if(multi){
+        const preference=document.createElement('label');preference.className='relphi-fan-preference';
+        preference.innerHTML='<input type="checkbox" data-fan-show-next checked><span>Show this next time</span>';
+        const checkbox=preference.querySelector('input');
+        checkbox.onchange=()=>{
+          writeDrawUIPrefs({...drawUIPrefs(),fan:checkbox.checked});
+          if(freeSettingsSession?.uiPrefs)freeSettingsSession.uiPrefs.fan=checkbox.checked;
+          if(!checkbox.checked)showBoardToast('You can turn Fan Picker back on in Settings.',{title:'Fan Picker',duration:5000});
+          else if(panel()?.querySelector('.relphi-board-toast .eyebrow')?.textContent==='Fan Picker')panel()?.querySelector('.relphi-board-toast')?.remove();
+        };
+        footer.insertBefore(preference,footer.querySelector('[data-fan-cancel]'));
+      }
       const reduce=reduced;
       let shuffleSpeed=prefs.shuffleSpeed;
       let changePlaybackRate=null;
