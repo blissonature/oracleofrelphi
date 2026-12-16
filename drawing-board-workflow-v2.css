@@ -890,7 +890,7 @@ body.relphi-attune-open{overflow:hidden!important}
 #shortListPanel .relphi-astrology-sky-mode small,#shortListPanel .relphi-astrology-note{font-size:.7rem!important;line-height:1.35!important;color:#6b625b!important}
 #shortListPanel .relphi-astrology-bridge-status{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:.25rem .55rem!important;align-items:center!important;padding:.65rem!important;border:1px solid #d0c7bf!important;border-radius:9px!important;background:var(--relphi-board-paper)!important}
 #shortListPanel .relphi-astrology-bridge-status>strong,#shortListPanel .relphi-astrology-bridge-status>span{grid-column:1!important}
-#shortListPanel .relphi-astrology-bridge-status>button{grid-column:2!important;grid-row:1/3!important;min-height:2.15rem!important;padding:.38rem .65rem!important;border:1.5px solid var(--relphi-board-ink)!important;border-radius:8px!important;background:#fff!important;color:var(--relphi-board-ink)!important;font:inherit!important;font-size:.72rem!important;font-weight:900!important}
+#shortListPanel .relphi-astrology-bridge-status>button{grid-column:2!important;grid-row:1!important;min-height:2.15rem!important;padding:.38rem .65rem!important;border:1.5px solid var(--relphi-board-ink)!important;border-radius:8px!important;background:#fff!important;color:var(--relphi-board-ink)!important;font:inherit!important;font-size:.72rem!important;font-weight:900!important}
 #shortListPanel .relphi-astrology-note{margin:0!important}
 @media(max-width:700px){#shortListPanel .relphi-astrology-sky-mode{grid-template-columns:1fr!important}#shortListPanel .relphi-astrology-bridge-status{grid-template-columns:1fr!important}#shortListPanel .relphi-astrology-bridge-status>button{grid-column:1!important;grid-row:auto!important;justify-self:start!important}}
 
@@ -921,13 +921,13 @@ body.relphi-attune-open{overflow:hidden!important}
 #shortListPanel .drawing-board-mode-switch>button{min-height:2.15rem!important;margin:0!important;padding:.38rem .7rem!important;border:0!important;border-radius:999px!important;background:transparent!important;color:#211d1a!important;box-shadow:none!important;font:inherit!important;font-size:.72rem!important;font-weight:900!important}
 #shortListPanel .drawing-board-mode-switch>button.is-active{background:#fff!important;color:#111!important;box-shadow:0 1px 4px rgba(0,0,0,.12)!important}
 
-#shortListPanel .relphi-astrology-analysis{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:.6rem!important}
-#shortListPanel .relphi-astrology-analysis>section{padding:.65rem!important;border:1px solid #d0c7bf!important;border-radius:9px!important;background:#fff!important}
+#shortListPanel .relphi-astrology-analysis{display:grid;grid-template-columns:minmax(0,1fr);gap:.6rem}
+#shortListPanel .relphi-astrology-analysis>section{min-width:0;padding:.15rem 0}
 #shortListPanel .relphi-astrology-analysis h4{margin:0 0 .45rem!important;font-size:.76rem!important}
 #shortListPanel .relphi-astrology-analysis ol{margin:0!important;padding-left:1.25rem!important;font-size:.7rem!important;line-height:1.4!important}
 #shortListPanel .relphi-astrology-questions{grid-column:1/-1!important}
 #shortListPanel .relphi-astrology-question{display:flex!important;gap:.45rem!important;align-items:flex-start!important;padding:.35rem 0!important;font-size:.72rem!important;line-height:1.35!important}
-@media(max-width:700px){#shortListPanel .relphi-astrology-analysis{grid-template-columns:1fr!important}#shortListPanel .relphi-astrology-questions{grid-column:1!important}}
+
 
 #shortListPanel .relphi-astrology-sky-sources{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:.45rem!important}
 #shortListPanel .relphi-astrology-sky-source{display:block!important;width:100%!important;padding:0!important;border:0!important;background:transparent!important}
@@ -2746,15 +2746,10 @@ body.relphi-attune-open{overflow:hidden!important}
   padding:.28rem .5rem!important;
   font-size:.64rem!important;
 }
-#shortListPanel .relphi-astrology-question-group{
-  display:grid!important;
-  gap:.08rem!important;
-  margin:.5rem 0 0!important;
-  padding:.5rem .55rem!important;
-  border:1px solid var(--relphi-board-line,#d8cec5)!important;
-  border-radius:8px!important;
-  background:#fcfaf7!important;
-}
+#shortListPanel .relphi-astrology-question-group{display:grid;gap:.08rem;margin:.15rem 0;min-width:0}
+#shortListPanel .relphi-astrology-more .relphi-astrology-question-group{margin:.5rem 0 0;padding:.5rem .55rem;border:1px solid var(--relphi-board-line,#d8cec5);border-radius:8px;background:#fcfaf7}
+#shortListPanel .relphi-astrology-more{margin-top:.65rem}
+#shortListPanel .relphi-astrology-evidence-disclosure .relphi-astrology-advanced-body{min-width:0;overflow-wrap:anywhere}
 #shortListPanel .relphi-astrology-question-group-head{
   display:flex!important;
   align-items:center!important;
@@ -2872,12 +2867,7 @@ body.relphi-attune-open{overflow:hidden!important}
   padding:.28rem .5rem!important;
   font-size:.64rem!important;
 }
-#shortListPanel .relphi-astrology-inherited-note{
-  margin:0!important;
-  color:#746b64!important;
-  font-size:.62rem!important;
-  line-height:1.35!important;
-}
+
 
 
 /* On-the-fly Tarot sub-pack builder */
