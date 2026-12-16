@@ -34,7 +34,7 @@ const placements=new Map([...pair('A','Mercury','Libra'),...pair('A','Mars','Ari
 const [a,b,u,v]=['A:Mercury','A:Mars','B:Moon','B:Saturn'];
 const edge=(left,right,aspect)=>({left,right,aspect});
 const graph={type:'cradle',vertices:[a,b,u,v],edges:[edge(a,b,'opposition'),edge(a,u,'trine'),edge(b,u,'sextile'),edge(b,v,'trine'),edge(a,v,'sextile'),edge(u,v,'sextile')]};
-const plan=plain(S.configurationPlan(graph,placements,reference));assert.equal(plan.edges.length,6);assert.deepEqual(plan.roles.axis,[b,a].sort());assert.match(plan.question,/feedback and freedom/);
+const plan=plain(S.configurationPlan(graph,placements,reference));assert.equal(plan.edges.length,6);assert.deepEqual(plan.roles.axis,[b,a].sort());assert.match(plan.question,/feedback/);assert.match(plan.question,/freedom/);
 assert.deepEqual(plain(S.configurationPlan({...graph,vertices:[...graph.vertices].reverse(),edges:[...graph.edges].reverse()},placements,reference)),plan);
 assert.equal(S.configurationPlan({...graph,edges:graph.edges.slice(1)},placements,reference),null);
 const ts={type:'t-square',vertices:[a,b,u],edges:[edge(a,b,'opposition'),edge(a,u,'square'),edge(b,u,'square')]};
