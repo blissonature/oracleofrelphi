@@ -3690,6 +3690,9 @@ body:has(.relphi-attune-reader:not(.relphi-felt-prompt)),body:has(.relphi-focus-
 #shortListPanel .relphi-deck-fan-dialog [data-deck-fan]{position:relative;width:100%;min-height:0;flex:1 1 0;overflow:hidden;isolation:isolate}
 .relphi-fan-footer{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:.38rem}
 .relphi-fan-footer [aria-live]{margin-right:auto;font-size:.75rem}
+.relphi-fan-footer .relphi-fan-preference{display:inline-flex;align-items:center;gap:.35rem;font:700 .75rem Montserrat,Arial,sans-serif;color:inherit;white-space:nowrap;cursor:pointer}
+.relphi-fan-footer .relphi-fan-preference input{width:1rem;height:1rem;margin:0;accent-color:#a61712;cursor:pointer}
+.relphi-fan-footer .relphi-fan-preference input:focus-visible{outline:2px solid #fff3de;outline-offset:3px}
 .relphi-fan-footer .relphi-shuffle-speed{display:flex;align-items:center;gap:.38rem;min-width:0;max-width:100%;font:800 .75rem Montserrat,Arial,sans-serif;color:inherit}
 .relphi-fan-footer .relphi-shuffle-speed input{flex:none;width:clamp(4rem,19vw,9rem);min-width:0;margin:0;accent-color:#fff3de;cursor:pointer;touch-action:none}
 .relphi-fan-footer .relphi-shuffle-speed output{flex:0 0 5ch;width:5ch;text-align:right;font-variant-numeric:tabular-nums}
