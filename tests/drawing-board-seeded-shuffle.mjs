@@ -217,12 +217,12 @@ try{
       const snap=()=>page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture());
       const settings=page.locator('#relphiBoardSettingsButton');
       await draw.click();await page.locator('[data-prepare="use"]').click();
-      const choice=dialog.getByRole('checkbox',{name:'Show this next time'});
+      const choice=dialog.getByRole('checkbox',{name:'Show next time'});
       await choice.waitFor();assert.equal(await choice.isChecked(),true);
       const card=dialog.locator('[data-fan-index="0"]');await card.press('Enter');
       await choice.uncheck();
       const toast=page.locator('.relphi-board-toast');
-      await toast.waitFor();assert.match(await toast.textContent(),/turn Fan Picker back on in Settings/);
+      await toast.waitFor();assert.match(await toast.textContent(),/Re-enable in Settings/);
       assert.equal(await card.getAttribute('aria-pressed'),'true');
       await dialog.locator('[data-fan-index="1"]').press('Enter');
       await dialog.getByRole('button',{name:'Deal',exact:true}).click();
