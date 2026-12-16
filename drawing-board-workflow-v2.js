@@ -2635,32 +2635,14 @@
       return {latitude:p.lat??p.latitude,longitude:p.lon??p.longitude,timeZone:p.tz??p.timeZone,location:p.loc??p.location};
     } catch (_) { return {}; }
   }
-  function astrologySetField(id,value) {
-    const field=document.getElementById(id); if(!field)return false;
-    field.value=value==null?'':String(value);
-    field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));return true;
+  function astrologyCalculateHereNow(houseSystem) {
+    const packet=astrologyWhereWhenPacket();
+    const bridge=optionsBridge();
+    if(!bridge?.calculateReadingSky)throw new Error('Sky calculator failed to load. Reload Drawing Board.');
+    return bridge.calculateReadingSky({...packet,date:new Date(),timeZone:packet.timeZone||Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC',houseSystem,name:'Here & Now'});
   }
-  function astrologyCalculateHereNow() {
-    return new Promise((resolve,reject)=>{
-      const packet=astrologyWhereWhenPacket();
-      if(packet.latitude==null||packet.longitude==null)return reject(new Error('Set Where and When before using Here & Now.'));
-      const now=new Date(),browserZone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC',zone=packet.timeZone||browserZone;
-      const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:zone,hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(now).filter(p=>p.type!=='literal').map(p=>[p.type,p.value]));
-      const dateTime=parts.year+'-'+parts.month+'-'+parts.day+'T'+(parts.hour==='24'?'00':parts.hour)+':'+parts.minute;
-      astrologySetField('skyCalcTarget','chart');astrologySetField('skyCreatorTarget','chart');astrologySetField('skyCalcDateTime',dateTime);astrologySetField('skyCalcLatitude',packet.latitude);astrologySetField('skyCalcLongitude',packet.longitude);astrologySetField('skyCalcTimeZone',zone);astrologySetField('skyCalcLocation',packet.location||'Here & Now');astrologySetField('skyCalcName','Here & Now');
-      const startedAt=Date.now(),onCalculated=event=>{
-        const result=event.detail;if(!result||result.target!=='chart'||!result.placements||!Object.keys(result.placements).length)return;
-        cleanup();resolve({name:'Here & Now',placements:clone(result.placements),calcProfile:{...(result.calcProfile||{}),source:'here-and-now'}});
-      },cleanup=()=>window.removeEventListener('relphi:sky-calculated',onCalculated);
-      window.addEventListener('relphi:sky-calculated',onCalculated);
-      const direct=typeof runSkyCalculation==='function'?runSkyCalculation('chart'):null;
-      if(direct&&typeof direct.then==='function')direct.then(ok=>{if(!ok){cleanup();reject(new Error(document.getElementById('skyCalcStatus')?.textContent||'Here & Now could not be calculated.'))}}).catch(error=>{cleanup();reject(error)});
-      else {const button=document.getElementById('skyCalcRun');if(!button){cleanup();return reject(new Error('Sky calculation is unavailable.'))}button.click()}
-      setTimeout(()=>{if(Date.now()-startedAt>=15000){cleanup();reject(new Error('Here & Now calculation timed out.'))}},15100);
-    });
-  }
-  async function astrologyResolveSource(source) {
-    if(String(source||'')==='here-now')return astrologyCalculateHereNow();
+  async function astrologyResolveSource(source,houseSystem) {
+    if(String(source||'')==='here-now')return astrologyCalculateHereNow(houseSystem);
     const saved=astrologyResolveSavedSky(source);if(saved)return clone(saved);
     throw new Error('Choose a valid sky source.');
   }
@@ -3166,7 +3148,7 @@
       if(button){button.disabled=true;button.textContent='Preparing…'} if(status)status.textContent='Resolving the selected sky'+(mode==='AB'?'s':'')+'…';
       try{
         const houseSystem=window.RelphiSkyConnector?.houseSystem?.()||'whole-sign',bridge=optionsBridge();
-        const resolve=async source=>{const sky=await astrologyResolveSource(source);try{return bridge.resolveSkyHouses(sky,houseSystem);}catch(error){const placements=clone(sky.placements||sky.positions||sky.points||sky.bodies||{});for(const item of Object.values(placements)){if(item&&typeof item==='object'){delete item.house;delete item.houseNumber;delete item.houseSystem;}}for(const key of ['_houseCusps','_houseSystem','_houseCalculation'])delete placements[key];return {...sky,placements,houseSystem,houseError:error.message};}};
+        const resolve=async source=>{const sky=await astrologyResolveSource(source,houseSystem);if(source==='here-now')return sky;try{return bridge.resolveSkyHouses(sky,houseSystem);}catch(error){const placements=clone(sky.placements||sky.positions||sky.points||sky.bodies||{});for(const item of Object.values(placements)){if(item&&typeof item==='object'){delete item.house;delete item.houseNumber;delete item.houseSystem;}}for(const key of ['_houseCusps','_houseSystem','_houseCalculation'])delete placements[key];return {...sky,placements,houseSystem,houseError:error.message};}};
         const skyA=await resolve(session.astrologySkyASource||'here-now');
         const skyB=mode==='AB'?await resolve(session.astrologySkyBSource||'here-now'):null;
         if(optionsSession!==session||session.path!=='astro'||!configuringCrafted())return;
