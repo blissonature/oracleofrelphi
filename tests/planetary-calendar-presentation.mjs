@@ -152,6 +152,7 @@ try {
   const summaries=(await section.locator('.ph-calendar-month-day').evaluateAll(es=>es.map(e=>e.getAttribute('aria-label')))).join('\n');
   for(const kind of ['New Moon','Full Moon','First Quarter','Last Quarter','sextile','square','trine','opposite','enters']) assert.match(summaries,new RegExp(kind,'i'));
   assert.equal(await monthEvents.filter({has:page.locator('.ph-calendar-source')}).count(),0);
+  for(const phase of ['New Moon','Full Moon','First Quarter','Last Quarter']) assert.ok(await monthEvents.filter({hasText:phase}).count()>0,phase+' visible in compact month');
   await option('ingress').uncheck();
   await option('aspect').uncheck();
   assert.equal(await section.locator('.ph-calendar-month-event.aspect').count(),0);
