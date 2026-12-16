@@ -3647,6 +3647,7 @@
       if (typeof onAction==='function') onAction();
     });
     if (duration>0) setTimeout(()=>{ if (toast.isConnected) remove(); },duration);
+    return toast;
   }
 
   function recursionLayout() {
@@ -5522,11 +5523,12 @@
         const preference=document.createElement('label');preference.className='relphi-fan-preference';
         preference.innerHTML='<input type="checkbox" data-fan-show-next checked><span>Show this next time</span>';
         const checkbox=preference.querySelector('input');
+        let notice=null;
         checkbox.onchange=()=>{
           writeDrawUIPrefs({...drawUIPrefs(),fan:checkbox.checked});
           if(freeSettingsSession?.uiPrefs)freeSettingsSession.uiPrefs.fan=checkbox.checked;
-          if(!checkbox.checked)showBoardToast('You can turn Fan Picker back on in Settings.',{title:'Fan Picker',duration:5000});
-          else if(panel()?.querySelector('.relphi-board-toast .eyebrow')?.textContent==='Fan Picker')panel()?.querySelector('.relphi-board-toast')?.remove();
+          if(!checkbox.checked){notice=showBoardToast('You can turn Fan Picker back on in Settings.',{title:'Fan Picker',duration:5000});if(notice)notice.dataset.fanPickerNotice='';}
+          else notice?.remove();
         };
         footer.insertBefore(preference,footer.querySelector('[data-fan-cancel]'));
       }
@@ -5945,7 +5947,9 @@
   }
   function drawReferent(index,root=panel()){
     if(!root)return false;
-    return openAttune(index);
+    const snap=currentSnapshot()||{},meta=snap.rowPositionMeta?.[index]||snap.rowActiveLayout?.positions?.[index]||{};
+    if(craftedReadingActive()||surfaceReadingSession||recursionActive()||meta.cardSource==='physical'||String(meta.linkTo??'')!=='')return openAttune(index);
+    return drawInto(focusItem(index,root),index);
   }
   async function drawNextLogical(root=panel()) {
     if (!root || !canDraw() || activeDraw || openingKeyActive()) return;
