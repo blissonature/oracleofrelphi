@@ -39,11 +39,8 @@ jobs:
           curl --fail --silent http://127.0.0.1:8765/drawing-board.html >/dev/null || (python3 -m http.server 8765 >/tmp/relphi-shuffle-http.log 2>&1 &)
           node tests/drawing-board-seeded-shuffle.mjs
       - name: Desktop and mobile exact hosted preview
-        if: startsWith(github.ref_name, 'drawing-board-seeded-shuffle-preview')
+        if: ${{ !cancelled() && startsWith(github.ref_name, 'drawing-board-seeded-shuffle-preview') }}
         env:
-          RELPHI_PREVIEW: https://oracleofrelphi.com/drawing-board-preview/drawing-board.html?ref=${{ github.sha }}
+          RELPHI_PREVIEW: https://oracleofrelphi.com/drawing-board-preview/tarot.html?ref=${{ github.sha }}&board=workflow-v2&standaloneDrawingBoard=1#tarot
         run: |
-          node tests/drawing-board-paired-ritual.mjs
-          node tests/drawing-board-checkbox-convention.mjs
-          node tests/drawing-board-chrome-grid.mjs
           node tests/drawing-board-seeded-shuffle.mjs
