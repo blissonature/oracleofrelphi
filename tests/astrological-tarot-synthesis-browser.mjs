@@ -27,7 +27,8 @@ try{
   await venus.uncheck();await question.waitFor({state:'detached'});
   await venus.check();await question.waitFor();
   assert.equal(await question.locator('strong').textContent(),text);
-  for(const check of await page.locator('[data-astrology-question]:checked').all())await check.uncheck();
+  const checkedIndices=await page.locator('[data-astrology-question]:checked').evaluateAll(nodes=>nodes.map(n=>n.dataset.astrologyQuestion));
+  for(const index of checkedIndices)await page.locator('[data-astrology-question="'+index+'"]').uncheck();
   await question.locator('input').check();
   await page.locator('#relphiApplyOptions').click();
   await page.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.readingMethod()==='astro');
