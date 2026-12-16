@@ -5521,13 +5521,13 @@
       const selectedLabel=footer.querySelector('[aria-live]');
       if(multi){
         const preference=document.createElement('label');preference.className='relphi-fan-preference';
-        preference.innerHTML='<input type="checkbox" data-fan-show-next checked><span>Show this next time</span>';
+        preference.innerHTML='<input type="checkbox" data-fan-show-next checked><span>Show next time</span>';
         const checkbox=preference.querySelector('input');
         let notice=null;
         checkbox.onchange=()=>{
           writeDrawUIPrefs({...drawUIPrefs(),fan:checkbox.checked});
           if(freeSettingsSession?.uiPrefs)freeSettingsSession.uiPrefs.fan=checkbox.checked;
-          if(!checkbox.checked){notice=showBoardToast('You can turn Fan Picker back on in Settings.',{title:'Fan Picker',duration:5000});if(notice)notice.dataset.fanPickerNotice='';}
+          if(!checkbox.checked){notice=showBoardToast('Re-enable in Settings.',{title:'Fan Picker',duration:5000});if(notice)notice.dataset.fanPickerNotice='';}
           else notice?.remove();
         };
         footer.insertBefore(preference,footer.querySelector('[data-fan-cancel]'));
