@@ -143,7 +143,21 @@ try {
   await page.locator('#calendarDisplayReferents').uncheck();
   console.log('PASS compact event identities, full tooltip, and past/today/future hierarchy',width);
   const monthEvents=section.locator('.ph-calendar-month-event');
-  for(const type of ['station','conjunction','lunation','personal','alert']) await option(type).uncheck();
+  assert.equal(await page.locator('#calendarSkyOverlayList input:checked').count(),0);
+  assert.equal(await page.locator('#calendarSkyCount').innerText(),'Moving sky');
+  assert.ok(await monthEvents.locator('.ph-calendar-aspect-glyph[data-calendar-glyph-id="square"]').count()>0);
+  assert.ok(await monthEvents.locator('.ph-calendar-aspect-glyph[data-calendar-glyph-id="sextile"],.ph-calendar-aspect-glyph[data-calendar-glyph-id="trine"],.ph-calendar-aspect-glyph[data-calendar-glyph-id="opposition"]').count()>0);
+  // Inspect every event, including entries past the compact three-event limit, via accessible day summaries.
+  const summaries=(await section.locator('.ph-calendar-month-day').evaluateAll(es=>es.map(e=>e.getAttribute('aria-label')))).join('\n');
+  for(const kind of ['New Moon','Full Moon','First Quarter','Last Quarter','sextile','square','trine','opposite','enters']) assert.match(summaries,new RegExp(kind,'i'));
+  assert.equal(await monthEvents.filter({has:page.locator('.ph-calendar-source')}).count(),0);
+  await option('aspect').uncheck();
+  assert.equal(await section.locator('.ph-calendar-month-event.aspect').count(),0);
+  await option('aspect').check();
+  assert.ok(await section.locator('.ph-calendar-month-event.aspect').count()>0);
+  console.log('PASS moving-sky major aspects, all lunar phases, ingresses with no saved-sky overlays',width);
+
+  for(const type of ['station','conjunction','aspect','lunation','personal','alert']) await option(type).uncheck();
   assert.equal(await monthEvents.count(),0);
   assert.equal(await section.locator('.ph-calendar-month-more').count(),0);
   await option('ingress').check();
@@ -157,7 +171,7 @@ try {
   assert.match(await lane.innerText(),/No selected events/);
   assert.equal(await hourEvents.count(),0);
   await option('ingress').check();
-  for(const type of ['station','conjunction','lunation','personal','alert']) await option(type).check();
+  for(const type of ['station','conjunction','aspect','lunation','personal','alert']) await option(type).check();
   await month.click();
   await section.locator('.ph-calendar-month-day').first().waitFor();
   console.log('PASS day and hour filtering, independent sun/moon, month filtering and preference persistence',width);
