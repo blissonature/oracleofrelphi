@@ -2411,19 +2411,19 @@
       return {key,body,lon,signIndex,sign:ASTRO_SIGNS[signIndex],degree,decan:Math.min(2,Math.floor(degree/10)),mode:ASTRO_MODES[signIndex%3],element:ASTRO_ELEMENTS[signIndex%4],retrograde};
     }).filter(Boolean);
   }
-  function astrologySkyEvidence(payload,skyName) {
-    const records=astrologyPayloadRecords(payload),out=[],add=(kind,id,value,count=1,detail='',extra={})=>out.push({kind,id:skyName+':'+id,value,count,detail,sky:skyName,...extra});
+  function astrologySkyEvidence(payload,skyName,skySlot) {
+    const records=astrologyPayloadRecords(payload),out=[],add=(kind,id,value,count=1,detail='',extra={})=>out.push({kind,id:skySlot+':'+id,value,count,detail,sky:skyName,skySlot,...extra});
     records.forEach(r=>{
-      add('placement','placement:'+r.key,r.body+' in '+r.sign,1,r.sign+' '+r.degree.toFixed(1)+'°');
+      add('placement','placement:'+r.key,r.body+' in '+r.sign,1,r.sign+' '+r.degree.toFixed(1)+'°',{subjectId:skySlot+':'+r.key,planet:r.body,sign:r.sign});
       const condition=window.RELPHI_SYMBOLIC_REFERENCE?.traditionalCondition?.(r.body,r.sign);
       if(condition&&(condition.statuses.length||window.RELPHI_SYMBOLIC_REFERENCE?.traditionalProfile?.(r.body))){
-        add('planet-relationship','relationship:'+r.key,r.body+' in '+r.sign,1,[condition.host,condition.mode,condition.element,condition.statuses.join(' + ')||'guest'].filter(Boolean).join(' · '),{planet:r.body,sign:r.sign,condition,retrograde:r.retrograde});
+        add('planet-relationship','relationship:'+r.key,r.body+' in '+r.sign,1,[condition.host,condition.mode,condition.element,condition.statuses.join(' + ')||'guest'].filter(Boolean).join(' · '),{subjectId:skySlot+':'+r.key,planet:r.body,sign:r.sign,condition,retrograde:r.retrograde});
       }
     });
     const by=(field)=>{const m=new Map();records.forEach(r=>m.set(r[field],(m.get(r[field])||0)+1));return m};
     [['sign',by('sign')],['mode',by('mode')],['element',by('element')],['decan',by('decan')]].forEach(([kind,map])=>[...map].filter(([,n])=>n>=3).forEach(([v,n])=>add('sky-'+kind,kind+':'+v,kind==='decan'?'Decan '+(Number(v)+1):String(v),n)));
     const p=payload?.placements||payload?.positions||payload?.points||payload?.bodies||{};
-    Object.entries(p).forEach(([key,item])=>{if(!item||typeof item!=='object')return;const house=Number(item.house??item.houseNumber);if(Number.isFinite(house))add('house','house:'+house,'House '+house,1,String(item.name||item.label||key))});
+    Object.entries(p).forEach(([key,item])=>{if(!item||typeof item!=='object')return;const house=Number(item.house??item.houseNumber);if(Number.isInteger(house)&&house>=1&&house<=12)add('house','house:'+key,'House '+house,1,String(item.name||item.label||key),{subjectId:skySlot+':'+key})});
     const aspects=Array.isArray(payload?.aspects)?payload.aspects:[],configs=Array.isArray(payload?.configurations)?payload.configurations:[];
     aspects.forEach((x,i)=>add('aspect','aspect:'+i,String(x.label||x.name||x.type||'Aspect'),1,String(x.participants||x.bodies||'')));
     configs.forEach((x,i)=>add('configuration','configuration:'+i,String(x.label||x.name||x.type||'Configuration'),Number(x.count)||1,String(x.participants||x.bodies||'')));
@@ -2438,75 +2438,35 @@
     astrologyPayloadRecords(payload).forEach(r=>{add(majorFor('sign',r.sign),r.body+' in '+r.sign);add(cards.find(card=>(card.card_id||card.stable_symbol_id)===ASTRO_DECAN_CARDS[r.signIndex]?.[r.decan]),r.body+' in '+r.sign+' decan '+(r.decan+1));});
     return [...map.values()].sort((a,b)=>b.count-a.count);
   }
-  function astrologyPatterns(payload) {
+  function astrologyPatterns(payload,skySlot) {
     const records=astrologyPayloadRecords(payload),patterns=[],countBy=key=>records.reduce((m,r)=>(m[r[key]]=(m[r[key]]||0)+1,m),{});
-    [['sign','sign'],['mode','mode'],['element','element'],['decan','decan']].forEach(([key,type])=>Object.entries(countBy(key)).filter(([,n])=>n>=3).forEach(([value,n])=>patterns.push({type,value:type==='decan'?'Decan '+(Number(value)+1):value,count:n,score:n+(type==='sign'?2:type==='mode'?1:0)})));
-    const sorted=records.slice().sort((a,b)=>a.lon-b.lon);for(let i=0;i<sorted.length;i++){const cluster=[sorted[i]];for(let j=i+1;j<sorted.length;j++){const d=Math.min(Math.abs(sorted[j].lon-sorted[i].lon),360-Math.abs(sorted[j].lon-sorted[i].lon));if(d<=10)cluster.push(sorted[j])}if(cluster.length>=3)patterns.push({type:'cluster',value:cluster.map(r=>r.body).join(' · '),count:cluster.length,score:cluster.length+2})}
+    [['sign','sign'],['mode','mode'],['element','element'],['decan','decan']].forEach(([key,type])=>Object.entries(countBy(key)).filter(([,n])=>n>=3).forEach(([value,n])=>patterns.push({type,value:type==='decan'?'Decan '+(Number(value)+1):value,count:n,score:n+(type==='sign'?2:type==='mode'?1:0),subjectIds:records.filter(r=>String(r[key])===String(value)).map(r=>skySlot+':'+r.key)})));
+    const sorted=records.slice().sort((a,b)=>a.lon-b.lon);for(let i=0;i<sorted.length;i++){const cluster=[sorted[i]];for(let j=i+1;j<sorted.length;j++){const d=Math.min(Math.abs(sorted[j].lon-sorted[i].lon),360-Math.abs(sorted[j].lon-sorted[i].lon));if(d<=10)cluster.push(sorted[j])}if(cluster.length>=3)patterns.push({type:'cluster',value:cluster.map(r=>r.body).join(' · '),count:cluster.length,score:cluster.length+2,subjectIds:cluster.map(r=>skySlot+':'+r.key)})}
     const cfg=payload?.configurations||payload?.aspectConfigurations||payload?.patterns?.configurations||[];(Array.isArray(cfg)?cfg:[]).forEach(x=>patterns.push({type:'configuration',value:String(x.name||x.type||x.label||'Configuration'),count:Number(x.members?.length||x.points?.length||3),score:7}));
     return patterns.sort((a,b)=>b.score-a.score||b.count-a.count).filter((p,i,a)=>a.findIndex(q=>q.type===p.type&&q.value===p.value)===i);
   }
   function astrologyEvidenceKey(item){return item.kind+':'+String(item.id||item.value||'').toLowerCase()}
-  function astrologySuggestedPack(source,evidence) {
-    if(source==='ruler' || source==='planet-relationship') return 'planetary-majors';
-    if(source==='polarity-derived-sign') return 'zodiac-majors';
-    if(source==='card-hit') return 'full';
-    if(source==='pattern' && evidence?.raw?.type==='sign') return 'zodiac-majors';
-    if(source==='pattern' && evidence?.raw?.type==='decan') return 'decans';
-    if(source==='cluster' || source==='configuration') return 'full';
-    return 'full';
-  }
   function astrologyQuestionSuggestions(analysis,enabledKeys) {
-    const enabled=item=>!enabledKeys||enabledKeys.has(astrologyEvidenceKey(item)),out=[];
-    const push=(text,score,source,evidence)=>{if(text&&!out.some(q=>q.text===text)){const pack=astrologySuggestedPack(source,evidence);out.push({text,score,source,evidence,pack,packReason:source});}};
-    // Evidence is not automatically a question. Only promote evidence whose meaning,
-    // consequence, synthesis, or activation remains unresolved by the sky itself.
-    analysis.evidence.filter(enabled).forEach(e=>{
-      if(e.kind==='pattern'){
-        const p=e.raw;
-        if(p.type==='sign') push('What is the '+p.value+' concentration emphasizing?',90+p.score,'pattern',e);
-        else if(p.type==='cluster') push('What is the '+p.value+' cluster concentrating into one issue?',92+p.score,'cluster',e);
-        else if(p.type==='configuration') push('What is the '+p.value+' configuration organizing in this reading?',96+p.score,'configuration',e);
-        else if(p.type==='mode') push('The '+p.value.toLowerCase()+' emphasis is established. What does it ask of this reading now?',84+p.score,'pattern',e);
-        else if(p.type==='element') push('The concentration of '+p.value.toLowerCase()+' is established. What does it ask of this reading now?',82+p.score,'pattern',e);
-        else if(p.type==='decan') push(p.value+' is repeating across this sky. What does that repetition ask of this reading now?',80+p.score,'pattern',e);
-      } else if(e.kind==='hit') {
-        push('What is '+e.value+' activating in this sky?',70+Math.min(20,e.count*3),'card-hit',e);
-      } else if(e.kind==='polarity') {
-        const pd=analysis.polarityDiagnostic;
-        if(pd) push('What is the pull toward '+pd.sign+' revealing in this reading?',88+(pd.observed?8:0),'polarity-derived-sign',{...e,derivedSign:pd.sign,bin:pd.index+1,share:pd.share,excess:pd.excess,independentlyObserved:pd.observed,observedCount:pd.observedCount});
-      }
-      else if(e.kind==='planet-relationship') {
-        const ref=window.RELPHI_SYMBOLIC_REFERENCE,condition=e.condition||e.raw?.condition;
-        const semanticQuestion=ref?.relationshipQuestion?.(e.planet||e.raw?.planet,e.sign||e.raw?.sign);
-        if(semanticQuestion) push(semanticQuestion,91+(condition?.statuses?.length||0)*3,'planet-relationship',{...e,semanticSource:'relphi-symbolic-reference',relationshipProfile:ref?.traditionalProfile?.(e.planet||e.raw?.planet)||null});
-        if(e.retrograde){
-          const planet=e.planet||e.raw?.planet,profile=ref?.planet?.(planet);
-          if(profile?.retrograde) push('What is '+planet+' returning to revise while working in '+condition.host+"'s "+condition.mode+' '+condition.element+' affairs?',94,'planet-relationship',{...e,semanticSource:'relphi-symbolic-reference',motion:'retrograde'});
-        }
-      }
-      else if(e.kind==='ruler') {
-        const semanticQuestion=window.RELPHI_SYMBOLIC_REFERENCE?.planetQuestion?.(e.value,'repeated');
-        if(semanticQuestion) push(semanticQuestion,76+Math.min(16,e.count),'ruler',{...e,semanticSource:'relphi-symbolic-reference',principle:window.RELPHI_SYMBOLIC_REFERENCE?.planet?.(e.value)?.principle||''});
-      } else if(e.kind==='tag') {
-        push(e.value+' is a repeated theme. What does that theme ask of this reading now?',68+Math.min(14,e.count),'tag',e);
-      }
-    });
-    return out.sort((a,b)=>b.score-a.score).slice(0,16);
+    if(!window.RelphiSynthesis)throw new Error('The shared synthesis engine is unavailable.');
+    const synthesis=window.RelphiSynthesis.synthesize(analysis,{enabledKeys,reference:window.RELPHI_SYMBOLIC_REFERENCE,limit:16});
+    analysis.synthesis=synthesis;
+    return synthesis.questions;
   }
   function astrologyAnalyzeResolved(skyA,skyB) {
-    const perSky=[skyA,skyB].filter(Boolean).map((sky,index)=>{const name=sky.name||('Sky '+(index?'B':'A'));return {slot:index?'B':'A',name,hits:astrologyCardHits(sky),patterns:astrologyPatterns(sky),skyEvidence:astrologySkyEvidence(sky,name)}});
-    const hits=new Map(),patternMap=new Map();perSky.forEach(s=>{s.hits.forEach(h=>{const x=hits.get(h.id)||{...h,count:0,reasons:[]};x.count+=h.count;x.reasons.push(...h.reasons);hits.set(h.id,x)});s.patterns.forEach(p=>{const key=p.type+':'+p.value,x=patternMap.get(key)||{...p,count:0,skies:[]};x.count+=(Number(p.count)||0);x.score=Math.max(Number(x.score)||0,Number(p.score)||0);if(!x.skies.includes(s.name))x.skies.push(s.name);patternMap.set(key,x)})});const patterns=[...patternMap.values()].sort((a,b)=>(b.count||0)-(a.count||0));
+    const perSky=[skyA,skyB].filter(Boolean).map((sky,index)=>{const slot=index?'B':'A',name=sky.name||('Sky '+slot);return {slot,name,hits:astrologyCardHits(sky),patterns:astrologyPatterns(sky,slot),skyEvidence:astrologySkyEvidence(sky,name,slot)}});
+    const hits=new Map(),patternMap=new Map();perSky.forEach(s=>{s.hits.forEach(h=>{const x=hits.get(h.id)||{...h,count:0,reasons:[]};x.count+=h.count;x.reasons.push(...h.reasons);hits.set(h.id,x)});s.patterns.forEach(p=>{const key=p.type+':'+p.value,x=patternMap.get(key)||{...p,count:0,skies:[],subjectIds:[]};x.subjectIds=[...new Set([...x.subjectIds,...(p.subjectIds||[])])];x.count+=(Number(p.count)||0);x.score=Math.max(Number(x.score)||0,Number(p.score)||0);if(!x.skies.includes(s.name))x.skies.push(s.name);patternMap.set(key,x)})});const patterns=[...patternMap.values()].sort((a,b)=>(b.count||0)-(a.count||0));
     const hitList=[...hits.values()].sort((a,b)=>b.count-a.count),cards=Array.isArray(window.RELPHI_TAROT_CARDS)?window.RELPHI_TAROT_CARDS:[],cardById=new Map(cards.map(card=>[card.card_id||card.stable_symbol_id,card])),tagCounts=new Map(),rulerCounts=new Map(),polarity={Active:0,Passive:0},ignoreTags=new Set(['active','passive','sign','zodiac template','yin arc (libra through pisces)','yang arc (aries through virgo)']);
     const polaritySign=(polarity)=>{const total=polarity.Active+polarity.Passive;if(!total||polarity.Active===polarity.Passive)return null;const winner=polarity.Active>polarity.Passive?'Active':'Passive',share=polarity[winner]/total,excess=share-.5,index=Math.min(5,Math.floor(excess/(.5/6))),signs=winner==='Active'?['Aries','Gemini','Leo','Libra','Sagittarius','Aquarius']:['Taurus','Cancer','Virgo','Scorpio','Capricorn','Pisces'];return {winner,share,excess,index,sign:signs[index],total}};
     hitList.forEach(hit=>{const card=cardById.get(hit.id);if(!card)return;const weight=Math.max(1,Number(hit.count)||1);(card.tags||[]).forEach(tag=>{const key=String(tag).trim(),lower=key.toLowerCase();if(lower==='active')polarity.Active+=weight;else if(lower==='passive')polarity.Passive+=weight;if(!ignoreTags.has(lower))tagCounts.set(key,(tagCounts.get(key)||0)+weight)});if(!(card.tags||[]).some(tag=>['active','passive'].includes(String(tag).toLowerCase()))&&card.polarity&&polarity[card.polarity]!=null)polarity[card.polarity]+=weight;[card.astrology?.planet,card.astrology?.sign_ruler,card.astrology?.decan_ruler].filter(Boolean).forEach(ruler=>rulerCounts.set(ruler,(rulerCounts.get(ruler)||0)+weight))});
     const ranked=map=>[...map].map(([value,count])=>({value,count})).sort((a,b)=>b.count-a.count||a.value.localeCompare(b.value)),topTags=ranked(tagCounts),topRulers=ranked(rulerCounts),evidence=[];
-    hitList.forEach(h=>evidence.push({kind:'hit',id:h.id,value:h.name,count:h.count,raw:h}));perSky.forEach(s=>s.skyEvidence.forEach(x=>evidence.push({...x,raw:x})));patterns.forEach((p,i)=>evidence.push({kind:'pattern',id:p.type+':'+p.value+':'+i,value:p.value,count:p.count||0,raw:p}));topRulers.forEach(x=>evidence.push({kind:'ruler',id:x.value,value:x.value,count:x.count,raw:x}));topTags.forEach(x=>evidence.push({kind:'tag',id:x.value,value:x.value,count:x.count,raw:x}));
+    hitList.forEach(h=>evidence.push({kind:'hit',id:h.id,value:h.name,count:h.count,raw:h}));perSky.forEach(s=>s.skyEvidence.forEach(x=>evidence.push({...x,raw:x})));patterns.forEach((p,i)=>evidence.push({kind:'pattern',id:p.type+':'+p.value+':'+i,value:p.value,count:p.count||0,subjectIds:p.subjectIds||[],raw:p}));topRulers.forEach(x=>evidence.push({kind:'ruler',id:x.value,value:x.value,count:x.count,raw:x}));topTags.forEach(x=>evidence.push({kind:'tag',id:x.value,value:x.value,count:x.count,raw:x}));
     if(polarity.Active||polarity.Passive)evidence.push({kind:'polarity',id:'active-passive',value:'Active '+polarity.Active+' · Passive '+polarity.Passive,count:polarity.Active+polarity.Passive,raw:polarity});
     const polarityDiagnostic=polaritySign(polarity),signCounts=new Map();patterns.filter(p=>p.type==='sign').forEach(p=>signCounts.set(p.value,(signCounts.get(p.value)||0)+(p.count||0)));if(polarityDiagnostic){polarityDiagnostic.observedCount=signCounts.get(polarityDiagnostic.sign)||0;polarityDiagnostic.observed=polarityDiagnostic.observedCount>0;polarityDiagnostic.signCounts=Object.fromEntries(signCounts)}const analysis={perSky,hits:hitList,patterns,topTags,topRulers,polarity,polarityDiagnostic,evidence};analysis.questions=astrologyQuestionSuggestions(analysis);return analysis;
   }
   function astrologyQuestionCategory(question) {
     const source=String(question?.source||'');
     if(source==='imported')return {id:'imported',label:'Imported questions'};
+    if(source==='synthesis')return {id:'synthesis',label:'Synthesis'};
     if(['pattern','cluster','configuration'].includes(source))return {id:'patterns',label:'Patterns & concentrations'};
     if(source==='card-hit')return {id:'card-hits',label:'Card Hits'};
     if(source==='polarity-derived-sign')return {id:'polarity',label:'Polarity'};
@@ -2515,10 +2475,10 @@
     if(source==='tag')return {id:'themes',label:'Repeated themes'};
     return {id:'other',label:'Other suggestions'};
   }
-  function astrologyQuestionKey(question) { return question?.importId ? 'imported|'+question.importId : String(question?.source||'question')+'|'+String(question?.text||'').trim(); }
+  function astrologyQuestionKey(question) { return question?.importId ? 'imported|'+question.importId : question?.id||String(question?.source||'question')+'|'+String(question?.text||'').trim(); }
   function astrologyQuestionIsSelected(session,question,index) {
     const selection=session?.astrologyQuestionSelection,key=astrologyQuestionKey(question);
-    return selection&&Object.prototype.hasOwnProperty.call(selection,key)?!!selection[key]:index<3;
+    return selection&&Object.prototype.hasOwnProperty.call(selection,key)?!!selection[key]:index<3&&!question.proposition?.experimental;
   }
   function astrologyQuestionGroupsMarkup(questionList,session) {
     const groups=[];
@@ -3435,7 +3395,7 @@
         if(own&&!ownPack){showBoardToast('Choose a sub-pack for your authored question.',{title:'Astrological Tarot Reading',duration:4200});drawer.querySelector('[data-astrology-own-question]')?.focus();return}
         if(own)chosen.push({text:own,...ownSettings,source:'authored'});
         if(!chosen.length){showBoardToast('Select at least one suggested question or write your own.',{title:'Astrological Tarot Reading',duration:4200});return}
-        const accepted=chosen.slice(0,MAX_POSITIONS);draft.labels=accepted.map(q=>q.text);draft.positionPacks=accepted.map(q=>q.pack||'full');draft.positionSettings=accepted.map(q=>({pack:q.pack||'full',cardCount:q.cardCount||1,reversals:q.reversals!==false,repeats:!!q.repeats,source:q.source||'suggested'}));draft.templateId='';draft.basedOnTemplateId='';draft.templateName='Astrological Tarot Reading';session.astrologyChosenQuestions=accepted.map(q=>({text:q.text,pack:q.pack||'full',source:q.source||'suggested'}));
+        const accepted=chosen.slice(0,MAX_POSITIONS);draft.labels=accepted.map(q=>q.text);draft.positionPacks=accepted.map(q=>q.pack||'full');draft.positionSettings=accepted.map(q=>({pack:q.pack||'full',cardCount:q.cardCount||1,reversals:q.reversals!==false,repeats:!!q.repeats,source:q.source||'suggested'}));draft.templateId='';draft.basedOnTemplateId='';draft.templateName='Astrological Tarot Reading';session.astrologyChosenQuestions=accepted.map(q=>({text:q.text,pack:q.pack||'full',source:q.source||'suggested',...(q.proposition?{proposition:q.proposition}:{})}));
       }
       applyOptions(root);
     });
