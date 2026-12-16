@@ -148,9 +148,11 @@ try {
   assert.ok(await monthEvents.locator('.ph-calendar-aspect-glyph[data-calendar-glyph-id="square"]').count()>0);
   assert.ok(await monthEvents.locator('.ph-calendar-aspect-glyph[data-calendar-glyph-id="sextile"],.ph-calendar-aspect-glyph[data-calendar-glyph-id="trine"],.ph-calendar-aspect-glyph[data-calendar-glyph-id="opposition"]').count()>0);
   // Inspect every event, including entries past the compact three-event limit, via accessible day summaries.
+  await option('ingress').check();
   const summaries=(await section.locator('.ph-calendar-month-day').evaluateAll(es=>es.map(e=>e.getAttribute('aria-label')))).join('\n');
   for(const kind of ['New Moon','Full Moon','First Quarter','Last Quarter','sextile','square','trine','opposite','enters']) assert.match(summaries,new RegExp(kind,'i'));
   assert.equal(await monthEvents.filter({has:page.locator('.ph-calendar-source')}).count(),0);
+  await option('ingress').uncheck();
   await option('aspect').uncheck();
   assert.equal(await section.locator('.ph-calendar-month-event.aspect').count(),0);
   await option('aspect').check();
