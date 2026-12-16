@@ -3315,6 +3315,7 @@
     readingMethod() { return String(state.rowSacredMethod || ''); },
     draw:drawRandomRowCard,
     resolveSkyHouses:resolveReadingSkyHouses,
+    calculateReadingSky:calculateReadingSky,
     fanPresentation:rowFanPresentation,
     fanFace:rowFanFace,
     async prepareTurnArt(index){const card=cardById(state.shortList[index]);if(!card)return;const image=new Image();image.src=rwsImagePath(card);try{await image.decode();}catch(_){}},
@@ -9037,6 +9038,14 @@
       obliquityDegrees: trueObliquityDegrees(date)
     };
     return assignCalculatedHouses(placements, houseSystem);
+  }
+  // Reading-only sky calculation: no DOM form, Sky Chart slot, or library
+  // mutation. Use the same astronomy and house owners as Sky Chart.
+  function calculateReadingSky({date=new Date(),latitude,longitude,timeZone='',location='',houseSystem='whole-sign',name='Here & Now'}={}) {
+    if(latitude==null||longitude==null||String(latitude).trim()===''||String(longitude).trim()==='')throw new Error('Set Where and When before using Here & Now.');
+    const system=normalizeSkyHouseSystem(houseSystem);
+    const placements=calculateSkyWithAstronomy(date,String(latitude),String(longitude),system);
+    return {name,placements,calcProfile:{dateTime:localDateTimeValueInZone(date,timeZone),dateISO:date.toISOString(),latitude:String(latitude),longitude:String(longitude),timeZone,location,name,houseSystem:system,source:'here-and-now'}};
   }
   function localDateTimeInputValue(date = new Date()) {
     const pad = value => String(value).padStart(2, '0');

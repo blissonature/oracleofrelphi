@@ -2402,8 +2402,8 @@
   function astrologyPayloadRecords(payload) {
     const source=payload?.placements||payload?.positions||payload?.points||payload?.bodies||{};
     return Object.entries(source).map(([key,item])=>{
-      if(!item||typeof item!=='object')return null;
-      let lon=Number(item.longitude),signIndex=ASTRO_SIGNS.findIndex(s=>s.toLowerCase()===String(item.sign||item.zodiac||'').toLowerCase());
+      if(key.startsWith('_')||!item||typeof item!=='object'||Array.isArray(item))return null;
+      let lon=item.longitude==null||item.longitude===''?NaN:Number(item.longitude),signIndex=ASTRO_SIGNS.findIndex(s=>s.toLowerCase()===String(item.sign||item.zodiac||'').toLowerCase());
       if(!Number.isFinite(lon)&&signIndex>=0)lon=signIndex*30+Number(item.degree||item.degrees||0)+Number(item.minute||item.minutes||0)/60;
       if(!Number.isFinite(lon))return null;lon=((lon%360)+360)%360;if(signIndex<0)signIndex=Math.floor(lon/30);
       const degree=Number.isFinite(Number(item.degree??item.degrees))?Number(item.degree??item.degrees):lon%30;
@@ -2411,102 +2411,80 @@
       return {key,body,lon,signIndex,sign:ASTRO_SIGNS[signIndex],degree,decan:Math.min(2,Math.floor(degree/10)),mode:ASTRO_MODES[signIndex%3],element:ASTRO_ELEMENTS[signIndex%4],retrograde};
     }).filter(Boolean);
   }
-  function astrologySkyEvidence(payload,skyName) {
-    const records=astrologyPayloadRecords(payload),out=[],add=(kind,id,value,count=1,detail='',extra={})=>out.push({kind,id:skyName+':'+id,value,count,detail,sky:skyName,...extra});
+  function astrologySkyEvidence(payload,skyName,skySlot) {
+    const records=astrologyPayloadRecords(payload),out=[],add=(kind,id,value,count=1,detail='',extra={})=>out.push({kind,id:skySlot+':'+id,value,count,detail,sky:skyName,skySlot,...extra});
     records.forEach(r=>{
-      add('placement','placement:'+r.key,r.body+' in '+r.sign,1,r.sign+' '+r.degree.toFixed(1)+'°');
+      add('placement','placement:'+r.key,r.body+' in '+r.sign,1,r.sign+' '+r.degree.toFixed(1)+'°',{subjectId:skySlot+':'+r.key,planet:r.body,sign:r.sign});
       const condition=window.RELPHI_SYMBOLIC_REFERENCE?.traditionalCondition?.(r.body,r.sign);
       if(condition&&(condition.statuses.length||window.RELPHI_SYMBOLIC_REFERENCE?.traditionalProfile?.(r.body))){
-        add('planet-relationship','relationship:'+r.key,r.body+' in '+r.sign,1,[condition.host,condition.mode,condition.element,condition.statuses.join(' + ')||'guest'].filter(Boolean).join(' · '),{planet:r.body,sign:r.sign,condition,retrograde:r.retrograde});
+        add('planet-relationship','relationship:'+r.key,r.body+' in '+r.sign,1,[condition.host,condition.mode,condition.element,condition.statuses.join(' + ')||'guest'].filter(Boolean).join(' · '),{subjectId:skySlot+':'+r.key,planet:r.body,sign:r.sign,condition,retrograde:r.retrograde});
       }
     });
     const by=(field)=>{const m=new Map();records.forEach(r=>m.set(r[field],(m.get(r[field])||0)+1));return m};
     [['sign',by('sign')],['mode',by('mode')],['element',by('element')],['decan',by('decan')]].forEach(([kind,map])=>[...map].filter(([,n])=>n>=3).forEach(([v,n])=>add('sky-'+kind,kind+':'+v,kind==='decan'?'Decan '+(Number(v)+1):String(v),n)));
     const p=payload?.placements||payload?.positions||payload?.points||payload?.bodies||{};
-    Object.entries(p).forEach(([key,item])=>{if(!item||typeof item!=='object')return;const house=Number(item.house??item.houseNumber);if(Number.isFinite(house))add('house','house:'+house,'House '+house,1,String(item.name||item.label||key))});
+    Object.entries(p).forEach(([key,item])=>{if(!item||typeof item!=='object')return;const house=Number(item.house??item.houseNumber);if(Number.isInteger(house)&&house>=1&&house<=12)add('house','house:'+key,'House '+house,1,String(item.name||item.label||key),{subjectId:skySlot+':'+key})});
     const aspects=Array.isArray(payload?.aspects)?payload.aspects:[],configs=Array.isArray(payload?.configurations)?payload.configurations:[];
     aspects.forEach((x,i)=>add('aspect','aspect:'+i,String(x.label||x.name||x.type||'Aspect'),1,String(x.participants||x.bodies||'')));
     configs.forEach((x,i)=>add('configuration','configuration:'+i,String(x.label||x.name||x.type||'Configuration'),Number(x.count)||1,String(x.participants||x.bodies||'')));
     return out;
   }
-  function astrologyCardHits(payload) {
+  function astrologyCardHits(payload,skySlot) {
     if(window.RelphiSkyCardHits?.analyzePayload)return window.RelphiSkyCardHits.analyzePayload(payload);
-    const cards=Array.isArray(window.RELPHI_TAROT_CARDS)?window.RELPHI_TAROT_CARDS:[],map=new Map(),add=(card,reason)=>{
-      if(!card)return;const id=card.card_id||card.stable_symbol_id;if(!id)return;const hit=map.get(id)||{id,name:card.name||card.systems?.golden_dawn_rws?.display_name||id,arcana:card.arcana||'',count:0,reasons:[]};hit.count++;hit.reasons.push(reason);map.set(id,hit);
+    const cards=Array.isArray(window.RELPHI_TAROT_CARDS)?window.RELPHI_TAROT_CARDS:[],map=new Map(),add=(card,reason,subjectId)=>{
+      if(!card)return;const id=card.card_id||card.stable_symbol_id;if(!id)return;const hit=map.get(id)||{id,name:card.name||card.systems?.golden_dawn_rws?.display_name||id,arcana:card.arcana||'',count:0,reasons:[],subjectIds:[]};hit.count++;hit.reasons.push(reason);hit.subjectIds.push(subjectId);map.set(id,hit);
     };
     const split=v=>String(v||'').split(',').map(x=>x.trim()),majorFor=(field,value)=>cards.find(card=>card.arcana==='Major'&&split(card.astrology?.[field]).includes(value));
-    astrologyPayloadRecords(payload).forEach(r=>{add(majorFor('sign',r.sign),r.body+' in '+r.sign);add(cards.find(card=>(card.card_id||card.stable_symbol_id)===ASTRO_DECAN_CARDS[r.signIndex]?.[r.decan]),r.body+' in '+r.sign+' decan '+(r.decan+1));});
+    astrologyPayloadRecords(payload).forEach(r=>{add(majorFor('sign',r.sign),r.body+' in '+r.sign,skySlot+':'+r.key);add(cards.find(card=>(card.card_id||card.stable_symbol_id)===ASTRO_DECAN_CARDS[r.signIndex]?.[r.decan]),r.body+' in '+r.sign+' decan '+(r.decan+1),skySlot+':'+r.key);});
     return [...map.values()].sort((a,b)=>b.count-a.count);
   }
-  function astrologyPatterns(payload) {
+  function astrologyPatterns(payload,skySlot) {
     const records=astrologyPayloadRecords(payload),patterns=[],countBy=key=>records.reduce((m,r)=>(m[r[key]]=(m[r[key]]||0)+1,m),{});
-    [['sign','sign'],['mode','mode'],['element','element'],['decan','decan']].forEach(([key,type])=>Object.entries(countBy(key)).filter(([,n])=>n>=3).forEach(([value,n])=>patterns.push({type,value:type==='decan'?'Decan '+(Number(value)+1):value,count:n,score:n+(type==='sign'?2:type==='mode'?1:0)})));
-    const sorted=records.slice().sort((a,b)=>a.lon-b.lon);for(let i=0;i<sorted.length;i++){const cluster=[sorted[i]];for(let j=i+1;j<sorted.length;j++){const d=Math.min(Math.abs(sorted[j].lon-sorted[i].lon),360-Math.abs(sorted[j].lon-sorted[i].lon));if(d<=10)cluster.push(sorted[j])}if(cluster.length>=3)patterns.push({type:'cluster',value:cluster.map(r=>r.body).join(' · '),count:cluster.length,score:cluster.length+2})}
-    const cfg=payload?.configurations||payload?.aspectConfigurations||payload?.patterns?.configurations||[];(Array.isArray(cfg)?cfg:[]).forEach(x=>patterns.push({type:'configuration',value:String(x.name||x.type||x.label||'Configuration'),count:Number(x.members?.length||x.points?.length||3),score:7}));
-    return patterns.sort((a,b)=>b.score-a.score||b.count-a.count).filter((p,i,a)=>a.findIndex(q=>q.type===p.type&&q.value===p.value)===i);
+    [['sign','sign'],['mode','mode'],['element','element'],['decan','decan']].forEach(([key,type])=>Object.entries(countBy(key)).filter(([,n])=>n>=3).forEach(([value,n])=>patterns.push({type,value:type==='decan'?'Decan '+(Number(value)+1):value,count:n,score:n+(type==='sign'?2:type==='mode'?1:0),subjectIds:records.filter(r=>String(r[key])===String(value)).map(r=>skySlot+':'+r.key)})));
+    const sorted=records.slice().sort((a,b)=>a.lon-b.lon);for(let i=0;i<sorted.length;i++){const cluster=[sorted[i]];for(let j=i+1;j<sorted.length;j++){const d=Math.min(Math.abs(sorted[j].lon-sorted[i].lon),360-Math.abs(sorted[j].lon-sorted[i].lon));if(d<=10)cluster.push(sorted[j])}if(cluster.length>=3)patterns.push({type:'cluster',value:cluster.map(r=>r.body).join(' · '),count:cluster.length,score:cluster.length+2,subjectIds:cluster.map(r=>skySlot+':'+r.key)})}
+    const cfg=payload?.configurations||payload?.aspectConfigurations||payload?.patterns?.configurations||[];
+    // Consume canonical explicit vertex/edge IDs only; never parse prose
+    // labels or infer aspects from a configuration name.
+    const placementKeys=new Set(records.map(r=>r.key));
+    const localId=id=>{
+      if(typeof id!=='string')return null;
+      if(placementKeys.has(id))return skySlot+':'+id;
+      if(id.startsWith(skySlot+':')&&placementKeys.has(id.slice(2)))return id;
+      // A stored single-sky payload can retain its original A label.
+      if(id.startsWith('A:')&&placementKeys.has(id.slice(2)))return skySlot+':'+id.slice(2);
+      return null;
+    };
+    (Array.isArray(cfg)?cfg:[]).forEach((x,i)=>{
+      const vertices=Array.isArray(x.vertices)?x.vertices.map(localId):[];
+      const edges=Array.isArray(x.edges)?x.edges.map(e=>({left:localId(e.left),right:localId(e.right),aspect:e.aspect,entailed:e.entailed===true})):[];
+      const graph=vertices.length&&vertices.every(Boolean)&&edges.length&&edges.every(e=>e.left&&e.right&&e.aspect)?{type:x.type,vertices,edges}:null;
+      const subjectIds=graph?vertices:[];
+      patterns.push({type:'configuration',instanceId:skySlot+':'+String(x.key||i),value:String(x.name||x.type||x.label||'Configuration'),count:vertices.length||Number(x.members?.length||x.points?.length||3),score:7,subjectIds,graph});
+    });
+    return patterns.sort((a,b)=>b.score-a.score||b.count-a.count).filter((p,i,a)=>a.findIndex(q=>p.instanceId?q.instanceId===p.instanceId:q.type===p.type&&q.value===p.value)===i);
   }
   function astrologyEvidenceKey(item){return item.kind+':'+String(item.id||item.value||'').toLowerCase()}
-  function astrologySuggestedPack(source,evidence) {
-    if(source==='ruler' || source==='planet-relationship') return 'planetary-majors';
-    if(source==='polarity-derived-sign') return 'zodiac-majors';
-    if(source==='card-hit') return 'full';
-    if(source==='pattern' && evidence?.raw?.type==='sign') return 'zodiac-majors';
-    if(source==='pattern' && evidence?.raw?.type==='decan') return 'decans';
-    if(source==='cluster' || source==='configuration') return 'full';
-    return 'full';
-  }
   function astrologyQuestionSuggestions(analysis,enabledKeys) {
-    const enabled=item=>!enabledKeys||enabledKeys.has(astrologyEvidenceKey(item)),out=[];
-    const push=(text,score,source,evidence)=>{if(text&&!out.some(q=>q.text===text)){const pack=astrologySuggestedPack(source,evidence);out.push({text,score,source,evidence,pack,packReason:source});}};
-    // Evidence is not automatically a question. Only promote evidence whose meaning,
-    // consequence, synthesis, or activation remains unresolved by the sky itself.
-    analysis.evidence.filter(enabled).forEach(e=>{
-      if(e.kind==='pattern'){
-        const p=e.raw;
-        if(p.type==='sign') push('What is the '+p.value+' concentration emphasizing?',90+p.score,'pattern',e);
-        else if(p.type==='cluster') push('What is the '+p.value+' cluster concentrating into one issue?',92+p.score,'cluster',e);
-        else if(p.type==='configuration') push('What is the '+p.value+' configuration organizing in this reading?',96+p.score,'configuration',e);
-        else if(p.type==='mode') push('The '+p.value.toLowerCase()+' emphasis is established. What does it ask of this reading now?',84+p.score,'pattern',e);
-        else if(p.type==='element') push('The concentration of '+p.value.toLowerCase()+' is established. What does it ask of this reading now?',82+p.score,'pattern',e);
-        else if(p.type==='decan') push(p.value+' is repeating across this sky. What does that repetition ask of this reading now?',80+p.score,'pattern',e);
-      } else if(e.kind==='hit') {
-        push('What is '+e.value+' activating in this sky?',70+Math.min(20,e.count*3),'card-hit',e);
-      } else if(e.kind==='polarity') {
-        const pd=analysis.polarityDiagnostic;
-        if(pd) push('What is the pull toward '+pd.sign+' revealing in this reading?',88+(pd.observed?8:0),'polarity-derived-sign',{...e,derivedSign:pd.sign,bin:pd.index+1,share:pd.share,excess:pd.excess,independentlyObserved:pd.observed,observedCount:pd.observedCount});
-      }
-      else if(e.kind==='planet-relationship') {
-        const ref=window.RELPHI_SYMBOLIC_REFERENCE,condition=e.condition||e.raw?.condition;
-        const semanticQuestion=ref?.relationshipQuestion?.(e.planet||e.raw?.planet,e.sign||e.raw?.sign);
-        if(semanticQuestion) push(semanticQuestion,91+(condition?.statuses?.length||0)*3,'planet-relationship',{...e,semanticSource:'relphi-symbolic-reference',relationshipProfile:ref?.traditionalProfile?.(e.planet||e.raw?.planet)||null});
-        if(e.retrograde){
-          const planet=e.planet||e.raw?.planet,profile=ref?.planet?.(planet);
-          if(profile?.retrograde) push('What is '+planet+' returning to revise while working in '+condition.host+"'s "+condition.mode+' '+condition.element+' affairs?',94,'planet-relationship',{...e,semanticSource:'relphi-symbolic-reference',motion:'retrograde'});
-        }
-      }
-      else if(e.kind==='ruler') {
-        const semanticQuestion=window.RELPHI_SYMBOLIC_REFERENCE?.planetQuestion?.(e.value,'repeated');
-        if(semanticQuestion) push(semanticQuestion,76+Math.min(16,e.count),'ruler',{...e,semanticSource:'relphi-symbolic-reference',principle:window.RELPHI_SYMBOLIC_REFERENCE?.planet?.(e.value)?.principle||''});
-      } else if(e.kind==='tag') {
-        push(e.value+' is a repeated theme. What does that theme ask of this reading now?',68+Math.min(14,e.count),'tag',e);
-      }
-    });
-    return out.sort((a,b)=>b.score-a.score).slice(0,16);
+    if(!window.RelphiSynthesis)throw new Error('The shared synthesis engine is unavailable.');
+    const synthesis=window.RelphiSynthesis.synthesize(analysis,{enabledKeys,reference:window.RELPHI_SYMBOLIC_REFERENCE,limit:16});
+    analysis.synthesis=synthesis;
+    return synthesis.questions;
   }
   function astrologyAnalyzeResolved(skyA,skyB) {
-    const perSky=[skyA,skyB].filter(Boolean).map((sky,index)=>{const name=sky.name||('Sky '+(index?'B':'A'));return {slot:index?'B':'A',name,hits:astrologyCardHits(sky),patterns:astrologyPatterns(sky),skyEvidence:astrologySkyEvidence(sky,name)}});
-    const hits=new Map(),patternMap=new Map();perSky.forEach(s=>{s.hits.forEach(h=>{const x=hits.get(h.id)||{...h,count:0,reasons:[]};x.count+=h.count;x.reasons.push(...h.reasons);hits.set(h.id,x)});s.patterns.forEach(p=>{const key=p.type+':'+p.value,x=patternMap.get(key)||{...p,count:0,skies:[]};x.count+=(Number(p.count)||0);x.score=Math.max(Number(x.score)||0,Number(p.score)||0);if(!x.skies.includes(s.name))x.skies.push(s.name);patternMap.set(key,x)})});const patterns=[...patternMap.values()].sort((a,b)=>(b.count||0)-(a.count||0));
+    const perSky=[skyA,skyB].filter(Boolean).map((sky,index)=>{const slot=index?'B':'A',name=sky.name||('Sky '+slot);return {slot,name,hits:astrologyCardHits(sky,slot),patterns:astrologyPatterns(sky,slot),skyEvidence:astrologySkyEvidence(sky,name,slot)}});
+    const hits=new Map(),patternMap=new Map();perSky.forEach(s=>{s.hits.forEach(h=>{const x=hits.get(h.id)||{...h,count:0,reasons:[],subjectIds:[]};x.count+=h.count;x.reasons.push(...h.reasons);x.subjectIds=[...new Set([...x.subjectIds,...(h.subjectIds||[])])];hits.set(h.id,x)});s.patterns.forEach(p=>{const key=p.instanceId||p.type+':'+p.value,x=patternMap.get(key)||{...p,count:0,skies:[],subjectIds:[]};x.subjectIds=[...new Set([...x.subjectIds,...(p.subjectIds||[])])];x.count+=(Number(p.count)||0);x.score=Math.max(Number(x.score)||0,Number(p.score)||0);if(!x.skies.includes(s.name))x.skies.push(s.name);patternMap.set(key,x)})});const patterns=[...patternMap.values()].sort((a,b)=>(b.count||0)-(a.count||0));
     const hitList=[...hits.values()].sort((a,b)=>b.count-a.count),cards=Array.isArray(window.RELPHI_TAROT_CARDS)?window.RELPHI_TAROT_CARDS:[],cardById=new Map(cards.map(card=>[card.card_id||card.stable_symbol_id,card])),tagCounts=new Map(),rulerCounts=new Map(),polarity={Active:0,Passive:0},ignoreTags=new Set(['active','passive','sign','zodiac template','yin arc (libra through pisces)','yang arc (aries through virgo)']);
     const polaritySign=(polarity)=>{const total=polarity.Active+polarity.Passive;if(!total||polarity.Active===polarity.Passive)return null;const winner=polarity.Active>polarity.Passive?'Active':'Passive',share=polarity[winner]/total,excess=share-.5,index=Math.min(5,Math.floor(excess/(.5/6))),signs=winner==='Active'?['Aries','Gemini','Leo','Libra','Sagittarius','Aquarius']:['Taurus','Cancer','Virgo','Scorpio','Capricorn','Pisces'];return {winner,share,excess,index,sign:signs[index],total}};
     hitList.forEach(hit=>{const card=cardById.get(hit.id);if(!card)return;const weight=Math.max(1,Number(hit.count)||1);(card.tags||[]).forEach(tag=>{const key=String(tag).trim(),lower=key.toLowerCase();if(lower==='active')polarity.Active+=weight;else if(lower==='passive')polarity.Passive+=weight;if(!ignoreTags.has(lower))tagCounts.set(key,(tagCounts.get(key)||0)+weight)});if(!(card.tags||[]).some(tag=>['active','passive'].includes(String(tag).toLowerCase()))&&card.polarity&&polarity[card.polarity]!=null)polarity[card.polarity]+=weight;[card.astrology?.planet,card.astrology?.sign_ruler,card.astrology?.decan_ruler].filter(Boolean).forEach(ruler=>rulerCounts.set(ruler,(rulerCounts.get(ruler)||0)+weight))});
     const ranked=map=>[...map].map(([value,count])=>({value,count})).sort((a,b)=>b.count-a.count||a.value.localeCompare(b.value)),topTags=ranked(tagCounts),topRulers=ranked(rulerCounts),evidence=[];
-    hitList.forEach(h=>evidence.push({kind:'hit',id:h.id,value:h.name,count:h.count,raw:h}));perSky.forEach(s=>s.skyEvidence.forEach(x=>evidence.push({...x,raw:x})));patterns.forEach((p,i)=>evidence.push({kind:'pattern',id:p.type+':'+p.value+':'+i,value:p.value,count:p.count||0,raw:p}));topRulers.forEach(x=>evidence.push({kind:'ruler',id:x.value,value:x.value,count:x.count,raw:x}));topTags.forEach(x=>evidence.push({kind:'tag',id:x.value,value:x.value,count:x.count,raw:x}));
+    hitList.forEach(h=>evidence.push({kind:'hit',id:h.id,value:h.name,count:h.count,subjectIds:h.subjectIds||[],raw:h}));perSky.forEach(s=>s.skyEvidence.forEach(x=>evidence.push({...x,raw:x})));patterns.forEach((p,i)=>evidence.push({kind:'pattern',id:p.type+':'+p.value+':'+i,value:p.value,count:p.count||0,subjectIds:p.subjectIds||[],raw:p}));topRulers.forEach(x=>evidence.push({kind:'ruler',id:x.value,value:x.value,count:x.count,raw:x}));topTags.forEach(x=>evidence.push({kind:'tag',id:x.value,value:x.value,count:x.count,raw:x}));
     if(polarity.Active||polarity.Passive)evidence.push({kind:'polarity',id:'active-passive',value:'Active '+polarity.Active+' · Passive '+polarity.Passive,count:polarity.Active+polarity.Passive,raw:polarity});
     const polarityDiagnostic=polaritySign(polarity),signCounts=new Map();patterns.filter(p=>p.type==='sign').forEach(p=>signCounts.set(p.value,(signCounts.get(p.value)||0)+(p.count||0)));if(polarityDiagnostic){polarityDiagnostic.observedCount=signCounts.get(polarityDiagnostic.sign)||0;polarityDiagnostic.observed=polarityDiagnostic.observedCount>0;polarityDiagnostic.signCounts=Object.fromEntries(signCounts)}const analysis={perSky,hits:hitList,patterns,topTags,topRulers,polarity,polarityDiagnostic,evidence};analysis.questions=astrologyQuestionSuggestions(analysis);return analysis;
   }
   function astrologyQuestionCategory(question) {
     const source=String(question?.source||'');
     if(source==='imported')return {id:'imported',label:'Imported questions'};
+    if(source==='synthesis')return {id:'synthesis',label:'Synthesis'};
     if(['pattern','cluster','configuration'].includes(source))return {id:'patterns',label:'Patterns & concentrations'};
     if(source==='card-hit')return {id:'card-hits',label:'Card Hits'};
     if(source==='polarity-derived-sign')return {id:'polarity',label:'Polarity'};
@@ -2515,18 +2493,18 @@
     if(source==='tag')return {id:'themes',label:'Repeated themes'};
     return {id:'other',label:'Other suggestions'};
   }
-  function astrologyQuestionKey(question) { return question?.importId ? 'imported|'+question.importId : String(question?.source||'question')+'|'+String(question?.text||'').trim(); }
+  function astrologyQuestionKey(question) { return question?.importId ? 'imported|'+question.importId : question?.id||String(question?.source||'question')+'|'+String(question?.text||'').trim(); }
   function astrologyQuestionIsSelected(session,question,index) {
     const selection=session?.astrologyQuestionSelection,key=astrologyQuestionKey(question);
-    return selection&&Object.prototype.hasOwnProperty.call(selection,key)?!!selection[key]:index<3;
+    return selection&&Object.prototype.hasOwnProperty.call(selection,key)?!!selection[key]:index<3&&!question.proposition?.experimental;
   }
-  function astrologyQuestionGroupsMarkup(questionList,session) {
+  function astrologyQuestionGroupsMarkup(entries,session,{compact=false}={}) {
     const groups=[];
-    questionList.forEach((question,index)=>{const category=astrologyQuestionCategory(question);let group=groups.find(x=>x.id===category.id);if(!group){group={...category,items:[]};groups.push(group);}group.items.push({question,index});});
+    entries.forEach(({question,index})=>{const category=astrologyQuestionCategory(question);let group=groups.find(x=>x.id===category.id);if(!group){group={...category,items:[]};groups.push(group);}group.items.push({question,index});});
     return groups.map(group=>{
       const selectedCount=group.items.filter(({question,index})=>astrologyQuestionIsSelected(session,question,index)).length;
       const categoryChecked=selectedCount===group.items.length&&group.items.length?' checked':'';
-      return '<section class="relphi-astrology-question-group" data-astrology-question-group="'+escapeHtml(group.id)+'"><div class="relphi-astrology-question-group-head"><label class="relphi-astrology-category-toggle"><input type="checkbox" data-astrology-category-toggle="'+escapeHtml(group.id)+'"'+categoryChecked+'><strong>'+escapeHtml(group.label)+'</strong></label></div>'+group.items.map(({question,index})=>'<div class="relphi-question-edit-row"><label class="relphi-astrology-question"><input type="checkbox" data-question-select="'+index+'" data-astrology-question="'+index+'" data-astrology-question-category="'+escapeHtml(group.id)+'" '+(astrologyQuestionIsSelected(session,question,index)?'checked':'')+'><span><strong>'+escapeHtml(question.text)+'</strong><small>'+escapeHtml(packLabel(candidateSettings(session,'astro:'+astrologyQuestionKey(question),question.pack).pack))+'</small></span></label></div>').join('')+'</section>';
+      return '<section class="relphi-astrology-question-group" data-astrology-question-group="'+escapeHtml(group.id)+'">'+(compact?'':'<div class="relphi-astrology-question-group-head"><label class="relphi-astrology-category-toggle"><input type="checkbox" data-astrology-category-toggle="'+escapeHtml(group.id)+'"'+categoryChecked+'><strong>'+escapeHtml(group.label)+'</strong></label></div>')+group.items.map(({question,index})=>'<div class="relphi-question-edit-row"><label class="relphi-astrology-question"><input type="checkbox" data-question-select="'+index+'" data-astrology-question="'+index+'" data-astrology-question-category="'+escapeHtml(group.id)+'" '+(astrologyQuestionIsSelected(session,question,index)?'checked':'')+'><span><strong>'+escapeHtml(question.text)+'</strong><small>'+escapeHtml(packLabel(candidateSettings(session,'astro:'+astrologyQuestionKey(question),question.pack).pack))+'</small></span></label></div>').join('')+'</section>';
     }).join('');
   }
   function astrologyEvidenceCategory(item) {
@@ -2565,11 +2543,17 @@
     const pd=analysis.polarityDiagnostic,polarityDetail=pd?' <small class="relphi-polarity-bin">'+pd.winner+' '+(pd.share*100).toFixed(1)+'% · excess '+(pd.excess*100).toFixed(1)+' points → <strong>'+pd.sign+'</strong> · bin '+(pd.index+1)+'/6</small>':'';
     const summary=summaries.map(x=>evidenceBox(x,'<strong>'+escapeHtml(x.value)+'</strong> · '+escapeHtml(x.type)+(x.count?' ×'+x.count:'')+(x.kind==='polarity'?polarityDetail:''))).join('');
     const diagnostic=pd?'<div class="relphi-polarity-diagnostic"><strong>Experimental polarity → sign test</strong><span>'+pd.winner+' selects the '+(pd.winner==='Active'?'Yang':'Yin')+' signs; '+(pd.excess*100).toFixed(1)+'-point excess selects bin '+(pd.index+1)+'/6 → <strong>'+pd.sign+'</strong>.</span><span class="relphi-polarity-test-result"><strong>Independent check:</strong> '+(pd.observed?escapeHtml(pd.sign)+' is independently concentrated ×'+pd.observedCount:'no independent '+escapeHtml(pd.sign)+' concentration')+'.</span><small>Experimental derived-sign evidence — included in the question generator while Polarity is checked.</small></div>':'';
-    const enabled=new Set(analysis.evidence.map(astrologyEvidenceKey).filter(key=>!disabled.has(key))),questionList=[...astrologyQuestionSuggestions(analysis,enabled),...(session.astrologyImportedQuestions||[])],questions=astrologyQuestionGroupsMarkup(questionList,session);
+    const enabled=new Set(analysis.evidence.map(astrologyEvidenceKey).filter(key=>!disabled.has(key))),questionList=[...astrologyQuestionSuggestions(analysis,enabled),...(session.astrologyImportedQuestions||[])],entries=questionList.map((question,index)=>({question,index}));
+    const primary=entries.filter(({question,index})=>index<3||astrologyQuestionIsSelected(session,question,index)||question.source==='imported'),additional=entries.filter(entry=>!primary.includes(entry));
+    const questions=astrologyQuestionGroupsMarkup(primary,session,{compact:true}),more=astrologyQuestionGroupsMarkup(additional,session);
     session.astrologyVisibleQuestions=questionList;
-    const skyChannels=analysis.perSky.map(s=>{const items=s.skyEvidence.filter(x=>['placement','house','aspect','configuration'].includes(x.kind)).map(x=>evidenceBox(x,'<strong>'+escapeHtml(x.value)+'</strong>'+(x.detail?' · '+escapeHtml(x.detail):''))).join('');return items?'<section><h4>Sky evidence · '+escapeHtml(s.name)+'</h4><div class="relphi-evidence-list">'+items+'</div></section>':''}).join('');
+    const skyChannels=analysis.perSky.map(s=>{const items=s.skyEvidence.filter(x=>['placement','planet-relationship','house','aspect','configuration'].includes(x.kind)).map(x=>evidenceBox(x,'<strong>'+escapeHtml(x.value)+'</strong>'+(x.detail?' · '+escapeHtml(x.detail):''))).join('');return items?'<section><h4>Sky evidence · '+escapeHtml(s.name)+'</h4><div class="relphi-evidence-list">'+items+'</div></section>':''}).join('');
     const evidenceControls=astrologyEvidenceControlsMarkup(analysis,disabled);
-    return '<div class="relphi-astrology-analysis">'+evidenceControls+'<section><h4>Card Hits</h4><div class="relphi-evidence-list">'+hits+'</div></section>'+skyChannels+'<section><h4>Patterns & concentrations</h4><div class="relphi-evidence-list">'+summary+'</div>'+diagnostic+'</section><section class="relphi-astrology-questions"><div class="relphi-astrology-question-head"><h4>Suggested questions</h4><label class="relphi-astrology-category-master"><input type="checkbox" data-astrology-category-master> <strong>All categories</strong></label></div><p class="relphi-question-prompt">Checked evidence is factored into these suggestions. Check or clear a category box to change every question in that category at once. The All categories box controls the entire suggestion set. Use the checked questions and shared toolbar to change question settings.</p>'+questionSettingsBar(session.draft,{link:false,import:true})+questions+'<div class="relphi-astrology-own-question">'+questionEditBox(questionList.length)+'<label><span>Your question</span><input type="text" data-astrology-own-question value="'+escapeHtml(session?.astrologyOwnQuestion||'')+'" placeholder="Write your own question…"></label></div></section></div>';
+    return '<div class="relphi-astrology-analysis"><section class="relphi-astrology-questions"><div class="relphi-astrology-question-head"><h4>Suggested questions</h4></div>'+
+      questionSettingsBar(session.draft,{link:false,import:true,bulk:false})+questions+
+      '<div class="relphi-astrology-own-question">'+questionEditBox(questionList.length)+'<label><span>Your question</span><input type="text" data-astrology-own-question value="'+escapeHtml(session?.astrologyOwnQuestion||'')+'" placeholder="Write your own question…"></label></div>'+
+      '<details class="relphi-astrology-advanced relphi-astrology-more" data-astrology-more '+(session.astrologyMore?'open':'')+'><summary><strong>More questions</strong><span>'+additional.length+' more</span></summary><div class="relphi-astrology-advanced-body"><label class="relphi-question-select-all"><input type="checkbox" id="relphiSelectAllQuestions" aria-label="Select all questions for editing"> <span>Select all questions</span></label>'+more+'</div></details></section>'+
+      '<details class="relphi-astrology-advanced relphi-astrology-evidence-disclosure" data-astrology-evidence-disclosure '+(session.astrologyEvidenceOpen?'open':'')+'><summary><strong>Evidence</strong><span>'+enabled.size+' of '+analysis.evidence.length+'</span></summary><div class="relphi-astrology-advanced-body">'+evidenceControls+'<section><h4>Card Hits</h4><div class="relphi-evidence-list">'+hits+'</div></section>'+skyChannels+'<section><h4>Patterns & concentrations</h4><div class="relphi-evidence-list">'+summary+'</div></section>'+diagnostic+'</div></details></div>';
   }
   function astrologySavedSkies() {
     try {
@@ -2632,17 +2616,16 @@
     const selectedId=value.startsWith('saved:')?value.slice(6):'';
     const records=astrologySavedSkies();
     const inherited=!isB&&session.astrologyInheritedConnectorId&&selectedId===String(session.astrologyInheritedConnectorId);
-    const label=isB?'Sky B':'Sky A';
+    const label=isB?'Sky B':Number(session.astrologySkyCount)>1?'Sky A':'Sky';
     return '<div class="relphi-astrology-sky-source" data-astrology-sky-slot="'+slot+'">'+
       '<div class="relphi-astrology-sky-source-head"><strong>'+label+'</strong>'+
-        (inherited?'<span class="relphi-astrology-inherited-sky">Connected · '+escapeHtml(session.astrologyInheritedConnectorName||'Drawing Board')+'</span>':'')+
+        (inherited?'<span class="relphi-astrology-inherited-sky">Connected</span>':'')+
         (isB?'<button type="button" class="relphi-button relphi-button--quiet relphi-remove-astrology-sky" data-remove-astrology-sky="B" '+(disabled?'disabled':'')+'>Remove</button>':'')+
       '</div>'+
       '<select aria-label="'+(isB?'Second sky':'Primary sky')+'" data-astrology-sky-source="'+slot+'" '+(disabled?'disabled':'')+'>'+
         '<option value="here-now" '+(value==='here-now'?'selected':'')+'>Here & Now</option>'+
         (records.length?'<optgroup label="Saved Skies">'+astrologySavedSkyOptions(selectedId)+'</optgroup>':'')+
       '</select>'+
-      (inherited?'<small class="relphi-astrology-inherited-note">Using the sky already connected to the Drawing Board. Choose another source here to replace it for this reading only.</small>':'')+
       (records.length?'':'<small class="relphi-saved-sky-empty">No Saved Skies were found in the shared Sky Chart library.</small>')+
     '</div>';
   }
@@ -2657,42 +2640,24 @@
       return {latitude:p.lat??p.latitude,longitude:p.lon??p.longitude,timeZone:p.tz??p.timeZone,location:p.loc??p.location};
     } catch (_) { return {}; }
   }
-  function astrologySetField(id,value) {
-    const field=document.getElementById(id); if(!field)return false;
-    field.value=value==null?'':String(value);
-    field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));return true;
+  function astrologyCalculateHereNow(houseSystem) {
+    const packet=astrologyWhereWhenPacket();
+    const bridge=optionsBridge();
+    if(!bridge?.calculateReadingSky)throw new Error('Sky calculator failed to load. Reload Drawing Board.');
+    return bridge.calculateReadingSky({...packet,date:new Date(),timeZone:packet.timeZone||Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC',houseSystem,name:'Here & Now'});
   }
-  function astrologyCalculateHereNow() {
-    return new Promise((resolve,reject)=>{
-      const packet=astrologyWhereWhenPacket();
-      if(packet.latitude==null||packet.longitude==null)return reject(new Error('Set Where and When before using Here & Now.'));
-      const now=new Date(),browserZone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC',zone=packet.timeZone||browserZone;
-      const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:zone,hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(now).filter(p=>p.type!=='literal').map(p=>[p.type,p.value]));
-      const dateTime=parts.year+'-'+parts.month+'-'+parts.day+'T'+(parts.hour==='24'?'00':parts.hour)+':'+parts.minute;
-      astrologySetField('skyCalcTarget','chart');astrologySetField('skyCreatorTarget','chart');astrologySetField('skyCalcDateTime',dateTime);astrologySetField('skyCalcLatitude',packet.latitude);astrologySetField('skyCalcLongitude',packet.longitude);astrologySetField('skyCalcTimeZone',zone);astrologySetField('skyCalcLocation',packet.location||'Here & Now');astrologySetField('skyCalcName','Here & Now');
-      const startedAt=Date.now(),onCalculated=event=>{
-        const result=event.detail;if(!result||result.target!=='chart'||!result.placements||!Object.keys(result.placements).length)return;
-        cleanup();resolve({name:'Here & Now',placements:clone(result.placements),calcProfile:{...(result.calcProfile||{}),source:'here-and-now'}});
-      },cleanup=()=>window.removeEventListener('relphi:sky-calculated',onCalculated);
-      window.addEventListener('relphi:sky-calculated',onCalculated);
-      const direct=typeof runSkyCalculation==='function'?runSkyCalculation('chart'):null;
-      if(direct&&typeof direct.then==='function')direct.then(ok=>{if(!ok){cleanup();reject(new Error(document.getElementById('skyCalcStatus')?.textContent||'Here & Now could not be calculated.'))}}).catch(error=>{cleanup();reject(error)});
-      else {const button=document.getElementById('skyCalcRun');if(!button){cleanup();return reject(new Error('Sky calculation is unavailable.'))}button.click()}
-      setTimeout(()=>{if(Date.now()-startedAt>=15000){cleanup();reject(new Error('Here & Now calculation timed out.'))}},15100);
-    });
-  }
-  async function astrologyResolveSource(source) {
-    if(String(source||'')==='here-now')return astrologyCalculateHereNow();
+  async function astrologyResolveSource(source,houseSystem) {
+    if(String(source||'')==='here-now')return astrologyCalculateHereNow(houseSystem);
     const saved=astrologyResolveSavedSky(source);if(saved)return clone(saved);
     throw new Error('Choose a valid sky source.');
   }
   function astrologyHouseSystemMarkup(session,disabled=false) {
     const value=window.RelphiSkyConnector?.houseSystem?.()||'whole-sign',options=[['whole-sign','Whole Sign'],['equal-house','Equal House'],['porphyry','Porphyry'],['placidus','Placidus'],['alcabitius','Alcabitius'],['regiomontanus','Regiomontanus'],['campanus','Campanus'],['koch','Koch']];
     return '<details class="relphi-astrology-advanced" data-astrology-advanced '+(session.astrologyAdvanced?'open':'')+'>'+
-      '<summary><strong>Advanced</strong><span>House system · '+escapeHtml(options.find(([v])=>v===value)?.[1]||'Whole Sign')+'</span></summary>'+
+      '<summary><strong>Houses</strong><span>'+escapeHtml(options.find(([v])=>v===value)?.[1]||'Whole Sign')+'</span></summary>'+
       '<div class="relphi-astrology-advanced-body">'+
-        '<p>Only change this if you intentionally want a different house division for this reading.</p>'+
-        '<label class="relphi-astrology-house-system"><span>House system</span><select data-astrology-house-system '+(disabled?'disabled':'')+'>'+options.map(([v,n])=>'<option value="'+v+'" '+(value===v?'selected':'')+'>'+n+'</option>').join('')+'</select><small>Shared with Sky Connector; both skies use this system. Saved Skies stay house-system-neutral.</small></label>'+
+        
+        '<label class="relphi-astrology-house-system"><span>House system</span><select data-astrology-house-system '+(disabled?'disabled':'')+'>'+options.map(([v,n])=>'<option value="'+v+'" '+(value===v?'selected':'')+'>'+n+'</option>').join('')+'</select><small>Shared with Sky Connector.</small></label>'+
       '</div>'+
     '</details>';
   }
@@ -2701,13 +2666,12 @@
     const count=Math.max(1,Math.min(2,Number(session.astrologySkyCount)||1));
     return '<section class="relphi-referent-panel relphi-astrology-surface">'+
       ''+
-      astrologyHouseSystemMarkup(session,disabled)+
       '<div class="relphi-astrology-sky-sources">'+
         (count>0?astrologySkySourceMarkup('A',session,disabled):'')+
         (count>1?astrologySkySourceMarkup('B',session,disabled):'')+
         (count<2?'<button type="button" class="relphi-add-sky" data-add-astrology-sky '+(disabled?'disabled':'')+'>+ Compare a second sky</button>':'')+
-      '</div>'+
-      (count?'<div class="relphi-astrology-bridge-status"><strong>Sky connection</strong><span data-astrology-sky-status>'+(session.astrologyAnalysis?escapeHtml([session.astrologyResolved?.skyA,session.astrologyResolved?.skyB].filter(sky=>sky?.houseError).map(sky=>(sky.name||'Sky')+': '+sky.houseError+' House evidence omitted.').join(' ')||'Review the evidence below. Select suggested questions or write your own before starting the reading.'):'Ready to connect.')+'</span><button type="button" id="relphiConnectSky" '+(disabled?'disabled':'')+'>Use '+(count>1?'These Skies':'This Sky')+'</button></div>':'')+
+      '</div>'+astrologyHouseSystemMarkup(session,disabled)+
+      (count?'<div class="relphi-astrology-bridge-status"><span data-astrology-sky-status>'+(session.astrologyAnalysis?escapeHtml([session.astrologyResolved?.skyA,session.astrologyResolved?.skyB].filter(sky=>sky?.houseError).map(sky=>(sky.name||'Sky')+': '+sky.houseError+' House evidence omitted.').join(' ')||'Sky ready.') :'Choose a sky.')+'</span><button type="button" id="relphiConnectSky" '+(disabled?'disabled':'')+'>'+(session.astrologyAnalysis?'Refresh':count>1?'Use skies':'Use sky')+'</button></div>':'')+
       (session.astrologyAnalysis?astrologyAnalysisMarkup(session.astrologyAnalysis,session):'')+
       '</section>';
   }
@@ -2848,7 +2812,7 @@
   }
 
   function questionSettingsBar(draft,options={}) {
-    return '<div class="relphi-question-toolbar"><label class="relphi-question-select-all"><input type="checkbox" id="relphiSelectAllQuestions" aria-label="Select all questions for editing"> <span>Select all</span></label><div class="relphi-question-toolbar-actions">'+questionSettingsCogMarkup()+(options.import?questionImportButtonMarkup(options.disabled):'')+'</div></div>'+questionSettingsToolbarMarkup(draft,options);
+    return '<div class="relphi-question-toolbar">'+(options.bulk===false?'':'<label class="relphi-question-select-all"><input type="checkbox" id="relphiSelectAllQuestions" aria-label="Select all questions for editing"> <span>Select all</span></label>')+'<div class="relphi-question-toolbar-actions">'+questionSettingsCogMarkup()+(options.import?questionImportButtonMarkup(options.disabled):'')+'</div></div>'+questionSettingsToolbarMarkup(draft,options);
   }
   function questionEditBox(index,checked=false) {
     return '<label class="relphi-question-settings-select"><input type="checkbox" data-question-select="'+index+'" aria-label="Edit settings for question '+(index+1)+'" '+(checked?'checked':'')+'> Edit</label>';
@@ -3158,7 +3122,7 @@
       };
       drawer.querySelectorAll('[data-astrology-category-toggle]').forEach(toggle=>{
         const category=toggle.dataset.astrologyCategoryToggle;
-        syncToggle(toggle,questions.filter(box=>box.dataset.astrologyQuestionCategory===category));
+        syncToggle(toggle,[...toggle.closest('.relphi-astrology-question-group').querySelectorAll('[data-astrology-question]')]);
       });
       const master=drawer.querySelector('[data-astrology-category-master]');
       if(master)syncToggle(master,questions);
@@ -3166,14 +3130,17 @@
     drawer.querySelectorAll('[data-astrology-question]').forEach(box=>box.addEventListener('change',()=>{rememberAstrologyQuestionSelection(box);syncAstrologyCategoryBoxes();}));
     drawer.querySelectorAll('[data-astrology-category-toggle]').forEach(toggle=>toggle.addEventListener('change',()=>{
       const category=toggle.dataset.astrologyCategoryToggle;
-      drawer.querySelectorAll('[data-astrology-question]').forEach(box=>{if(box.dataset.astrologyQuestionCategory!==category)return;box.checked=toggle.checked;rememberAstrologyQuestionSelection(box);});
+      toggle.closest('.relphi-astrology-question-group').querySelectorAll('[data-astrology-question]').forEach(box=>{box.checked=toggle.checked;rememberAstrologyQuestionSelection(box);});
       syncAstrologyCategoryBoxes();
     }));
     drawer.querySelector('[data-astrology-category-master]')?.addEventListener('change',event=>{
       drawer.querySelectorAll('[data-astrology-question]').forEach(box=>{box.checked=event.target.checked;rememberAstrologyQuestionSelection(box);});
       syncAstrologyCategoryBoxes();
     });
+    drawer.querySelector('#relphiSelectAllQuestions')?.addEventListener('change',()=>{drawer.querySelectorAll('[data-astrology-question]').forEach(rememberAstrologyQuestionSelection);syncAstrologyCategoryBoxes();});
     syncAstrologyCategoryBoxes();
+    drawer.querySelector('[data-astrology-more]')?.addEventListener('toggle',event=>{session.astrologyMore=event.currentTarget.open;});
+    drawer.querySelector('[data-astrology-evidence-disclosure]')?.addEventListener('toggle',event=>{session.astrologyEvidenceOpen=event.currentTarget.open;});
     drawer.querySelector('[data-astrology-advanced]')?.addEventListener('toggle',event=>{session.astrologyAdvanced=!!event.currentTarget.open;});
     drawer.querySelector('[data-astrology-house-system]')?.addEventListener('change',event=>{window.RelphiSkyConnector?.setHouseSystem?.(event.target.value);session.astrologyAdvanced=true;session.astrologyAnalysis=null;session.astrologyResolved=null;renderOptions(root);});
     drawer.querySelectorAll('[data-astrology-sky-source]').forEach(select=>select.addEventListener('change',()=>{
@@ -3188,7 +3155,7 @@
       if(button){button.disabled=true;button.textContent='Preparing…'} if(status)status.textContent='Resolving the selected sky'+(mode==='AB'?'s':'')+'…';
       try{
         const houseSystem=window.RelphiSkyConnector?.houseSystem?.()||'whole-sign',bridge=optionsBridge();
-        const resolve=async source=>{const sky=await astrologyResolveSource(source);try{return bridge.resolveSkyHouses(sky,houseSystem);}catch(error){const placements=clone(sky.placements||sky.positions||sky.points||sky.bodies||{});for(const item of Object.values(placements)){if(item&&typeof item==='object'){delete item.house;delete item.houseNumber;delete item.houseSystem;}}for(const key of ['_houseCusps','_houseSystem','_houseCalculation'])delete placements[key];return {...sky,placements,houseSystem,houseError:error.message};}};
+        const resolve=async source=>{const sky=await astrologyResolveSource(source,houseSystem);if(source==='here-now')return sky;try{return bridge.resolveSkyHouses(sky,houseSystem);}catch(error){const placements=clone(sky.placements||sky.positions||sky.points||sky.bodies||{});for(const item of Object.values(placements)){if(item&&typeof item==='object'){delete item.house;delete item.houseNumber;delete item.houseSystem;}}for(const key of ['_houseCusps','_houseSystem','_houseCalculation'])delete placements[key];return {...sky,placements,houseSystem,houseError:error.message};}};
         const skyA=await resolve(session.astrologySkyASource||'here-now');
         const skyB=mode==='AB'?await resolve(session.astrologySkyBSource||'here-now'):null;
         if(optionsSession!==session||session.path!=='astro'||!configuringCrafted())return;
@@ -3202,9 +3169,9 @@
         window.dispatchEvent(new CustomEvent('relphi:astrological-tarot-skies-ready',{detail:clone(session.astrologyResolved)}));
         if(status)status.textContent=(skyA.name||'Sky A')+(skyB?' + '+(skyB.name||'Sky B'):'')+' ready.';
         renderOptions(root);
-        showBoardToast('The selected sky'+(skyB?'s are':' is')+' loaded into the Astrological Tarot Reading. The next draw can now use real placement data.',{title:'Astrological Tarot Reading',duration:6200});
+
       }catch(error){if(status)status.textContent=error.message||'The selected sky could not be prepared.';showBoardToast(error.message||'The selected sky could not be prepared.',{title:'Astrological Tarot Reading',duration:6200})}
-      finally{if(button?.isConnected){button.disabled=false;button.textContent='Use '+(count>1?'These Skies':'This Sky')}}
+      finally{if(button?.isConnected){button.disabled=false;button.textContent=session.astrologyAnalysis?'Refresh':count>1?'Use skies':'Use sky'}}
     });
 
     drawer.querySelectorAll('[data-template-id]').forEach(button=>button.addEventListener('click',()=>{
@@ -3435,7 +3402,7 @@
         if(own&&!ownPack){showBoardToast('Choose a sub-pack for your authored question.',{title:'Astrological Tarot Reading',duration:4200});drawer.querySelector('[data-astrology-own-question]')?.focus();return}
         if(own)chosen.push({text:own,...ownSettings,source:'authored'});
         if(!chosen.length){showBoardToast('Select at least one suggested question or write your own.',{title:'Astrological Tarot Reading',duration:4200});return}
-        const accepted=chosen.slice(0,MAX_POSITIONS);draft.labels=accepted.map(q=>q.text);draft.positionPacks=accepted.map(q=>q.pack||'full');draft.positionSettings=accepted.map(q=>({pack:q.pack||'full',cardCount:q.cardCount||1,reversals:q.reversals!==false,repeats:!!q.repeats,source:q.source||'suggested'}));draft.templateId='';draft.basedOnTemplateId='';draft.templateName='Astrological Tarot Reading';session.astrologyChosenQuestions=accepted.map(q=>({text:q.text,pack:q.pack||'full',source:q.source||'suggested'}));
+        const accepted=chosen.slice(0,MAX_POSITIONS);draft.labels=accepted.map(q=>q.text);draft.positionPacks=accepted.map(q=>q.pack||'full');draft.positionSettings=accepted.map(q=>({pack:q.pack||'full',cardCount:q.cardCount||1,reversals:q.reversals!==false,repeats:!!q.repeats,source:q.source||'suggested'}));draft.templateId='';draft.basedOnTemplateId='';draft.templateName='Astrological Tarot Reading';session.astrologyChosenQuestions=accepted.map(q=>({text:q.text,pack:q.pack||'full',source:q.source||'suggested',...(q.proposition?{proposition:q.proposition}:{})}));
       }
       applyOptions(root);
     });
