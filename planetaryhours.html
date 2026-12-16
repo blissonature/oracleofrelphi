@@ -1460,14 +1460,18 @@
   .ph-calendar-date { margin:.15rem 0; text-align:left; font-size:clamp(1.05rem,2.5vw,1.45rem); line-height:1.25; font-weight:850; }
   .ph-calendar-frame-note { margin:.3rem 0 0; max-width:40rem; color:var(--relphi-board-muted); font-size:.85rem; line-height:1.45; }
   .ph-calendar-nav { grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; width:100%; }
-  .ph-calendar-date-navigation:not([hidden]) { display:grid; flex:1 1 20rem; grid-template-columns:44px minmax(0,1fr) auto 44px; align-items:center; gap:.4rem; min-width:0; }
+  .ph-calendar-date-navigation { display:grid; flex:1 1 30rem; grid-template-columns:44px minmax(0,1fr) auto 44px; align-items:center; gap:.4rem; min-width:0; }
+  .ph-calendar-date-navigation[data-view="hour"] { grid-template-columns:minmax(0,1fr); }
+  .ph-calendar-when-fields { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:.4rem; min-width:0; }
+  .ph-calendar-when-fields label { min-width:0; margin:0; }
+  .ph-calendar-when-fields input { box-sizing:border-box; width:100%; min-width:0; min-height:44px; padding:.45rem .5rem; border:1px solid var(--relphi-board-line-strong); border-radius:var(--relphi-radius-md); background:var(--relphi-board-surface); color:var(--relphi-board-ink); font:750 .82rem/1.2 Montserrat,Arial,sans-serif; font-variant-numeric:tabular-nums; }
+  .ph-calendar-date-navigation button[hidden] { display:none; }
   .ph-calendar-hour-view { margin-top:1rem; min-width:0; }
   .ph-calendar-hour-view[hidden], .ph-calendar-secondary-controls[hidden], .ph-calendar-day-view[hidden], .ph-calendar-month-view[hidden], .ph-calendar-date-navigation[hidden] { display:none; }
   .ph-calendar-view-toggle { display:inline-flex; align-items:center; border-bottom:1px solid var(--relphi-board-line); gap:0; }
   .ph-calendar-nav button { box-sizing:border-box; min-height:44px; margin:0; border:1px solid var(--relphi-board-line-strong); border-radius:var(--relphi-radius-md); background:var(--relphi-board-surface); color:var(--relphi-board-ink); font:800 .82rem/1.15 Montserrat,Arial,sans-serif; box-shadow:none; }
   .ph-calendar-nav button { min-width:44px; padding:.5rem .7rem; cursor:pointer; }
   .ph-calendar-today { padding-inline:.85rem; color:var(--relphi-board-red-dark); }
-  .ph-calendar-date-jump { text-align:center; }
   .ph-calendar-view-toggle button { min-width:0; min-height:44px; margin:0; padding:.5rem .85rem; border:0; border-bottom:2px solid transparent; border-radius:0; background:transparent; box-shadow:none; color:var(--relphi-board-muted); font-weight:850; }
   .ph-calendar-view-toggle button.is-active { border-bottom-color:var(--relphi-board-red); color:var(--relphi-board-red-dark); background:transparent; }
   .ph-calendar-nav button:hover,
@@ -1783,7 +1787,11 @@
     .ph-calendar-header { align-items:start; grid-template-columns:minmax(0,1fr); }
     .ph-calendar-record { justify-self:start; }
     .ph-calendar-nav { align-items:stretch; }
-    .ph-calendar-date-navigation:not([hidden]) { flex-basis:100%; }
+    .ph-calendar-date-navigation { flex-basis:100%; grid-template-columns:44px minmax(0,1fr) 44px; }
+    .ph-calendar-when-fields { grid-column:1/-1; grid-row:1; }
+    .ph-calendar-date-navigation:not([data-view="hour"]) #calendarPrevDay { grid-row:2; grid-column:1; }
+    .ph-calendar-date-navigation:not([data-view="hour"]) #calendarToday { grid-row:2; grid-column:2; }
+    .ph-calendar-date-navigation:not([data-view="hour"]) #calendarNextDay { grid-row:2; grid-column:3; }
     .ph-calendar-view-toggle { width:max-content; }
       .ph-calendar-timeline::before { left:3.7rem; }
     .ph-calendar-hour { grid-template-columns:3.15rem minmax(0,1fr); gap:.55rem; }
@@ -2109,9 +2117,9 @@
 <div id="nav-placeholder"></div>
 <main class="planetary-page">
 
-  <section class="ph-panel ph-settings ph-where-when-shell" id="controls" aria-label="Planetary calendar where and when">
+  <section class="ph-panel ph-settings ph-where-when-shell" id="controls" aria-label="Planetary calendar location settings">
     <details id="settingsDetails">
-      <summary><span class="ph-where-when-title">Where and When</span><span class="ph-settings-summary" id="settingsSummary">—</span></summary>
+      <summary><span class="ph-where-when-title">Where</span><span class="ph-settings-summary" id="settingsSummary">—</span></summary>
       <div class="ph-settings-body ph-where-when-editor">
         <span class="ph-sr-only" id="localClock" aria-hidden="true">--:--</span>
 
@@ -2136,23 +2144,6 @@
           </div>
         </fieldset>
 
-        <fieldset class="ph-where-when-section">
-          <legend>When</legend>
-          <input checked id="useSystem" type="checkbox" hidden aria-hidden="true"/>
-          <div class="ph-where-when-now-row">
-            <button class="ph-where-when-button secondary" id="useNow" type="button">Current local time</button>
-            <span>Use the current instant at this location.</span>
-          </div>
-          <div class="ph-where-when-grid" id="manualTime">
-            <label class="ph-where-when-label">Date
-              <input class="ph-where-when-input" id="datePick" type="date"/>
-            </label>
-            <label class="ph-where-when-label">Local time
-              <input class="ph-where-when-input" id="timePick" type="time"/>
-            </label>
-          </div>
-        </fieldset>
-
         <details class="ph-where-when-advanced">
           <summary>Advanced settings</summary>
           <div class="ph-where-when-advanced-body">
@@ -2173,7 +2164,7 @@
         </details>
         <div class="ph-where-when-footer">
           <button class="ph-where-when-button secondary" id="cancelWhereWhen" type="button">Cancel</button>
-          <button class="ph-where-when-button primary" id="applyDT" type="button">Use This Where and When</button>
+          <button class="ph-where-when-button primary" id="applyDT" type="button">Use This Location</button>
         </div>
       </div>
     </details>
@@ -2196,7 +2187,15 @@
         </div>
         <div class="ph-calendar-date-navigation" id="calendarDateNavigation">
         <button class="ph-calendar-nav-button" id="calendarPrevDay" type="button" aria-label="Previous planetary day">←</button>
-        <button class="ph-calendar-date-jump" id="calendarChooseDate" type="button" aria-controls="settingsDetails">Choose date…</button>
+        <input checked id="useSystem" type="checkbox" hidden aria-hidden="true"/>
+        <div class="ph-calendar-when-fields" id="manualTime">
+            <label class="ph-where-when-label"><span class="ph-sr-only">Date</span>
+              <input class="ph-where-when-input" id="datePick" type="date"/>
+            </label>
+            <label class="ph-where-when-label"><span class="ph-sr-only">Local time</span>
+              <input class="ph-where-when-input" id="timePick" type="time"/>
+            </label>
+          </div>
         <button class="ph-calendar-today" id="calendarToday" type="button">Today</button>
         <button class="ph-calendar-nav-button" id="calendarNextDay" type="button" aria-label="Next planetary day">→</button>
         </div>
@@ -2535,7 +2534,6 @@
     settingsSummary: document.getElementById('settingsSummary'),
     echo: document.getElementById('echo'),
     useSystem: document.getElementById('useSystem'),
-    useNow: document.getElementById('useNow'),
     cancelWhereWhen: document.getElementById('cancelWhereWhen'),
     manualTime: document.getElementById('manualTime'),
     datePick: document.getElementById('datePick'),
@@ -2599,7 +2597,6 @@
     calendarDisplayNames: document.getElementById('calendarDisplayNames'),
     calendarDisplayReferents: document.getElementById('calendarDisplayReferents'),
     calendarPersonalSource: document.getElementById('calendarPersonalSource'),
-    calendarChooseDate: document.getElementById('calendarChooseDate'),
     calendarPrevDay: document.getElementById('calendarPrevDay'),
     calendarNextDay: document.getElementById('calendarNextDay'),
     calendarToday: document.getElementById('calendarToday'),
@@ -5111,7 +5108,8 @@
         entry[1].setAttribute('aria-pressed',String(active));
       }
     });
-    if (el.calendarDateNavigation) el.calendarDateNavigation.hidden = hour;
+    if (el.calendarDateNavigation) el.calendarDateNavigation.dataset.view = view;
+    [el.calendarPrevDay, el.calendarNextDay, el.calendarToday].forEach(function (control) { if (control) control.hidden = hour; });
     if (el.calendarSecondaryControls) el.calendarSecondaryControls.hidden = hour;
     if (el.calendarViewEyebrow) el.calendarViewEyebrow.textContent = 'Planetary calendar · ' + (month ? 'Month' : hour ? 'Hour' : 'Day');
     if (month) {
@@ -5488,10 +5486,8 @@
 
     const calendarDateLabel = new Date(frame.localNow).toLocaleDateString('en-US', {timeZone: state.tz, weekday:'long', month:'long', day:'numeric', year:'numeric'});
     if (el.dayCalendarDate) el.dayCalendarDate.textContent = calendarDateLabel;
-    if (!document.getElementById('settingsDetails').open) {
-      el.datePick.value = dateInputValueFor(frame.localNow, state.tz);
-      el.timePick.value = timeInputValueFor(frame.localNow, state.tz);
-    }
+    el.datePick.value = dateInputValueFor(frame.localNow, state.tz);
+    el.timePick.value = timeInputValueFor(frame.localNow, state.tz);
     if (el.dayRuler) el.dayRuler.innerHTML = pillFor(day, day.name + ' day');
     el.dayRulerMeta.textContent = '';
     el.sunTimes.textContent = 'Bright hours are from sunrise at ' + fmtHMText(frame.sunrise) + ' to sunset at ' + fmtHMText(frame.sunset) + ', followed by dark hours until next sunrise at ' + fmtHMText(frame.end);
@@ -5616,27 +5612,21 @@
     el.applyLocation.addEventListener('click', function () { applyLocationPreset(matchLocation(el.locationSearch.value)); });
     el.locationSearch.addEventListener('change', function () { const loc = matchLocation(el.locationSearch.value); if (loc) applyLocationPreset(loc); });
     el.tzSelect.addEventListener('change', function () { el.locationNote.innerHTML = '<span class="ph-warning">Timezone changed separately from the selected location. Check that it still matches the intended place.</span>'; rebuild(); });
-    if (el.useNow) el.useNow.addEventListener('click', function () {
-      state.useSystem = true;
-      el.useSystem.checked = true;
-      state.now = new Date();
-      const now = localNow();
-      el.datePick.value = dateInputValueFor(now, state.tz);
-      el.timePick.value = timeInputValueFor(now, state.tz);
-      rebuild();
-    });
     [el.datePick, el.timePick].forEach(function (input) {
-      if (!input) return;
       input.addEventListener('change', function () {
+        if (!el.datePick.value || !el.timePick.value) return;
+        state.useSystem = false;
         el.useSystem.checked = false;
+        setManualDateFromInputs();
+        state.heptagramHourOverride = null;
+        state.calendarEditingHourKey = null;
+        rebuild();
       });
     });
     el.applyDT.addEventListener('click', function () {
       state.lat = safeNumber(el.lat.value, state.lat);
       state.lon = safeNumber(el.lon.value, state.lon);
       state.tz = el.tzSelect.value || state.tz;
-      state.useSystem = el.useSystem.checked;
-      if (!state.useSystem && el.datePick.value && el.timePick.value) setManualDateFromInputs();
       state.heptagramHourOverride = null;
       state.calendarEditingHourKey = null;
       rebuild();
@@ -5817,7 +5807,7 @@
       state.now = addDays(base, delta);
       state.heptagramHourOverride = hourOverride == null ? null : hourOverride;
       if (el.useSystem) el.useSystem.checked = false;
-      if (el.manualTime) { el.manualTime.style.display = 'grid'; if (el.datePick) el.datePick.disabled = false; if (el.timePick) el.timePick.disabled = false; }
+      if (el.manualTime) { if (el.datePick) el.datePick.disabled = false; if (el.timePick) el.timePick.disabled = false; }
       if (el.datePick) el.datePick.value = dateInputValueFor(state.now, state.tz);
       if (el.timePick) el.timePick.value = timeInputValueFor(state.now, state.tz);
       rebuild();
@@ -5901,18 +5891,6 @@
       }
       rebuild();
     });
-    if (el.calendarChooseDate) el.calendarChooseDate.addEventListener('click', function () {
-      const settings = document.getElementById('settingsDetails');
-      if (!settings.open) {
-        const now = localNow();
-        el.datePick.value = dateInputValueFor(now, state.tz);
-        el.timePick.value = timeInputValueFor(now, state.tz);
-        el.useSystem.checked = state.useSystem;
-      }
-      settings.open = true;
-      el.datePick.focus();
-      el.datePick.scrollIntoView({block:'center',behavior:'instant'});
-    });
     if (el.heptagramHour) el.heptagramHour.addEventListener('input', function () { state.heptagramHourOverride = Number(el.heptagramHour.value) || null; rebuild(); });
     if (el.heptagramPrev) el.heptagramPrev.addEventListener('click', function () {
       const current = state.heptagramHourOverride || Number(el.heptagramHour && el.heptagramHour.value) || 1;
@@ -5924,7 +5902,7 @@
       if (current >= 24) { shiftManualDay(1, 1); }
       else { state.heptagramHourOverride = Math.min(24, current + 1); rebuild(); }
     });
-    if (el.heptagramNow) el.heptagramNow.addEventListener('click', function () { state.heptagramHourOverride = null; state.useSystem = true; if (el.useSystem) el.useSystem.checked = true; if (el.manualTime) { el.manualTime.style.display = 'grid'; if (el.datePick) el.datePick.disabled = false; if (el.timePick) el.timePick.disabled = false; } rebuild(); });
+    if (el.heptagramNow) el.heptagramNow.addEventListener('click', function () { state.heptagramHourOverride = null; state.useSystem = true; if (el.useSystem) el.useSystem.checked = true; if (el.manualTime) { if (el.datePick) el.datePick.disabled = false; if (el.timePick) el.timePick.disabled = false; } rebuild(); });
     window.addEventListener('storage', function (event) {
       if (event.key === calendarDisplayStorageKey) {
         syncCalendarDisplayState();
@@ -5952,7 +5930,6 @@
     el.lat.value = state.lat.toFixed(4);
     el.lon.value = state.lon.toFixed(4);
     el.useSystem.checked = state.useSystem;
-    el.manualTime.style.display = 'grid';
     const now = localNow();
     el.datePick.value = dateInputValueFor(now, state.tz);
     el.timePick.value = timeInputValueFor(now, state.tz);
@@ -5962,7 +5939,7 @@
     bindCalendarCopySerializer();
     tickLocalClock();
     setInterval(tickLocalClock, 15000);
-    setInterval(function () { if (state.useSystem) rebuild(); }, 60000);
+    setInterval(function () { if (state.useSystem && document.activeElement !== el.datePick && document.activeElement !== el.timePick) rebuild(); }, 60000);
     rebuild();
   }
 
