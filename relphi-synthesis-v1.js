@@ -116,7 +116,7 @@
       const text=concepts.includes(hostPrinciple)
         ?'How can '+functions+' be brought into coherence through '+field+context(members[0])+'?'
         :'How can '+functions+' contribute to '+focus+' through '+field+context(members[0])+'?';
-      add('jurisdiction:'+id,text,120+Math.min(8,concepts.length),'synthesis',support,{
+      add('jurisdiction:'+id+':'+members.map(subject).join('|'),text,120+Math.min(8,concepts.length),'synthesis',support,{
         kind:'shared-jurisdiction',concepts:[...concepts,hostPrinciple],scope:members[0].skySlot||null,
         statement:words(members.map(e=>e.planet))+' operate within '+field+context(members[0])+', bringing '+functions+' into the jurisdiction of '+host+'.',pack:'full'
       });
@@ -158,7 +158,7 @@
         const q=p.type==='configuration'?'What remains to be understood about the reported '+p.value+' configuration?':questions[p.type];
         add('pattern:'+key(e),q,86+(p.score||0),p.type==='configuration'?'configuration':p.type==='cluster'?'cluster':'pattern',[e],{kind:p.type==='configuration'?'reported-configuration':'concentration'});
       }else if(e.kind==='hit'){
-        if(contained(e.subjectIds))continue;
+        if(contained(e.subjectIds)||e.subjectIds?.some(id=>placementBySubject.has(id)&&!enabled.has(key(placementBySubject.get(id)))))continue;
         add('lens:'+key(e),'What further insight does '+e.value+' offer into this sky?',70+Math.min(12,e.count||0),'card-hit',[e],{kind:'symbolic-lens'});
       }else if(e.kind==='ruler'){
         // A repeated ruler is a lens derived from Card Hits, not another
