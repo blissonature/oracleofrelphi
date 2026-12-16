@@ -563,14 +563,14 @@
 #shortListPanel .relphi-board-toast-action{pointer-events:auto;margin:.62rem 0 0!important;min-height:2.2rem!important;padding:.45rem .72rem!important;border:1px solid #a61712!important;border-radius:7px!important;background:#a61712!important;color:#fff!important;font:inherit!important;font-size:.7rem!important;font-weight:900!important}
 #shortListPanel .relphi-board-toast-close{pointer-events:auto;position:absolute!important;right:.48rem!important;top:.42rem!important;width:1.55rem!important;height:1.55rem!important;padding:0!important;border:0!important;background:transparent!important;color:#5e554f!important;font-size:1.15rem!important;line-height:1!important}
 
-.relphi-attune-reader{position:fixed!important;inset:0!important;z-index:2147482500!important;display:grid!important;place-items:center!important;padding:clamp(.8rem,3vw,1.5rem)!important;background:rgba(31,25,21,.58)!important;backdrop-filter:blur(5px)!important;font-family:Montserrat,Arial,sans-serif!important}
+.relphi-attune-reader:not(.relphi-felt-prompt){position:fixed!important;inset:0!important;z-index:2147482500!important;display:grid!important;place-items:center!important;padding:clamp(.8rem,3vw,1.5rem)!important;background:rgba(31,25,21,.58)!important;backdrop-filter:blur(5px)!important;font-family:Montserrat,Arial,sans-serif!important}
 .relphi-attune-reader,.relphi-attune-reader *{font-family:Montserrat,Arial,sans-serif!important}
-.relphi-attune-shell{position:relative!important;font-family:Montserrat,Arial,sans-serif!important;width:min(42rem,100%)!important;max-height:min(42rem,calc(100dvh - 1.6rem))!important;overflow:auto!important;box-sizing:border-box!important;padding:clamp(1.25rem,3.5vw,2rem)!important;border:1px solid #d9cec5!important;border-radius:16px!important;background:#fffdf8!important;box-shadow:0 26px 70px rgba(27,21,17,.28)!important;color:#211c18!important;text-align:center!important}
-.relphi-attune-shell>.eyebrow{display:block!important;margin:0 0 .55rem!important;color:#a61712!important;font-size:.68rem!important;font-weight:950!important;letter-spacing:.11em!important;text-transform:uppercase!important}
-.relphi-attune-shell h2{max-width:34rem!important;margin:.15rem auto .65rem!important;font-family:Montserrat,Arial,sans-serif!important;font-size:clamp(1.55rem,4vw,2.4rem)!important;font-weight:650!important;line-height:1.18!important;text-wrap:balance!important}
-.relphi-attune-pack{margin:.1rem 0 .9rem!important;color:#6c625b!important;font-size:.72rem!important;font-weight:800!important}
-.relphi-attune-note{max-width:31rem!important;margin:0 auto 1.25rem!important;color:#514942!important;font-size:.82rem!important;line-height:1.5!important}
-.relphi-attune-close{position:absolute!important;right:.65rem!important;top:.55rem!important;z-index:3!important;width:2rem!important;height:2rem!important;padding:0!important;border:0!important;background:#fffdf8!important;color:#5a514a!important;font-size:1.5rem!important;line-height:1!important}
+.relphi-attune-reader:not(.relphi-felt-prompt) .relphi-attune-shell{position:relative!important;font-family:Montserrat,Arial,sans-serif!important;width:min(42rem,100%)!important;max-height:min(42rem,calc(100dvh - 1.6rem))!important;overflow:auto!important;box-sizing:border-box!important;padding:clamp(1.25rem,3.5vw,2rem)!important;border:1px solid #d9cec5!important;border-radius:16px!important;background:#fffdf8!important;box-shadow:0 26px 70px rgba(27,21,17,.28)!important;color:#211c18!important;text-align:center!important}
+.relphi-attune-reader:not(.relphi-felt-prompt) .relphi-attune-shell>.eyebrow{display:block!important;margin:0 0 .55rem!important;color:#a61712!important;font-size:.68rem!important;font-weight:950!important;letter-spacing:.11em!important;text-transform:uppercase!important}
+.relphi-attune-reader:not(.relphi-felt-prompt) .relphi-attune-shell h2{max-width:34rem!important;margin:.15rem auto .65rem!important;font-family:Montserrat,Arial,sans-serif!important;font-size:clamp(1.55rem,4vw,2.4rem)!important;font-weight:650!important;line-height:1.18!important;text-wrap:balance!important}
+.relphi-attune-reader:not(.relphi-felt-prompt) .relphi-attune-pack{margin:.1rem 0 .9rem!important;color:#6c625b!important;font-size:.72rem!important;font-weight:800!important}
+.relphi-attune-reader:not(.relphi-felt-prompt) .relphi-attune-note{max-width:31rem!important;margin:0 auto 1.25rem!important;color:#514942!important;font-size:.82rem!important;line-height:1.5!important}
+.relphi-attune-reader:not(.relphi-felt-prompt) .relphi-attune-close{position:absolute!important;right:.65rem!important;top:.55rem!important;z-index:3!important;width:2rem!important;height:2rem!important;padding:0!important;border:0!important;background:#fffdf8!important;color:#5a514a!important;font-size:1.5rem!important;line-height:1!important}
 .relphi-attune-actions{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:.55rem!important;max-width:31rem!important;margin:0 auto!important}
 .relphi-attune-actions--single{grid-template-columns:minmax(0,1fr)!important}
 .relphi-attune-physical-instruction{max-width:31rem!important;margin:0 auto .85rem!important;padding:.62rem .72rem!important;border-left:3px solid #b81712!important;border-radius:6px!important;background:#fff5f2!important;color:#4f4640!important;font-size:.76rem!important;font-weight:650!important;line-height:1.42!important;text-align:left!important}
@@ -665,9 +665,9 @@ body.relphi-attune-open{overflow:hidden!important}
 
 @media (max-width:640px){
   #shortListPanel .relphi-board-toast{position:fixed!important;left:.55rem!important;right:.55rem!important;top:auto!important;bottom:max(.55rem,env(safe-area-inset-bottom))!important;width:auto!important;z-index:2147482400!important}
-  .relphi-attune-reader{padding:0!important;place-items:stretch!important}
-  .relphi-attune-shell{width:100vw!important;height:100dvh!important;max-height:100dvh!important;border:0!important;border-radius:0!important;padding:1.15rem .8rem max(1rem,env(safe-area-inset-bottom))!important}
-  .relphi-attune-shell h2{font-size:clamp(1.5rem,7vw,2rem)!important}
+  .relphi-attune-reader:not(.relphi-felt-prompt){padding:0!important;place-items:stretch!important}
+  .relphi-attune-reader:not(.relphi-felt-prompt) .relphi-attune-shell{width:100vw!important;height:100dvh!important;max-height:100dvh!important;border:0!important;border-radius:0!important;padding:1.15rem .8rem max(1rem,env(safe-area-inset-bottom))!important}
+  .relphi-attune-reader:not(.relphi-felt-prompt) .relphi-attune-shell h2{font-size:clamp(1.5rem,7vw,2rem)!important}
   .relphi-attune-actions{grid-template-columns:1fr!important}
   .relphi-attune-search-results{grid-template-columns:repeat(2,minmax(0,1fr))!important;max-height:none!important}
 }
@@ -3586,13 +3586,13 @@ body.relphi-attune-open{overflow:hidden!important}
 /* Keep the question header visible and prevent Safari pull-to-refresh gestures
    from escaping an open Attune or Focus reader. */
 
-html:has(.relphi-attune-reader),html:has(.relphi-focus-reader){
+html:has(.relphi-attune-reader:not(.relphi-felt-prompt)),html:has(.relphi-focus-reader){
   overscroll-behavior-y:none!important;
 }
-body:has(.relphi-attune-reader),body:has(.relphi-focus-reader){
+body:has(.relphi-attune-reader:not(.relphi-felt-prompt)),body:has(.relphi-focus-reader){
   overscroll-behavior-y:none!important;
 }
-.relphi-attune-reader,.relphi-focus-reader{
+.relphi-attune-reader:not(.relphi-felt-prompt),.relphi-focus-reader{
   overscroll-behavior:contain!important;
   touch-action:pan-y!important;
 }
@@ -3716,6 +3716,11 @@ body:has(.relphi-attune-reader),body:has(.relphi-focus-reader){
 #shortListPanel .relphi-felt-prompt{justify-content:center;align-items:center;text-align:center}
 #shortListPanel .relphi-felt-prompt p{max-width:34ch}
 #shortListPanel .relphi-felt-prompt .relphi-fan-footer{justify-content:center;flex-wrap:wrap}
+#shortListPanel .relphi-felt-prompt .relphi-attune-shell{display:flex;flex-direction:column;align-items:center;width:min(100%,36rem);max-height:100%;min-height:0;overflow:auto;padding:.75rem;box-sizing:border-box}
+#shortListPanel .relphi-felt-prompt .relphi-attune-shell>.eyebrow{color:inherit;font-size:.72rem;letter-spacing:.06em;font-weight:700;margin-bottom:.55rem}
+#shortListPanel .relphi-felt-prompt .relphi-attune-shell h2{font-size:clamp(1.15rem,2.5vw,1.65rem);text-wrap:balance;overflow-wrap:anywhere}
+#shortListPanel .relphi-felt-prompt .relphi-attune-shell p{max-width:52ch;line-height:1.5}
+#shortListPanel .relphi-felt-prompt .relphi-attune-pack{font-size:.72rem;opacity:.9}
 
 
 /* Option A: one unobtrusive page wordmark in the existing floating-logo clearance.
