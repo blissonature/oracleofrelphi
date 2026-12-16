@@ -1329,6 +1329,7 @@
   function openBoardSettings(root=panel()) {
     if(!root)return;
     dismissReadingRecord(root);
+    closeAttune();
     if(settingsOpen){if(configuringCrafted()){root.querySelector('.relphi-board-configuration summary')?.click();return;}cancelBoardSettings(root);return;}
     settingsMode='free';
     settingsOpen=true;
@@ -4131,7 +4132,7 @@
   function openAttune(index,freeManual=false) {
     const root=panel();
     const item=focusItem(index,root);
-    if (!canDraw() || !root || (!freeManual&&(!(surfaceReadingSession || recursionActive() || craftedReadingActive()) || !isEmptyItem(item)))) return false;
+    if (!canDraw() || !root || activeDraw || (!freeManual&&(!(surfaceReadingSession || recursionActive() || craftedReadingActive()) || !isEmptyItem(item)))) return false;
     const polarity=polarityRound(index);
     if(polarity&&nextUndrawnNativeIndex(root)!==index)return false;
     dismissReadingRecord(root);
@@ -4145,15 +4146,14 @@
     const keywordMode=meta.keywordMatchMode==='all'?'all':'any';
     const cardSource=freeManual?'physical':String(meta.cardSource||'digital')==='physical'?'physical':'digital';
     const cardCount=Math.max(1,Number(meta.cardCount)||1),linkTo=String(meta.linkTo??'');
-    if(cardSource==='digital'&&linkTo===''){attuneIndex=-1;drawInto(item,index);return true;}
     const questionCardCount=Math.max(1,Number(meta.questionCardCount)||cardCount);
     const questionCardIndex=Math.max(0,Number(meta.questionCardIndex)||0);
     const linkedIndex=linkTo!==''?Number(linkTo):null,linkedCard=Number.isInteger(linkedIndex)?cardAt(linkedIndex,root):null;
     if(linkedCard?.dataset.rowFaceDown==='true'){closeAttune();showBoardToast('Turn over the original linked card first.',{title:'Shared card'});return false;}
 
-    // Keyword sub-packs are question-specific. Load the current question's tags
-    // before either digital drawing or physical-card lookup.
-    if(scope==='tags'){
+    // Digital drawInto applies question-specific settings at its transaction
+    // boundary. Manual lookup needs the keyword scope before searching.
+    if(scope==='tags'&&cardSource==='physical'){
       const live=optionsBridge()?.capture?.();
       if(live){
         live.rowSelectedTags=keywordTags.slice();
@@ -4163,13 +4163,16 @@
     }
 
     const reader=document.createElement('section');
-    reader.className='relphi-attune-reader';
+    const onFelt=cardSource==='digital';
+    const workspace=onFelt?root.querySelector('.card-row-workspace'):null;
+    if(onFelt&&!workspace){closeAttune();return false;}
+    reader.className='relphi-attune-reader'+(onFelt?' relphi-felt-prompt':'');
     reader.dataset.attuneScope=scope;
     reader.dataset.attuneCardSource=cardSource;
     reader.dataset.attuneSelectedCard='';
     reader.dataset.attuneOrientation=cardSource==='physical'?'':'upright';
     reader.setAttribute('role','dialog');
-    reader.setAttribute('aria-modal','true');
+    if(!onFelt)reader.setAttribute('aria-modal','true');
     reader.setAttribute('aria-label','Attune to the Referent');
     const scopeLabel=SURFACE_PACK_LABELS[Object.keys(SURFACE_PACK_BY_KIND).find(key=>SURFACE_PACK_BY_KIND[key]===scope)] || (scope==='full'?'Full Pack':scope || 'Full Pack');
     const packLine='Assigned pack · '+escapeHtml(scopeLabel)+(keywordTags.length?' · '+escapeHtml(keywordTags.join(keywordMode==='all'?' + ':' / ')):'')+(questionCardCount>1?' · Card '+(questionCardIndex+1)+' of '+questionCardCount:'')+(linkedCard?' · shares Question '+(linkedIndex+1)+' card':'');
@@ -4177,7 +4180,7 @@
     let actionMarkup='';
     let searchMarkup='';
     if(linkedCard){
-      actionMarkup='<div class="relphi-attune-actions relphi-attune-actions--single"><button type="button" class="primary" data-attune-shared>Continue with the shared card</button></div>';
+      actionMarkup='<div class="'+(onFelt?'relphi-fan-footer':'relphi-attune-actions relphi-attune-actions--single')+'"><button type="button" class="primary" data-attune-shared>Continue with the shared card</button>'+(onFelt?'<button type="button" class="relphi-attune-close">Cancel</button>':'')+'</div>';
     }else if(cardSource==='physical'){
       const orientationMarkup='<fieldset class="relphi-attune-orientation"><legend>Orientation</legend><label><input type="radio" name="relphiPhysicalOrientation" value="upright"> Upright</label><label><input type="radio" name="relphiPhysicalOrientation" value="reversed"> Reversed</label></fieldset>';
       searchMarkup='<section class="relphi-attune-search relphi-attune-search--physical">'+
@@ -4187,10 +4190,10 @@
         '</section>';
       actionMarkup='<div class="relphi-attune-actions relphi-attune-actions--single"><button type="button" class="primary" data-attune-confirm disabled>Confirm</button></div>';
     }else{
-      actionMarkup='<div class="relphi-attune-actions relphi-attune-actions--single"><button type="button" class="primary" data-attune-random>Draw Card</button></div>';
+      actionMarkup='<div class="relphi-fan-footer"><button type="button" class="primary" data-attune-random>Draw Card</button><button type="button" class="relphi-attune-close">Cancel</button></div>';
     }
 
-    reader.innerHTML='<div class="relphi-attune-shell"><button type="button" class="relphi-attune-close" aria-label="Close">×</button><span class="eyebrow">Attune to the Referent</span><h2>'+escapeHtml(freeManual?'Record the card you drew':positionLabel(index,root))+'</h2>'+(polarity?'<p class="relphi-attune-pack" data-polarity-round="'+(polarity.round+1)+'">'+escapeHtml(polarityHeading(polarity))+' · '+escapeHtml(polarity.pair.map(i=>positionLabel(i,root)).join(' ↔ '))+'</p>':'')+'<p class="relphi-attune-pack">'+packLine+'</p><p class="relphi-attune-note">Stay with the referent on its own first. Notice what it already means to you before you reveal a card.</p>'+actionMarkup+searchMarkup+'</div>';
+    reader.innerHTML='<div class="relphi-attune-shell">'+(onFelt?'':'<button type="button" class="relphi-attune-close" aria-label="Close">×</button>')+'<span class="eyebrow">Attune to the Referent</span><h2>'+escapeHtml(freeManual?'Record the card you drew':positionLabel(index,root))+'</h2>'+(polarity?'<p class="relphi-attune-pack" data-polarity-round="'+(polarity.round+1)+'">'+escapeHtml(polarityHeading(polarity))+' · '+escapeHtml(polarity.pair.map(i=>positionLabel(i,root)).join(' ↔ '))+'</p>':'')+'<p class="relphi-attune-pack">'+packLine+'</p><p class="relphi-attune-note">Stay with the referent on its own first. Notice what it already means to you before you reveal a card.</p>'+actionMarkup+searchMarkup+'</div>';
 
     reader.querySelector('.relphi-attune-close')?.addEventListener('click',closeAttune);
 
@@ -4232,8 +4235,8 @@
     }));
     reader.querySelector('.relphi-attune-search input[type="search"]')?.addEventListener('input',event=>renderAttuneSearch(reader,event.target.value));
 
-    document.body.appendChild(reader);
-    lockAttuneViewport();
+    if(onFelt){root.querySelector('.relphi-board-toast')?.remove();workspace.append(reader);reader.querySelector('[data-attune-random],[data-attune-shared]')?.focus({preventScroll:true});}
+    else{document.body.appendChild(reader);lockAttuneViewport();}
     syncCardConsultation();
     revealReaderQuestion(reader,'.relphi-attune-shell h2');
     return true;
@@ -5482,6 +5485,7 @@
     return false;
   }
   async function pickFromDeck(commit, targetIndex,{shuffleOnly=null}={}) {
+    closeAttune();
     dismissReadingRecord();
     const interaction=optionsBridge()?.interactionInput?.();
     closeFocus({acknowledge:true,advanceSurface:false});
@@ -5555,7 +5559,7 @@
         entry.marker.hidden=rank<0;entry.marker.textContent=rank<0?'':String(rank+1);
         entry.marker.style.translate=raised?'0 '+(-lift)+'px':'';
       };
-      const updateReferent=()=>{if(configuredPositionCount()){const index=targetIndex+chosen.length;title.textContent=chosen.length>=limit?'Ready to deal':positionLabel(index);instruction.textContent=polarityRound(targetIndex)?polarityHeading(polarityRound(targetIndex))+' · Select a card for each referent.':'Select for the displayed referent.';}};
+      const updateReferent=()=>{if(configuredPositionCount()){const index=targetIndex+chosen.length;title.textContent=chosen.length>=limit?'Ready to deal':positionLabel(index);instruction.textContent=polarityRound(targetIndex)?polarityHeading(polarityRound(targetIndex))+' · Select a card for each referent.':'Attune to the displayed referent, then select its card.';}};
       const updateSelection=()=>{
         buttons.forEach(paintSelection);
         selectedLabel.textContent=chosen.length+' selected · '+count+' available';confirm.disabled=!chosen.length;updateReferent();
@@ -5928,10 +5932,8 @@
     return orderedNativePositionIndices().find(index=>!cardAt(index,root) && isEmptyItem(focusItem(index,root))) ?? null;
   }
   function drawReferent(index,root=panel()){
-    const snap=currentSnapshot()||{},meta=snap.rowPositionMeta?.[index]||snap.rowActiveLayout?.positions?.[index]||{};
-    if(meta.cardSource==='physical'||String(meta.linkTo??'')!==''||surfaceReadingSession||recursionActive())return openAttune(index);
-    if(polarityRound(index)&&nextUndrawnNativeIndex(root)!==index)return false;
-    return drawInto(focusItem(index,root),index);
+    if(!root)return false;
+    return openAttune(index);
   }
   async function drawNextLogical(root=panel()) {
     if (!root || !canDraw() || activeDraw || openingKeyActive()) return;
