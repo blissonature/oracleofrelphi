@@ -26,6 +26,7 @@
   let suppressStripClickUntil = 0;
   let selectedReadingIndex = -1;
   let activeDraw = false;
+  let repeatRiffle = null;
   let openTool = '';
   let transformEditingUnlocked = false;
   let showPositionStickers = readStickerVisibility();
@@ -41,9 +42,12 @@
   let freeSettingsSession = null;
   let boardSetupConfirmed = false;
   let boardConfigurationOpen = false;
+  let viewportControlsExpanded = false;
   let boardBackgroundMode = '';
   const DRAW_UI_PREFS_KEY='relphiDrawingBoardDrawUI';
-  function drawUIPrefs(){const p=safeLocalJson(DRAW_UI_PREFS_KEY,{});return {fan:p?.fan!==false,animations:p?.animations!==false};}
+  const DEFAULT_SHUFFLE_SPEED=2;
+  function normalizeShuffleSpeed(value){return typeof value==='number'&&Number.isFinite(value)?Math.max(.5,Math.min(4,Math.round(value*4)/4)):DEFAULT_SHUFFLE_SPEED;}
+  function drawUIPrefs(){const p=safeLocalJson(DRAW_UI_PREFS_KEY,{});return {fan:p?.fan!==false,animations:p?.animations!==false,shuffleSpeed:normalizeShuffleSpeed(p?.shuffleSpeed)};}
   function writeDrawUIPrefs(p){try{localStorage.setItem(DRAW_UI_PREFS_KEY,JSON.stringify(p));}catch(_){}}
   let freeDrawMethod = safeLocalJson('relphiFreeDrawMethod','digital')==='physical'?'physical':'digital';
   // Native persistence can finish before this dynamically loaded workflow starts.
@@ -68,7 +72,7 @@
   function canDraw(){return !configuringCrafted()&&sacredResumeGateHandled;}
   const READING_METHOD_TITLES=Object.freeze({free:'Free Reading',bespoke:'Bespoke Reading',templates:'Template Reading',blocks:'Building Blocks Reading',surface:'See What Surfaces',astro:'Astrological Tarot Reading'});
   // Native bridge persists the method. This workflow owns transitions and permissions.
-  window.RelphiDrawingBoardFlow=Object.freeze({canDraw,drawNext:drawNextLogical,clearCards:clearCardsOnly,fit:zoomExtents,openFocus,turnCard:turnDealtCard,conclude:concludeSacredReading,onRestore(){sacredResumeGateHandled=false;}});
+  window.RelphiDrawingBoardFlow=Object.freeze({canDraw,drawNext:drawNextLogical,clearCards:clearCardsOnly,fit:zoomExtents,viewportGesturesAllowed,openFocus,turnCard:turnDealtCard,conclude:concludeSacredReading,onRestore(){sacredResumeGateHandled=false;}});
   function zoomToolbarVisibleForState(root=panel()) {
     if(!root)return true;
     if(configuringCrafted()){
@@ -78,6 +82,7 @@
     if(craftedReadingActive()||boardHasCraftedStructure(root))return persistedCraftedPath(root)==='bespoke';
     return true;
   }
+  function viewportGesturesAllowed(root=panel()) { return viewportControlsExpanded && zoomToolbarVisibleForState(root); }
   function cardControlsPath(root=panel()) {
     if(configuringCrafted())return optionsSession?.path==='bespoke'?'bespoke':'';
     if(craftedReadingActive()||boardHasCraftedStructure(root)) return persistedCraftedPath(root)==='bespoke' ? 'bespoke' : '';
@@ -378,25 +383,43 @@
     '5 · Leo · Heart','11 · Aquarius · Field',
     '6 · Virgo · Distinction','12 · Pisces · Dissolution'
   ];
-  const POLARITIES_ID='six-polarities-houses-12';
+  const POLARITIES_ID='six-polarities-houses-12'; // stable saved-template identity; now Zodiac Polarities
+  const HOUSE_AXES_ID='six-polarities-connected-houses-12';
   const POLARITY_AXES=Object.freeze(['Self–Other','Mine–Ours','Word–Meaning','Interior–Form','Heart–Field','Distinction–Dissolution']);
-  function polarityPositions(){
-    const scale=.38;
-    return HOUSE_POLARITY_LABELS.map((label,index)=>{
-      const round=Math.floor(index/2),houseIndex=round+(index%2)*6;
-      // Aries is at 9 o'clock; Taurus proceeds toward 8 o'clock, Cancer at 6.
-      const angle=Math.PI+houseIndex*Math.PI/6;
-      const x=CANVAS_W/2+350*Math.cos(angle)-CARD_W*scale/2;
-      const y=385-290*Math.sin(angle)-CARD_H*scale/2;
-      return position('polarity-'+(index+1),label,index+1,transform(x/CANVAS_W,y/CANVAS_H,scale));
+  function polarityPositions(cusps=null,viewport=null){
+    // The zodiac is fixed to Sky Chart's orientation; a 15° clockwise offset
+    // puts Aries just above the left horizon. House mode uses true cusp angles.
+    const points=HOUSE_POLARITY_LABELS.map((label,index)=>{
+      const houseIndex=Math.floor(index/2)+(index%2)*6;
+      const angle=Math.PI+(cusps?Number(cusps[houseIndex])*Math.PI/180:houseIndex*Math.PI/6+Math.PI/12);
+      return {label:cusps?'House '+(houseIndex+1):label.replace(/^\d+ · /,''),x:Math.cos(angle),y:Math.sin(angle)};
     });
+    const W=Math.max(1,viewport?.width||1000),H=Math.max(1,viewport?.height||580);
+    let best=null;
+    // Fit an upright, non-overlapping equal-card ellipse, including the
+    // position sticker above each card. Search aspect ratios, not card identities.
+    for(let step=0;step<=60;step++){
+      const ratio=1.15+step*.025,rx=Math.min(445,375*ratio),ry=rx/ratio;
+      let limit=2.5;
+      for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++){
+        limit=Math.min(limit,Math.max(rx*Math.abs(points[i].x-points[j].x)/(CARD_W+6),ry*Math.abs(points[i].y-points[j].y)/(CARD_H+57)));
+      }
+      const scale=Math.max(.32,limit*.98);
+      const width=rx*(Math.max(...points.map(p=>p.x))-Math.min(...points.map(p=>p.x)))+CARD_W*scale;
+      const height=ry*(Math.max(...points.map(p=>p.y))-Math.min(...points.map(p=>p.y)))+(CARD_H+51)*scale;
+      const score=scale*Math.min(W/width,H/height),feasible=limit>=.32;
+      if(!best||(feasible&&!best.feasible)||(feasible===best.feasible&&(score>best.score+1e-6||(Math.abs(score-best.score)<=1e-6&&Math.abs(ratio-1.6)<Math.abs(best.ratio-1.6)))))best={rx,ry,scale,score,ratio,feasible};
+    }
+    return points.map((p,index)=>position('polarity-'+(index+1),p.label,index+1,transform((CANVAS_W/2+best.rx*p.x)/CANVAS_W,(CANVAS_H/2+best.ry*p.y)/CANVAS_H,best.scale)));
   }
   const HOUSE_POLARITIES = {
-    version:1,id:'six-polarities-houses-12',name:'Six Polarities · Houses',cardCount:12,source:'shipped',editable:false,
+    version:1,id:'six-polarities-houses-12',name:'Six Polarities · Zodiac',cardCount:12,source:'shipped',editable:false,
     positions:polarityPositions(),
     rules:{ allowReversals:true, allowRepeats:false, drawScope:'full' }
   };
 
+
+  const CONNECTED_HOUSE_POLARITIES={...HOUSE_POLARITIES,id:HOUSE_AXES_ID,name:'Six Polarities · Houses',positions:polarityPositions(Array.from({length:12},(_,i)=>i*30))};
 
   const RECURSION_ID = 'relphi-recursion-13';
   const LEGACY_RECURSION_ID = 'relphi-recursion-22';
@@ -485,6 +508,7 @@
     SATURN_SQUARE,
     CELTIC_CROSS,
     HOUSE_POLARITIES,
+    CONNECTED_HOUSE_POLARITIES,
     RELPHI_RECURSION,
     {
       version:1,
@@ -620,7 +644,7 @@
     return result;
   }
   function polarityRound(index){
-    if(activeLayoutId()!==POLARITIES_ID)return null;
+    if(![POLARITIES_ID,HOUSE_AXES_ID].includes(activeLayoutId()))return null;
     const order=orderedNativePositionIndices(),logical=order.indexOf(index);
     if(order.length!==12||logical<0)return null;
     const round=Math.floor(logical/2);
@@ -946,7 +970,14 @@
       if(!redo.querySelector('svg')) redo.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="m15 7 5 5-5 5"></path><path d="M20 12h-9a7 7 0 0 0-7 7"></path></svg>';
       historyActions.appendChild(redo);
     }
-    if(clear)historyActions.appendChild(clear);
+    if(clear){
+      let split=historyActions.querySelector('.relphi-conclude-split');
+      if(!split){split=document.createElement('div');split.className='relphi-conclude-split';historyActions.appendChild(split);}
+      split.prepend(clear);
+      let toggle=split.querySelector('[data-conclude-menu]');
+      if(!toggle){toggle=document.createElement('button');toggle.type='button';toggle.dataset.concludeMenu='';toggle.innerHTML=boardChevron('down');toggle.setAttribute('aria-label','Conclude options');toggle.setAttribute('aria-controls','relphiGatherCards');toggle.setAttribute('aria-expanded','false');toggle.onclick=()=>concludeSacredReading(panel(),true);split.appendChild(toggle);}
+      split.hidden=!readingActive()||configuringCrafted();toggle.hidden=openingKeyActive();toggle.disabled=activeDraw;
+    }
     let consult=topActions.querySelector('#relphiFocusConsult');
     if(!consult){
       consult=document.createElement('button');consult.type='button';consult.id='relphiFocusConsult';consult.className='board-history-icon';
@@ -958,10 +989,10 @@
     syncCardConsultation(root);
     if(draw){draw.textContent='Draw';draw.title='Draw a card';draw.setAttribute('aria-label','Draw a card');drawActions.appendChild(draw);}
     let shuffle=topActions.querySelector('#relphiShuffleDeck');
-    if(!shuffle){shuffle=document.createElement('button');shuffle.type='button';shuffle.id='relphiShuffleDeck';shuffle.textContent='Shuffle';shuffle.onclick=async()=>{if(activeDraw||configuringCrafted())return;const input=optionsBridge()?.interactionInput?.();activeDraw=true;try{await openShuffleStage(optionsBridge()?.shuffle?.(input));}finally{activeDraw=false;ensureBoardChrome(panel());}};}
+    if(!shuffle){shuffle=document.createElement('button');shuffle.type='button';shuffle.id='relphiShuffleDeck';shuffle.textContent='Shuffle';shuffle.onclick=async()=>{if(repeatRiffle){repeatRiffle();return;}if(activeDraw||configuringCrafted())return;const input=optionsBridge()?.interactionInput?.();activeDraw=true;try{if(await openShuffleStage(optionsBridge()?.shuffle?.(input)))optionsBridge()?.acceptDeck?.();}finally{activeDraw=false;ensureBoardChrome(panel());}};}
     const drawSnap=currentSnapshot()||{},riffles=Number(drawSnap.rowShuffleCount)||0;
     shuffle.hidden=configuringCrafted()||openingKeyActive()||(freeMode&&freeDrawMethod==='physical');
-    shuffle.disabled=riffles>=22||activeDraw;
+    shuffle.disabled=riffles>=22||(activeDraw&&!repeatRiffle);
     shuffle.title='Riffle shuffle · '+riffles+' of 22';shuffle.setAttribute('aria-label',shuffle.title);
     drawActions.insertBefore(shuffle,draw||null);
     if(draw&&freeMode&&freeDrawMethod!=='physical')draw.disabled=optionsBridge()?.drawLimit?.()===0;
@@ -1241,7 +1272,15 @@
     free.className='relphi-free-settings';
     draft.stickers=false;
     const prefs=freeSettingsSession.uiPrefs ||= drawUIPrefs();
-    free.innerHTML=(craftedReadingActive()?'':'<div class="relphi-free-settings-fields"><label class="relphi-free-pack">Sub-pack<select id="relphiFreePack">'+packOptions(draft.pack||'full')+'</select></label>'+keywordDraftMarkup(draft)+'<div class="relphi-free-toggles"><label><input id="relphiFreeReversals" type="checkbox" '+(draft.reversals!==false?'checked':'')+'> Reversals</label><label><input id="relphiFreeRepeats" type="checkbox" '+(draft.repeats?'checked':'')+'> Repeats</label></div></div>')+'<div class="relphi-free-toggles"><label><input id="relphiFanPicker" type="checkbox" '+(prefs.fan?'checked':'')+' '+(draft.repeats?'disabled':'')+'> Fan Picker</label><label><input id="relphiDrawAnimations" type="checkbox" '+(prefs.animations?'checked':'')+'> Animations</label></div><div class="relphi-board-settings-footer"><button type="button" id="relphiCancelFreeSettings">Cancel</button><button type="button" id="relphiConfirmFreeSettings" class="primary">Confirm</button></div>';
+    freeSettingsSession.cardBack ??= optionsBridge()?.cardBackChoice?.()||'classic';
+    freeSettingsSession.descriptionLayers ??= optionsBridge()?.descriptionLayersEnabled?.()!==false;
+    free.innerHTML=(craftedReadingActive()?'':'<div class="relphi-free-settings-fields"><label class="relphi-free-pack">Sub-pack<select id="relphiFreePack">'+packOptions(draft.pack||'full')+'</select></label>'+keywordDraftMarkup(draft)+'<div class="relphi-free-toggles"><label><input id="relphiFreeReversals" type="checkbox" '+(draft.reversals!==false?'checked':'')+'> Reversals</label><label><input id="relphiFreeRepeats" type="checkbox" '+(draft.repeats?'checked':'')+'> Repeats</label></div></div>')+'<div class="relphi-free-toggles"><label><input id="relphiFanPicker" type="checkbox" '+(prefs.fan?'checked':'')+' '+(draft.repeats?'disabled':'')+'> Fan Picker</label><label><input id="relphiDrawAnimations" type="checkbox" '+(prefs.animations?'checked':'')+'> Animations</label><label><input id="relphiDescriptionLayers" type="checkbox" '+(freeSettingsSession.descriptionLayers?'checked':'')+'> Description Layers</label></div><div class="relphi-board-settings-footer"><button type="button" id="relphiCancelFreeSettings">Cancel</button><button type="button" id="relphiConfirmFreeSettings" class="primary">Confirm</button></div>';
+    const backs=document.createElement('label');backs.className='relphi-card-back-setting relphi-field';backs.innerHTML='<span id="relphiCardBackLabel">Card Back</span><select class="relphi-select" id="relphiCardBackChoice" aria-labelledby="relphiCardBackLabel"><option value="classic">Classic</option><option value="emblem">Emblem</option></select>';const backSelect=backs.querySelector('select');backSelect.value=freeSettingsSession.cardBack;backSelect.onchange=()=>{freeSettingsSession.cardBack=backSelect.value;};free.querySelector('.relphi-board-settings-footer').before(backs);
+    if(!readingActive()&&currentSnapshot()?.rowDrawAudit){
+      const surrender=document.createElement('button');surrender.type='button';surrender.id='relphiSurrenderDeck';surrender.textContent='Relinquish the Deck';surrender.title='Restore sequential order and upright orientation';
+      surrender.onclick=()=>{if(!window.confirm('Relinquish the deck? Its accumulated order and orientations will be lost. Saved reading records are unchanged.'))return;if(optionsBridge()?.surrenderDeck?.()){settingsBaseline=currentSnapshot();showBoardToast('The deck has returned to sequential order.',{title:'Deck relinquished'});renderFreeSettings(root);}};
+      free.querySelector('.relphi-board-settings-footer').prepend(surrender);
+    }
     body.appendChild(free);
     renderBoardConfiguration(root);
 
@@ -1265,6 +1304,7 @@
     if(readingActive())free.querySelectorAll('.relphi-free-settings-fields input,.relphi-free-settings-fields select').forEach(n=>n.disabled=true);
     free.querySelector('#relphiFanPicker')?.addEventListener('change',event=>{prefs.fan=event.target.checked;});
     free.querySelector('#relphiDrawAnimations')?.addEventListener('change',event=>{prefs.animations=event.target.checked;});
+    free.querySelector('#relphiDescriptionLayers')?.addEventListener('change',event=>{freeSettingsSession.descriptionLayers=event.target.checked;});
     free.querySelector('#relphiCancelFreeSettings')?.addEventListener('click',()=>cancelBoardSettings(root));
     free.querySelector('#relphiConfirmFreeSettings')?.addEventListener('click',()=>confirmFreeSettings(root));
   }
@@ -1288,6 +1328,8 @@
 
   function openBoardSettings(root=panel()) {
     if(!root)return;
+    dismissReadingRecord(root);
+    closeAttune();
     if(settingsOpen){if(configuringCrafted()){root.querySelector('.relphi-board-configuration summary')?.click();return;}cancelBoardSettings(root);return;}
     settingsMode='free';
     settingsOpen=true;
@@ -1323,6 +1365,8 @@
     if(!root||!freeSettingsSession)return;
     const draft=clone(freeSettingsSession.draft);
     if(freeSettingsSession.uiPrefs)writeDrawUIPrefs(freeSettingsSession.uiPrefs);
+    optionsBridge()?.setCardBackChoice?.(freeSettingsSession.cardBack);
+    if(typeof freeSettingsSession.descriptionLayers==='boolean')optionsBridge()?.setDescriptionLayersEnabled?.(freeSettingsSession.descriptionLayers);
     draft.stickers=false;
     if(!craftedReadingActive()&&!readingActive()){applyDrawSettings(draft);writeStickerVisibility(false);try{localStorage.setItem('relphiFreeDrawPreferences',JSON.stringify(draft));}catch(_){}}
     boardSetupConfirmed=true;
@@ -1394,13 +1438,41 @@
     return true;
   }
 
-  function concludeSacredReading(root=panel()) {
+  function finishSacredReading(root,choice='bottom',cut=0){
     if(!root||!readingActive())return false;
     const opening=openingKeyActive(),bridge=optionsBridge();
+    if(!opening&&!bridge?.gatherDeck?.(choice,cut))return false;
     const record=bridge?.concludedRecord?.();
     if(!resetBoardGlobal(root,{openSettings:false,conclude:true}))return false;
     if(opening)window.RelphiCrowleyHarmonicBridge?.forgetSelections?.();
-    if(record?.cards?.length)showBoardToast('Your reading is concluded. Save its method and results if you wish.',{title:'Reading record',duration:30000,actionLabel:'Download record',onAction:()=>bridge.downloadConcludedRecord(record)});
+    if(record?.cards?.length)showReadingRecordPrompt(root,record);
+    return true;
+  }
+  function closeConcludeMenu(menu){
+    if(!menu)return;
+    const toggle=menu.closest('.relphi-conclude-split')?.querySelector('[data-conclude-menu]');
+    menu.remove();toggle?.setAttribute('aria-expanded','false');
+  }
+  function concludeSacredReading(root=panel(),forceMenu=false) {
+    if(!root||!readingActive()||activeDraw)return false;
+    const snap=currentSnapshot()||{};
+    if(openingKeyActive()||!snap.rowDrawAudit)return finishSacredReading(root);
+    const saved=safeLocalJson('relphiGatherChoice',null);
+    if(!forceMenu&&['top','bottom','original'].includes(saved))return finishSacredReading(root,saved);
+    const existing=root.querySelector('#relphiGatherCards');
+    if(existing){closeConcludeMenu(existing);return false;}
+    const menu=document.createElement('div');menu.id='relphiGatherCards';menu.className='relphi-conclude-flyout';menu.setAttribute('aria-label','Conclude options');
+    menu.innerHTML='<label><input type="checkbox" data-gather-remember> Remember my choice</label><button type="button" data-gather="top">Return to top</button><button type="button" data-gather="bottom">Return to bottom</button><button type="button" data-gather="cut">Let me cut</button><button type="button" data-gather="original">Original order</button><div data-cut-controls hidden><label>Cut after <output></output><input type="range" aria-label="Cut position" min="0" max="'+snap.rowDrawDeck.length+'" value="'+Math.floor(snap.rowDrawDeck.length/2)+'"></label><button type="button" data-confirm-cut>Conclude</button></div>';
+    const split=root.querySelector('.relphi-conclude-split');if(!split)return false;split.append(menu);split.querySelector('[data-conclude-menu]')?.setAttribute('aria-expanded','true');
+    const remember=menu.querySelector('[data-gather-remember]');remember.checked=!!saved;
+    remember.onchange=()=>{if(!remember.checked)try{localStorage.removeItem('relphiGatherChoice');}catch(_){}};
+    const execute=(choice,cut=0)=>{try{if(remember.checked)localStorage.setItem('relphiGatherChoice',JSON.stringify(choice));else localStorage.removeItem('relphiGatherChoice');}catch(_){}closeConcludeMenu(menu);finishSacredReading(root,choice,cut);};
+    const range=menu.querySelector('input[type=range]'),cut=menu.querySelector('[data-cut-controls]');const update=()=>{cut.querySelector('output').textContent=range.value+' cards';};range.oninput=update;update();
+    menu.querySelectorAll('[data-gather]').forEach(button=>button.onclick=()=>{if(button.dataset.gather==='cut'){cut.hidden=false;range.focus();}else execute(button.dataset.gather);});
+    menu.querySelector('[data-confirm-cut]').onclick=()=>execute('cut',Number(range.value));
+    if(saved==='cut'&&!forceMenu){cut.hidden=false;range.focus();}
+    else menu.querySelector('[data-gather]').focus();
+    menu.addEventListener('keydown',event=>{if(event.key==='Escape'){closeConcludeMenu(menu);split.querySelector('[data-conclude-menu]')?.focus();}});
     return true;
   }
 
@@ -1476,9 +1548,9 @@
       return Math.hypot(dx,dy);
     };
     const begin = event => {
-      if(event.target.closest?.('.relphi-deck-fan-dialog'))return;
+      if(event.target.closest?.('.relphi-deck-fan-dialog,.relphi-felt-prompt'))return;
       if (event.touches.length !== 2) return;
-      if (!zoomToolbarVisibleForState(root)) return;
+      if (!viewportGesturesAllowed(root)) return;
       const input = control();
       if (!input) return;
       pinching = true;
@@ -1525,7 +1597,7 @@
     const board=root?.querySelector('.card-row-board');
     const input=zoomInput(root);
     if (!board || !input) return {minX:0,minY:0,maxX:CARD_W,maxY:CARD_H};
-    const currentZoom=Math.max(.0001,Number(input.value)||1);
+    const currentZoom=Math.max(.0001,Number(currentSnapshot()?.rowZoom)||Number(input.value)||1);
     const boardRect=board.getBoundingClientRect();
     const rects=[];
     board.querySelectorAll(':scope > .card-row-item').forEach(item=>{
@@ -1554,6 +1626,7 @@
     const workspace = root?.querySelector('.card-row-workspace');
     const bridge = optionsBridge();
     if (!root || !workspace || !bridge) return false;
+    bridge.reflowFreeCards?.();
     const snapshot = bridge.capture();
     const bounds = renderedContentBounds(root);
     const toolbarH = visibleToolbarHeight(root);
@@ -1629,7 +1702,17 @@
     zoomRow.append(zoomIn,fit);
     // Snaps, background, and independent transforms now live in Settings.
     // Keep the zoom bar devoted to zoom itself.
-    toolbar.appendChild(zoomRow);
+    const toggle=document.createElement('button');
+    toggle.type='button';toggle.className='relphi-tool-trigger relphi-viewport-toggle';
+    const syncViewportControls=()=>{
+      toggle.setAttribute('aria-expanded',String(viewportControlsExpanded));
+      toggle.setAttribute('aria-label',viewportControlsExpanded?'Collapse pan and zoom':'Enable pan and zoom');
+      toggle.title=viewportControlsExpanded?'Collapse pan and zoom':'Enable pan and zoom';
+      toggle.innerHTML=viewportControlsExpanded?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m14.5 14.5 5 5M7 10h6M10 7v6"/></svg>';
+      zoomRow.hidden=!viewportControlsExpanded;
+    };
+    toggle.addEventListener('click',()=>{viewportControlsExpanded=!viewportControlsExpanded;syncViewportControls();});
+    toolbar.append(toggle,zoomRow);syncViewportControls();
     syncTransformEditingAvailability(root);
     nativeOptions.hidden = true;
     nativeOptions.setAttribute('aria-hidden','true');
@@ -1663,8 +1746,9 @@
     const association=String(entry?.association || '').trim();
     const interpretation=String(entry?.interpretation || '').trim();
     return `<article class="relphi-reading-text-card${reversed ? ' is-reversed' : ''}">
+      ${entry.thumbnail ? `<img class="relphi-summary-art" src="${escapeHtml(entry.thumbnail)}" alt="" width="36" height="62"${reversed?' style="rotate:180deg"':''}>` : ''}
       <p class="relphi-reading-text-position">${escapeHtml(position)}</p>
-      <h3>${escapeHtml(title)}${reversed ? ' · reversed' : ''}</h3>
+      <h3><button type="button" class="relphi-summary-focus" data-summary-focus="${entry.index}">${escapeHtml(title)}${reversed ? ' · reversed' : ''}</button></h3>
       ${association ? `<p class="relphi-reading-text-association">${escapeHtml(association)}</p>` : ''}
       ${interpretation ? `<p class="relphi-reading-text-interpretation">${escapeHtml(interpretation)}</p>` : ''}
       ${entry.skyHits?.length ? `<section class="relphi-reading-text-sky"><h3>Sky Connector</h3>${entry.skyHits.map(hit=>`<div class="relphi-reading-text-sky-hit"><p class="relphi-reading-text-association">${escapeHtml(hit.placement)}</p>${hit.referents.length?`<p class="relphi-reading-text-interpretation"><em>${escapeHtml(hit.referents.join(' · '))}</em></p>`:''}</div>`).join('')}</section>` : ''}
@@ -1673,7 +1757,7 @@
   function installReadingTextArea(root) {
     const workspace=root.querySelector('.card-row-workspace');
     if (!workspace) return;
-    const entries=ledgerBridge()?.drawingBoardReadingEntries?.() || [];
+    const entries=(ledgerBridge()?.drawingBoardReadingEntries?.() || []).map(entry=>({...entry,thumbnail:ledgerBridge()?.summaryArt?.(entry.index)||''}));
     let section=root.querySelector('#drawing-board-reading-text');
     const documentActions=root.querySelector('#drawing-board-document-actions');
     const anchor=documentActions||workspace;
@@ -1690,6 +1774,7 @@
       <div><strong>Reading Summary</strong><span>Question, card, correspondence, Sky Connector hits, and Relphi interpretation.</span></div>
     </header>
     <div class="relphi-reading-text-list">${entries.map(readingTextEntryMarkup).join('')}</div>`;
+    section.querySelectorAll('[data-summary-focus]').forEach(button=>button.addEventListener('click',()=>openFocus(Number(button.dataset.summaryFocus))));
   }
 
   function installExportArea(root) {
@@ -2128,7 +2213,7 @@
     const glyph=buildingGlyphIdentity(key,value);
     return glyph?'<svg class="relphi-building-glyph" data-building-glyph="'+escapeHtml(glyph)+'" viewBox="-19 -19 38 38" aria-hidden="true"></svg>':'';
   }
-  function buildingChevron(direction){
+  function boardChevron(direction){
     return '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><use href="'+escapeHtml(location.href.split('#')[0])+'#relphi-chevron-'+direction+'"/></svg>';
   }
   const BUILDING_PURPOSES=Object.freeze({element:'Feelings, passions, thoughts, resources',planet:'What is at work?',aspect:'How do things relate?',sign:'How is it expressed?',house:'What area of life?',need:'What needs to be met?'});
@@ -2161,7 +2246,7 @@
     return '<section class="relphi-building-picker"><header class="relphi-block-section-heading"><div><h3>Building Blocks</h3><p>Choose the principles relevant to your question.</p></div><span data-building-count aria-live="polite">'+count+' selected</span></header>'+
       '<div class="relphi-building-grid">'+fields.map((field,index)=>{
         const {key,label,items}=field,values=buildingValues(session,field).map(item=>item.value),open=key===active,panelId='relphiBuildingPalette-'+key;
-        return '<button type="button" class="relphi-building-tile" data-building-tile="'+key+'" aria-expanded="'+open+'" aria-controls="'+panelId+'"'+off+' style="--building-row:'+(Math.floor(index/2)+1)+';--building-col:'+(index%2+1)+'"><span class="relphi-building-category-copy"><strong>'+escapeHtml(label)+'</strong><small>'+escapeHtml(BUILDING_PURPOSES[key])+'</small></span><span class="relphi-building-chip" data-building-chip'+(values.length?'':' hidden')+'>'+values.length+'</span>'+buildingChevron('down')+'</button>'+
+        return '<button type="button" class="relphi-building-tile" data-building-tile="'+key+'" aria-expanded="'+open+'" aria-controls="'+panelId+'"'+off+' style="--building-row:'+(Math.floor(index/2)+1)+';--building-col:'+(index%2+1)+'"><span class="relphi-building-category-copy"><strong>'+escapeHtml(label)+'</strong><small>'+escapeHtml(BUILDING_PURPOSES[key])+'</small></span><span class="relphi-building-chip" data-building-chip'+(values.length?'':' hidden')+'>'+values.length+'</span>'+boardChevron('down')+'</button>'+
           '<div id="'+panelId+'" class="relphi-building-palette" data-building-palette="'+key+'" role="group" aria-label="'+escapeHtml(label)+' options"'+(open?'':' hidden')+'>'+items.map(item=>'<button type="button" data-building-option="'+escapeHtml(item.value)+'"'+(key==='house'?' aria-label="'+escapeHtml(item.label+': '+window.RelphiPlacementVocab.house[Number(item.value)])+'"':'')+' aria-pressed="'+values.includes(item.value)+'"'+off+'>'+buildingDisplayMarkup(field,item)+'</button>').join('')+'</div>';
       }).join('')+'<p class="relphi-building-empty" data-building-empty'+(active?' hidden':'')+'>Choose a category to explore its symbols.</p></div></section>';
   }
@@ -2602,12 +2687,12 @@
     throw new Error('Choose a valid sky source.');
   }
   function astrologyHouseSystemMarkup(session,disabled=false) {
-    const value=session.astrologyHouseSystem||'whole-sign',options=[['whole-sign','Whole Sign'],['equal-house','Equal House'],['porphyry','Porphyry'],['placidus','Placidus'],['alcabitius','Alcabitius'],['regiomontanus','Regiomontanus'],['campanus','Campanus'],['koch','Koch']];
+    const value=window.RelphiSkyConnector?.houseSystem?.()||'whole-sign',options=[['whole-sign','Whole Sign'],['equal-house','Equal House'],['porphyry','Porphyry'],['placidus','Placidus'],['alcabitius','Alcabitius'],['regiomontanus','Regiomontanus'],['campanus','Campanus'],['koch','Koch']];
     return '<details class="relphi-astrology-advanced" data-astrology-advanced '+(session.astrologyAdvanced?'open':'')+'>'+
       '<summary><strong>Advanced</strong><span>House system · '+escapeHtml(options.find(([v])=>v===value)?.[1]||'Whole Sign')+'</span></summary>'+
       '<div class="relphi-astrology-advanced-body">'+
         '<p>Only change this if you intentionally want a different house division for this reading.</p>'+
-        '<label class="relphi-astrology-house-system"><span>House system</span><select data-astrology-house-system '+(disabled?'disabled':'')+'>'+options.map(([v,n])=>'<option value="'+v+'" '+(value===v?'selected':'')+'>'+n+'</option>').join('')+'</select><small>Chosen for this reading; Saved Skies stay house-system-neutral.</small></label>'+
+        '<label class="relphi-astrology-house-system"><span>House system</span><select data-astrology-house-system '+(disabled?'disabled':'')+'>'+options.map(([v,n])=>'<option value="'+v+'" '+(value===v?'selected':'')+'>'+n+'</option>').join('')+'</select><small>Shared with Sky Connector; both skies use this system. Saved Skies stay house-system-neutral.</small></label>'+
       '</div>'+
     '</details>';
   }
@@ -2622,7 +2707,7 @@
         (count>1?astrologySkySourceMarkup('B',session,disabled):'')+
         (count<2?'<button type="button" class="relphi-add-sky" data-add-astrology-sky '+(disabled?'disabled':'')+'>+ Compare a second sky</button>':'')+
       '</div>'+
-      (count?'<div class="relphi-astrology-bridge-status"><strong>Sky connection</strong><span data-astrology-sky-status>'+(session.astrologyAnalysis?'Review the evidence below. Select suggested questions or write your own before starting the reading.':'Ready to connect.')+'</span><button type="button" id="relphiConnectSky" '+(disabled?'disabled':'')+'>Use '+(count>1?'These Skies':'This Sky')+'</button></div>':'')+
+      (count?'<div class="relphi-astrology-bridge-status"><strong>Sky connection</strong><span data-astrology-sky-status>'+(session.astrologyAnalysis?escapeHtml([session.astrologyResolved?.skyA,session.astrologyResolved?.skyB].filter(sky=>sky?.houseError).map(sky=>(sky.name||'Sky')+': '+sky.houseError+' House evidence omitted.').join(' ')||'Review the evidence below. Select suggested questions or write your own before starting the reading.'):'Ready to connect.')+'</span><button type="button" id="relphiConnectSky" '+(disabled?'disabled':'')+'>Use '+(count>1?'These Skies':'This Sky')+'</button></div>':'')+
       (session.astrologyAnalysis?astrologyAnalysisMarkup(session.astrologyAnalysis,session):'')+
       '</section>';
   }
@@ -2922,7 +3007,7 @@
     const countLabel=item=>item.methodOperations?item.methodOperations.length+' operations':item.cardCount+' cards';
     const tiles=entries.map(item=>'<button type="button" class="relphi-template-tile" data-template-id="'+escapeHtml(item.id)+'" aria-pressed="'+String(selected?.id===item.id)+'" '+(hasCards?'disabled':'')+'>'+templateArt(item)+'<strong>'+escapeHtml(item.name)+'</strong><small>'+escapeHtml(countLabel(item))+'</small></button>').join('');
     const list=selected?.methodOperations?'<ol class="relphi-template-preview">'+selected.methodOperations.map(op=>'<li><strong>'+escapeHtml(op.name)+'</strong> · '+escapeHtml(op.structure)+'</li>').join('')+'</ol>':'<ol class="relphi-template-preview">'+positions.map(item=>'<li>'+escapeHtml(item.label)+'</li>').join('')+'</ol>';
-    const note=selected?.id===POLARITIES_ID?'<p class="relphi-template-detail-note">Six opposite axes · two cards per round · review all twelve in zodiac order.</p>':selected?.id===RECURSION_ID?'<p class="relphi-template-detail-note relphi-recursion-template-note">Four recursive levels · '+RECURSION_CARD_COUNT+' cards. Mem, Aleph and Shin occupy the three black circles. Earth opens the next level and receives card '+RECURSION_CARD_COUNT+' on Level '+RECURSION_LEVELS+'.</p>':'';
+    const note=[POLARITIES_ID,HOUSE_AXES_ID].includes(selected?.id)?'<p class="relphi-template-detail-note">Six opposite axes · two cards per round · turn over the cards on the felt.</p>':selected?.id===RECURSION_ID?'<p class="relphi-template-detail-note relphi-recursion-template-note">Four recursive levels · '+RECURSION_CARD_COUNT+' cards. Mem, Aleph and Shin occupy the three black circles. Earth opens the next level and receives card '+RECURSION_CARD_COUNT+' on Level '+RECURSION_LEVELS+'.</p>':'';
     return '<section class="relphi-referent-panel"><div class="relphi-template-picker"><div class="relphi-template-grid" role="group" aria-label="Choose template">'+tiles+'</div>'+
       (selected?'<section class="relphi-template-detail"><header><h3>'+escapeHtml(selected.name)+'</h3><small>'+escapeHtml(countLabel(selected))+'</small></header>'+templateArt(selected,true)+note+list+'<div class="relphi-template-modify"><button type="button" id="relphiModifyTemplate" '+(hasCards?'disabled':'')+'>Modify a copy</button><span>The original remains unchanged.</span></div></section>':'')+'</div></section>';
   }
@@ -3090,7 +3175,7 @@
     });
     syncAstrologyCategoryBoxes();
     drawer.querySelector('[data-astrology-advanced]')?.addEventListener('toggle',event=>{session.astrologyAdvanced=!!event.currentTarget.open;});
-    drawer.querySelector('[data-astrology-house-system]')?.addEventListener('change',event=>{session.astrologyHouseSystem=event.target.value;session.astrologyAdvanced=true;session.astrologyAnalysis=null;session.astrologyResolved=null;renderOptions(root);});
+    drawer.querySelector('[data-astrology-house-system]')?.addEventListener('change',event=>{window.RelphiSkyConnector?.setHouseSystem?.(event.target.value);session.astrologyAdvanced=true;session.astrologyAnalysis=null;session.astrologyResolved=null;renderOptions(root);});
     drawer.querySelectorAll('[data-astrology-sky-source]').forEach(select=>select.addEventListener('change',()=>{
       const slot=select.dataset.astrologySkySource==='B'?'B':'A';
       session[slot==='B'?'astrologySkyBSource':'astrologySkyASource']=select.value||'here-now';
@@ -3102,10 +3187,12 @@
       const status=drawer.querySelector('[data-astrology-sky-status]');
       if(button){button.disabled=true;button.textContent='Preparing…'} if(status)status.textContent='Resolving the selected sky'+(mode==='AB'?'s':'')+'…';
       try{
-        const skyA=await astrologyResolveSource(session.astrologySkyASource||'here-now');
-        const skyB=mode==='AB'?await astrologyResolveSource(session.astrologySkyBSource||'here-now'):null;
+        const houseSystem=window.RelphiSkyConnector?.houseSystem?.()||'whole-sign',bridge=optionsBridge();
+        const resolve=async source=>{const sky=await astrologyResolveSource(source);try{return bridge.resolveSkyHouses(sky,houseSystem);}catch(error){const placements=clone(sky.placements||sky.positions||sky.points||sky.bodies||{});for(const item of Object.values(placements)){if(item&&typeof item==='object'){delete item.house;delete item.houseNumber;delete item.houseSystem;}}for(const key of ['_houseCusps','_houseSystem','_houseCalculation'])delete placements[key];return {...sky,placements,houseSystem,houseError:error.message};}};
+        const skyA=await resolve(session.astrologySkyASource||'here-now');
+        const skyB=mode==='AB'?await resolve(session.astrologySkyBSource||'here-now'):null;
         if(optionsSession!==session||session.path!=='astro'||!configuringCrafted())return;
-        session.astrologyResolved={mode,skyA,skyB,houseSystem:session.astrologyHouseSystem||'whole-sign',resolvedAt:new Date().toISOString()};
+        session.astrologyResolved={mode,skyA,skyB,houseSystem,resolvedAt:new Date().toISOString()};
         session.astrologyQuestionSelection={};
         session.astrologyAnalysis=astrologyAnalyzeResolved(skyA,skyB);
         draft.labels=session.astrologyAnalysis.questions.slice(0,3).map(q=>q.text);
@@ -3393,13 +3480,14 @@
     document.querySelector('.relphi-surface-question-composer')?.remove();
     document.querySelector('.relphi-clarifier-modal')?.remove();
     root.querySelector('.relphi-board-toast')?.remove();
+    dismissReadingRecord(root);
     closeAttune();closeFocus({acknowledge:false,advanceSurface:false});
     removeSacredResumeGate(root);sacredResumeGateHandled=true;
     delete window.RELPHI_ASTROLOGICAL_TAROT_CONTEXT;
     const next={...previous,rowSacredMethod:'',shortList:[],shortListSelection:[],shortListSelectMode:false,shortListPositionLabels:[],shortListPositionCardIds:[],shortListName:'',shortListNotes:'',
-      rowEnvelopeLayout:{},rowCardTransforms:{},rowLayoutSpacingAccepted:false,rowPositionMeta:[],rowActiveLayout:null,rowLayoutLocked:false,rowLayoutDesignMode:false,rowCardReversals:{},rowCardManual:[],rowCardFaceDown:[],rowDrawDeck:[],rowDrawDeckSignature:'',rowDrawAudit:null,
+      rowEnvelopeLayout:{},rowCardTransforms:{},rowLayoutSpacingAccepted:false,rowPositionMeta:[],rowActiveLayout:null,rowLayoutLocked:false,rowLayoutDesignMode:false,rowCardReversals:{},rowCardManual:[],rowCardFaceDown:[],
       rowDrawScope:conclude?(previous.rowDrawScope||'full'):'full',rowTagQuery:conclude?(previous.rowTagQuery||''):'',rowSelectedTags:conclude?(previous.rowSelectedTags||[]):[],rowTagMatchMode:conclude?(previous.rowTagMatchMode||'any'):'any',rowAllowRepeats:conclude&&!!previous.rowAllowRepeats,rowAllowReversals:!conclude||previous.rowAllowReversals!==false,
-      rowZoom:1,rowPanX:0,rowPanY:0,rowTransformTarget:0,rowShuffled:false,rowShuffleCount:0,rowEnvelopeArt:{},customCardArt:{},cardRowBoardOpen:true};
+      rowZoom:1,rowPanX:0,rowPanY:0,rowTransformTarget:0,rowShuffled:false,rowShuffleCount:0,rowDeckPrepared:false,rowEnvelopeArt:{},customCardArt:{},cardRowBoardOpen:true};
     if(!conclude){const prefs=safeLocalJson('relphiFreeDrawPreferences',{})||{};Object.assign(next,{rowDrawScope:prefs.pack||'full',rowSelectedTags:prefs.keywordTags||[],rowTagMatchMode:prefs.keywordMatchMode||'any',rowAllowRepeats:!!prefs.repeats,rowAllowReversals:prefs.reversals!==false});const background=boardBackgroundDefault();Object.assign(next,{rowEnvelopeColor:'#f3f0ea',rowEnvelopeImage:'',rowTableColor:String(background.color||'#7d1f28'),rowTableImage:background.mode==='image'?String(background.image||''):'',rowSnapEnabled:true,rowSnapGrid:'one-eighth',rowRotationSnapEnabled:true,rowRotationSnapDegrees:15});}
     boardOpen=true;root.hidden=false;root.removeAttribute('hidden');writeStickerVisibility(false);
     if(!bridge.restore(next,{clearHistory:true}))return false;
@@ -3426,6 +3514,7 @@
   }
   function openOptions(root = panel(),path='bespoke') {
     if(!root||readingActive()||!READING_METHOD_ICONS[path]||path==='free')return false;
+    dismissReadingRecord(root);
     if(settingsOpen&&!configuringCrafted())cancelBoardSettings(root);
     settingsOpen=true;
     ensureSettingsTransaction(root);
@@ -3520,10 +3609,27 @@
     snap.rowTagMatchMode=draft.keywordMatchMode==='all' ? 'all' : 'any';
     snap.rowAllowRepeats=!!draft.repeats;
     snap.rowAllowReversals=!!draft.reversals;
-    snap.rowDrawDeck=[];
-    snap.rowDrawDeckSignature='';
-    snap.rowDrawAudit=null;
     bridge.restore(snap);
+  }
+  // Decision prompts use the felt itself, not a floating notification card.
+  function createFeltPrompt(root,title,message,buttons,{deckPreparation=false}={}){
+    const workspace=root?.querySelector('.card-row-workspace');if(!workspace)return null;
+    const stage=document.createElement('section');
+    stage.className='relphi-felt-prompt'+(deckPreparation?' relphi-deck-fan-dialog relphi-prepare-deck':'');
+    stage.setAttribute('role','group');stage.setAttribute('aria-label',title);
+    stage.innerHTML='<h2>'+escapeHtml(title)+'</h2><p>'+escapeHtml(message)+'</p><div class="relphi-fan-footer">'+buttons+'</div>';
+    workspace.append(stage);return stage;
+  }
+  function dismissReadingRecord(root=panel()){root?.querySelector('[data-reading-record-prompt]')?.remove();}
+  function showReadingRecordPrompt(root,record){
+    dismissReadingRecord(root);
+    const stage=createFeltPrompt(root,'Reading record','Your reading is concluded. Save its method and results if you wish.','<button type="button" data-record-download class="primary">Download record</button><button type="button" data-record-dismiss>Dismiss</button>');
+    if(!stage)return;
+    stage.dataset.readingRecordPrompt='';
+    stage.querySelector('[data-record-download]').onclick=()=>{stage.remove();optionsBridge()?.downloadConcludedRecord?.(record);};
+    stage.querySelector('[data-record-dismiss]').onclick=()=>stage.remove();
+    stage.querySelector('[data-record-download]').focus();
+    setTimeout(()=>stage.remove(),30000);
   }
   function showBoardToast(message,{title='Reading ready',duration=7600,actionLabel='',onAction=null}={}) {
     const root=panel();
@@ -3541,6 +3647,7 @@
       if (typeof onAction==='function') onAction();
     });
     if (duration>0) setTimeout(()=>{ if (toast.isConnected) remove(); },duration);
+    return toast;
   }
 
   function recursionLayout() {
@@ -4026,9 +4133,10 @@
   function openAttune(index,freeManual=false) {
     const root=panel();
     const item=focusItem(index,root);
-    if (!canDraw() || !root || (!freeManual&&(!(surfaceReadingSession || recursionActive() || craftedReadingActive()) || !isEmptyItem(item)))) return false;
+    if (!canDraw() || !root || activeDraw || (!freeManual&&(!(surfaceReadingSession || recursionActive() || craftedReadingActive()) || !isEmptyItem(item)))) return false;
     const polarity=polarityRound(index);
     if(polarity&&nextUndrawnNativeIndex(root)!==index)return false;
+    dismissReadingRecord(root);
     closeFocus({acknowledge:true});
     closeAttune();
     attuneIndex=index;
@@ -4044,9 +4152,9 @@
     const linkedIndex=linkTo!==''?Number(linkTo):null,linkedCard=Number.isInteger(linkedIndex)?cardAt(linkedIndex,root):null;
     if(linkedCard?.dataset.rowFaceDown==='true'){closeAttune();showBoardToast('Turn over the original linked card first.',{title:'Shared card'});return false;}
 
-    // Keyword sub-packs are question-specific. Load the current question's tags
-    // before either digital drawing or physical-card lookup.
-    if(scope==='tags'){
+    // Digital drawInto applies question-specific settings at its transaction
+    // boundary. Manual lookup needs the keyword scope before searching.
+    if(scope==='tags'&&cardSource==='physical'){
       const live=optionsBridge()?.capture?.();
       if(live){
         live.rowSelectedTags=keywordTags.slice();
@@ -4056,13 +4164,16 @@
     }
 
     const reader=document.createElement('section');
-    reader.className='relphi-attune-reader';
+    const onFelt=cardSource==='digital';
+    const workspace=onFelt?root.querySelector('.card-row-workspace'):null;
+    if(onFelt&&!workspace){closeAttune();return false;}
+    reader.className='relphi-attune-reader'+(onFelt?' relphi-felt-prompt':'');
     reader.dataset.attuneScope=scope;
     reader.dataset.attuneCardSource=cardSource;
     reader.dataset.attuneSelectedCard='';
     reader.dataset.attuneOrientation=cardSource==='physical'?'':'upright';
     reader.setAttribute('role','dialog');
-    reader.setAttribute('aria-modal','true');
+    if(!onFelt)reader.setAttribute('aria-modal','true');
     reader.setAttribute('aria-label','Attune to the Referent');
     const scopeLabel=SURFACE_PACK_LABELS[Object.keys(SURFACE_PACK_BY_KIND).find(key=>SURFACE_PACK_BY_KIND[key]===scope)] || (scope==='full'?'Full Pack':scope || 'Full Pack');
     const packLine='Assigned pack · '+escapeHtml(scopeLabel)+(keywordTags.length?' · '+escapeHtml(keywordTags.join(keywordMode==='all'?' + ':' / ')):'')+(questionCardCount>1?' · Card '+(questionCardIndex+1)+' of '+questionCardCount:'')+(linkedCard?' · shares Question '+(linkedIndex+1)+' card':'');
@@ -4070,7 +4181,7 @@
     let actionMarkup='';
     let searchMarkup='';
     if(linkedCard){
-      actionMarkup='<div class="relphi-attune-actions relphi-attune-actions--single"><button type="button" class="primary" data-attune-shared>Continue with the shared card</button></div>';
+      actionMarkup='<div class="'+(onFelt?'relphi-fan-footer':'relphi-attune-actions relphi-attune-actions--single')+'"><button type="button" class="primary" data-attune-shared>Continue with the shared card</button>'+(onFelt?'<button type="button" class="relphi-attune-close">Cancel</button>':'')+'</div>';
     }else if(cardSource==='physical'){
       const orientationMarkup='<fieldset class="relphi-attune-orientation"><legend>Orientation</legend><label><input type="radio" name="relphiPhysicalOrientation" value="upright"> Upright</label><label><input type="radio" name="relphiPhysicalOrientation" value="reversed"> Reversed</label></fieldset>';
       searchMarkup='<section class="relphi-attune-search relphi-attune-search--physical">'+
@@ -4080,10 +4191,10 @@
         '</section>';
       actionMarkup='<div class="relphi-attune-actions relphi-attune-actions--single"><button type="button" class="primary" data-attune-confirm disabled>Confirm</button></div>';
     }else{
-      actionMarkup='<div class="relphi-attune-actions relphi-attune-actions--single"><button type="button" class="primary" data-attune-random>Draw Card</button></div>';
+      actionMarkup='<div class="relphi-fan-footer"><button type="button" class="primary" data-attune-random>Draw Card</button><button type="button" class="relphi-attune-close">Cancel</button></div>';
     }
 
-    reader.innerHTML='<div class="relphi-attune-shell"><button type="button" class="relphi-attune-close" aria-label="Close">×</button><span class="eyebrow">Attune to the Referent</span><h2>'+escapeHtml(freeManual?'Record the card you drew':positionLabel(index,root))+'</h2>'+(polarity?'<p class="relphi-attune-pack" data-polarity-round="'+(polarity.round+1)+'">'+escapeHtml(polarityHeading(polarity))+' · '+escapeHtml(polarity.pair.map(i=>positionLabel(i,root)).join(' ↔ '))+'</p>':'')+'<p class="relphi-attune-pack">'+packLine+'</p><p class="relphi-attune-note">Stay with the referent on its own first. Notice what it already means to you before you reveal a card.</p>'+actionMarkup+searchMarkup+'</div>';
+    reader.innerHTML='<div class="relphi-attune-shell">'+(onFelt?'':'<button type="button" class="relphi-attune-close" aria-label="Close">×</button>')+'<span class="eyebrow">Attune to the Referent</span><h2>'+escapeHtml(freeManual?'Record the card you drew':positionLabel(index,root))+'</h2>'+(polarity?'<p class="relphi-attune-pack" data-polarity-round="'+(polarity.round+1)+'">'+escapeHtml(polarityHeading(polarity))+' · '+escapeHtml(polarity.pair.map(i=>positionLabel(i,root)).join(' ↔ '))+'</p>':'')+'<p class="relphi-attune-pack">'+packLine+'</p><p class="relphi-attune-note">Stay with the referent on its own first. Notice what it already means to you before you reveal a card.</p>'+actionMarkup+searchMarkup+'</div>';
 
     reader.querySelector('.relphi-attune-close')?.addEventListener('click',closeAttune);
 
@@ -4125,8 +4236,8 @@
     }));
     reader.querySelector('.relphi-attune-search input[type="search"]')?.addEventListener('input',event=>renderAttuneSearch(reader,event.target.value));
 
-    document.body.appendChild(reader);
-    lockAttuneViewport();
+    if(onFelt){root.querySelector('.relphi-board-toast')?.remove();workspace.append(reader);reader.querySelector('[data-attune-random],[data-attune-shared]')?.focus({preventScroll:true});}
+    else{document.body.appendChild(reader);lockAttuneViewport();}
     syncCardConsultation();
     revealReaderQuestion(reader,'.relphi-attune-shell h2');
     return true;
@@ -4606,7 +4717,7 @@
   }
 
   function usesAuthoredSpreadGeometry(prefab) {
-    const protectedIds=new Set(['saturn-square-9','celtic-cross-10',POLARITIES_ID,RECURSION_ID,LEGACY_RECURSION_ID,...Object.keys(SHAPED_SPREADS)]);
+    const protectedIds=new Set(['saturn-square-9','celtic-cross-10',POLARITIES_ID,HOUSE_AXES_ID,RECURSION_ID,LEGACY_RECURSION_ID,...Object.keys(SHAPED_SPREADS)]);
     return protectedIds.has(prefab?.id) || protectedIds.has(prefab?.basedOn);
   }
   function adaptiveReadingPrefab(prefab) {
@@ -4622,7 +4733,10 @@
     return {...prefab,positions};
   }
   function launchConfiguredReading(root,draft) {
-    const prefabs=prefabBridge(),prefab=adaptiveReadingPrefab(draftPrefab(draft));
+    const prefabs=prefabBridge();let prefab=adaptiveReadingPrefab(draftPrefab(draft));
+    const felt=root?.querySelector('.card-row-workspace'),viewport={width:felt?.clientWidth||1000,height:felt?.clientHeight||580};
+    if(prefab?.id===POLARITIES_ID)prefab={...prefab,positions:polarityPositions(null,viewport)};
+    if(prefab?.id===HOUSE_AXES_ID){const sky=window.RelphiSkyConnector?.context?.();if(!sky?.enabled||sky.cusps?.length!==12){showBoardToast(sky?.houseError||'Connect a sky or select an Ascendant with Whole Sign houses first.',{title:'House Polarities'});return false;}prefab={...prefab,positions:polarityPositions(sky.cusps,viewport),houseSystem:sky.houseSystem,connectedSkyId:sky.savedSkyId,ascendantSign:sky.ascendantSign};}
     const craftedPath=String(optionsSession?.path||'');
     if(!optionsBridge()||!prefabs||!prefab?.positions?.length||!craftedPath||readingActive())return false;
     const cardSource=optionsSession?.sacredCardSource==='physical'?'physical':'digital';
@@ -4667,7 +4781,7 @@
     const surfaceKinds=session.path==='surface' ? selectedSurfaceKinds(session) : [];
     if(session.path==='astro'&&!session.astrologyResolved){showBoardToast('Choose and prepare the sky before starting the Astrological Tarot Reading.',{title:'Astrological Tarot Reading',duration:5200});return}
     const astrologyRequested=session.path==='astro'&&!!session.astrologyResolved;
-    if(astrologyRequested){writeStickerVisibility(draft.stickers);surfaceReadingSession=null;recursionSession=null;recursionPortalLevel=0;if(!launchConfiguredReading(root,draft)){showBoardToast('The reading layout could not be established. Your Astrological Tarot setup has been kept open.',{title:'Astrological Tarot Reading',duration:5200});return}showBoardToast('Your selected astrological questions are established. Attune to the first referent before revealing its card.',{title:'Astrological Tarot Reading',duration:0,actionLabel:'Attune',onAction:()=>{const next=nextUndrawnNativeIndex(panel());if(next!=null)openAttune(next);}});return}
+    if(astrologyRequested){writeStickerVisibility(draft.stickers);surfaceReadingSession=null;recursionSession=null;recursionPortalLevel=0;if(!launchConfiguredReading(root,draft)){showBoardToast('The reading layout could not be established. Your Astrological Tarot setup has been kept open.',{title:'Astrological Tarot Reading',duration:5200});return}showBoardToast('Your selected astrological questions are established. Attune to the first referent before revealing its card.',{title:'Astrological Tarot Reading',duration:0,actionLabel:'Draw',onAction:()=>{const next=nextUndrawnNativeIndex(panel());if(next!=null)drawReferent(next);}});return}
     if(session.path==='surface'){
       if(!surfaceKinds.length)return;
       writeStickerVisibility(draft.stickers);
@@ -4679,7 +4793,7 @@
         return;
       }
       // Start Reading is the only start action. Go directly into the first sacred attunement.
-      setTimeout(()=>{const next=nextUndrawnNativeIndex(panel());if(next!=null)openAttune(next);},0);
+      setTimeout(()=>{const next=nextUndrawnNativeIndex(panel());if(next!=null)drawReferent(next);},0);
       return;
     }
     const recursionRequested=[RECURSION_ID,LEGACY_RECURSION_ID].includes(draft.templateId) || [RECURSION_ID,LEGACY_RECURSION_ID].includes(draft.basedOnTemplateId);
@@ -4703,7 +4817,7 @@
       const snap=bridge?.capture?.();
       if(!bridge||!snap)return;
       sacredResumeGateHandled=true;
-      Object.assign(snap,{rowSacredMethod:'templates',shortList:[],shortListSelection:[],shortListPositionLabels:[],shortListPositionCardIds:[],rowEnvelopeLayout:{},rowCardTransforms:{},rowPositionMeta:[],rowCardReversals:{},rowCardManual:[],rowCardFaceDown:[],rowDrawDeck:[],rowDrawDeckSignature:'',rowDrawAudit:null,rowLayoutLocked:true,rowLayoutDesignMode:false,rowAllowReversals:false,rowAllowRepeats:false,rowDrawScope:'full',rowActiveLayout:{...clone(method),cardCount:0,positions:[]}});
+      Object.assign(snap,{rowSacredMethod:'templates',shortList:[],shortListSelection:[],shortListPositionLabels:[],shortListPositionCardIds:[],rowEnvelopeLayout:{},rowCardTransforms:{},rowPositionMeta:[],rowCardReversals:{},rowCardManual:[],rowCardFaceDown:[],rowLayoutLocked:true,rowLayoutDesignMode:false,rowAllowReversals:false,rowAllowRepeats:false,rowDrawScope:'full',rowActiveLayout:{...clone(method),cardCount:0,positions:[]}});
       bridge.restore(snap,{clearHistory:true});
       optionsSession=null;
       markSettingsConfirmed();
@@ -4737,7 +4851,7 @@
           onAction:()=>{const first=recursionIndicesForLevel(1)[0];if(Number.isInteger(first))openAttune(first);}
         });
       }else{
-        showBoardToast('Your '+pathTitle.toLowerCase()+' referents and draw settings are established. Attune to the first referent before revealing its card.',{title:pathTitle,duration:0,actionLabel:'Attune',onAction:()=>{const next=nextUndrawnNativeIndex(panel());if(next!=null)openAttune(next);}});
+        showBoardToast('Your '+pathTitle.toLowerCase()+' referents and draw settings are established. Choose cards for the referents.',{title:pathTitle,duration:0,actionLabel:'Draw',onAction:()=>{const next=nextUndrawnNativeIndex(panel());if(next!=null)drawReferent(next);}});
       }
       return;
     }
@@ -4824,18 +4938,30 @@
   }
   function cardAt(index, root = panel()) { return focusItem(index,root)?.querySelector('[data-row-card]') || null; }
   function revealedCardAt(index,root=panel()){const card=cardAt(index,root);return card?.dataset.rowFaceDown==='true'?null:card;}
-  async function turnDealtCard(index){
+  async function turnDealtCard(index,{keyboard=false}={}){
     const card=cardAt(index);
     if(activeDraw||!canDraw()||card?.dataset.rowFaceDown!=='true')return false;
     activeDraw=true;
     const motion=drawUIPrefs().animations&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     try{
-      if(motion&&card.animate)try{await card.animate([{transform:'rotateY(0deg)'},{transform:'rotateY(90deg)'}],{duration:230,fill:'forwards',easing:'ease-in'}).finished;}catch(_){}
-      if(!optionsBridge()?.revealCard?.(index))return false;
-      const face=cardAt(index);
-      if(motion&&face?.animate)try{await face.animate([{transform:'rotateY(-90deg)'},{transform:'rotateY(0deg)'}],{duration:270,easing:'ease-out'}).finished;}catch(_){}
+      const back=card.closest('.card-row-card-wrap');
+      if(motion)await optionsBridge()?.prepareTurnArt?.(index);
+      let fold=null;
+      if(motion&&back?.animate)try{
+        fold=back.animate([{rotate:'y 0deg'},{rotate:'y 90deg'}],{duration:240,fill:'forwards',easing:'ease-in'});
+        await fold.finished;
+      }catch(_){}
+      if(!optionsBridge()?.revealCard?.(index,{turning:true,keyboard})){fold?.cancel();return false;}
+      fold?.cancel();
+      const face=cardAt(index),front=face?.closest('.card-row-card-wrap');
+      if(motion&&front?.animate)try{
+        const edge=front.animate([{rotate:'y -90deg'},{rotate:'y -90deg'}],{duration:1,fill:'forwards'});
+        const img=focusArtImage(face);if(img){img.loading='eager';try{await img.decode();}catch(_){}}
+        const unfold=front.animate([{rotate:'y -90deg'},{rotate:'y 0deg'}],{duration:280,easing:'ease-out'});edge.cancel();await unfold.finished;
+      }catch(_){} 
       completeReadingDraw(index);
-      face?.focus();
+      if(keyboard)face?.focus({preventScroll:true});
+      optionsBridge()?.finishDescriptionTurn?.(index,{keyboard,motion});
       return true;
     }finally{activeDraw=false;ensureBoardChrome(panel());}
   }
@@ -4852,23 +4978,6 @@
     const art=card?.querySelector?.('.or-card-art');
     if (art?.tagName === 'IMG') return art;
     return art?.querySelector?.('img') || card?.querySelector?.('img') || null;
-  }
-  function addFocusReversedMeaning(entry, cardId, reversed) {
-    entry.querySelectorAll('[data-relphi-focus-reversed]').forEach(node=>node.remove());
-    if (!reversed) return;
-    const meaning=window.RelphiTarotReversedMeanings?.meaningFor?.(cardId) || '';
-    if (!meaning) return;
-    const section=document.createElement('section');
-    section.className='interpretation-card--priority relphi-focus-reversed';
-    section.dataset.relphiFocusReversed=cardId;
-    const heading=document.createElement('h3'); heading.textContent='Relphi-derived reversed interpretation';
-    const body=document.createElement('p'); body.textContent=meaning;
-    section.append(heading,body);
-    const block=entry.querySelector('.full-entry-title-block');
-    const upright=block?.querySelector(':scope > .locked-relphi-priority,:scope > .uhn-panel');
-    if (upright) upright.insertAdjacentElement('afterend',section);
-    else if (block) block.appendChild(section);
-    else entry.prepend(section);
   }
   function addFocusSurfaceContext(entry,index,cardId) {
     entry.querySelectorAll('[data-relphi-focus-surface-context]').forEach(node=>node.remove());
@@ -4921,11 +5030,20 @@
 
     replaceFocusArt(reader,focusArtImage(card),cardId,reversed);
     if (entry) {
-      entry.innerHTML=ledgerBridge()?.renderCardEntry?.(cardId,'Tarot Ledger entry') || '<p>Card entry unavailable.</p>';
-      entry.querySelectorAll('.tarot-card-art,.full-entry-row-button').forEach(node=>node.remove());
-      addFocusReversedMeaning(entry,cardId,reversed);
+      const source=ledgerBridge()?.drawingBoardReadingEntries?.().find(item=>item.index===index);
+      const title=source?.title||ledgerBridge()?.titleFor?.(cardId)||cardId;
+      const previewRef=document.body.dataset.relphiLedgerPreviewRef||'';
+      const exactPreview=/^[0-9a-f]{40}$/i.test(previewRef);
+      const target=new URL(exactPreview?'/drawing-board-preview/tarot.html':'/tarot.html',location.origin);
+      if(exactPreview)target.searchParams.set('ref',previewRef);
+      target.searchParams.set('card',cardId);
+      target.searchParams.set('filter',title.split(' / ')[0]);
+      entry.innerHTML='<div class="full-entry-title-block"><h2>'+escapeHtml(title)+'</h2>'+
+        (source?.association?'<p class="relphi-reading-text-association">'+escapeHtml(source.association)+'</p>':'')+
+        '<section class="interpretation-card--priority"><h3>Relphi-derived '+(reversed?'reversed ':'')+'interpretation</h3><p>'+escapeHtml(source?.interpretation||'')+'</p></section>'+
+        (source?.skyHits?.length?'<section><h3>Sky Connector</h3>'+source.skyHits.map(hit=>'<p>'+escapeHtml(hit.placement)+(hit.referents?.length?' · '+escapeHtml(hit.referents.join(' · ')):'')+'</p>').join('')+'</section>':'')+
+        '<a class="relphi-focus-ledger-link" href="'+escapeHtml(target.href)+'" target="_blank" rel="noopener">Full card entry in Tarot Ledger ↗</a></div>';
       addFocusSurfaceContext(entry,index,cardId);
-      ledgerBridge()?.bindCardEntry?.(entry);
       entry.scrollTop=0;
     }
   }
@@ -4938,15 +5056,9 @@
     const cardId=String(card.dataset.rowCard||'');
     const reversed=focusCardIsReversed(index);
     const entries=ledgerBridge()?.drawingBoardReadingEntries?.() || [];
-    const source=entries.find(item=>item?.cardId===cardId && String(item?.position||'')===positionLabel(index))
-      || entries[index] || {};
-    const entry=reader.querySelector('.relphi-focus-entry');
+    const source=entries.find(item=>item.index===index)||{};
     const title=String(ledgerBridge()?.titleFor?.(cardId) || source.title || cardId.replace(/_/g,' ')).trim();
-    const upright=entry?.querySelector('.locked-relphi-priority,.uhn-panel');
-    const reversedSection=entry?.querySelector('[data-relphi-focus-reversed] p');
-    const interpretation=reversed
-      ? String(reversedSection?.textContent || window.RelphiTarotReversedMeanings?.meaningFor?.(cardId) || source.interpretation || '').trim()
-      : String(source.interpretation || upright?.textContent || '').trim();
+    const interpretation=String(source.interpretation||'').trim();
     const image=focusArtImage(cardAt(index));
     return {position:positionLabel(index),title,reversed,interpretation,image,cardId};
   }
@@ -5288,7 +5400,7 @@
     reader.setAttribute('role','dialog');
     reader.setAttribute('aria-modal','true');
     reader.setAttribute('aria-label',positionLabel(index,root));
-    reader.innerHTML=`<div class="relphi-focus-shell"><section class="relphi-focus-position-panel" aria-label="Reading question or position"><span class="relphi-focus-reversed-badge" hidden>Reversed</span><strong class="relphi-focus-position"></strong><button type="button" class="relphi-focus-close" aria-label="Close focused card">×</button></section><nav class="relphi-recursion-depth" aria-label="Recursion depth" hidden></nav><div class="relphi-focus-main"><section class="relphi-focus-art-pane" aria-label="Card art"><div class="relphi-focus-art-frame"></div><div class="relphi-focus-art-actions"><button type="button" class="relphi-focus-unpack" hidden>Unpack this card</button></div></section><article class="relphi-focus-entry tarot-detail" aria-label="Full Tarot Ledger entry"></article><section class="relphi-recursion-portal-focus" hidden></section></div><footer><button type="button" class="relphi-focus-prev" aria-label="Previous position">‹</button><div class="relphi-focus-navigator"><div class="relphi-focus-strip" aria-label="Reading positions"></div></div><button type="button" class="relphi-focus-next" aria-label="Next position">›</button></footer></div>`;
+    reader.innerHTML=`<div class="relphi-focus-shell"><section class="relphi-focus-position-panel" aria-label="Reading question or position"><span class="relphi-focus-reversed-badge" hidden>Reversed</span><strong class="relphi-focus-position"></strong><button type="button" class="relphi-focus-close" aria-label="Close focused card">×</button></section><nav class="relphi-recursion-depth" aria-label="Recursion depth" hidden></nav><div class="relphi-focus-main"><section class="relphi-focus-art-pane" aria-label="Card art"><div class="relphi-focus-art-frame"></div><div class="relphi-focus-art-actions"><button type="button" class="relphi-focus-unpack" hidden>Unpack this card</button></div></section><article class="relphi-focus-entry tarot-detail" aria-label="Reading interpretation"></article><section class="relphi-recursion-portal-focus" hidden></section></div><footer><button type="button" class="relphi-focus-prev" aria-label="Previous position">‹</button><div class="relphi-focus-navigator"><div class="relphi-focus-strip" aria-label="Reading positions"></div></div><button type="button" class="relphi-focus-next" aria-label="Next position">›</button></footer></div>`;
     renderFocusEntry(reader,index);
     renderFocusStrip(reader,index,{preserveScroll:false});
     installFocusStripScrub(reader);
@@ -5347,7 +5459,7 @@
     if (leaving>=0 && leaving!==next && isCrossingPosition(leaving)) acknowledgeCelticCrossing();
     if(cardAt(next)?.dataset.rowFaceDown==='true'){closeFocus({acknowledge:true,advanceSurface:false});cardAt(next)?.focus();return;}
     if (cardAt(next)) openFocus(next);
-    else if (surfaceReadingSession || recursionActive() || craftedReadingActive()) openAttune(next);
+    else if (surfaceReadingSession || recursionActive() || craftedReadingActive()) drawReferent(next);
     else drawInto(focusItem(next),next);
   }
   function navigateFocusBy(delta) {
@@ -5374,30 +5486,67 @@
     return false;
   }
   async function pickFromDeck(commit, targetIndex,{shuffleOnly=null}={}) {
+    closeAttune();
+    dismissReadingRecord();
     const interaction=optionsBridge()?.interactionInput?.();
     closeFocus({acknowledge:true,advanceSurface:false});
-    if(!shuffleOnly&&!currentSnapshot()?.rowDrawAudit){const initial=optionsBridge()?.prepareDeck?.(interaction);if(initial&&!await openShuffleStage(initial))return false;}
+    if(!shuffleOnly&&!optionsBridge()?.deckPrepared?.()){
+      const choice=await new Promise(resolve=>{
+        const stage=createFeltPrompt(panel(),'Prepare your deck','Shuffle or preserve the current order.','<button type="button" data-prepare="shuffle" class="primary">Shuffle</button><button type="button" data-prepare="use">Use as is</button><button type="button" data-prepare="cancel">Cancel</button>',{deckPreparation:true});
+        if(!stage){resolve(null);return;}
+        stage.querySelectorAll('[data-prepare]').forEach(button=>button.onclick=()=>{stage.remove();resolve(button.dataset.prepare);});stage.querySelector('[data-prepare="shuffle"]').focus();
+      });
+      if(choice==='shuffle'){if(!await openShuffleStage(optionsBridge()?.shuffle?.(interaction)))return false;}
+      else if(choice!=='use')return false;
+      optionsBridge()?.acceptDeck?.();
+    }
     const snap=currentSnapshot()||{},prefs=drawUIPrefs();
     const top=!shuffleOnly&&(snap.rowAllowRepeats||!prefs.fan);
     const reduced=!prefs.animations||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if(top&&reduced){const result=commit(0,interaction,'top');if(result)completeReadingDraw(targetIndex);return result;}
+    if(top&&reduced)return commit(0,interaction,'top',true);
     const presentation=shuffleOnly||optionsBridge()?.fanPresentation?.(interaction,targetIndex);
     const count=top?Math.min(1,presentation?.count||0):presentation?.count||0,limit=shuffleOnly?0:presentation?.limit||0;
     if(!count||(!shuffleOnly&&!limit))return false;
-    const deferred=!shuffleOnly&&!top&&(!craftedReadingActive()||(['bespoke','templates'].includes(persistedCraftedPath())&&!recursionActive()&&activeLayoutId()!==POLARITIES_ID));
-    const multi=deferred;
+    const deferred=!shuffleOnly;
+    const multi=deferred&&!top;
     const chosen=[];
     return new Promise(resolve=>{
       const dialog=document.createElement('section');
       dialog.className='relphi-deck-fan-dialog';
-      dialog.style.cssText='padding:12px;background:#7d1f28;color:#fff3de;box-sizing:border-box';
-      dialog.innerHTML='<h2 data-fan-title style="margin:0 0 8px;color:inherit">Choose a card</h2><p data-fan-instruction style="margin:0 0 12px">Select any face-down card from the fan.</p><div data-deck-fan style="position:relative;min-height:0;flex:1 1 0;overflow:hidden;isolation:isolate"></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span aria-live="polite">'+count+' cards available</span><button type="button" data-fan-cancel>Cancel</button></div>';
+      dialog.innerHTML='<h2 data-fan-title>Choose a card</h2><p data-fan-instruction>Select any face-down card from the fan.</p><div data-deck-fan></div><div class="relphi-fan-footer"><span aria-live="polite">'+count+' cards available</span><button type="button" data-fan-cancel>Cancel</button></div>';
       const fan=dialog.querySelector('[data-deck-fan]');
       const footer=dialog.querySelector('[data-fan-cancel]').parentElement;
-      const confirm=document.createElement('button');confirm.type='button';confirm.className='primary';confirm.textContent=shuffleOnly?'Shuffle again':deferred?'Deal':'Reveal';confirm.disabled=true;confirm.hidden=!multi&&!shuffleOnly;footer.append(confirm);
+      const confirm=document.createElement('button');confirm.type='button';confirm.className='primary';confirm.textContent='Deal';confirm.disabled=true;confirm.hidden=!multi;if(!shuffleOnly)footer.append(confirm);
       if(shuffleOnly){const done=footer.querySelector('[data-fan-cancel]');done.textContent='Done';done.disabled=true;done.setAttribute('aria-label','Finish shuffling');}
       const selectedLabel=footer.querySelector('[aria-live]');
+      if(multi){
+        const preference=document.createElement('label');preference.className='relphi-fan-preference';
+        preference.innerHTML='<input type="checkbox" data-fan-show-next checked><span>Show next time</span>';
+        const checkbox=preference.querySelector('input');
+        let notice=null;
+        checkbox.onchange=()=>{
+          writeDrawUIPrefs({...drawUIPrefs(),fan:checkbox.checked});
+          if(freeSettingsSession?.uiPrefs)freeSettingsSession.uiPrefs.fan=checkbox.checked;
+          if(!checkbox.checked){notice=showBoardToast('Re-enable in Settings.',{title:'Fan Picker',duration:5000});if(notice)notice.dataset.fanPickerNotice='';}
+          else notice?.remove();
+        };
+        footer.insertBefore(preference,footer.querySelector('[data-fan-cancel]'));
+      }
       const reduce=reduced;
+      let shuffleSpeed=prefs.shuffleSpeed;
+      let changePlaybackRate=null;
+      if(shuffleOnly||(!top&&presentation.shuffled)){
+        const speed=document.createElement('label');speed.className='relphi-shuffle-speed';
+        speed.innerHTML='<span>Speed</span><input class="relphi-range" type="range" aria-label="Shuffle speed" min="0.5" max="4" step="0.25"><output></output>';
+        const slider=speed.querySelector('input'),value=speed.querySelector('output');
+        const showSpeed=()=>{value.textContent=shuffleSpeed+'×';slider.setAttribute('aria-valuetext',shuffleSpeed+' times speed');};
+        slider.value=String(shuffleSpeed);showSpeed();
+        // Native range owns the thumb throughout a drag. Do not write its
+        // value back or serialize preferences on every pointer movement.
+        slider.oninput=()=>{const next=normalizeShuffleSpeed(Number(slider.value));if(next!==shuffleSpeed){changePlaybackRate?.(next);shuffleSpeed=next;}showSpeed();};
+        slider.onchange=()=>writeDrawUIPrefs({...drawUIPrefs(),shuffleSpeed});
+        footer.insertBefore(speed,footer.querySelector('[data-fan-cancel]'));
+      }
       const workspace=panel()?.querySelector('.card-row-workspace');
       if(!workspace){resolve(false);return;}
       workspace.append(dialog);
@@ -5424,9 +5573,10 @@
         entry.marker.hidden=rank<0;entry.marker.textContent=rank<0?'':String(rank+1);
         entry.marker.style.translate=raised?'0 '+(-lift)+'px':'';
       };
+      const updateReferent=()=>{if(configuredPositionCount()){const index=targetIndex+chosen.length;title.textContent=chosen.length>=limit?'Ready to deal':positionLabel(index);instruction.textContent=polarityRound(targetIndex)?polarityHeading(polarityRound(targetIndex))+' · Select a card for each referent.':'Attune to the displayed referent, then select its card.';}};
       const updateSelection=()=>{
         buttons.forEach(paintSelection);
-        selectedLabel.textContent=chosen.length+' selected · '+count+' available';confirm.disabled=!chosen.length;
+        selectedLabel.textContent=chosen.length+' selected · '+count+' available';confirm.disabled=!chosen.length;updateReferent();
       };
       const highlight=index=>{
         if(!ready||finished||dialog.dataset.picking||highlighted===index)return;
@@ -5437,7 +5587,7 @@
       const indexAt=(x,y)=>{const hit=document.elementFromPoint(x,y)?.closest('[data-fan-index]');return hit&&fan.contains(hit)?Number(hit.dataset.fanIndex):-1;};
       const title=dialog.querySelector('[data-fan-title]'),instruction=dialog.querySelector('[data-fan-instruction]');
       const animate=async(el,frames,options)=>{try{await el.animate(frames,options).finished;}catch(_){}};
-      const finish=result=>{if(finished)return;finished=true;dialog.remove();syncCardConsultation();ensureBoardChrome(panel());resolve(result);};
+      const finish=result=>{if(finished)return;finished=true;if(shuffleOnly)repeatRiffle=null;dialog.remove();syncCardConsultation();ensureBoardChrome(panel());resolve(result);};
       dialog.addEventListener('cancel',event=>{event.preventDefault();if(!dialog.dataset.picking)finish(null);});
       dialog.querySelector('[data-fan-cancel]').onclick=()=>finish(shuffleOnly?'done':null);
       for(let i=0;i<count;i++){
@@ -5451,7 +5601,7 @@
         button.setAttribute('aria-label','Choose card '+(i+1)+' of '+count);
         if(multi)button.setAttribute('aria-pressed','false');
         button.style.cssText='position:absolute;left:calc(50% - '+cardW/2+'px);top:calc(50% - '+cardH/2+'px);width:'+cardW+'px;height:'+cardH+'px;padding:0;border:0;background:transparent;transform-origin:center;cursor:pointer;touch-action:none';
-        const img=document.createElement('img');img.src='assets/tarot/rws/relphi-card-back.svg?v=20261209-living-axis';img.alt='';img.draggable=false;img.style.cssText='display:block;width:100%;height:100%;border-radius:4px;box-shadow:0 2px 5px #0006;pointer-events:none;transition:transform 100ms ease,filter 100ms ease';
+        const img=document.createElement('img');img.src=optionsBridge().cardBackPath();img.alt='';img.draggable=false;img.style.cssText='display:block;width:100%;height:100%;border-radius:4px;box-shadow:0 2px 5px #0006;pointer-events:none;transition:transform 100ms ease,filter 100ms ease';
         const marker=document.createElement('span');marker.hidden=true;marker.style.cssText='position:absolute;top:4px;left:4px;border-radius:50%;min-width:20px;padding:2px 4px;background:#f5d99b;color:#321d19;font-weight:bold;pointer-events:none';
         button.append(img,marker);fan.append(button);
         button.style.transform=shuffleOnly||(!reduce&&count>1)?stack:final;
@@ -5471,10 +5621,9 @@
           button.style.zIndex='1000';
           img.style.filter='';img.style.outline='';img.style.translate='';entry.marker.hidden=true;
           fan.querySelectorAll('button').forEach(b=>{b.disabled=true;});
-          buttons.forEach(other=>{if(other!==entry){other.button.style.transition='opacity 300ms ease';other.button.style.opacity='.24';}});
-          const face=deferred?null:optionsBridge()?.fanFace?.(i,targetIndex);
+          // Keep all card backs opaque during transfer.
           const cancel=dialog.querySelector('[data-fan-cancel]');cancel.disabled=true;
-          title.textContent=deferred?'Deal the card':'Turn the card';instruction.textContent=deferred?'Place it face down on the board.':'Your selected card';
+          title.textContent='Deal the card';instruction.textContent='Place it face down on the board.';
           try{
             if(motion){
               const pull=cardH*.22;
@@ -5482,13 +5631,6 @@
               await animate(button,[{transform:startPose},{transform:bend,offset:.38},{transform:stack}],{duration:580,fill:'forwards',easing:'cubic-bezier(.3,.1,.22,1)'});
               button.style.transform=stack;button.getAnimations().forEach(a=>a.cancel());
               if(finished)return;
-              if(face?.src){
-                const preload=new Image();preload.src=face.src;try{await preload.decode();}catch(_){}
-                await animate(img,[{transform:'perspective(900px) rotateY(0deg)'},{transform:'perspective(900px) rotateY(90deg)'}],{duration:250,fill:'forwards',easing:'ease-in'});
-                img.src=face.src;img.style.rotate=face.reversed?'180deg':'';
-                await animate(img,[{transform:'perspective(900px) rotateY(-90deg)'},{transform:'perspective(900px) rotateY(0deg)'}],{duration:300,fill:'forwards',easing:'ease-out'});
-                img.style.transform='none';img.getAnimations().forEach(a=>a.cancel());
-              }
               // Transfer the same visible card across the native render boundary,
               // after its pose is centered, without a screen-position change.
               const start=button.getBoundingClientRect();
@@ -5511,16 +5653,15 @@
               }
             }else if(!commit(i,interaction,top?'top':'fan',deferred)){finish(false);return;}
             finish(true);
-            if(!deferred)completeReadingDraw(targetIndex);
           }finally{button.remove();if(!finished)finish(false);}
 
         };
         button.onclick=()=>{if(shuffleOnly||!ready||finished||dialog.dataset.picking)return;if(!multi)return revealSingle();const at=chosen.indexOf(i);if(at>=0)chosen.splice(at,1);else if(chosen.length<limit)chosen.push(i);updateSelection();};
         buttons[i].revealSingle=revealSingle;
       }
-      const selectionInstruction=()=>configuredPositionCount()?'Select up to '+limit+' cards for the next compatible positions, then Deal face down.':'Select up to '+limit+' cards in order, then Deal face down.';
+      const selectionInstruction=()=>configuredPositionCount()?'Select up to '+limit+' cards for the next compatible positions, then Deal face down.':'Select up to '+limit+' cards, then Deal face down.';
       confirm.onclick=async()=>{
-        if(shuffleOnly){if(ready&&!finished)finish({type:'again',input:optionsBridge()?.interactionInput?.()});return;}
+        if(shuffleOnly)return;
         if(!ready||finished||!chosen.length||dialog.dataset.picking)return;
         if(chosen.length===1)return buttons[chosen[0]].revealSingle();
         dialog.dataset.picking='true';
@@ -5550,12 +5691,12 @@
           }));
         }finally{transfers.forEach(({button})=>button.remove());finish(result);}
       };
-      if(multi){title.textContent='Choose cards';instruction.textContent=selectionInstruction();}
-      const finishShuffleAnimation=()=>{ready=true;title.textContent='Deck shuffled';instruction.textContent='Shuffle again, or finish when you are ready.';selectedLabel.textContent=(currentSnapshot()?.rowShuffleCount||0)+' of 22 riffles';confirm.disabled=(currentSnapshot()?.rowShuffleCount||0)>=22;const done=footer.querySelector('[data-fan-cancel]');done.disabled=false;done.focus();};
+      if(multi){title.textContent='Choose cards';instruction.textContent=selectionInstruction();}if(!shuffleOnly)updateReferent();
+      const finishShuffleAnimation=()=>{ready=true;title.textContent='Deck shuffled';instruction.textContent='Click Shuffle or tap the deck to riffle again, or choose Done.';const riffles=currentSnapshot()?.rowShuffleCount||0;selectedLabel.textContent=riffles+' of 22 riffles';const done=footer.querySelector('[data-fan-cancel]');done.disabled=false;if(riffles<22){repeatRiffle=()=>{if(ready&&!finished)finish({type:'again',input:optionsBridge()?.interactionInput?.()});};const top=buttons[buttons.length-1]?.button;if(top){top.disabled=false;top.removeAttribute('aria-hidden');top.tabIndex=0;top.setAttribute('aria-label','Riffle the deck again');top.onclick=repeatRiffle;}}ensureBoardChrome(panel());};
       fan.style.touchAction='none';
-      fan.onpointermove=event=>{if(!ready||dialog.dataset.picking)return;highlight(indexAt(event.clientX,event.clientY));};
+      fan.onpointermove=event=>{if(shuffleOnly||!ready||dialog.dataset.picking)return;highlight(indexAt(event.clientX,event.clientY));};
       fan.onpointerleave=()=>{if(!gesture)highlight(-1);};
-      fan.onpointerdown=event=>{if(!ready||event.pointerType==='mouse'||dialog.dataset.picking)return;gesture=event.pointerId;fan.setPointerCapture(event.pointerId);highlight(indexAt(event.clientX,event.clientY));event.preventDefault();};
+      fan.onpointerdown=event=>{if(shuffleOnly||!ready||event.pointerType==='mouse'||dialog.dataset.picking)return;gesture=event.pointerId;fan.setPointerCapture(event.pointerId);highlight(indexAt(event.clientX,event.clientY));event.preventDefault();};
       fan.onpointerup=event=>{if(gesture!==event.pointerId)return;const index=indexAt(event.clientX,event.clientY);gesture=null;if(fan.hasPointerCapture(event.pointerId))fan.releasePointerCapture(event.pointerId);if(index>=0)buttons[index].button.click();else highlight(-1);};
       fan.onpointercancel=()=>{gesture=null;highlight(-1);};
       syncCardConsultation();
@@ -5565,21 +5706,202 @@
         (async()=>{
           if(presentation.shuffled){
           title.textContent='Riffle shuffle';instruction.textContent='Dividing and interleaving the deck';
+          // The audited order remains authoritative. A single transient
+          // canvas presents those same face-down cards from split to rest.
+          const offset=Math.min(cardH*.43,stageW*.22);
           const split=buttons.map((entry,rank)=>{
-            const source=presentation.order[rank],side=source<presentation.cut?-1:1;
-            const offset=side*Math.min(cardW*.68,stageW*.22);
-            const packet=pose(offset,-cardH*.035,12,side*13,side*20,-5);
-            entry.button.style.transformOrigin='50% 50%';
-            entry.button.style.transform=stack;
-            return {entry,packet,side,source};
+            const source=presentation.order[rank],sourceSide=source<presentation.cut?-1:1;
+            const rot=presentation.rotation,rotated=!!(rot&&source>=rot.offset&&source<rot.offset+rot.length);
+            // Position the packets so their upper short edges turn outward.
+            // Spatial placement is independent of their audited source order.
+            const side=rot?.length?(rotated?1:-1):sourceSide;
+            return {entry,rank,side,sourceSide,source,rotated};
           });
-          await Promise.all(split.map(({entry,packet})=>animate(entry.button,[{transform:stack},{transform:packet}],{duration:420,fill:'forwards',easing:'ease-in-out'})));
+          const back=buttons[0].button.firstElementChild;
+          try{await back.decode();}catch(_){}
           if(finished)return;
-          await Promise.all(split.map(({entry,packet,side},rank)=>animate(entry.button,[{transform:packet},{transform:pose(side*cardW*.24,-cardH*.075,28,side*5,side*10,-8),offset:.45},{transform:stack}],{duration:340,delay:rank*12,fill:'forwards',easing:'ease-in-out'})));
-          if(finished)return;
+          const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+          if(ctx&&back.naturalWidth){
+            const dpr=Math.min(2,window.devicePixelRatio||1,Math.sqrt(800000/Math.max(1,stageW*stageH)));
+            canvas.width=Math.max(1,Math.round(stageW*dpr));canvas.height=Math.max(1,Math.round(stageH*dpr));
+            canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+            canvas.setAttribute('aria-hidden','true');canvas.dataset.flexibleShuffle='true';
+            // Cache the textured bends at modest raster resolution. The frame
+            // loop now blits each card once rather than writing 936 transforms
+            // and causing style/layout/paint work on every browser frame.
+            const segments=24,levels=40,peak=1.30,joinLevel=6,joined=peak*joinLevel/levels;
+            const pad=cardH*.32,spriteW=cardW+2*pad,spriteH=cardH+2*pad;
+            const raster=Math.min(dpr,300/cardH),cache=new Map();
+            const clamp01=t=>Math.max(0,Math.min(1,t));
+            // Separate physical timing curves, all with zero endpoint velocity.
+            // Smootherstep also has zero endpoint acceleration, for the hands
+            // taking up and setting down the deck without a mechanical stop.
+            const deliberate=t=>{t=clamp01(t);return t*t*t*(10+t*(-15+6*t));};
+            const load=t=>{t=clamp01(t);return t*t*t*(4-3*t);};
+            // Stored tension releases quickly, then dissipates toward rest.
+            const spring=t=>{t=clamp01(t);return 1-Math.pow(1-t,4)*(1+4*t);};
+            const mix=(a,b,t)=>a+(b-a)*t;
+            const hand=card=>card.rotated?-1:1;
+            const angle=card=>card.rotated?90:-90;
+            const key=(kind,h,tip,level)=>kind+':'+h+':'+tip+':'+level;
+            // Rasterize the whole selected back once before slicing it. SVG
+            // source-rectangle behavior otherwise varies with intrinsic size.
+            const flatSurface=document.createElement('canvas');
+            flatSurface.width=Math.ceil(cardW*raster);flatSurface.height=Math.ceil(cardH*raster);
+            const flatCtx=flatSurface.getContext('2d');flatCtx.scale(raster,raster);
+            flatCtx.beginPath();flatCtx.roundRect(0,0,cardW,cardH,4);flatCtx.clip();flatCtx.drawImage(back,0,0,cardW,cardH);
+            const sprite=(kind,h,tip,level)=>{
+              const id=key(kind,h,tip,level);
+              if(cache.has(id))return cache.get(id);
+              const surface=document.createElement('canvas');
+              surface.width=Math.ceil(spriteW*raster);surface.height=Math.ceil(spriteH*raster);
+              const g=surface.getContext('2d');g.scale(raster,raster);g.translate(pad,pad);
+              const q=level/levels;
+              // The inward short edge rises during the riffle. At q=1
+              // the flex is exactly the shallow bow that starts the bridge.
+              const bend=kind==='riffle'?joined*deliberate(q):peak*q,k=2*bend;
+              const lift=kind==='riffle'?cardH*.23*Math.sin(Math.PI*q):0;
+              const width=1-.24*bend/peak;
+              const point=u=>{
+                const arc=k<.00001?0:cardH*.95*(Math.cos(k*u)-Math.cos(k*.5))/k;
+                const y=k<.00001?cardH*(u+.5):cardH*(.5+Math.sin(k*u)/k);
+                const inner=(1+tip*2*u)/2;
+                return [h*(arc+lift*inner*inner),y];
+              };
+              const step=cardH/segments,sourceStep=flatSurface.height/segments;
+              let a=point(-.5);
+              for(let j=0;j<segments;j++){
+                const b=point((j+1)/segments-.5),overlap=j===segments-1?0:.55;
+                g.save();g.transform(width,0,(b[0]-a[0])/step,(b[1]-a[1])/step,a[0]+cardW*(1-width)/2,a[1]);
+                g.drawImage(flatSurface,0,j*sourceStep,flatSurface.width,sourceStep*(1+overlap/step),0,0,cardW,step+overlap);
+                g.fillStyle='rgba(220,205,180,.55)';g.fillRect(0,0,.7,step+overlap);g.fillRect(cardW-.7,0,.7,step+overlap);
+                g.restore();a=b;
+              }
+              cache.set(id,surface);return surface;
+            };
+            // Prepare the curvature samples before moving the cards, yielding
+            // between small batches so even mobile input remains responsive.
+            const jobs=[];
+            const variants=new Set(split.map(card=>hand(card)+':'+(-card.side*hand(card))));
+            for(const variant of variants){
+              const [h,tip]=variant.split(':').map(Number);
+              for(let i=1;i<levels;i++)jobs.push(['riffle',h,tip,i]);
+            }
+            for(const h of new Set(split.map(hand)))for(let i=1;i<=levels;i++)jobs.push(['bridge',h,0,i]);
+            await new Promise(resolve=>{
+              let i=0;const prepare=()=>{
+                const until=performance.now()+5;
+                do{if(finished||!dialog.isConnected){resolve();return;}sprite(...jobs[i++]);}while(i<jobs.length&&performance.now()<until);
+                if(i<jobs.length)requestAnimationFrame(prepare);else resolve();
+              };requestAnimationFrame(prepare);
+            });
+            if(finished)return;
+            fan.append(canvas);buttons.forEach(({button})=>{button.style.visibility='hidden';});
+            // Only visible representative layers need painting: most card
+            // surfaces are entirely occluded within each packet. Preserve the
+            // first/last ranks of each packet and their audited interleave.
+            const visible=new Set();
+            for(const side of [-1,1]){
+              const packet=split.filter(card=>card.side===side),n=Math.min(7,packet.length);
+              for(let i=0;i<n;i++)visible.add(packet[Math.round(i*(packet.length-1)/Math.max(1,n-1))]);
+            }
+            const visibleCards=split.filter(card=>visible.has(card));
+            const flat=(card,x,y,roll)=>paint(card,x,y,roll,'bridge',0);
+            function paint(card,x,y,roll,kind,amount){
+              const h=hand(card),tip=-card.side*h;
+              let level=Math.round(Math.max(0,Math.min(1,amount))*levels);
+              if(kind==='riffle'&&level===levels){kind='bridge';level=joinLevel;}
+              ctx.save();ctx.translate(stageW/2+x,stageH/2+y);ctx.rotate(roll*Math.PI/180);
+              if(level===0){
+                ctx.drawImage(flatSurface,-cardW/2,-cardH/2,cardW,cardH);
+              }else{
+                const surface=cache.get(key(kind,h,kind==='riffle'?tip:0,level));
+                ctx.drawImage(surface,-cardW/2-pad,-cardH/2-pad,spriteW,spriteH);
+              }
+              ctx.restore();
+            }
+            // Packet separation itself establishes orientation: turn the
+            // chosen reversed packet clockwise and the other counterclockwise.
+            // No extra half-turn is needed after the packets are separated.
+            const splitTime=780,flexTime=380,riffleSpan=1020,releaseTime=480;
+            const riffleStart=splitTime,riffleEnd=riffleStart+flexTime+riffleSpan+releaseTime;
+            const bridgeRise=800,bridgeSpan=720,bridgeRelease=780;
+            const bridgeEnd=riffleEnd+bridgeRise+bridgeSpan+bridgeRelease,settleTime=820,total=bridgeEnd+settleTime;
+            const layer=card=>card.rank/Math.max(1,count-1);
+            const packetY=card=>-cardH*.055*(card.sourceSide<0?card.source/Math.max(1,presentation.cut-1):(card.source-presentation.cut)/Math.max(1,count-presentation.cut-1));
+            const joinedX=card=>card.side*cardH*.13;
+            const joinedY=card=>-layer(card)*cardH*.065;
+            const finalTurn=-angle(split[count-1]); // the visible top finishes upright
+            let phase='';
+            const setPhase=name=>{
+              if(name===phase)return;phase=name;canvas.dataset.shufflePhase=name;
+              title.textContent=name==='bridge'||name==='cascade'?'Bridge':name==='settle'?'Squaring the deck':'Riffle shuffle';
+              instruction.textContent=name==='riffle'?'Flexing and releasing the inward edges':name==='bridge'?'Arching the interleaved deck':name==='cascade'?'Releasing the arch card by card':name==='settle'?'Returning the deck to rest':'Dividing and orienting the packets';
+            };
+            const render=t=>{
+              ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,stageW,stageH);
+              let phaseBend=0,phaseRoll=0;
+              if(t<splitTime){
+                setPhase('split');const q=deliberate(t/splitTime);phaseRoll=angle(split[count-1])*q;
+                for(const card of visibleCards)flat(card,card.side*offset*q,packetY(card)*q,angle(card)*q);
+              }else if(t<riffleEnd){
+                setPhase('riffle');const local=t-riffleStart;phaseRoll=angle(split[count-1]);
+                for(const card of visibleCards){
+                  const pre=.5*load(local/flexTime);
+                  const released=spring((local-flexTime-layer(card)*riffleSpan)/releaseTime);
+                  const q=mix(pre,1,released);
+                  phaseBend=Math.max(phaseBend,q);
+                  paint(card,mix(card.side*offset,joinedX(card),released),mix(packetY(card),joinedY(card),released),angle(card),'riffle',q);
+                }
+              }else if(t<bridgeEnd){
+                const local=t-riffleEnd,rise=load(local/bridgeRise);
+                setPhase(local<bridgeRise?'bridge':'cascade');phaseRoll=angle(split[count-1]);
+                for(const card of visibleCards){
+                  const released=spring((local-bridgeRise-layer(card)*bridgeSpan)/bridgeRelease);
+                  const bend=mix(joined,peak,rise)*(1-released);
+                  phaseBend=Math.max(phaseBend,bend/peak);
+                  const compression=mix(1,.15,rise);
+                  paint(card,joinedX(card)*compression*(1-released),joinedY(card)*(1-released),angle(card),'bridge',bend/peak);
+                }
+              }else{
+                setPhase('settle');const q=deliberate((t-bridgeEnd)/settleTime);
+                phaseRoll=angle(split[count-1])+finalTurn*q;
+                flat(split[count-1],0,0,phaseRoll);
+              }
+              // A single compact observation for full-motion acceptance.
+              canvas.dataset.shuffleBend=phaseBend.toFixed(3);
+              canvas.dataset.shuffleRoll=phaseRoll.toFixed(2);
+              if(phase==='split'){
+                const q=deliberate(t/splitTime);
+                canvas.dataset.leftPacketRoll=(angle(split.find(card=>card.side<0))*q).toFixed(2);
+                canvas.dataset.rightPacketRoll=(angle(split.find(card=>card.side>0))*q).toFixed(2);
+              }
+            };
+            try{
+              render(0);
+              await new Promise(resolve=>{
+                let last=null,elapsed=0;
+                // Integrate the playback clock rather than multiplying total
+                // wall time, which would jump the pose when the slider moves.
+                const advance=now=>{if(last!==null){elapsed=Math.min(total,elapsed+Math.max(0,now-last)*shuffleSpeed);last=Math.max(last,now);}else last=now;};
+                changePlaybackRate=()=>{if(last!==null)advance(performance.now());};
+                const frame=now=>{
+                  if(finished||!dialog.isConnected){resolve();return;}
+                  advance(now);render(elapsed);
+                  canvas.dataset.shuffleTime=elapsed.toFixed(2);
+                  if(elapsed<total)requestAnimationFrame(frame);else resolve();
+                };requestAnimationFrame(frame);
+              });
+            }finally{
+              // Last painted top card is exactly the native upright stack.
+              buttons.forEach(({button})=>{button.style.transform=stack;button.style.visibility='';});
+              changePlaybackRate=null;canvas.remove();cache.clear();
+            }
+            if(finished)return;
+          }
           }
           if(shuffleOnly){buttons.forEach(({button})=>{button.getAnimations().forEach(a=>a.cancel());button.style.transform=stack;});finishShuffleAnimation();return;}
-          title.textContent=multi?'Choose cards':'Choose a card';instruction.textContent=multi?selectionInstruction():'Select any face-down card from the fan.';
+          title.textContent=multi?'Choose cards':'Choose a card';instruction.textContent=multi?selectionInstruction():'Select any face-down card from the fan.';updateReferent();
           await Promise.all(buttons.map(({button,final},i)=>{
             button.style.transform=final;
             return animate(button,[{transform:stack},{transform:final}],{duration:520,delay:i*3,fill:'forwards',easing:'cubic-bezier(.2,.7,.2,1)'});
@@ -5623,6 +5945,12 @@
   function nextUndrawnNativeIndex(root=panel()) {
     return orderedNativePositionIndices().find(index=>!cardAt(index,root) && isEmptyItem(focusItem(index,root))) ?? null;
   }
+  function drawReferent(index,root=panel()){
+    if(!root)return false;
+    const snap=currentSnapshot()||{},meta=snap.rowPositionMeta?.[index]||snap.rowActiveLayout?.positions?.[index]||{};
+    if(craftedReadingActive()||surfaceReadingSession||recursionActive()||meta.cardSource==='physical'||String(meta.linkTo??'')!=='')return openAttune(index);
+    return drawInto(focusItem(index,root),index);
+  }
   async function drawNextLogical(root=panel()) {
     if (!root || !canDraw() || activeDraw || openingKeyActive()) return;
     if (recursionActive()) {
@@ -5639,7 +5967,7 @@
       return;
     }
     const next=nextUndrawnNativeIndex(root);
-    if (next!=null) { if (surfaceReadingSession || craftedReadingActive()) openAttune(next); else drawInto(focusItem(next,root),next); return; }
+    if (next!=null) { drawReferent(next,root); return; }
     if (configuredPositionCount()>0) {
       if(surfaceReadingSession)maybeGenerateSurfaceFollowups(root);
       return;
@@ -5687,7 +6015,7 @@
     const id=layout.id || '';
     const isCeltic=id==='celtic-cross-10' || layout.basedOn==='celtic-cross-10';
     root.classList.toggle('relphi-celtic-cross',isCeltic);
-    root.classList.toggle('relphi-six-polarities',id==='six-polarities-houses-12' || layout.basedOn==='six-polarities-houses-12');
+    root.classList.toggle('relphi-six-polarities',[POLARITIES_ID,HOUSE_AXES_ID].includes(id)||[POLARITIES_ID,HOUSE_AXES_ID].includes(layout.basedOn));
     root.classList.toggle('relphi-recursion-layout',!!recursionLayout());
     const snap=isCeltic?currentSnapshot():null;
     const acknowledged=!!snap?.rowPositionMeta?.some?.(meta=>meta?.celticCrossAcknowledged);
@@ -5770,8 +6098,6 @@
 
   function globalCapture(event) {
     const root=panel();
-    const command=event.target.closest?.('#shortListPanel #clearShortListCardsOnly');
-    if(command&&root?.contains(command)){event.preventDefault();event.stopImmediatePropagation();concludeSacredReading(root);return;}
     const settingsTrigger=event.target.closest?.('#shortListPanel #relphiBoardSettingsButton');
     if(settingsTrigger&&root?.contains(settingsTrigger)){
       event.preventDefault();
@@ -5786,6 +6112,7 @@
       resetBoardGlobal(root);
       return;
     }
+    const openConclude=root?.querySelector('#relphiGatherCards');if(openConclude&&!event.target.closest?.('.relphi-conclude-split'))closeConcludeMenu(openConclude);
     const item=event.target.closest?.('#shortListPanel .card-row-board>.card-row-item[data-row-index]');
     const positionSticker=event.target.closest?.('#shortListPanel .card-row-position-panel');
     if(positionSticker&&root?.contains(positionSticker)&&(craftedReadingActive()||surfaceReadingSession||recursionActive()||boardHasCraftedStructure(root))){
@@ -5800,13 +6127,14 @@
       if (Number.isInteger(index)) {
         if (item.querySelector('[data-row-card]')) {
           event.preventDefault(); event.stopImmediatePropagation();
+          if(revealedCardAt(index,root))optionsBridge()?.activateDescription?.(index);
           selectReadingCard(index);
           return;
         }
         if (isEmptyItem(item)) {
           event.preventDefault(); event.stopImmediatePropagation();
           if(!canDraw())return;
-          if (surfaceReadingSession || recursionActive() || craftedReadingActive() || boardHasCraftedStructure(root)) openAttune(index); else drawInto(item,index);
+          drawReferent(index,root);
           return;
         }
       }

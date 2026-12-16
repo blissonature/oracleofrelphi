@@ -4334,9 +4334,9 @@ body:has(.suggested-questions) main {
   overflow: hidden !important;
 }
 
-.or-card.relphi-surface:hover .or-card-layer.relphi-info-layer,
-.or-card.relphi-surface:focus-within .or-card-layer.relphi-info-layer,
-.or-card.relphi-surface:focus .or-card-layer.relphi-info-layer,
+.or-card.relphi-surface:not(.card-row-card):hover .or-card-layer.relphi-info-layer,
+.or-card.relphi-surface:not(.card-row-card):focus-within .or-card-layer.relphi-info-layer,
+.or-card.relphi-surface:not(.card-row-card):focus .or-card-layer.relphi-info-layer,
 #spreadOutput .spread-card.relphi-surface:hover .spread-info-layer.relphi-info-layer,
 #spreadOutput .spread-card.relphi-surface:focus .spread-info-layer.relphi-info-layer,
 #spreadOutput .spread-card.relphi-surface:focus-within .spread-info-layer.relphi-info-layer,
@@ -4958,8 +4958,8 @@ body:has(.suggested-questions) main {
   transform: translateY(.35rem) !important;
   transition: opacity .18s ease, transform .18s ease !important;
 }
-.or-card:hover .or-card-layer.relphi-info-layer,
-.or-card:focus-within .or-card-layer.relphi-info-layer { opacity: 1 !important; transform: translateY(0) !important; pointer-events: auto !important; }
+.or-card:not(.card-row-card):hover .or-card-layer.relphi-info-layer,
+.or-card:not(.card-row-card):focus-within .or-card-layer.relphi-info-layer { opacity: 1 !important; transform: translateY(0) !important; pointer-events: auto !important; }
 .or-layer-head.relphi-info-static { flex: 0 0 auto !important; z-index: 9 !important; }
 .or-card-title-banner.card-title-link {
   display: block !important;
@@ -9278,24 +9278,6 @@ html body .chart-house-grid .or-card.tarot-card-surface.relphi-surface--card .or
   transform: scale(1.08) !important;
 }
 
-/* v206 compact row button on narrow full-entry layouts */
-.full-entry-row-button .row-add-icon { display: none; }
-@media (max-width: 720px) {
-  .full-entry-row-button {
-    width: 2.15rem !important;
-    min-width: 2.15rem !important;
-    height: 2.15rem !important;
-    padding: 0 !important;
-    display: inline-grid !important;
-    place-items: center !important;
-    border-radius: .35rem !important;
-    font-size: 1.2rem !important;
-    line-height: 1 !important;
-  }
-  .full-entry-row-button .row-add-label { display: none !important; }
-  .full-entry-row-button .row-add-icon { display: inline !important; }
-}
-
 /* v206 Universal Human Needs order bubble */
 .or-chip--uhn {
   font-weight: 950 !important;
@@ -10845,7 +10827,7 @@ html body #browsePanel .or-card.relphi-surface .or-card-layer.relphi-info-layer 
 .card-row-workspace-toolbar .card-row-zoom-label input[type="range"] {
   width: min(52vw, 18rem) !important;
 }
-.card-row-workspace-toolbar button {
+.card-row-workspace-toolbar button:not(.relphi-zoom-step) {
   border-radius: 999px !important;
   border: 1.5px solid #111 !important;
   background: #111 !important;
@@ -12262,12 +12244,12 @@ label {
   cursor: grab !important;
 }
 .card-row-board .or-card.card-row-card .or-card-layer.relphi-info-layer {
-  pointer-events: auto !important;
+  pointer-events: none !important;
 }
-.card-row-board .or-card.card-row-card:hover .or-card-layer.relphi-info-layer,
-.card-row-board .or-card.card-row-card:focus-within .or-card-layer.relphi-info-layer {
+.card-row-board .or-card.card-row-card[data-description-open] .or-card-layer.relphi-info-layer:not([inert]) {
   opacity: 1 !important;
   transform: translateY(0) !important;
+  pointer-events: auto !important;
 }
 .card-row-board .or-card.card-row-card .or-card-title-banner {
   position: sticky;
@@ -14108,7 +14090,8 @@ label {
   font-size: .86rem;
   font-weight: 800;
 }
-.result-zoom-control button {
+.result-zoom-control button,
+.card-row-workspace-toolbar button.relphi-zoom-step {
   width: 1.8rem;
   height: 1.8rem;
   border: 1px solid rgba(17,17,17,.38);
@@ -14560,7 +14543,8 @@ html body .or-card-grid.tarot-result-grid[data-result-density="compact"] .or-car
   right: .05rem !important;
   bottom: .05rem !important;
 }
-html body .result-zoom-control button {
+html body .result-zoom-control button,
+html body .card-row-workspace-toolbar button.relphi-zoom-step {
   width: 1.35rem !important;
   min-width: 1.35rem !important;
   max-width: 1.35rem !important;

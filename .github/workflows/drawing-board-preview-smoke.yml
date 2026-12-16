@@ -5,6 +5,7 @@ on:
     paths:
       - 'drawing-board-preview/drawing-board.html'
       - 'drawing-board-preview/tarot.html'
+      - 'drawing-board-preview/preview-loader.js'
       - 'tarot-app.js'
       - 'drawing-board.html'
       - 'drawing-board-workflow-v2.js'
@@ -42,12 +43,14 @@ jobs:
           (async()=>{
             const browser=await chromium.launch({headless:true});
             try {
-              const url='https://www.oracleofrelphi.com/drawing-board-preview/tarot.html?ref='+process.env.PREVIEW_REF+'&board=workflow-v2&standaloneDrawingBoard=1#tarot';
+              const url='https://www.oracleofrelphi.com/drawing-board-preview/drawing-board.html?ref='+process.env.PREVIEW_REF+'';
               for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
                 const page=await browser.newPage({viewport});
                 page.on('pageerror',error=>console.error(error));
                 await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000});
                 await page.locator('[data-reading-method="bespoke"]').waitFor({state:'visible',timeout:60000});
+                assert.equal(await page.locator('body.relphi-dedicated-board').count(),1,'Dedicated Drawing Board shell required');
+                assert.ok(new URL(page.url()).pathname.endsWith('/drawing-board.html'),'Dedicated preview route required');
                 // /chart is a Ledger search, not cross-instrument navigation.
                 await page.evaluate(()=>{
                   localStorage.setItem('relphiSkyLibraryV1',JSON.stringify([{id:'decan-command-test',name:'Decan command test',placements:{Mars:{longitude:167,house:1},_houseContext:{longitude:-74}}}]));

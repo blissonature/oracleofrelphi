@@ -14,14 +14,15 @@ try {
     await page.locator('.card-row-workspace').waitFor({state:'visible'});
     await page.evaluate(async()=>{await document.fonts.ready;});
     const check=async label=>{
-      const report=await chrome.evaluate(bar=>{
+      const report=await page.waitForFunction(()=>{
+        const bar=document.querySelector('.relphi-board-commandbar');if(!bar?.isConnected||!bar.getBoundingClientRect().width||!bar.querySelector('#drawRandomRowCard'))return false;
         const visible=n=>n&&!n.hidden&&getComputedStyle(n).display!=='none'&&n.getBoundingClientRect().width>0&&n.getBoundingClientRect().height>0;
         const box=n=>{const r=n.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height,center:(r.top+r.bottom)/2};};
         const groups=Object.fromEntries(['.relphi-board-command-title','.relphi-reading-methods','.relphi-board-command-left','.relphi-board-sky-row','.relphi-board-command-actions'].map(sel=>[sel,box(bar.querySelector(sel))]));
         const controls=[...bar.querySelectorAll('button,select')].filter(visible).map(n=>({id:n.id||n.getAttribute('aria-label')||n.dataset.readingMethod||n.textContent,...box(n)}));
         const nav=document.querySelector('#menuButton'),brand=document.querySelector('.drawing-board-brand-copy'),felt=document.querySelector('.card-row-workspace');
         return {bar:box(bar),felt:box(felt),groups,controls,nav:box(nav),brand:box(brand),columns:getComputedStyle(bar).gridTemplateColumns,areas:getComputedStyle(bar).gridTemplateAreas,scroll:bar.scrollWidth,client:bar.clientWidth};
-      });
+      }).then(handle=>handle.jsonValue());
       const {bar,groups,controls}=report;
       const title=groups['.relphi-board-command-title'],methods=groups['.relphi-reading-methods'],settings=groups['.relphi-board-command-left'],sky=groups['.relphi-board-sky-row'],actions=groups['.relphi-board-command-actions'];
       const near=(a,b)=>Math.abs(a-b)<1.5;
@@ -44,7 +45,7 @@ try {
       const shuffle=controls.find(c=>c.id==='relphiShuffleDeck'),draw=controls.find(c=>c.id==='drawRandomRowCard');
       if(shuffle&&draw){assert.ok(near(shuffle.center,draw.center)&&shuffle.right<=draw.left+1&&draw.left-shuffle.right<12,'Shuffle and Draw are adjacent '+JSON.stringify(report));}
       if(width>960){
-        assert.ok(near(title.center,sky.center)&&near(methods.center,settings.center)&&near(methods.center,actions.center),'Two desktop baselines '+JSON.stringify(report));
+        assert.ok(near(title.center,sky.center)&&near(title.center,settings.center)&&near(methods.center,actions.center),'Two desktop baselines '+JSON.stringify(report));
         assert.equal(rows(actionControls).length,1);
       }
       console.log('PASS chrome '+width+' '+label+' '+JSON.stringify({areas:report.areas,controls:controls.map(({id,left,top,width,height})=>({id,left,top,width,height}))}));
@@ -59,7 +60,12 @@ try {
     await page.locator('#relphiConfirmFreeSettings').click();
     await page.locator('.relphi-board-settings-panel').waitFor({state:'hidden'});
     await page.locator('#drawRandomRowCard').click();
-    await page.getByRole('button',{name:'Finish shuffling'}).click();
+    await page.locator('[data-prepare="shuffle"]').click();
+    const finish=page.getByRole('button',{name:'Finish shuffling'});
+    await finish.waitFor({state:'visible'});
+    const fanControl=await finish.evaluate(b=>({radius:getComputedStyle(b).borderRadius,height:b.getBoundingClientRect().height}));
+    assert.equal(fanControl.radius,'8px');assert.ok(fanControl.height>=36);
+    await finish.click();
     await page.locator('.relphi-deck-fan-dialog [data-fan-index]').first().press('Enter');
     await page.getByRole('button',{name:'Deal',exact:true}).click();
     await page.locator('.relphi-deck-fan-dialog').waitFor({state:'detached'});
@@ -85,6 +91,10 @@ try {
     await page.locator('#redoShortList').click();
     await check('after history');
     await page.locator('#clearShortListCardsOnly').click();
+    const gather=page.locator('#relphiGatherCards');await gather.waitFor({state:'visible'});
+    const dialogStyle=await gather.evaluate(d=>({radius:getComputedStyle(d).borderRadius,background:getComputedStyle(d).backgroundColor,inside:d.getBoundingClientRect().width<=innerWidth}));
+    assert.equal(dialogStyle.radius,'10px');assert.equal(dialogStyle.background,'rgb(255, 253, 248)');assert.ok(dialogStyle.inside);
+    await gather.getByRole('button',{name:'Return to bottom',exact:true}).click();
     await page.locator('[data-reading-method="templates"]').click();
     await page.locator('.relphi-template-grid').waitFor({state:'visible'});
     await check('configuring');

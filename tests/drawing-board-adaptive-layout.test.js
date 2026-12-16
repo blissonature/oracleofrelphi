@@ -51,7 +51,7 @@ const authoredContext={
   genericPositions:mobile.genericPositions,
   ...{Set}
 };
-const authoredConstants=['POLARITIES_ID','RECURSION_ID','LEGACY_RECURSION_ID'].map(name=>{
+const authoredConstants=['POLARITIES_ID','HOUSE_AXES_ID','RECURSION_ID','LEGACY_RECURSION_ID'].map(name=>{
   const declaration=source.split('\n').find(line=>new RegExp('^  const '+name+'\\s*=').test(line));
   assert.ok(declaration,name+' canonical declaration exists');
   return declaration;
@@ -59,7 +59,7 @@ const authoredConstants=['POLARITIES_ID','RECURSION_ID','LEGACY_RECURSION_ID'].m
 const shapeStart=source.indexOf('  const SHAPED_SPREADS=');
 const shapeEnd=source.indexOf('  function shippedSpreadPositions',shapeStart);
 assert.ok(shapeStart>=0 && shapeEnd>shapeStart,'canonical shaped spread definitions exist');
-const {adaptiveReadingPrefab,protectedIds}=vm.runInNewContext(authoredConstants+'\n'+source.slice(shapeStart,shapeEnd)+authoredCode+'\n({adaptiveReadingPrefab,protectedIds:[POLARITIES_ID,RECURSION_ID,LEGACY_RECURSION_ID,...Object.keys(SHAPED_SPREADS)]})',authoredContext);
+const {adaptiveReadingPrefab,protectedIds}=vm.runInNewContext(authoredConstants+'\n'+source.slice(shapeStart,shapeEnd)+authoredCode+'\n({adaptiveReadingPrefab,protectedIds:[POLARITIES_ID,HOUSE_AXES_ID,RECURSION_ID,LEGACY_RECURSION_ID,...Object.keys(SHAPED_SPREADS)]})',authoredContext);
 for(const name of ['building-blocks','astrological-tarot','see-what-surfaces','custom-active']){
   const prefab={id:name,positions:labels(3).map((label,i)=>({id:'q'+i,label,drawOrder:i+1,transform:{x:i/3,y:0,scale:.3}}))};
   const adapted=adaptiveReadingPrefab(prefab);

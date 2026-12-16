@@ -12,7 +12,7 @@
     const script = document.createElement('script');
     script.async = false;
     const revision = new URLSearchParams(location.search).get('ref');
-    const preview = location.pathname === '/drawing-board-preview/tarot.html' && /^[0-9a-f]{40}$/i.test(revision || '');
+    const preview = /^\/drawing-board-preview\/(?:tarot|drawing-board)\.html$/.test(location.pathname) && /^[0-9a-f]{40}$/i.test(revision || '');
     if (!preview) script.src = src;
     if (onload) script.addEventListener('load', onload, { once:true });
     if (onerror) script.addEventListener('error', onerror, { once:true });
@@ -175,7 +175,7 @@
   function ensureCanonicalIconSprite() {
     if(iconSpritePromise)return iconSpritePromise;
     const ref=new URLSearchParams(location.search).get('ref');
-    const preview=location.pathname==='/drawing-board-preview/tarot.html'&&/^[0-9a-f]{40}$/i.test(ref||'');
+    const preview=/^\/drawing-board-preview\/(?:tarot|drawing-board)\.html$/.test(location.pathname)&&/^[0-9a-f]{40}$/i.test(ref||'');
     const source=preview?'https://raw.githubusercontent.com/blissonature/oracleofrelphi/'+ref+'/relphi-icons.svg':'relphi-icons.svg';
     iconSpritePromise=fetch(source).then(response=>{
       if(!response.ok)throw new Error('Canonical icons '+response.status);
@@ -208,9 +208,9 @@
       if (isTarotContext()) appendScript('tarot-card-selection-scroll-v1.js?v=2', function () {
         requestAnimationFrame(function () { window.RelphiTarotCardSelectionScroll?.scrollFromLocation(); });
       });
-      if (isTarotContext()) appendScript('relphi-sky-connector-v1.js?v=5');
-      if (isDrawingBoardContext()) appendScript('drawing-board-workflow-v2.js?v=176', function () {
-        appendScript('relphi-sky-connector-v1.js?v=5');
+      if (isTarotContext() && !isDrawingBoardContext()) appendScript('relphi-sky-connector-v1.js?v=7');
+      if (isDrawingBoardContext()) appendScript('drawing-board-workflow-v2.js?v=182', function () {
+        appendScript('relphi-sky-connector-v1.js?v=7');
         appendScript('drawing-board-crowley-harmonic-v1.js?v=19', function () {
           window.dispatchEvent(new Event('relphi:tarot-enhancements-ready'));
         });
@@ -254,7 +254,7 @@
     loadEnhancements();
     if (document.querySelector('.menu-container')) return initMenu();
     const revision=new URLSearchParams(location.search).get('ref');
-    const boardPreview=location.pathname==='/drawing-board-preview/tarot.html'&&/^[0-9a-f]{40}$/i.test(revision||'');
+    const boardPreview=/^\/drawing-board-preview\/(?:tarot|drawing-board)\.html$/.test(location.pathname)&&/^[0-9a-f]{40}$/i.test(revision||'');
     const navSource=boardPreview?'https://raw.githubusercontent.com/blissonature/oracleofrelphi/'+revision+'/nav.html':'nav.html?v=15';
     fetch(navSource).then(function (response) { if (!response.ok) throw new Error('Could not load nav.html'); return response.text(); }).then(injectNav).catch(fallbackNav);
   }

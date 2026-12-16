@@ -9,11 +9,13 @@ assert.doesNotMatch(flow,/MutationObserver|relphi-drawing-board-ui-(?:ready|stab
 assert.match(app,/function applyBoardGeometry\(geometry\)/);
 assert.match(app,/applyGeometry:\s*applyBoardGeometry/);
 assert.match(flow,/bridge\.applyGeometry\(\{rowZoom:/);
-assert.match(flow,/bridge\.applyGeometry\(\{rowEnvelopeLayout:/);
+assert.match(app,/reflowFreeCards\(\)\{if\(autoFreeRowLayout\(\)\)applyCardRowLayoutLive\(\);\}/);
+assert.match(flow,/bridge\.reflowFreeCards\?\.\(\)/);
+assert.doesNotMatch(flow,/bridge\.applyGeometry\(\{rowEnvelopeLayout:/,'native geometry owns automatic card placement');
 assert.match(flow,/bridge\.clearCards\(\)/);
 assert.equal((app.match(/window\.addEventListener\('resize', \(\) => applyCardRowLayoutLive\(\)\)/g)||[]).length,1);
 assert.doesNotMatch(app,/wrap\.addEventListener\('(click|pointerdown)'/,'no persistent board listeners installed by each render');
-assert.equal((app.match(/toggleRowCardReversal\(button\.dataset\.rowReverse\)/g)||[]).length,1,'one reversal command handler');
+assert.equal((app.match(/function toggleRowCardReversal\(/g)||[]).length,1,'one native reversal implementation');
 const capture=flow.slice(flow.indexOf('function globalCapture(event)'),flow.indexOf('function globalCapture(event)')+3000);
 assert.doesNotMatch(capture,/#drawRandomRowCard|#clearShortListCardsOnly|#relphiOpenDrawingBoardCurrent/,'native controls must not have capture-phase overrides');
 console.log('Authoritative Drawing Board ownership contract passed.');
