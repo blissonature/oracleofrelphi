@@ -5094,7 +5094,14 @@
       const monthNumber = dt ? dt.month : toLocalWallDate(date,state.tz).getMonth()+1;
       const events = byDate[key] || [];
       const visibleLimit = 3;
-      const visible = events.slice(0,visibleLimit);
+      // Keep rare sky milestones and explicitly requested alerts visible in the
+      // overview, then restore chronological order within the selected entries.
+      const priority = function (event) {
+        return event.type === 'lunation' || event.isAlert ? 0 : event.type === 'station' || event.type === 'ingress' ? 1 : 2;
+      };
+      const visible = events.slice().sort(function (a,b) {
+        return priority(a)-priority(b) || a.time-b.time;
+      }).slice(0,visibleLimit).sort(function (a,b) { return a.time-b.time; });
       const eventMarkup = visible.map(function (event) {
         const aspectPresentation = calendarEventClassAndStyle(event);
         return '<span class="ph-calendar-month-event ' + htmlText(event.isAlert ? 'alert' : event.type) + aspectPresentation.className + '"' + aspectPresentation.style + ' title="' + attrText(calendarMonthEventLabel(event)) + '"><strong class="ph-calendar-event-time">' + htmlText(fmtHM(event.time)) + '</strong>' + calendarEventMarkup(event, true) + '</span>';
