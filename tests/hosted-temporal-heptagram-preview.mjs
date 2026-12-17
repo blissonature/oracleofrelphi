@@ -1,6 +1,14 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import fs from 'node:fs/promises';
+async function capture(page,ctx,svg,kind,width){
+  await svg.scrollIntoViewIfNeeded();
+  const session=await ctx.newCDPSession(page);
+  const result=await session.send('Page.captureScreenshot',{format:'png'});
+  await fs.writeFile('temporal-preview-'+kind+'-'+width+'.png',Buffer.from(result.data,'base64'));
+  await session.detach();
+}
 const host='https://oracleofrelphi.com';
 const hash='#phShare=1&lat=40.7608&lon=-111.891&tz=America%2FDenver&loc=Salt%20Lake%20City&dt=2026-12-14T19%3A00%3A00.000Z';
 const urls=[
@@ -37,7 +45,7 @@ try{
         await page.locator('#heptagramHour').fill('19.5');
         assert.equal(await svg.getAttribute('data-hour-number'),'19');
         assert.ok(await svg.evaluate(n=>n.getBoundingClientRect().width>100));
-        await svg.screenshot({path:'temporal-preview-'+kind+'-'+width+'.png'});
+        await capture(page,ctx,svg,kind,width);
       }else{
         await page.waitForFunction(()=>window.RelphiSkyCardShell?.get?.('B')?.heptagram?.dataset.canonicalSourceReady==='true',null,{timeout:120000});
         const card=page.locator('#skyFoundationB');
@@ -47,10 +55,10 @@ try{
         assert.equal(await svg.getAttribute('data-half'),'dark');
         assert.equal(await svg.locator('.relphi-time-half-guide').count(),7);
         assert.equal(await svg.locator('.relphi-time-half-dark').count(),1);
-        await svg.screenshot({path:'temporal-preview-'+kind+'-'+width+'.png'});
+        await capture(page,ctx,svg,kind,width);
       }
       console.log('PASS hosted exact preview',kind,width,page.url());
-    }catch(error){console.error('FAIL hosted',kind,width,await page.locator('body').innerText().catch(()=>''));await page.screenshot({path:'temporal-preview-'+kind+'-'+width+'-failure.png'}).catch(()=>{});throw error}
+    }catch(error){console.error('FAIL hosted',kind,width,await page.locator('body').innerText().catch(()=>''));throw error}
   }
   await ctx.close();
  }));
