@@ -470,7 +470,8 @@
   }
   .ph-day-frame #sunTimes {
     margin: 0.65em 0 0.15em;
-    font-weight: 700;
+    font-weight: 400;
+    line-height: 1.5;
   }
   .ph-ticker {
     height: 2.35rem;
@@ -1428,10 +1429,10 @@
   #heptagramSvg .ph-core-heptagram-circle { stroke-width:1.4; opacity:.55; }
   #heptagramSvg .ph-core-heptagram-guide { stroke-width:1; opacity:.2; }
   #heptagramSvg .ph-core-heptagram-week { fill:none; stroke:#d8d0c8; stroke-width:3; stroke-linecap:round; vector-effect:non-scaling-stroke; }
-  #heptagramSvg .ph-core-heptagram-week.past { stroke:#c9211e; }
-  #heptagramSvg .ph-core-heptagram-week.current { stroke:#c9211e; stroke-width:6; filter:drop-shadow(0 0 5px rgba(201,33,30,.34)); }
   #heptagramSvg .ph-core-heptagram-hour { fill:none; stroke:#27221e; stroke-width:2.2; stroke-linecap:round; opacity:.28; vector-effect:non-scaling-stroke; }
-  #heptagramSvg .ph-core-heptagram-hour.current { stroke:#c9211e; stroke-width:5; opacity:1; filter:drop-shadow(0 0 4px rgba(201,33,30,.30)); }
+  #heptagramSvg .ph-core-heptagram-week.past,
+  #heptagramSvg .ph-core-heptagram-week.current,
+  #heptagramSvg .ph-core-heptagram-hour.current { stroke:#c9211e; stroke-width:5; opacity:1; vector-effect:none; }
   #heptagramSvg .ph-core-heptagram-day-ring { fill:none; vector-effect:non-scaling-stroke; }
   #heptagramSvg .ph-core-heptagram-day-ring.inner { stroke-width:1.65; }
   #heptagramSvg .ph-core-heptagram-day-ring.outer { stroke-width:1.15; opacity:.76; }
@@ -1539,7 +1540,7 @@
     line-height:1.35;
     font-weight:700;
   }
-  .ph-calendar-sun-frame { margin:.35rem 0 0; color:var(--relphi-board-muted); font-size:.78rem; line-height:1.4; font-weight:700; }
+  .ph-calendar-sun-frame { margin:.35rem 0 0; color:var(--relphi-board-muted); font-size:.78rem; line-height:1.4; font-weight:400; }
   .ph-calendar-day-wheel { width:100%; max-width:290px; margin:.65rem auto 0; box-sizing:border-box; }
   .ph-calendar-day-wheel .ph-current-wheel { width:min(270px,100%); }
   .ph-calendar-moon-context .ph-moon-wrap { justify-content:flex-start; }
@@ -1806,7 +1807,7 @@
 </style>
 <script src="https://unpkg.com/suncalc@1.9.0/suncalc.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/luxon@3/build/global/luxon.min.js"></script>
-<script src="relphi-planetary-time-v1.js?v=1"></script>
+<script src="relphi-planetary-time-v1.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/gh/cosinekitty/astronomy@master/source/js/astronomy.browser.min.js"></script>
 <style>/* v319 Planetary Hours system time visibility */ .ph-row-system-time{display:inline-flex!important}.ph-row-system-time input:disabled{opacity:.7;background:#f7f3ed;color:#444}  /* Primary instrument: day + Moon | living hour | local sky + Wanderer. */
   .ph-top-instrument-grid {
@@ -5319,7 +5320,7 @@
     const completeText = weekIndex ? weekPath.slice(0, weekIndex + 1).map(function (key) { return byKey[key].name; }).join(' → ') : 'Sun';
     if (el.heptagramOrderText) el.heptagramOrderText.innerHTML = 'Planetary week path: ' + weekText + '. Completed this week: ' + completeText + '.';
     if (el.heptagramTimeText) el.heptagramTimeText.textContent = day.name + ' day is drawing from ' + byKey[weekPath[weekIndex]].name + ' toward ' + byKey[weekPath[weekIndex + 1]].name + '. Hour ' + selectedHour + ' is ' + row.ruler.name + ' hour, from ' + fmtHM(row.start) + ' to ' + fmtHM(row.end) + '. The hour handoff is ' + Math.round(hourFraction * 100) + '% drawn.';
-    if (el.heptagramGeometryText) el.heptagramGeometryText.textContent = 'Red traces the week and hour. Gold traces sunrise to sunset; blue traces sunset to next sunrise. Dotted chords are the remaining half-day circuit.';
+    if (el.heptagramGeometryText) el.heptagramGeometryText.textContent = 'Red traces the week and hour. Gold traces sunrise to sunset; blue traces sunset to next sunrise. Muted chords complete the half-day circuit.';
     if (el.heptagramSummary) {
       el.heptagramSummary.innerHTML = 'The week has already carried <b>' + completeText + '</b>. Today, <b>' + day.name + '</b> is the day ruler, and <b>' + row.ruler.name + '</b> is the hour ruler. The heptagram shows the week, day, light/dark halves, and hour moving together.';
     }
@@ -5462,7 +5463,7 @@
     el.timePick.value = timeInputValueFor(frame.localNow, state.tz);
     if (el.dayRuler) el.dayRuler.innerHTML = pillFor(day, day.name + ' day');
     el.dayRulerMeta.textContent = '';
-    el.sunTimes.textContent = 'Bright hours are from sunrise at ' + fmtHMText(frame.sunrise) + ' to sunset at ' + fmtHMText(frame.sunset) + ', followed by dark hours until next sunrise at ' + fmtHMText(frame.end);
+    planetaryTime.renderSunTimes(el.sunTimes, frame, fmtHMText);
     el.bridgeInfo.textContent = '';
     const moment = resolveHourMoment(frame, rows, idx);
     const skyMoment = moment.selectedNow;
