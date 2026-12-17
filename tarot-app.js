@@ -872,6 +872,13 @@
     if (value) value = sentenceCaseFragment(value);
     return value;
   }
+  // Card surfaces and reading summaries share one canonical decan-hit marker.
+  function connectedDecanHits(card, activations = window.RelphiSkyConnector?.tarotActivations?.() || []) {
+    return (activations.find(entry=>entry.cardId===card?.card_id)?.hits || []).filter(hit=>hit.kind==='decan-card');
+  }
+  function connectedSkyMarkMarkup(cardId,hits=[]) {
+    return hits.length ? `<span role="img" class="relphi-connected-sky-mark" data-connected-sky-card="${escapeHtml(cardId)}" title="${escapeHtml(hits.map(hit=>hit.reason || hit.placement).join(' · '))}" aria-label="${escapeHtml(hits.length)} connected sky activation${hits.length===1?'':'s'}"><svg aria-hidden="true" viewBox="0 0 32 32" width="24" height="24">${(window.RelphiSkyWheelSpec?.COLORS || []).map((color,i)=>{const a=(180+i*30)*Math.PI/180,b=a+Math.PI/6;return `<path fill="${color}" d="M16 16 L${16+15*Math.cos(a)} ${16+15*Math.sin(a)} A15 15 0 0 1 ${16+15*Math.cos(b)} ${16+15*Math.sin(b)} Z"/>`;}).join('')}</svg></span>` : '';
+  }
   function renderCardSurface(card, options={}) {
     const context = options.context || 'browse';
     const glyphTags = context === 'short-list' ? '' : renderGlyphChips(card);
@@ -881,9 +888,7 @@
     const hitSourceText = uniqueHitSources.join(' · ');
     const hitLabel = options.hitCount === 1 ? 'placement' : 'placements';
     const badge = options.hitCount ? `<button class="or-hit-badge" type="button" data-placement-toggle aria-label="Show ${escapeHtml(options.hitCount)} chart ${escapeHtml(hitLabel)}" title="${escapeHtml(hitSourceText || `${options.hitCount} chart ${hitLabel}`)}">×${options.hitCount}</button>` : '';
-    const connectedSkyEntry = window.RelphiSkyConnector?.tarotActivations?.().find(entry => entry.cardId === card.card_id) || null;
-    const connectedSkyHits = (connectedSkyEntry?.hits || []).filter(hit => hit.kind === 'decan-card');
-    const connectedSkyMark = connectedSkyHits.length ? `<span class="relphi-connected-sky-mark" data-connected-sky-card="${escapeHtml(card.card_id)}" title="${escapeHtml(connectedSkyHits.map(hit=>hit.reason).join(' · '))}" aria-label="${escapeHtml(connectedSkyHits.length)} connected sky activation${connectedSkyHits.length===1?'':'s'}"><svg aria-hidden="true" viewBox="0 0 32 32" width="24" height="24">${(window.RelphiSkyWheelSpec?.COLORS || []).map((color,i)=>{const a=(180+i*30)*Math.PI/180,b=a+Math.PI/6;return `<path fill="${color}" d="M16 16 L${16+15*Math.cos(a)} ${16+15*Math.sin(a)} A15 15 0 0 1 ${16+15*Math.cos(b)} ${16+15*Math.sin(b)} Z"/>`;}).join('')}</svg></span>` : '';
+    const connectedSkyMark = connectedSkyMarkMarkup(card.card_id,connectedDecanHits(card));
     const layerSources = '';
     const layerTitle = String(options.layerTitle || normalizedTitle(card)).trim();
     const rawLayerText = String(options.layerText || layerInterpretation(card)).trim();
@@ -1445,8 +1450,7 @@
   // Reuse the connector's existing decan-hit ledger; never infer a hit from prose.
   function readingSkyHits(card, activations = window.RelphiSkyConnector?.tarotActivations?.() || []) {
     if (card?.card_type !== 'Pip') return [];
-    return (activations.find(entry=>entry.cardId===card.card_id)?.hits || [])
-      .filter(hit=>hit.kind==='decan-card').map(hit=>{
+    return connectedDecanHits(card,activations).map(hit=>{
         const minutes=Math.floor((hit.degree%1)*60+1e-8);
         const placement=hit.planet+' · '+hit.sign+' '+Math.floor(hit.degree)+'°'+String(minutes).padStart(2,'0')+'′'+(hit.house?' · H'+hit.house:'');
         const referents=[window.RelphiPlacementVocab.phrase(hit.planet,hit.sign,hit.house)];
@@ -5203,6 +5207,7 @@
       return drawingBoardReadingEntries().map(entry => ({ ...entry }));
     },
     summaryArt(index){return rowCardIsFaceDown(index)?'':rwsImagePath(cardById(state.shortList[index]));},
+    connectedSkyMarkMarkup,
     searchCards(query, limit = 24, scope = 'full') {
       const needle = normalizeSearch(String(query || ''));
       if (!needle) return [];

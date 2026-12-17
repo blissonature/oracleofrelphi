@@ -1748,7 +1748,7 @@
     return `<article class="relphi-reading-text-card${reversed ? ' is-reversed' : ''}">
       ${entry.thumbnail ? `<img class="relphi-summary-art" src="${escapeHtml(entry.thumbnail)}" alt="" width="36" height="62"${reversed?' style="rotate:180deg"':''}>` : ''}
       <p class="relphi-reading-text-position">${escapeHtml(position)}</p>
-      <h3><button type="button" class="relphi-summary-focus" data-summary-focus="${entry.index}">${escapeHtml(title)}${reversed ? ' · reversed' : ''}</button></h3>
+      <h3 class="relphi-reading-text-card-title"><button type="button" class="relphi-summary-focus" data-summary-focus="${entry.index}">${escapeHtml(title)}${reversed ? ' · reversed' : ''}</button>${ledgerBridge()?.connectedSkyMarkMarkup?.(entry.cardId,entry.skyHits)||''}</h3>
       ${association ? `<p class="relphi-reading-text-association">${escapeHtml(association)}</p>` : ''}
       ${interpretation ? `<p class="relphi-reading-text-interpretation">${escapeHtml(interpretation)}</p>` : ''}
       ${entry.skyHits?.length ? `<section class="relphi-reading-text-sky"><h3>Sky Connector</h3>${entry.skyHits.map(hit=>`<div class="relphi-reading-text-sky-hit"><p class="relphi-reading-text-association">${escapeHtml(hit.placement)}</p>${hit.referents.length?`<p class="relphi-reading-text-interpretation"><em>${escapeHtml(hit.referents.join(' · '))}</em></p>`:''}</div>`).join('')}</section>` : ''}
