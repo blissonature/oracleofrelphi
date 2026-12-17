@@ -93,7 +93,7 @@ function renderSunTimes(container,f,format){
     return e;
   };
   const sunrise=format(f.sunrise),sunset=format(f.sunset),nextSunrise=format(f.end);
-  const svg=node('svg',{class:'ph-solar-timeline',viewBox:'0 0 240 144',width:240,height:144,role:'img','aria-label':'Sunrise '+sunrise+'. Bright hours until sunset '+sunset+'. Dark hours until next sunrise '+nextSunrise+'.'});
+  const svg=node('svg',{class:'ph-solar-timeline',viewBox:'0 0 240 144',width:240,height:144,role:'img','aria-label':'Sunrise '+sunrise+'; Bright hours until sunset '+sunset+'; Dark hours until next sunrise '+nextSunrise});
   Object.assign(svg.style,{display:'block',width:'100%',height:'auto',maxWidth:'18rem',marginInline:'auto'});
   // Equal-height bands identify the halves, not their unequal durations.
   const bright=node('rect',{x:110,y:17,width:129,height:54,rx:8,fill:'#fff0c9',stroke:'#d9b663','data-solar-half':'bright'});
