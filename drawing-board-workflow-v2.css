@@ -2614,15 +2614,17 @@ body.relphi-attune-open{overflow:hidden!important}
 #shortListPanel .relphi-board-sky-row>.relphi-sky-connector select[data-sky-ascendant]{max-width:min(38vw,9rem)!important}
 
 
-/* Connected-sky activation marker. Shared card surface means this appears in
-   Tarot results and Drawing Board; Focus inherits it through the Ledger entry. */
+/* One connected-sky activation marker, with placement owned by each host. */
 .relphi-connected-sky-mark{
-  position:absolute;z-index:30;right:.32rem;top:.32rem;
-  display:block;width:24px;height:24px;border-radius:50%;
+  display:block;width:24px;height:24px;flex:0 0 24px;border-radius:50%;
   background:white;box-shadow:0 0 0 1px white,0 1px 4px #0005;
   pointer-events:none
 }
+.or-card>.relphi-connected-sky-mark{position:absolute;z-index:30;right:.32rem;top:.32rem}
 .relphi-connected-sky-mark>svg{display:block;width:100%;height:100%}
+#shortListPanel .relphi-reading-text-card-title{display:flex;align-items:center;gap:.4rem;min-width:0}
+#shortListPanel .relphi-reading-text-card-title>.relphi-summary-focus{min-width:0;overflow-wrap:anywhere}
+#shortListPanel .relphi-reading-text-card-title>.relphi-connected-sky-mark{margin-inline-start:auto}
 
 
 /* Bespoke question settings live in one selection-aware controller. */
