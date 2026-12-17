@@ -4,9 +4,11 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <link href="favicon.ico" rel="icon" type="image/x-icon"/>
-<title>Planetary Hours | Oracle of Relphi</title>
+<title>Planetary Calendar | Oracle of Relphi</title>
 <link rel="stylesheet" href="style.css?v=347"/>
+<link rel="stylesheet" href="relphi-design-system.css?v=1"/>
 <style>
+  #planetaryTimeUnavailable[hidden] { display:none; }
   .planetary-page {
     --relphi-red: #dc1f18;
     --relphi-red-dark: #dc1f18;
@@ -308,7 +310,6 @@
   /* Mobile planetary-hours table: compact cards instead of a wide clipped table. */
   @media (max-width: 700px) {
     #tableSection { padding-inline: .75em; }
-    #tableSection h2 { font-size: clamp(1.55rem, 8vw, 2.2rem); line-height: 1.08; }
     .ph-table-wrap { max-height: none; overflow: visible; }
     .ph-table { min-width: 0; width: 100%; display: block; }
     .ph-table thead { display: none; }
@@ -469,7 +470,8 @@
   }
   .ph-day-frame #sunTimes {
     margin: 0.65em 0 0.15em;
-    font-weight: 700;
+    font-weight: 400;
+    line-height: 1.5;
   }
   .ph-ticker {
     height: 2.35rem;
@@ -716,7 +718,6 @@
 
 
   /* v199 date/current-time refinements and wanderer timeline visualization */
-  .ph-calendar-date { font-size: clamp(1.25rem, 2.2vw, 2rem); line-height: 1.12; font-weight: 950; text-align: center; margin: .15rem 0 .65rem; }
   .ph-panel-current-time { font-size: clamp(1.8rem, 3.6vw, 3.4rem); line-height: 1; font-weight: 950; text-align: center; margin: .15rem 0 .45rem; font-variant-numeric: tabular-nums; }
   .ph-time-display-row { display: flex; align-items: center; justify-content: center; gap: .65rem; flex-wrap: wrap; margin: .1rem auto .35rem; }
   .ph-time-format-toggle { border: 1px solid var(--relphi-line); background: #fff; color: #111; border-radius: 999px; padding: .35rem .65rem; font: inherit; font-size: .78rem; font-weight: 900; letter-spacing: .04em; cursor: pointer; }
@@ -1428,10 +1429,10 @@
   #heptagramSvg .ph-core-heptagram-circle { stroke-width:1.4; opacity:.55; }
   #heptagramSvg .ph-core-heptagram-guide { stroke-width:1; opacity:.2; }
   #heptagramSvg .ph-core-heptagram-week { fill:none; stroke:#d8d0c8; stroke-width:3; stroke-linecap:round; vector-effect:non-scaling-stroke; }
-  #heptagramSvg .ph-core-heptagram-week.past { stroke:#c9211e; }
-  #heptagramSvg .ph-core-heptagram-week.current { stroke:#c9211e; stroke-width:6; filter:drop-shadow(0 0 5px rgba(201,33,30,.34)); }
   #heptagramSvg .ph-core-heptagram-hour { fill:none; stroke:#27221e; stroke-width:2.2; stroke-linecap:round; opacity:.28; vector-effect:non-scaling-stroke; }
-  #heptagramSvg .ph-core-heptagram-hour.current { stroke:#c9211e; stroke-width:5; opacity:1; filter:drop-shadow(0 0 4px rgba(201,33,30,.30)); }
+  #heptagramSvg .ph-core-heptagram-week.past,
+  #heptagramSvg .ph-core-heptagram-week.current,
+  #heptagramSvg .ph-core-heptagram-hour.current { stroke:#c9211e; stroke-width:5; opacity:1; vector-effect:none; }
   #heptagramSvg .ph-core-heptagram-day-ring { fill:none; vector-effect:non-scaling-stroke; }
   #heptagramSvg .ph-core-heptagram-day-ring.inner { stroke-width:1.65; }
   #heptagramSvg .ph-core-heptagram-day-ring.outer { stroke-width:1.15; opacity:.76; }
@@ -1454,29 +1455,34 @@
   }
 
   /* Planetary Calendar day view: the 24 hours are a chronological journal surface. */
-  .ph-planetary-calendar { padding: clamp(.8rem, 2.5vw, 1.25rem); }
-  .ph-calendar-header { display:flex; align-items:flex-end; justify-content:space-between; gap:1rem; flex-wrap:wrap; border-bottom:1px solid var(--relphi-line); padding-bottom:.9rem; }
-  .ph-calendar-header h2 { text-align:left; margin:.05rem 0 .15rem; }
-  .ph-calendar-header .eyebrow { margin:0; }
-  .ph-calendar-date { margin:.05rem 0; font-size:clamp(1.05rem, 2.2vw, 1.35rem); font-weight:850; }
-  .ph-calendar-frame-note { margin:.15rem 0 0; }
-  .ph-calendar-nav { display:flex; align-items:center; gap:.38rem; flex-wrap:wrap; }
-  .ph-calendar-view-toggle { display:inline-flex; padding:2px; border:1px solid rgba(17,17,17,.14); border-radius:999px; background:#f7f3ee; }
-  .ph-calendar-view-toggle button { min-width:auto !important; min-height:36px !important; padding:.45rem .72rem !important; border:0 !important; background:transparent !important; box-shadow:none !important; }
-  .ph-calendar-view-toggle button.is-active { background:#fff !important; color:var(--relphi-red-dark) !important; box-shadow:0 1px 4px rgba(0,0,0,.08) !important; }
-  .ph-calendar-nav button,
-  .ph-calendar-date-control input { min-height:42px; border:1px solid rgba(17,17,17,.15); border-radius:999px; background:#fff; color:#211d19; font:800 .82rem/1 system-ui,sans-serif; }
-  .ph-calendar-nav button { min-width:42px; padding:.55rem .72rem; cursor:pointer; }
-  .ph-calendar-today { padding-inline:.9rem !important; }
-  .ph-calendar-date-control input { padding:.46rem .72rem; font-variant-numeric:tabular-nums; }
+  .ph-planetary-calendar { box-sizing:border-box; padding:clamp(.7rem,2.4vw,1.5rem); border:1px solid var(--relphi-board-line); border-radius:var(--relphi-radius-xl); background:var(--relphi-board-paper); color:var(--relphi-board-ink); box-shadow:none; }
+  .ph-calendar-header { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:.85rem 1rem; border-bottom:1px solid var(--relphi-board-line); padding-bottom:1rem; }
+  .ph-calendar-header h1 { text-align:left; margin:.1rem 0 .45rem; font-size:clamp(1.6rem,3.4vw,2.45rem); line-height:1.1; font-weight:650; }
+  .ph-calendar-header .eyebrow { margin:0 0 .3rem; color:var(--relphi-board-muted); font:800 .72rem/1.3 Montserrat,Arial,sans-serif; text-transform:uppercase; letter-spacing:.09em; }
+  .ph-calendar-date { margin:.15rem 0; text-align:left; font-size:clamp(1.05rem,2.5vw,1.45rem); line-height:1.25; font-weight:850; }
+  .ph-calendar-frame-note { margin:.3rem 0 0; max-width:40rem; color:var(--relphi-board-muted); font-size:.85rem; line-height:1.45; }
+  .ph-calendar-nav { grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; width:100%; }
+  .ph-calendar-date-navigation { display:grid; flex:1 1 30rem; grid-template-columns:44px minmax(0,1fr) auto 44px; align-items:center; gap:.4rem; min-width:0; }
+  .ph-calendar-date-navigation[data-view="hour"] { grid-template-columns:minmax(0,1fr); }
+  .ph-calendar-when-fields { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:.4rem; min-width:0; }
+  .ph-calendar-when-fields label { min-width:0; margin:0; }
+  .ph-calendar-when-fields input { box-sizing:border-box; width:100%; min-width:0; min-height:44px; padding:.45rem .5rem; border:1px solid var(--relphi-board-line-strong); border-radius:var(--relphi-radius-md); background:var(--relphi-board-surface); color:var(--relphi-board-ink); font:750 .82rem/1.2 Montserrat,Arial,sans-serif; font-variant-numeric:tabular-nums; }
+  .ph-calendar-date-navigation button[hidden] { display:none; }
+  .ph-calendar-hour-view { margin-top:1rem; min-width:0; }
+  .ph-calendar-hour-view[hidden], .ph-calendar-secondary-controls[hidden], .ph-calendar-day-view[hidden], .ph-calendar-month-view[hidden], .ph-calendar-date-navigation[hidden] { display:none; }
+  .ph-calendar-view-toggle { display:inline-flex; align-items:center; border-bottom:1px solid var(--relphi-board-line); gap:0; }
+  .ph-calendar-nav button { box-sizing:border-box; min-height:44px; margin:0; border:1px solid var(--relphi-board-line-strong); border-radius:var(--relphi-radius-md); background:var(--relphi-board-surface); color:var(--relphi-board-ink); font:800 .82rem/1.15 Montserrat,Arial,sans-serif; box-shadow:none; }
+  .ph-calendar-nav button { min-width:44px; padding:.5rem .7rem; cursor:pointer; }
+  .ph-calendar-today { padding-inline:.85rem; color:var(--relphi-board-red-dark); }
+  .ph-calendar-view-toggle button { min-width:0; min-height:44px; margin:0; padding:.5rem .85rem; border:0; border-bottom:2px solid transparent; border-radius:0; background:transparent; box-shadow:none; color:var(--relphi-board-muted); font-weight:850; }
+  .ph-calendar-view-toggle button.is-active { border-bottom-color:var(--relphi-board-red); color:var(--relphi-board-red-dark); background:transparent; }
   .ph-calendar-nav button:hover,
-  .ph-calendar-nav button:focus-visible,
-  .ph-calendar-date-control input:focus-visible { outline:none; border-color:var(--relphi-red); box-shadow:0 0 0 3px rgba(220,31,24,.1); }
+  .ph-calendar-nav button:focus-visible { outline:none; border-color:var(--relphi-red); box-shadow:0 0 0 3px rgba(220,31,24,.1); }
   .ph-calendar-day-ruler-context,
   .ph-calendar-hour-ruler-context,
   .ph-calendar-moon-context,
   .ph-calendar-events-context { background:#fff; border:1px solid var(--relphi-line); border-radius:1rem; padding:.8rem; min-width:0; }
-  .ph-calendar-events-wide { margin:0 0 1rem; }
+  .ph-calendar-events-wide { margin:0 0 1rem; padding:clamp(.7rem,2vw,1rem); border-color:var(--relphi-board-line); border-radius:var(--relphi-radius-lg); }
   .ph-calendar-day-ruler-context .ph-day-ruler-profile-left {
     position:static;
     display:grid;
@@ -1534,70 +1540,78 @@
     line-height:1.35;
     font-weight:700;
   }
-  .ph-calendar-sun-frame { margin:.35rem 0 0; color:#514a44; font-size:.78rem; line-height:1.4; font-weight:700; }
+  .ph-calendar-sun-frame { margin:.35rem 0 0; color:var(--relphi-board-muted); font-size:.78rem; line-height:1.4; font-weight:400; }
   .ph-calendar-day-wheel { width:100%; max-width:290px; margin:.65rem auto 0; box-sizing:border-box; }
   .ph-calendar-day-wheel .ph-current-wheel { width:min(270px,100%); }
   .ph-calendar-moon-context .ph-moon-wrap { justify-content:flex-start; }
   .ph-calendar-moon-context .ph-moon-disc { width:4.3rem; height:4.3rem; flex:0 0 auto; }
   .ph-calendar-moon-context .ph-moon-facts { min-width:0; }
   .ph-calendar-moon-context .ph-moon-facts p { margin:.22rem 0; }
-  .ph-calendar-moon-placement { display:flex; align-items:center; justify-content:center; flex-wrap:nowrap; gap:.28rem; color:#211d19; font-size:.92rem; font-weight:900; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .ph-calendar-moon-placement { display:flex; align-items:center; justify-content:center; flex-wrap:nowrap; gap:.28rem; color:var(--relphi-board-ink); font-size:.92rem; font-weight:900; font-variant-numeric:tabular-nums; white-space:nowrap; }
   .ph-calendar-moon-placement .ph-direct-canonical-glyph { width:1.15em; height:1.15em; margin:0; transform:none; }
-  .ph-calendar-context-label { margin:0 0 .48rem; color:#514b46; font:850 .76rem/1.2 system-ui,sans-serif; text-transform:uppercase; letter-spacing:.07em; }
-  .ph-calendar-event-lane { display:flex; gap:.4rem; flex-wrap:wrap; align-items:flex-start; min-width:0; min-height:2rem; overflow:hidden; }
+  .ph-calendar-context-label { margin:0 0 .48rem; color:var(--relphi-board-muted); font:850 .76rem/1.2 Montserrat,Arial,sans-serif; text-transform:uppercase; letter-spacing:.07em; }
+  .ph-calendar-event-lane { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap:.4rem; align-items:start; min-width:0; min-height:2rem; }
   .ph-calendar-event-lane > * { min-width:0; max-width:100%; }
-  .ph-calendar-event { display:block; min-width:0; max-width:100%; box-sizing:border-box; padding:.34rem .55rem; border:1px solid rgba(17,17,17,.12); border-left-width:3px; border-radius:.55rem; background:#faf8f5; color:#302a25; font:750 .75rem/1.2 system-ui,sans-serif; white-space:normal; overflow-wrap:anywhere; }
-  .ph-calendar-event.has-aspect { border-left-color:var(--ph-calendar-aspect-color,rgba(17,17,17,.12)); }
-  .ph-calendar-event.has-calendar-source { border-left-color:var(--ph-calendar-source-color,rgba(17,17,17,.18)); }
+  .ph-calendar-event { display:block; min-width:0; max-width:100%; box-sizing:border-box; padding:.55rem .65rem; border:1px solid var(--relphi-board-line); border-left-width:3px; border-radius:var(--relphi-radius-sm); background:var(--relphi-board-paper); color:var(--relphi-board-ink); font:650 .82rem/1.4 Montserrat,Arial,sans-serif; white-space:normal; overflow-wrap:anywhere; }
+  .ph-calendar-event.has-aspect { border-left-color:var(--ph-calendar-aspect-color,var(--relphi-board-line)); }
+  .ph-calendar-event.has-calendar-source { border-left-color:var(--ph-calendar-source-color,var(--relphi-board-line)); }
   .ph-calendar-event strong { color:var(--relphi-red-dark); font-weight:900; }
   .ph-calendar-event-kind {
     display:inline;
     white-space:nowrap;
-    color:#302a25;
+    color:var(--relphi-board-ink);
     font-weight:900;
   }
-  .ph-calendar-note-summary { margin:.55rem 0 0; color:#655d56; font-size:.8rem; font-weight:700; }
+  .ph-calendar-note-summary { margin:.55rem 0 0; color:var(--relphi-board-muted); font-size:.8rem; font-weight:700; }
   .ph-calendar-month-view { margin-top:.9rem; }
   .ph-calendar-weekdays,
   .ph-calendar-month-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:.34rem; }
   .ph-calendar-weekdays { margin-bottom:.34rem; }
-  .ph-calendar-weekdays span { padding:.2rem; color:#756c65; text-align:center; font:850 .66rem/1 system-ui,sans-serif; text-transform:uppercase; letter-spacing:.05em; }
-  .ph-calendar-month-day { appearance:none; display:flex; flex-direction:column; align-items:stretch; gap:.28rem; min-width:0; height:11.6rem; max-height:11.6rem; padding:.48rem; box-sizing:border-box; border:1px solid rgba(17,17,17,.11); border-radius:.8rem; background:#fff; color:#211d19; text-align:left; cursor:pointer; overflow:hidden; }
+  .ph-calendar-weekdays span { padding:.2rem; color:var(--relphi-board-muted); text-align:center; font:850 .66rem/1 Montserrat,Arial,sans-serif; text-transform:uppercase; letter-spacing:.05em; }
+  .ph-calendar-month-day { appearance:none; display:flex; flex-direction:column; align-items:stretch; gap:.4rem; min-width:0; min-height:7.8rem; padding:.45rem; margin:0; box-sizing:border-box; border:1px solid var(--relphi-board-line); border-radius:var(--relphi-radius-md); background:var(--relphi-board-surface); color:var(--relphi-board-ink); text-align:left; cursor:pointer; box-shadow:none; }
   .ph-calendar-month-day:hover,
   .ph-calendar-month-day:focus-visible { outline:none; border-color:rgba(220,31,24,.42); box-shadow:0 0 0 3px rgba(220,31,24,.07); }
-  .ph-calendar-month-day.is-outside { background:#faf8f5; color:#938b84; }
-  .ph-calendar-month-day.is-today { border-color:rgba(220,31,24,.48); box-shadow:inset 0 0 0 1px rgba(220,31,24,.12); }
-  .ph-calendar-month-day.is-selected .ph-calendar-month-number { background:var(--relphi-red); color:#fff; }
+  .ph-calendar-month-day.is-past { background:#f2efeb; color:#625a53; }
+  .ph-calendar-month-day.is-past .ph-calendar-month-event { background:transparent; }
+  .ph-calendar-month-day.is-future { background:#fff; }
+  .ph-calendar-month-day.is-today .ph-calendar-month-number { background:var(--relphi-board-red); color:#fff; }
+  .ph-calendar-month-event .ph-calendar-event-time { color:var(--relphi-board-muted); font-size:.66rem; font-weight:600; font-variant-numeric:tabular-nums; }
+  .ph-calendar-month-event .ph-calendar-source { display:block; font-size:.65rem; font-weight:600; color:var(--relphi-board-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ph-calendar-compact-coordinate { display:none; }
+  #tableSection[data-calendar-glyphs="false"][data-calendar-names="false"] .ph-calendar-compact-coordinate { display:inline; }
+  .ph-calendar-month-day.is-outside { background:#f4f1ed; color:#716960; }
+  .ph-calendar-month-day.is-today { border:2px solid var(--relphi-board-red); padding:calc(.45rem - 1px); background:#fff8f5; }
+  .ph-calendar-month-day.is-selected:not(.is-today) .ph-calendar-month-number { outline:1px solid var(--relphi-board-muted); outline-offset:1px; }
   .ph-calendar-month-top { display:flex; align-items:center; justify-content:space-between; gap:.25rem; min-width:0; }
-  .ph-calendar-month-number { display:inline-grid; place-items:center; min-width:1.55rem; min-height:1.55rem; border-radius:999px; font:900 .75rem/1 system-ui,sans-serif; }
-  .ph-calendar-month-note-badge { color:#7a6f66; font:800 .61rem/1 system-ui,sans-serif; white-space:nowrap; }
-  .ph-calendar-month-events { display:grid; gap:.22rem; min-width:0; overflow:hidden; }
-  .ph-calendar-month-event { display:block; min-width:0; max-width:100%; padding:.25rem .32rem; box-sizing:border-box; border:1px solid rgba(17,17,17,.08); border-left:3px solid rgba(17,17,17,.16); border-radius:.28rem .46rem .46rem .28rem; background:#faf8f5; color:#453d37; font:750 .61rem/1.22 system-ui,sans-serif; overflow:hidden; overflow-wrap:anywhere; }
+  .ph-calendar-month-number { display:inline-grid; place-items:center; min-width:1.8rem; min-height:1.8rem; border-radius:50%; font:850 1rem/1 Montserrat,Arial,sans-serif; }
+  .ph-calendar-month-note-badge { color:#7a6f66; font:800 .61rem/1 Montserrat,Arial,sans-serif; white-space:nowrap; }
+  .ph-calendar-month-events { display:grid; gap:.3rem; min-width:0; }
+  .ph-calendar-month-event { display:grid; gap:.12rem; min-width:0; max-width:100%; padding:.28rem .3rem; box-sizing:border-box; border-left:2px solid var(--relphi-board-line-strong); border-radius:3px; background:var(--relphi-board-paper); color:inherit; font:650 .74rem/1.25 Montserrat,Arial,sans-serif; overflow-wrap:anywhere; }
   .ph-calendar-month-event.has-aspect { border-left-color:var(--ph-calendar-aspect-color,rgba(17,17,17,.16)); }
-  .ph-calendar-month-event.has-calendar-source { border-left-color:var(--ph-calendar-source-color,rgba(17,17,17,.18)); }
+  .ph-calendar-month-event.has-calendar-source { border-left-color:var(--ph-calendar-source-color,var(--relphi-board-line)); }
   .ph-calendar-month-event.alert { background:#fff7f4; }
-  .ph-calendar-month-event.personal { background:#f7f5f2; font-weight:850; }
-  .ph-calendar-month-event .ph-calendar-event-main { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
-  .ph-calendar-month-event .ph-calendar-event-referents { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; margin-top:.14rem; }
+  .ph-calendar-month-event.personal { background:var(--relphi-board-paper); font-weight:650; }
+  .ph-calendar-month-event .ph-calendar-event-main { display:block; overflow-wrap:anywhere; line-height:1.35; }
   .ph-calendar-month-event .ph-calendar-placement,
   .ph-calendar-month-event .ph-calendar-aspect { white-space:normal; }
-  .ph-calendar-month-event .ph-calendar-coordinate,
-  .ph-calendar-month-event .ph-calendar-house-token { white-space:nowrap; }
-  .ph-calendar-month-more { color:#756c65; font:800 .59rem/1.2 system-ui,sans-serif; }
-  .ph-calendar-secondary-controls { display:flex; align-items:flex-start; justify-content:center; gap:.48rem; margin:.72rem auto 0; max-width:48rem; }
+  .ph-calendar-month-more { color:var(--relphi-board-muted); font:750 .7rem/1.3 Montserrat,Arial,sans-serif; }
+  .ph-calendar-secondary-controls { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; gap:.6rem; margin:.8rem 0; }
   .ph-calendar-sky-calendars,
-  .ph-calendar-display { margin:0; border:1px solid rgba(17,17,17,.11); border-radius:.85rem; background:#fff; overflow:hidden; }
-  .ph-calendar-sky-calendars { flex:1 1 30rem; max-width:34rem; }
-  .ph-calendar-display { flex:0 1 13rem; min-width:11rem; }
+  .ph-calendar-display { margin:0; border:1px solid var(--relphi-board-line); border-radius:var(--relphi-radius-lg); background:var(--relphi-board-surface); overflow:hidden; min-width:0; }
   .ph-calendar-sky-calendars > summary,
-  .ph-calendar-display > summary { display:flex; align-items:center; justify-content:space-between; gap:.7rem; padding:.62rem .78rem; cursor:pointer; list-style:none; color:#39332e; font:850 .75rem/1.2 system-ui,sans-serif; }
+  .ph-calendar-display > summary { display:flex; align-items:center; justify-content:space-between; gap:.6rem; min-height:44px; box-sizing:border-box; padding:.6rem .8rem; cursor:pointer; list-style:none; color:var(--relphi-board-ink); font:850 .82rem/1.2 Montserrat,Arial,sans-serif; }
   .ph-calendar-sky-calendars > summary::-webkit-details-marker,
   .ph-calendar-display > summary::-webkit-details-marker { display:none; }
   .ph-calendar-sky-count,
-  .ph-calendar-display-summary { color:#756c65; font-size:.66rem; font-weight:800; }
-  .ph-calendar-display-body { display:grid; gap:.28rem; padding:.6rem .72rem .7rem; border-top:1px solid rgba(17,17,17,.07); }
-  .ph-calendar-display-body label { display:flex; align-items:center; gap:.42rem; padding:.28rem .34rem; border-radius:.5rem; color:#3d3630; cursor:pointer; font:800 .7rem/1.2 system-ui,sans-serif; }
-  .ph-calendar-display-body label:hover { background:#faf8f5; }
+  .ph-calendar-display-summary { color:var(--relphi-board-muted); font-size:.66rem; font-weight:800; }
+  .ph-calendar-display-body { display:grid; gap:.28rem; padding:.6rem .72rem .7rem; border-top:1px solid var(--relphi-board-line); }
+  .ph-calendar-display-body label { display:flex; align-items:center; gap:.55rem; min-height:36px; padding:.25rem .4rem; border-radius:var(--relphi-radius-sm); color:var(--relphi-board-ink); cursor:pointer; font:750 .82rem/1.3 Montserrat,Arial,sans-serif; }
+  .ph-calendar-option-group { display:grid; gap:.15rem; min-width:0; margin:0; padding:.15rem 0 .45rem; border:0; }
+  .ph-calendar-option-group + .ph-calendar-option-group { border-top:1px solid var(--relphi-board-line); padding-top:.6rem; }
+  .ph-calendar-option-group legend { padding:0 .4rem; color:var(--relphi-board-muted); font-size:.76rem; font-weight:850; }
+  .ph-calendar-option-group p { margin:.1rem .4rem .35rem; font-size:.74rem; }
+  .ph-calendar-event-empty { margin:0; padding:.45rem 0; color:var(--relphi-board-muted); font-size:.85rem; }
+  .ph-calendar-display-body label:hover { background:var(--relphi-board-paper); }
   .ph-calendar-display-body input { width:1rem; height:1rem; margin:0; accent-color:var(--relphi-red); }
   .ph-calendar-glyph {
     position:relative;
@@ -1638,7 +1652,7 @@
     border-radius:50% !important;
     background:var(--house-color) !important;
     color:var(--house-ink) !important;
-    font:900 .58rem/1 system-ui,sans-serif !important;
+    font:900 .58rem/1 Montserrat,Arial,sans-serif !important;
     font-variant-numeric:tabular-nums;
     text-align:center;
     vertical-align:middle;
@@ -1656,105 +1670,114 @@
   .ph-calendar-aspect { display:inline-flex; align-items:center; gap:.08em; white-space:nowrap; }
   .ph-calendar-source { white-space:nowrap; font-weight:900; }
   .ph-calendar-event-main { display:inline; }
-  .ph-calendar-event-referents { display:block; margin-top:.18rem; color:#756c65; font-size:.86em; line-height:1.25; font-weight:650; }
+  .ph-calendar-event-referents { display:block; margin-top:.18rem; color:var(--relphi-board-muted); font-size:.86em; line-height:1.25; font-weight:650; }
   .ph-calendar-referent-item { display:inline; }
   #tableSection[data-calendar-glyphs="false"] .ph-calendar-glyph { display:none !important; }
   #tableSection[data-calendar-names="false"] .ph-calendar-display-name,
   #tableSection[data-calendar-names="false"] .ph-calendar-referent-name { display:none !important; }
   #tableSection[data-calendar-referents="false"] .ph-calendar-event-referents { display:none !important; }
-  .ph-calendar-sky-calendars-body { display:grid; gap:.6rem; padding:0 .78rem .75rem; border-top:1px solid rgba(17,17,17,.07); }
+  .ph-calendar-sky-calendars-body { display:grid; gap:.6rem; padding:0 .78rem .75rem; border-top:1px solid var(--relphi-board-line); }
   .ph-calendar-default-sky-control { display:flex; align-items:center; gap:.48rem; padding-top:.62rem; flex-wrap:wrap; }
-  .ph-calendar-default-sky-control label { color:#514a44; font:850 .7rem/1.2 system-ui,sans-serif; }
-  .ph-calendar-default-sky-control select { flex:1 1 14rem; min-height:36px; max-width:100%; border:1px solid rgba(17,17,17,.15); border-radius:999px; background:#fff; color:#211d19; padding:.38rem 1.9rem .38rem .7rem; font:750 .72rem/1.2 system-ui,sans-serif; }
+  .ph-calendar-default-sky-control label { color:var(--relphi-board-muted); font:850 .7rem/1.2 Montserrat,Arial,sans-serif; }
+  .ph-calendar-default-sky-control select { flex:1 1 14rem; min-height:36px; max-width:100%; border:1px solid var(--relphi-board-line); border-radius:999px; background:#fff; color:var(--relphi-board-ink); padding:.38rem 1.9rem .38rem .7rem; font:750 .72rem/1.2 Montserrat,Arial,sans-serif; }
   .ph-calendar-sky-overlay-list { display:grid; gap:.3rem; }
-  .ph-calendar-sky-overlay { display:grid; grid-template-columns:auto auto minmax(0,1fr) auto; align-items:center; gap:.48rem; min-width:0; padding:.4rem .48rem; border-radius:.58rem; background:#faf8f5; color:#302a26; cursor:pointer; }
-  .ph-calendar-sky-color { width:.7rem; height:.7rem; border-radius:50%; background:var(--ph-calendar-source-color,#777); box-shadow:0 0 0 1px rgba(17,17,17,.12); }
+  .ph-calendar-sky-overlay { display:grid; grid-template-columns:auto auto minmax(0,1fr) auto; align-items:center; gap:.48rem; min-width:0; padding:.4rem .48rem; border-radius:.58rem; background:var(--relphi-board-paper); color:var(--relphi-board-ink); cursor:pointer; }
+  .ph-calendar-sky-color { width:.7rem; height:.7rem; border-radius:50%; background:var(--ph-calendar-source-color,#777); box-shadow:0 0 0 1px var(--relphi-board-line); }
   .ph-calendar-sky-overlay input { width:1rem; height:1rem; margin:0; accent-color:var(--relphi-red); }
-  .ph-calendar-sky-overlay-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:800 .72rem/1.2 system-ui,sans-serif; }
-  .ph-calendar-sky-default-badge { padding:.18rem .38rem; border-radius:999px; background:#fff; border:1px solid rgba(17,17,17,.10); color:#6a6159; font:800 .57rem/1 system-ui,sans-serif; text-transform:uppercase; letter-spacing:.04em; }
-  .ph-calendar-sky-note { margin:0; color:#756c65; }
-  .ph-calendar-personal-source { margin:0; color:#514a44; text-align:left; font:800 .7rem/1.3 system-ui,sans-serif; }
+  .ph-calendar-sky-overlay-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:800 .72rem/1.2 Montserrat,Arial,sans-serif; }
+  .ph-calendar-sky-default-badge { padding:.18rem .38rem; border-radius:999px; background:#fff; border:1px solid var(--relphi-board-line); color:#6a6159; font:800 .57rem/1 Montserrat,Arial,sans-serif; text-transform:uppercase; letter-spacing:.04em; }
+  .ph-calendar-sky-note { margin:0; color:var(--relphi-board-muted); }
+  .ph-calendar-personal-source { margin:0; color:var(--relphi-board-muted); text-align:left; font:800 .7rem/1.3 Montserrat,Arial,sans-serif; }
   .ph-calendar-month-help { margin:.25rem 0 0; text-align:center; }
+  .ph-calendar-month-scroll { max-width:100%; overflow-x:auto; overscroll-behavior-inline:contain; padding:2px 2px .4rem; }
+  .ph-calendar-month-scroll:focus-visible { outline:2px solid var(--relphi-board-red); outline-offset:2px; }
+  .ph-calendar-month-help-mobile { display:none; }
+  .ph-calendar-sky-calendars > summary::after, .ph-calendar-display > summary::after { content:""; width:.45rem; height:.45rem; flex:none; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(45deg); }
+  .ph-calendar-sky-calendars[open] > summary::after, .ph-calendar-display[open] > summary::after { transform:rotate(225deg); }
+  .ph-calendar-sky-calendars > summary span:first-child, .ph-calendar-display > summary span:first-child { margin-right:auto; }
+  .ph-calendar-record { display:inline-flex; align-items:center; justify-content:center; gap:.35rem; box-sizing:border-box; min-height:44px; padding:.5rem .85rem; border:1px solid var(--relphi-board-red); border-radius:var(--relphi-radius-md); background:var(--relphi-board-red); color:#fff; text-decoration:none; font-weight:800; }
+  .ph-calendar-record:focus-visible { outline:none; box-shadow:var(--relphi-focus-ring); }
   @media (max-width:760px) {
-    .ph-calendar-secondary-controls { flex-direction:column; align-items:stretch; max-width:none; }
+    .ph-calendar-secondary-controls { grid-template-columns:1fr; }
+    .ph-calendar-month-help-mobile { display:inline; }
     .ph-calendar-sky-calendars, .ph-calendar-display { max-width:none; width:100%; box-sizing:border-box; }
-    .ph-calendar-weekdays, .ph-calendar-month-grid { gap:.16rem; }
-    .ph-calendar-weekdays span { font-size:.58rem; letter-spacing:0; padding:.12rem 0; }
-    .ph-calendar-month-day { height:8.2rem; max-height:8.2rem; min-height:8.2rem; padding:.28rem .22rem; border-radius:.52rem; gap:.18rem; }
-    .ph-calendar-month-number { min-width:1.32rem; min-height:1.32rem; font-size:.68rem; }
-    .ph-calendar-month-note-badge { font-size:.52rem; }
-    .ph-calendar-month-event { padding:.16rem .18rem; font-size:.53rem; line-height:1.18; }
-    .ph-calendar-month-more { font-size:.51rem; }
+    .ph-calendar-weekdays, .ph-calendar-month-grid { gap:.25rem; min-width:44rem; }
+    .ph-calendar-weekdays span { font-size:.72rem; letter-spacing:0; padding:.3rem 0; }
+    .ph-calendar-month-day { min-height:7rem; padding:.35rem; gap:.3rem; }
+    .ph-calendar-month-number { min-width:1.8rem; min-height:1.8rem; font-size:1rem; }
+    .ph-calendar-month-note-badge { font-size:.65rem; }
+    .ph-calendar-month-event { padding:.25rem; font-size:.72rem; line-height:1.3; }
+    .ph-calendar-month-more { font-size:.7rem; }
   }
-  .ph-calendar-alerts { margin-top:.6rem; border-top:1px solid rgba(17,17,17,.08); padding-top:.5rem; }
-  .ph-calendar-alerts > summary { display:flex; align-items:center; justify-content:space-between; gap:.5rem; cursor:pointer; color:#39332e; font:850 .78rem/1.2 system-ui,sans-serif; }
-  .ph-calendar-alert-count { display:inline-grid; place-items:center; min-width:1.65rem; min-height:1.65rem; border-radius:999px; background:#f5f1ec; color:#5d544d; font-size:.7rem; }
+  .ph-calendar-alerts { margin-top:.6rem; border-top:1px solid var(--relphi-board-line); padding-top:.5rem; }
+  .ph-calendar-alerts > summary { display:flex; align-items:center; justify-content:space-between; gap:.5rem; cursor:pointer; color:var(--relphi-board-ink); font:850 .78rem/1.2 Montserrat,Arial,sans-serif; }
+  .ph-calendar-alert-count { display:inline-grid; place-items:center; min-width:1.65rem; min-height:1.65rem; border-radius:999px; background:var(--relphi-board-soft); color:#5d544d; font-size:.7rem; }
   .ph-calendar-alert-body { display:grid; gap:.55rem; margin-top:.55rem; }
   .ph-calendar-alert-list { display:grid; gap:.38rem; }
-  .ph-calendar-alert-empty { margin:0; color:#756c65; font-size:.76rem; }
-  .ph-calendar-alert-item { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.55rem; align-items:center; border:1px solid rgba(17,17,17,.09); border-radius:.7rem; background:#fff; padding:.48rem .55rem; }
+  .ph-calendar-alert-empty { margin:0; color:var(--relphi-board-muted); font-size:.76rem; }
+  .ph-calendar-alert-item { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.55rem; align-items:center; border:1px solid var(--relphi-board-line); border-radius:.7rem; background:#fff; padding:.48rem .55rem; }
   .ph-calendar-alert-item strong { display:block; color:#2d2824; font-size:.78rem; }
-  .ph-calendar-alert-item small { display:block; margin-top:.18rem; color:#756c65; font-size:.69rem; line-height:1.35; }
+  .ph-calendar-alert-item small { display:block; margin-top:.18rem; color:var(--relphi-board-muted); font-size:.69rem; line-height:1.35; }
   .ph-calendar-alert-item button,
   .ph-calendar-alert-add,
-  .ph-calendar-alert-notify-row button { appearance:none; border:1px solid rgba(17,17,17,.14); border-radius:999px; background:#fff; color:#332d28; min-height:34px; padding:.4rem .65rem; cursor:pointer; font:800 .7rem/1 system-ui,sans-serif; }
-  .ph-calendar-alert-add { align-self:end; background:var(--relphi-red) !important; border-color:var(--relphi-red) !important; color:#fff !important; }
+  .ph-calendar-alert-notify-row button { appearance:none; border:1px solid var(--relphi-board-line-strong); border-radius:var(--relphi-radius-md); background:var(--relphi-board-surface); color:var(--relphi-board-ink); min-height:44px; padding:.45rem .65rem; cursor:pointer; font:800 .78rem/1.2 Montserrat,Arial,sans-serif; }
+  .ph-calendar-alert-add { align-self:end; background:var(--relphi-board-red); border-color:var(--relphi-board-red); color:#fff; }
   .ph-calendar-alert-builder { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.45rem; align-items:end; }
   .ph-calendar-alert-builder label { display:grid; gap:.2rem; min-width:0; }
-  .ph-calendar-alert-builder label > span { color:#655d56; font:800 .67rem/1.15 system-ui,sans-serif; }
+  .ph-calendar-alert-builder label > span { color:var(--relphi-board-muted); font:800 .67rem/1.15 Montserrat,Arial,sans-serif; }
   .ph-calendar-alert-builder select,
-  .ph-calendar-alert-builder input { width:100%; min-width:0; box-sizing:border-box; min-height:36px; border:1px solid rgba(17,17,17,.15); border-radius:.55rem; background:#fff; color:#211d19; padding:.35rem .45rem; font:700 .76rem/1 system-ui,sans-serif; }
+  .ph-calendar-alert-builder input { width:100%; min-width:0; box-sizing:border-box; min-height:36px; border:1px solid var(--relphi-board-line); border-radius:.55rem; background:#fff; color:var(--relphi-board-ink); padding:.35rem .45rem; font:700 .76rem/1 Montserrat,Arial,sans-serif; }
   .ph-calendar-alert-notify-row { display:flex; gap:.45rem; align-items:center; flex-wrap:wrap; }
   .ph-calendar-alert-builder .is-hidden { display:none; }
   .ph-calendar-event.is-alert { border-color:rgba(220,31,24,.28); background:#fff3f0; }
-  .ph-calendar-event.is-personal { border-color:rgba(33,29,25,.25); background:#f4f1ed; font-weight:850; }
+  .ph-calendar-event.is-personal { border-color:rgba(33,29,25,.25); background:var(--relphi-board-soft); font-weight:850; }
   .ph-calendar-event.is-sky-event { border-color:rgba(39,115,144,.24); background:#f5fafc; }
   @media (max-width:760px) { .ph-calendar-alert-builder { grid-template-columns:1fr 1fr; } .ph-calendar-alert-add { grid-column:1 / -1; } }
-  .ph-calendar-timeline { position:relative; display:grid; gap:.48rem; }
-  .ph-calendar-timeline::before { content:""; position:absolute; left:5.15rem; top:.7rem; bottom:.7rem; width:1px; background:rgba(17,17,17,.12); }
+  .ph-calendar-timeline { position:relative; display:grid; gap:.65rem; }
+  .ph-calendar-timeline::before { content:""; position:absolute; left:5.15rem; top:.7rem; bottom:.7rem; width:1px; background:var(--relphi-board-line); }
   .ph-calendar-hour { position:relative; display:grid; grid-template-columns:4.55rem minmax(0,1fr); gap:.72rem; min-width:0; scroll-margin-block:6rem; }
-  .ph-calendar-hour-time { padding-top:.78rem; color:#514b46; text-align:right; font:800 .72rem/1.2 system-ui,sans-serif; font-variant-numeric:tabular-nums; }
+  .ph-calendar-hour-time { padding-top:.85rem; color:var(--relphi-board-muted); text-align:right; font:750 .78rem/1.35 Montserrat,Arial,sans-serif; font-variant-numeric:tabular-nums; }
   .ph-calendar-hour-time span { display:block; }
-  .ph-calendar-hour-card { position:relative; min-width:0; background:#fff; border:1px solid rgba(17,17,17,.13); border-left:4px solid currentColor; border-radius:.9rem; padding:.68rem .72rem; color:#211d19; }
-  .ph-calendar-hour.active .ph-calendar-hour-card { border-color:rgba(220,31,24,.45); border-left-color:var(--relphi-red); box-shadow:0 0 0 3px rgba(220,31,24,.08); }
+  .ph-calendar-hour-card { position:relative; box-sizing:border-box; min-width:0; background:var(--relphi-board-surface); border:1px solid var(--relphi-board-line); border-left:3px solid var(--relphi-board-line-strong); border-radius:var(--relphi-radius-lg); padding:.85rem .9rem; color:var(--relphi-board-ink); }
+  .ph-calendar-hour.active .ph-calendar-hour-card { border-color:var(--relphi-board-red); border-left-color:var(--relphi-board-red); box-shadow:0 0 0 2px rgba(220,31,24,.12); }
   .ph-calendar-hour.previous .ph-calendar-hour-card,
-  .ph-calendar-hour.next .ph-calendar-hour-card { background:#fffdfa; }
+  .ph-calendar-hour.next .ph-calendar-hour-card { background:var(--relphi-board-paper); }
   .ph-calendar-hour.jump-target .ph-calendar-hour-card { box-shadow:0 0 0 4px rgba(220,31,24,.15); }
   .ph-calendar-hour-head { display:flex; align-items:center; justify-content:space-between; gap:.6rem; flex-wrap:wrap; }
   .ph-calendar-hour-ruler { display:inline-flex; align-items:center; gap:.38rem; min-width:0; font-size:1rem; font-weight:900; }
   .ph-calendar-hour-ruler .ph-direct-canonical-glyph { width:1.25em; height:1.25em; margin:0; }
-  .ph-calendar-hour-meta { display:flex; align-items:center; gap:.35rem; flex-wrap:wrap; color:#615952; font:750 .72rem/1.2 system-ui,sans-serif; }
-  .ph-calendar-hour-number { color:#655d56; }
-  .ph-calendar-hour-focus { margin:.4rem 0 .08rem; color:#39332e; font-size:.84rem; line-height:1.35; font-weight:800; }
+  .ph-calendar-hour-meta { display:flex; align-items:center; gap:.35rem; flex-wrap:wrap; color:var(--relphi-board-muted); font:750 .72rem/1.2 Montserrat,Arial,sans-serif; }
+  .ph-calendar-hour-number { color:var(--relphi-board-muted); }
+  .ph-calendar-hour-focus { margin:.45rem 0 .12rem; color:var(--relphi-board-ink); font-size:.92rem; line-height:1.5; font-weight:650; }
   .ph-calendar-hour-events { display:flex; gap:.32rem; flex-wrap:wrap; margin:.38rem 0 .05rem; }
-  .ph-calendar-hour-event { display:inline-flex; align-items:center; gap:.28rem; border:1px solid rgba(220,31,24,.18); border-radius:999px; background:#fff8f5; padding:.28rem .48rem; color:#51453f; font:800 .69rem/1.1 system-ui,sans-serif; }
+  .ph-calendar-hour-event { display:inline-flex; flex-wrap:wrap; align-items:center; gap:.28rem; border:1px solid var(--relphi-board-line); border-radius:var(--relphi-radius-sm); background:var(--relphi-board-paper); padding:.35rem .5rem; color:var(--relphi-board-muted); font:700 .76rem/1.35 Montserrat,Arial,sans-serif; overflow-wrap:anywhere; }
   .ph-calendar-hour-event strong { color:var(--relphi-red-dark); }
-  .ph-calendar-hour-reading { margin:.34rem 0 0; border-top:1px solid rgba(17,17,17,.08); padding-top:.34rem; }
-  .ph-calendar-hour-reading summary { width:max-content; max-width:100%; cursor:pointer; color:#665d55; font:800 .7rem/1.2 system-ui,sans-serif; }
-  .ph-calendar-hour-reading div { margin-top:.35rem; color:#514a44; font-size:.78rem; line-height:1.42; }
+  .ph-calendar-hour-reading { margin:.34rem 0 0; border-top:1px solid var(--relphi-board-line); padding-top:.34rem; }
+  .ph-calendar-hour-reading summary { width:max-content; max-width:100%; min-height:32px; cursor:pointer; color:var(--relphi-board-muted); font:800 .8rem/1.3 Montserrat,Arial,sans-serif; }
+  .ph-calendar-hour-reading div { margin-top:.35rem; color:var(--relphi-board-muted); font-size:.88rem; line-height:1.55; }
   .ph-calendar-hour-reading b { color:var(--relphi-red-dark); }
   .ph-calendar-hour-actions { display:flex; align-items:center; gap:.38rem; flex-wrap:wrap; margin-top:.5rem; }
   .ph-calendar-hour-actions button,
   .ph-calendar-hour-actions a,
-  .ph-calendar-note-actions button { appearance:none; border:1px solid rgba(17,17,17,.15); border-radius:999px; background:#fff; color:#332d28; min-height:34px; padding:.4rem .68rem; text-decoration:none; cursor:pointer; font:800 .72rem/1 system-ui,sans-serif; }
+  .ph-calendar-note-actions button { appearance:none; display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; border:1px solid var(--relphi-board-line-strong); border-radius:var(--relphi-radius-md); background:var(--relphi-board-surface); color:var(--relphi-board-ink); min-height:44px; padding:.45rem .7rem; margin:0; text-decoration:none; cursor:pointer; font:800 .78rem/1.15 Montserrat,Arial,sans-serif; box-shadow:none; }
   .ph-calendar-hour-actions button:hover,
   .ph-calendar-hour-actions button:focus-visible,
   .ph-calendar-hour-actions a:hover,
   .ph-calendar-hour-actions a:focus-visible,
   .ph-calendar-note-actions button:hover,
   .ph-calendar-note-actions button:focus-visible { outline:none; border-color:var(--relphi-red); box-shadow:0 0 0 2px rgba(220,31,24,.08); }
-  .ph-calendar-note-count { color:#655d56; font:750 .72rem/1.2 system-ui,sans-serif; }
+  .ph-calendar-note-count { color:var(--relphi-board-muted); font:750 .72rem/1.2 Montserrat,Arial,sans-serif; }
   .ph-calendar-notes { display:grid; gap:.36rem; margin-top:.5rem; }
-  .ph-calendar-note { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.55rem; align-items:start; border-left:2px solid rgba(220,31,24,.35); background:#fffaf7; border-radius:.2rem .65rem .65rem .2rem; padding:.5rem .58rem; }
-  .ph-calendar-note p { margin:0; color:#2f2a26; font-size:.82rem; line-height:1.42; white-space:pre-wrap; overflow-wrap:anywhere; }
-  .ph-calendar-note small { display:block; margin-top:.2rem; color:#756c65; font-size:.68rem; }
-  .ph-calendar-note-delete { min-width:30px !important; min-height:30px !important; padding:.3rem !important; }
+  .ph-calendar-note { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.55rem; align-items:start; border-left:3px solid var(--relphi-board-red); background:var(--relphi-board-paper); border-radius:0 var(--relphi-radius-md) var(--relphi-radius-md) 0; padding:.65rem .7rem; }
+  .ph-calendar-note p { margin:0; color:var(--relphi-board-ink); font-size:.9rem; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .ph-calendar-note small { display:block; margin-top:.2rem; color:var(--relphi-board-muted); font-size:.68rem; }
+  .ph-calendar-note-delete { min-width:44px; min-height:44px; padding:.3rem; }
   .ph-calendar-note-editor { display:none; gap:.45rem; margin-top:.55rem; }
   .ph-calendar-hour.is-editing .ph-calendar-note-editor { display:grid; }
-  .ph-calendar-note-editor textarea { width:100%; min-height:86px; box-sizing:border-box; resize:vertical; border:1px solid rgba(17,17,17,.18); border-radius:.7rem; padding:.62rem .68rem; background:#fff; color:#211d19; font:500 16px/1.4 system-ui,sans-serif; }
+  .ph-calendar-note-editor textarea { width:100%; min-height:86px; box-sizing:border-box; resize:vertical; border:1px solid var(--relphi-board-line); border-radius:.7rem; padding:.62rem .68rem; background:#fff; color:var(--relphi-board-ink); font:500 16px/1.4 Montserrat,Arial,sans-serif; }
   .ph-calendar-note-editor textarea:focus { outline:2px solid rgba(220,31,24,.16); border-color:var(--relphi-red); }
   .ph-calendar-note-actions { display:flex; gap:.4rem; flex-wrap:wrap; justify-content:flex-end; }
-  .ph-calendar-note-save { background:var(--relphi-red) !important; color:#fff !important; border-color:var(--relphi-red) !important; }
+  .ph-calendar-note-save { background:var(--relphi-board-red); color:#fff; border-color:var(--relphi-board-red); }
   .ph-wanderer-frame > h2 { margin-bottom:.2rem; }
   .ph-wanderer-frame .ph-wanderer-strip { margin-top:.25rem; border-top:0; padding-top:.25rem; }
   @media (max-width:920px) {
@@ -1763,27 +1786,33 @@
   @media (max-width:760px) {
     .ph-calendar-day-ruler-context .ph-day-ruler-photo-label { display:block !important; color:#111 !important; }
     .ph-calendar-day-ruler-context #dayRulerFocus { display:block !important; margin-top:.24rem !important; color:#555 !important; font-size:.8rem !important; line-height:1.35 !important; font-weight:700 !important; }
-    .ph-calendar-header { align-items:flex-start; }
-    .ph-calendar-nav { width:100%; display:grid; grid-template-columns:auto 42px minmax(0,1fr) auto 42px; }
-    .ph-calendar-view-toggle { grid-column:1 / -1; width:max-content; }
-    .ph-calendar-date-control input { width:100%; min-width:0; box-sizing:border-box; }
+    .ph-calendar-header { align-items:start; grid-template-columns:minmax(0,1fr); }
+    .ph-calendar-record { justify-self:start; }
+    .ph-calendar-nav { align-items:stretch; }
+    .ph-calendar-date-navigation { flex-basis:100%; grid-template-columns:44px minmax(0,1fr) 44px; }
+    .ph-calendar-when-fields { grid-column:1/-1; grid-row:1; }
+    .ph-calendar-date-navigation:not([data-view="hour"]) #calendarPrevDay { grid-row:2; grid-column:1; }
+    .ph-calendar-date-navigation:not([data-view="hour"]) #calendarToday { grid-row:2; grid-column:2; }
+    .ph-calendar-date-navigation:not([data-view="hour"]) #calendarNextDay { grid-row:2; grid-column:3; }
+    .ph-calendar-view-toggle { width:max-content; }
       .ph-calendar-timeline::before { left:3.7rem; }
     .ph-calendar-hour { grid-template-columns:3.15rem minmax(0,1fr); gap:.55rem; }
-    .ph-calendar-hour-time { font-size:.67rem; padding-top:.7rem; }
+    .ph-calendar-hour-time { font-size:.72rem; padding-top:.7rem; }
     .ph-calendar-hour-card { padding:.62rem; }
     .ph-calendar-hour-head { align-items:flex-start; }
     .ph-calendar-hour-meta { width:100%; }
-    .ph-calendar-hour-focus { font-size:.8rem; }
+    .ph-calendar-hour-focus { font-size:.86rem; }
   }
 
 </style>
 <script src="https://unpkg.com/suncalc@1.9.0/suncalc.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/luxon@3/build/global/luxon.min.js"></script>
+<script src="relphi-planetary-time-v1.js?v=3"></script>
 <script src="https://cdn.jsdelivr.net/gh/cosinekitty/astronomy@master/source/js/astronomy.browser.min.js"></script>
 <style>/* v319 Planetary Hours system time visibility */ .ph-row-system-time{display:inline-flex!important}.ph-row-system-time input:disabled{opacity:.7;background:#f7f3ed;color:#444}  /* Primary instrument: day + Moon | living hour | local sky + Wanderer. */
   .ph-top-instrument-grid {
     display:grid;
-    grid-template-columns:minmax(235px,.82fr) minmax(390px,1.5fr) minmax(255px,.92fr);
+    grid-template-columns:minmax(0,.82fr) minmax(0,1.5fr) minmax(0,.92fr);
     gap:1rem;
     align-items:start;
     margin:0;
@@ -2090,12 +2119,10 @@
 <body>
 <div id="nav-placeholder"></div>
 <main class="planetary-page">
-  <h1>Planetary <span class="red">Hours</span></h1>
-  <p class="planetary-subtitle">A living heptagram, hour clock, and local sky guide.</p>
 
-  <section class="ph-panel ph-settings ph-where-when-shell" id="controls" aria-label="Planetary hours where and when">
+  <section class="ph-panel ph-settings ph-where-when-shell" id="controls" aria-label="Planetary calendar location settings">
     <details id="settingsDetails">
-      <summary><span class="ph-where-when-title">Where and When</span><span class="ph-settings-summary" id="settingsSummary">—</span></summary>
+      <summary><span class="ph-where-when-title">Where</span><span class="ph-settings-summary" id="settingsSummary">—</span></summary>
       <div class="ph-settings-body ph-where-when-editor">
         <span class="ph-sr-only" id="localClock" aria-hidden="true">--:--</span>
 
@@ -2120,23 +2147,6 @@
           </div>
         </fieldset>
 
-        <fieldset class="ph-where-when-section">
-          <legend>When</legend>
-          <input checked id="useSystem" type="checkbox" hidden aria-hidden="true"/>
-          <div class="ph-where-when-now-row">
-            <button class="ph-where-when-button secondary" id="useNow" type="button">Current local time</button>
-            <span>Use the current instant at this location.</span>
-          </div>
-          <div class="ph-where-when-grid" id="manualTime">
-            <label class="ph-where-when-label">Date
-              <input class="ph-where-when-input" id="datePick" type="date"/>
-            </label>
-            <label class="ph-where-when-label">Local time
-              <input class="ph-where-when-input" id="timePick" type="time"/>
-            </label>
-          </div>
-        </fieldset>
-
         <details class="ph-where-when-advanced">
           <summary>Advanced settings</summary>
           <div class="ph-where-when-advanced-body">
@@ -2157,13 +2167,123 @@
         </details>
         <div class="ph-where-when-footer">
           <button class="ph-where-when-button secondary" id="cancelWhereWhen" type="button">Cancel</button>
-          <button class="ph-where-when-button primary" id="applyDT" type="button">Use This Where and When</button>
+          <button class="ph-where-when-button primary" id="applyDT" type="button">Use This Location</button>
         </div>
       </div>
     </details>
   </section>
 
-  <section class="ph-panel" id="daySummary">
+  <section class="ph-panel ph-planetary-calendar" id="tableSection" aria-labelledby="planetaryCalendarHeading">
+    <p class="ph-tiny" id="planetaryTimeUnavailable" hidden role="status">Planetary hours are unavailable here at this moment: a complete local sunrise-to-sunrise cycle could not be calculated. Choose another date or location.</p>
+    <div class="ph-calendar-header">
+      <div>
+        <p class="eyebrow" id="calendarViewEyebrow">Planetary calendar · Day</p>
+        <h1 id="planetaryCalendarHeading">Planetary <span class="red">Calendar</span></h1>
+        <p class="ph-calendar-date" id="calendarDayTitle">—</p>
+        <p class="ph-tiny ph-calendar-frame-note" id="calendarFrameNote">The planetary day runs from local sunrise to the following sunrise.</p>
+      </div>
+      <a href="record.html" class="ph-calendar-record" aria-label="Quick record audio in Planetary Calendar">● Record</a>
+      <div class="ph-calendar-nav" aria-label="Planetary calendar navigation">
+        <div class="ph-calendar-view-toggle" role="group" aria-label="Calendar view">
+          <button id="calendarMonthViewButton" type="button" aria-pressed="false">Month</button>
+          <button id="calendarDayViewButton" class="is-active" type="button" aria-pressed="true">Day</button>
+          <button id="calendarHourViewButton" type="button" aria-pressed="false">Hour</button>
+        </div>
+        <div class="ph-calendar-date-navigation" id="calendarDateNavigation">
+        <button class="ph-calendar-nav-button" id="calendarPrevDay" type="button" aria-label="Previous planetary day">←</button>
+        <input checked id="useSystem" type="checkbox" hidden aria-hidden="true"/>
+        <div class="ph-calendar-when-fields" id="manualTime">
+            <label class="ph-where-when-label"><span class="ph-sr-only">Date</span>
+              <input class="ph-where-when-input" id="datePick" type="date"/>
+            </label>
+            <label class="ph-where-when-label"><span class="ph-sr-only">Local time</span>
+              <input class="ph-where-when-input" id="timePick" type="time"/>
+            </label>
+          </div>
+        <button class="ph-calendar-today" id="calendarToday" type="button">Today</button>
+        <button class="ph-calendar-nav-button" id="calendarNextDay" type="button" aria-label="Next planetary day">→</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="ph-calendar-secondary-controls" id="calendarSecondaryControls">
+      <details class="ph-calendar-sky-calendars" id="calendarSkyCalendars">
+        <summary><span>Calendars</span><span class="ph-calendar-sky-count" id="calendarSkyCount">0 shown</span></summary>
+        <div class="ph-calendar-sky-calendars-body">
+          <div class="ph-calendar-default-sky-control">
+            <label for="calendarPersonalSkySelect">Default</label>
+            <select id="calendarPersonalSkySelect" aria-label="Default saved sky"></select>
+          </div>
+          <div class="ph-calendar-sky-overlay-list" id="calendarSkyOverlayList" aria-label="Saved sky calendar overlays"></div>
+          <p class="ph-calendar-personal-source" id="calendarPersonalSource">Moving-sky events are included automatically. Turn on saved skies to overlay their transits.</p>
+          <p class="ph-tiny ph-calendar-sky-note">Default marks the primary saved sky. Shown calendars are independent and can be combined.</p>
+        </div>
+      </details>
+      <details class="ph-calendar-display" id="calendarDisplay">
+        <summary><span>Display options</span><span class="ph-calendar-display-summary" id="calendarDisplaySummary">Glyphs · Names</span></summary>
+        <div class="ph-calendar-display-body" id="calendarDisplayOptions"><fieldset class="ph-calendar-option-group"><legend>Event types</legend><p class="ph-tiny">Choose what appears on your calendar. Rise and set times appear in Day view only.</p>
+          <label><input type="checkbox" data-calendar-event-type="sunHorizon"><span>Sunrise &amp; sunset</span></label>
+          <label><input type="checkbox" data-calendar-event-type="moonHorizon"><span>Moonrise &amp; moonset</span></label>
+          <label><input type="checkbox" data-calendar-event-type="ingress" checked><span>Sign ingresses</span></label>
+          <label><input type="checkbox" data-calendar-event-type="station" checked><span>Stations (direct / retrograde)</span></label>
+          <label><input type="checkbox" data-calendar-event-type="conjunction" checked><span>Moving-sky conjunctions</span></label>
+          <label><input type="checkbox" data-calendar-event-type="aspect" checked><span>Moving-sky sextiles, squares, trines &amp; oppositions</span></label>
+          <label><input type="checkbox" data-calendar-event-type="lunation" checked><span>Lunar phases (new, quarters, full)</span></label>
+          <label><input type="checkbox" data-calendar-event-type="personal" checked><span>Saved-sky transits</span></label>
+          <label><input type="checkbox" data-calendar-event-type="alert" checked><span>Saved alert occurrences</span></label>
+          </fieldset><fieldset class="ph-calendar-option-group"><legend>Event details</legend><p class="ph-tiny">Month shows a compact event summary. Day shows full placements and optional referents.</p>
+          <label><input type="checkbox" id="calendarDisplayGlyphs" checked><span>Glyphs</span></label>
+          <label><input type="checkbox" id="calendarDisplayNames" checked><span>Names</span></label>
+          <label><input type="checkbox" id="calendarDisplayReferents"><span>Referents</span></label>
+          </fieldset>
+        </div>
+      </details>
+    </div>
+
+    <div class="ph-calendar-day-view" id="calendarDayView">
+    <div class="ph-calendar-events-context ph-calendar-events-wide">
+      <p class="ph-calendar-context-label">Events in this planetary day</p>
+      <div class="ph-calendar-event-lane" id="calendarEventLane" aria-live="polite"></div>
+        <details class="ph-calendar-alerts" id="calendarAlerts">
+          <summary><span>Alerts</span><span class="ph-calendar-alert-count" id="calendarAlertCount">0</span></summary>
+          <div class="ph-calendar-alert-body">
+            <div class="ph-calendar-alert-list" id="calendarAlertList"></div>
+            <div class="ph-calendar-alert-builder">
+              <label><span>Event</span><select id="calendarAlertType">
+                <option value="ingress">Ingress</option>
+                <option value="aspect">Exact aspect</option>
+                <option value="station">Station</option>
+                <option value="degree">Reaches degree</option>
+                <option value="rise">Rise</option>
+                <option value="set">Set</option>
+              </select></label>
+              <label><span>Body</span><select id="calendarAlertBody"></select></label>
+              <label class="ph-alert-target-body"><span>Other body</span><select id="calendarAlertTargetBody"></select></label>
+              <label class="ph-alert-aspect"><span>Aspect</span><select id="calendarAlertAspect">
+                <option value="0">Conjunction · 0°</option>
+                <option value="60">Sextile · 60°</option>
+                <option value="90">Square · 90°</option>
+                <option value="120">Trine · 120°</option>
+                <option value="180">Opposition · 180°</option>
+              </select></label>
+              <label class="ph-alert-sign"><span>Sign</span><select id="calendarAlertSign"></select></label>
+              <label class="ph-alert-degree"><span>Degree</span><input id="calendarAlertDegree" type="number" min="0" max="29" step="1" value="0"/></label>
+              <label class="ph-alert-minute"><span>Minute</span><input id="calendarAlertMinute" type="number" min="0" max="59" step="1" value="0"/></label>
+              <button class="ph-calendar-alert-add" id="calendarAlertAdd" type="button">Add alert</button>
+            </div>
+            <div class="ph-calendar-alert-notify-row">
+              <button id="calendarAlertNotifications" type="button">Enable browser notifications</button>
+              <span class="ph-tiny" id="calendarAlertStatus">Astronomy Engine calculates the next exact event.</span>
+            </div>
+          </div>
+        </details>
+        <p class="ph-calendar-note-summary" id="calendarNoteSummary">No journal notes on this planetary day yet.</p>
+    </div>
+
+    <div class="ph-calendar-timeline" id="planetaryDayTimeline" aria-label="Twenty-four planetary hours"></div>
+    </div>
+
+  <section class="ph-calendar-hour-view" id="daySummary" hidden aria-label="Planetary calendar hour view">
     <div class="ph-top-instrument-grid" aria-label="Planetary day, living hour, and local sky">
       <div class="ph-top-left-stack">
         <div class="ph-day-frame ph-top-day-frame" aria-label="Planetary day ruler and solar frame">
@@ -2219,7 +2339,7 @@
           <button class="ph-btn ph-time-live" id="heptagramNow" type="button">Live now</button>
           <button class="ph-btn ph-time-step" id="heptagramNext" type="button">Hour →</button>
           <button class="ph-btn ph-time-step" id="nextDayCue" type="button">Day →</button>
-          <label class="ph-heptagram-slider-row">Hour <input class="ph-heptagram-slider" id="heptagramHour" type="range" min="1" max="24" step="0.01" value="1"/></label>
+          <label class="ph-heptagram-slider-row">Hour <input class="ph-heptagram-slider" id="heptagramHour" type="range" min="1" max="24.99" step="0.01" value="1"/></label>
         </div>
 
         <p class="ph-tiny ph-live-hour-label" id="heptagramHourLabel">—</p>
@@ -2228,7 +2348,7 @@
         <div class="ph-current-interpretation" id="currentInterpretation">—</div>
         <details class="ph-heptagram-reader ph-heptagram-reader-compact ph-heptagram-details">
           <summary>How to read this</summary>
-          <div class="ph-heptagram-teaching">The heptagram shows planetary time at three scales: completed week paths, the active sunrise-to-sunrise day path, and the highlighted planetary hour.</div>
+          <div class="ph-heptagram-teaching">The heptagram traces the week, the planetary day, the light/dark halves, and the current planetary hour.</div>
           <p id="heptagramSummary" class="ph-heptagram-summary">—</p>
           <div class="ph-heptagram-derived ph-heptagram-derived-compact">
             <div><b>Week</b><br/><span id="heptagramOrderText">—</span></div>
@@ -2333,99 +2453,10 @@
       </section>
   </section>
 
-
-
-  <section class="ph-panel ph-planetary-calendar" id="tableSection" aria-labelledby="planetaryCalendarHeading">
-    <div class="ph-calendar-header">
-      <div>
-        <p class="eyebrow" id="calendarViewEyebrow">Planetary calendar · Day</p>
-        <h2 id="planetaryCalendarHeading">Planetary calendar</h2>
-        <p class="ph-calendar-date" id="calendarDayTitle">—</p>
-        <p class="ph-tiny ph-calendar-frame-note" id="calendarFrameNote">The planetary day runs from local sunrise to the following sunrise.</p>
-      </div>
-      <a href="record.html" style="display:inline-flex;align-items:center;justify-content:center;gap:.35rem;padding:.55rem .85rem;border-radius:.8rem;background:#dc1f18;color:white;text-decoration:none;font-weight:800;min-height:44px" aria-label="Quick record audio in Planetary Calendar">● Record</a>
-      <div class="ph-calendar-nav" aria-label="Planetary calendar navigation">
-        <div class="ph-calendar-view-toggle" role="group" aria-label="Calendar view">
-          <button id="calendarMonthViewButton" type="button" aria-pressed="false">Month</button>
-          <button id="calendarDayViewButton" class="is-active" type="button" aria-pressed="true">Day</button>
-        </div>
-        <button class="ph-calendar-nav-button" id="calendarPrevDay" type="button" aria-label="Previous planetary day">←</button>
-        <label class="ph-calendar-date-control"><span class="ph-sr-only">Jump to date</span><input id="calendarDatePick" type="date"/></label>
-        <button class="ph-calendar-today" id="calendarToday" type="button">Today</button>
-        <button class="ph-calendar-nav-button" id="calendarNextDay" type="button" aria-label="Next planetary day">→</button>
-      </div>
-    </div>
-
-    <div class="ph-calendar-secondary-controls">
-      <details class="ph-calendar-sky-calendars" id="calendarSkyCalendars">
-        <summary><span>Calendars</span><span class="ph-calendar-sky-count" id="calendarSkyCount">0 shown</span></summary>
-        <div class="ph-calendar-sky-calendars-body">
-          <div class="ph-calendar-default-sky-control">
-            <label for="calendarPersonalSkySelect">Default</label>
-            <select id="calendarPersonalSkySelect" aria-label="Default saved sky"></select>
-          </div>
-          <div class="ph-calendar-sky-overlay-list" id="calendarSkyOverlayList" aria-label="Saved sky calendar overlays"></div>
-          <p class="ph-calendar-personal-source" id="calendarPersonalSource">Turn on saved skies to overlay their transits.</p>
-          <p class="ph-tiny ph-calendar-sky-note">Default marks the primary saved sky. Shown calendars are independent and can be combined.</p>
-        </div>
-      </details>
-      <details class="ph-calendar-display" id="calendarDisplay">
-        <summary><span>Display</span><span class="ph-calendar-display-summary" id="calendarDisplaySummary">Glyphs · Names</span></summary>
-        <div class="ph-calendar-display-body" role="group" aria-label="Planetary Calendar event display">
-          <label><input type="checkbox" id="calendarDisplayGlyphs" checked><span>Glyphs</span></label>
-          <label><input type="checkbox" id="calendarDisplayNames" checked><span>Names</span></label>
-          <label><input type="checkbox" id="calendarDisplayReferents"><span>Referents</span></label>
-        </div>
-      </details>
-    </div>
-
-    <div class="ph-calendar-day-view" id="calendarDayView">
-    <div class="ph-calendar-events-context ph-calendar-events-wide">
-      <p class="ph-calendar-context-label">Events in this planetary day</p>
-      <div class="ph-calendar-event-lane" id="calendarEventLane" aria-live="polite"></div>
-        <details class="ph-calendar-alerts" id="calendarAlerts">
-          <summary><span>Alerts</span><span class="ph-calendar-alert-count" id="calendarAlertCount">0</span></summary>
-          <div class="ph-calendar-alert-body">
-            <div class="ph-calendar-alert-list" id="calendarAlertList"></div>
-            <div class="ph-calendar-alert-builder">
-              <label><span>Event</span><select id="calendarAlertType">
-                <option value="ingress">Ingress</option>
-                <option value="aspect">Exact aspect</option>
-                <option value="station">Station</option>
-                <option value="degree">Reaches degree</option>
-                <option value="rise">Rise</option>
-                <option value="set">Set</option>
-              </select></label>
-              <label><span>Body</span><select id="calendarAlertBody"></select></label>
-              <label class="ph-alert-target-body"><span>Other body</span><select id="calendarAlertTargetBody"></select></label>
-              <label class="ph-alert-aspect"><span>Aspect</span><select id="calendarAlertAspect">
-                <option value="0">Conjunction · 0°</option>
-                <option value="60">Sextile · 60°</option>
-                <option value="90">Square · 90°</option>
-                <option value="120">Trine · 120°</option>
-                <option value="180">Opposition · 180°</option>
-              </select></label>
-              <label class="ph-alert-sign"><span>Sign</span><select id="calendarAlertSign"></select></label>
-              <label class="ph-alert-degree"><span>Degree</span><input id="calendarAlertDegree" type="number" min="0" max="29" step="1" value="0"/></label>
-              <label class="ph-alert-minute"><span>Minute</span><input id="calendarAlertMinute" type="number" min="0" max="59" step="1" value="0"/></label>
-              <button class="ph-calendar-alert-add" id="calendarAlertAdd" type="button">Add alert</button>
-            </div>
-            <div class="ph-calendar-alert-notify-row">
-              <button id="calendarAlertNotifications" type="button">Enable browser notifications</button>
-              <span class="ph-tiny" id="calendarAlertStatus">Astronomy Engine calculates the next exact event.</span>
-            </div>
-          </div>
-        </details>
-        <p class="ph-calendar-note-summary" id="calendarNoteSummary">No journal notes on this planetary day yet.</p>
-    </div>
-
-    <div class="ph-calendar-timeline" id="planetaryDayTimeline" aria-label="Twenty-four planetary hours"></div>
-    </div>
-
     <div class="ph-calendar-month-view" id="calendarMonthView" hidden aria-label="Planetary calendar month view">
-      <div class="ph-calendar-weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
-      <div class="ph-calendar-month-grid" id="calendarMonthGrid"></div>
-      <p class="ph-tiny ph-calendar-month-help">Tap a date to open its planetary hours.</p>
+      <div class="ph-calendar-month-scroll" tabindex="0" role="region" aria-label="Scrollable monthly calendar"><div class="ph-calendar-weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+      <div class="ph-calendar-month-grid" id="calendarMonthGrid"></div></div>
+      <p class="ph-tiny ph-calendar-month-help">Select a date for full placements and referents in Day view. <span class="ph-calendar-month-help-mobile">Swipe sideways to see the rest of the week.</span></p>
     </div>
   </section>
 
@@ -2435,7 +2466,7 @@
       <p><b>Sunrise-to-sunrise frame.</b> The planetary day begins at local sunrise and ends at the next local sunrise.</p>
       <p><b>Bright and dark.</b> Bright hours run from sunrise to sunset. Dark hours run from sunset to the following sunrise.</p>
       <p><b>Location packets.</b> Manual Location Mode pairs a named place with latitude, longitude, and timezone so historical dates and birth times are not mixed with the wrong local frame.</p>
-      <p><b>Planetary calendar.</b> Month view shows Astronomy Engine ingresses, stations, conjunctions, lunations, exact major transits to any shown saved-sky calendars, saved alerts, and journal activity at a glance. Default marks the primary saved sky; shown calendars can be combined independently. Tap a date to drill into the sunrise-to-sunrise Day view with its planetary hours and notes.</p>
+      <p><b>Planetary calendar.</b> Hour view contains the living heptagram, day ruler, Moon, current placements, and wanderer visibility. Month view shows Astronomy Engine ingresses, stations, conjunctions, lunations, exact major transits to any shown saved-sky calendars, saved alerts, and journal activity at a glance. Default marks the primary saved sky; shown calendars can be combined independently. Tap a date to drill into the sunrise-to-sunrise Day view with its planetary hours and notes.</p>
       <p><b>Statements.</b> Each focus statement combines the day ruler as the broad field, the hour ruler as the method, and the ruler's ordinal appearance in the planetary day. The page says “Moon hour,” “Jupiter day,” and so on to keep timing conditions distinct from planets as bodies.</p>
       <p><b>Animated heptagram.</b> The ring keeps the Chaldean order. The hour ruler glows inside the current day. The heptagram advances one day-ruler step per sunrise-to-sunrise day, so the full star is drawn over seven planetary days.</p>
     </details>
@@ -2457,7 +2488,8 @@
     {key:'moon', sym:'☽', name:'Moon', focusDay:'Care, tides, memory', focusHour:'Nourish, adapt, reflect'}
   ];
   const byKey = Object.fromEntries(planets.map(function (p) { return [p.key, p]; }));
-  const chaldean = ['saturn','jupiter','mars','sun','venus','mercury','moon'];
+  const planetaryTime = window.RelphiPlanetaryTime;
+  const chaldean = planetaryTime.ORDER;
   const weekdayToRuler = {0:'sun',1:'moon',2:'mars',3:'mercury',4:'jupiter',5:'venus',6:'saturn'};
   const rulerToWeekday = {sun:0, moon:1, mars:2, mercury:3, jupiter:4, venus:5, saturn:6};
   const mythicProfiles = {
@@ -2508,7 +2540,6 @@
     settingsSummary: document.getElementById('settingsSummary'),
     echo: document.getElementById('echo'),
     useSystem: document.getElementById('useSystem'),
-    useNow: document.getElementById('useNow'),
     cancelWhereWhen: document.getElementById('cancelWhereWhen'),
     manualTime: document.getElementById('manualTime'),
     datePick: document.getElementById('datePick'),
@@ -2556,6 +2587,10 @@
     calendarDayTitle: document.getElementById('calendarDayTitle'),
     calendarMonthViewButton: document.getElementById('calendarMonthViewButton'),
     calendarDayViewButton: document.getElementById('calendarDayViewButton'),
+    calendarHourViewButton: document.getElementById('calendarHourViewButton'),
+    calendarHourView: document.getElementById('daySummary'),
+    calendarDateNavigation: document.getElementById('calendarDateNavigation'),
+    calendarSecondaryControls: document.getElementById('calendarSecondaryControls'),
     calendarDayView: document.getElementById('calendarDayView'),
     calendarMonthView: document.getElementById('calendarMonthView'),
     calendarMonthGrid: document.getElementById('calendarMonthGrid'),
@@ -2563,11 +2598,11 @@
     calendarSkyOverlayList: document.getElementById('calendarSkyOverlayList'),
     calendarSkyCount: document.getElementById('calendarSkyCount'),
     calendarDisplaySummary: document.getElementById('calendarDisplaySummary'),
+    calendarDisplayOptions: document.getElementById('calendarDisplayOptions'),
     calendarDisplayGlyphs: document.getElementById('calendarDisplayGlyphs'),
     calendarDisplayNames: document.getElementById('calendarDisplayNames'),
     calendarDisplayReferents: document.getElementById('calendarDisplayReferents'),
     calendarPersonalSource: document.getElementById('calendarPersonalSource'),
-    calendarDatePick: document.getElementById('calendarDatePick'),
     calendarPrevDay: document.getElementById('calendarPrevDay'),
     calendarNextDay: document.getElementById('calendarNextDay'),
     calendarToday: document.getElementById('calendarToday'),
@@ -3227,7 +3262,7 @@
     if (event.aspectId) return calendarAspectId(event.aspectId);
     if (event.aspect != null) return calendarAspectId(event.aspect);
     if (event.type === 'conjunction') return 'conjunction';
-    if (event.type === 'lunation') return String(event.lunationName || event.label || '').toLowerCase().includes('full') ? 'opposition' : 'conjunction';
+    if (event.type === 'lunation') return String(event.lunationName || event.label || '').toLowerCase().includes('quarter') ? 'square' : String(event.lunationName || event.label || '').toLowerCase().includes('full') ? 'opposition' : 'conjunction';
     if (event.type === 'alert' && event.rule && event.rule.type === 'aspect') return calendarAspectId(event.rule.aspect);
     return '';
   }
@@ -3265,13 +3300,19 @@
       '</span>';
   }
 
-  function calendarPlacementMarkup(meta) {
+  function calendarPlacementMarkup(meta, compact) {
     if (!meta) return '';
     const body = String(meta.body || meta.name || '');
     const sign = String(meta.sign || '');
     const house = calendarHouseNumber(meta.house);
     const bodyGlyph = calendarCanonicalGlyphMarkup(body, body, 'ph-calendar-body-glyph');
     const signGlyph = calendarCanonicalGlyphMarkup(sign, sign, 'ph-calendar-sign-glyph');
+    if (compact) {
+      const bodyMarkup = bodyGlyph + '<span class="ph-calendar-display-name">' + htmlText(body) + '</span>';
+      const signMarkup = compact === 'sign' ? ' ' + signGlyph + '<span class="ph-calendar-display-name">' + htmlText(sign) + '</span>' : '';
+      return '<span class="ph-calendar-placement ph-calendar-compact-placement">' + bodyMarkup + signMarkup +
+        '<span class="ph-calendar-compact-coordinate">' + htmlText(body + ' ' + sign + ' ' + Number(meta.degree || 0) + '°' + String(Number(meta.minute || 0)).padStart(2,'0') + '′') + '</span></span>';
+    }
     const houseMarkup = house
       ? ' <span class="ph-calendar-house-token">' + calendarHouseMedallionMarkup(house) + '<span class="ph-calendar-display-name">' + htmlText(calendarHouseNames[house]) + '</span></span>'
       : '';
@@ -3283,11 +3324,11 @@
       houseMarkup + '</span>';
   }
 
-  function calendarAspectMarkup(value) {
+  function calendarAspectMarkup(value, compact) {
     const id = calendarAspectId(value);
     return '<span class="ph-calendar-aspect">' +
       calendarCanonicalGlyphMarkup(id, calendarAspectName(id), 'ph-calendar-aspect-glyph') +
-      '<span class="ph-calendar-display-name">' + htmlText(calendarAspectName(id)) + '</span></span>';
+      '<span class="ph-calendar-display-name">' + htmlText(calendarAspectName(id)) + '</span>' + (compact ? '<span class="ph-calendar-compact-coordinate">' + htmlText(calendarAspectName(id)) + '</span>' : '') + '</span>';
   }
 
   function calendarReferentForPlacement(meta) {
@@ -3336,7 +3377,7 @@
     return '<span class="ph-calendar-referent-item"><span class="' + nameClass + '">' + htmlText(item.name || '') + (item.name ? ': ' : '') + '</span>' + htmlText(item.text) + '</span>';
   }
 
-  function calendarEventMarkup(event) {
+  function calendarEventMarkup(event, compact) {
     if (!event) return '';
     let main = '';
     const primary = event.transitMeta || event.primaryMeta || null;
@@ -3344,36 +3385,36 @@
     const aspect = event.aspectId || (event.aspect != null ? calendarAspectId(event.aspect) : event.type === 'conjunction' ? 'conjunction' : '');
 
     if (event.type === 'personal' && primary && secondary) {
-      main = calendarPlacementMarkup(primary) + ' ' + calendarAspectMarkup(aspect) + ' ' + calendarPlacementMarkup(secondary);
-    } else if (event.type === 'conjunction' && primary && secondary) {
-      main = calendarPlacementMarkup(primary) + ' ' + calendarAspectMarkup('conjunction') + ' ' + calendarPlacementMarkup(secondary);
+      main = calendarPlacementMarkup(primary, compact ? 'body' : false) + ' ' + calendarAspectMarkup(aspect, compact) + ' ' + calendarPlacementMarkup(secondary, compact ? 'body' : false);
+    } else if ((event.type === 'conjunction' || event.type === 'aspect') && primary && secondary) {
+      main = calendarPlacementMarkup(primary, compact ? 'body' : false) + ' ' + calendarAspectMarkup(aspect, compact) + ' ' + calendarPlacementMarkup(secondary, compact ? 'body' : false);
     } else if (event.type === 'lunation' && primary && secondary) {
-      const lunationAspect = String(event.label || '').toLowerCase().includes('full') ? 'opposition' : 'conjunction';
-      main = '<span class="ph-calendar-event-kind">' + htmlText(String(event.lunationName || event.label || 'Lunation').split(' · ')[0]) + '</span> ' +
-        calendarPlacementMarkup(primary) + ' ' + calendarAspectMarkup(lunationAspect) + ' ' + calendarPlacementMarkup(secondary);
+      const lunationAspect = calendarEventAspectId(event);
+      main = '<span class="ph-calendar-event-kind">' + htmlText(String(event.lunationName || event.label || 'Lunation').split(' · ')[0]) + '</span>' + (compact ? '' : ' ' +
+        calendarPlacementMarkup(primary, compact ? 'body' : false) + ' ' + calendarAspectMarkup(lunationAspect, compact) + ' ' + calendarPlacementMarkup(secondary, compact ? 'body' : false));
     } else if (event.type === 'ingress' && primary) {
-      main = calendarPlacementMarkup(primary) + ' <span class="ph-calendar-event-kind">Ingress</span>';
+      main = calendarPlacementMarkup(primary, compact ? 'sign' : false) + ' <span class="ph-calendar-event-kind">Ingress</span>';
     } else if (event.type === 'station' && primary) {
       const stationKind = event.direction ? 'Station · ' + String(event.direction) : 'Station';
-      main = calendarPlacementMarkup(primary) + ' <span class="ph-calendar-event-kind">' + htmlText(stationKind) + '</span>';
+      main = calendarPlacementMarkup(primary, compact ? 'body' : false) + ' <span class="ph-calendar-event-kind">' + htmlText(stationKind) + '</span>';
     } else if (event.type === 'rise-set' && primary) {
       const action = String(event.action || '').replace(/^Next\s+/i,'').replace(/^Moon/i,'Moon ').trim();
       const kind = /set$/i.test(action) ? 'Set' : /rise$/i.test(action) ? 'Rise' : action;
-      main = calendarPlacementMarkup(primary) + ' <span class="ph-calendar-event-kind">' + htmlText(kind) + '</span>';
+      main = calendarPlacementMarkup(primary, compact ? 'body' : false) + ' <span class="ph-calendar-event-kind">' + htmlText(kind) + '</span>';
     } else if (event.type === 'alert' && event.rule) {
       const rule = event.rule;
       const p = phEventBodyMeta(rule.body, event.time);
       if (rule.type === 'aspect') {
         const s = phEventBodyMeta(rule.targetBody, event.time);
-        main = calendarPlacementMarkup(p) + ' ' + calendarAspectMarkup(rule.aspect) + ' ' + calendarPlacementMarkup(s);
+        main = calendarPlacementMarkup(p, compact ? 'body' : false) + ' ' + calendarAspectMarkup(rule.aspect, compact) + ' ' + calendarPlacementMarkup(s, compact ? 'body' : false);
       } else {
-        main = calendarPlacementMarkup(p) + ' <span class="ph-calendar-display-name">' + htmlText(phAlertRuleLabel(rule)) + '</span>';
+        main = calendarPlacementMarkup(p, compact ? 'body' : false) + ' <span class="ph-calendar-event-kind">' + htmlText(compact ? ({ingress:'Ingress',degree:'Degree',station:'Station',rise:'Rise',set:'Set'}[rule.type] || 'Alert') : phAlertRuleLabel(rule)) + '</span>';
       }
     }
     if (!main) main = '<span class="ph-calendar-display-name">' + htmlText(event.label || '') + '</span>';
 
     if (event.referenceName) main += ' <span class="ph-calendar-source">' + htmlText(event.referenceName) + '</span>';
-    const referents = calendarEventReferents(event);
+    const referents = compact ? [] : calendarEventReferents(event);
     return '<span class="ph-calendar-event-main">' + main + '</span>' +
       (referents.length ? '<span class="ph-calendar-event-referents">' + referents.map(calendarReferentMarkup).join(' · ') + '</span>' : '');
   }
@@ -3720,38 +3761,10 @@
     return { sunrise: setTime(base, 6, 0), sunset: setTime(base, 18, 0) };
   }
 
-  function computeDayFrame(now, lat, lon, tz) {
-    const instant = new Date(now);
-    const base = localNoonFor(instant, tz, 0);
-    const today = solarTimes(base, lat, lon);
-    if (instant >= today.sunrise) {
-      const next = solarTimes(localNoonFor(instant, tz, 1), lat, lon);
-      return {start: today.sunrise, sunrise: today.sunrise, sunset: today.sunset, end: next.sunrise, localNow: instant};
-    }
-    const prev = solarTimes(localNoonFor(instant, tz, -1), lat, lon);
-    return {start: prev.sunrise, sunrise: prev.sunrise, sunset: prev.sunset, end: today.sunrise, localNow: instant};
-  }
-
-  function dayRulerKeyForWeekday(localStart) { return weekdayToRuler[localStart.getDay()]; }
-
+  function computeDayFrame(now, lat, lon, tz) { return planetaryTime.frame(now, lat, lon, tz); }
+  function dayRulerKeyForWeekday(localStart) { return planetaryTime.dayRuler(localStart, state.tz); }
   function buildHours(frame, dayKey) {
-    const seq = rotateTo(dayKey);
-    const daylight = frame.sunset.getTime() - frame.sunrise.getTime();
-    const night = frame.end.getTime() - frame.sunset.getTime();
-    const brightLen = daylight / 12;
-    const darkLen = night / 12;
-    const rows = [];
-    let t = frame.start.getTime();
-    for (let i = 0; i < 24; i++) {
-      const isBright = i < 12;
-      const len = isBright ? brightLen : darkLen;
-      const start = new Date(t);
-      const end = new Date(t + len);
-      const ruler = byKey[seq[i]];
-      rows.push({index: i + 1, start: start, end: end, ruler: ruler, isBright: isBright, ordinal: i + 1});
-      t += len;
-    }
-    return rows;
+    return planetaryTime.rows(frame, dayKey).map(row => Object.assign({}, row, {ruler:byKey[row.ruler]}));
   }
 
   function hoursHeldToday(rows, key) {
@@ -3763,6 +3776,7 @@
   function hoursLeftInDay(frame, now) { return Math.max(0, Math.ceil((frame.end.getTime() - now.getTime()) / 3600000)); }
 
   function miniCard(label, row, role) {
+    if (!row) return '<span class="ph-mini-label">' + label + '</span><span class="ph-mini-time">Unavailable</span>';
     return '<span class="ph-mini-label">' + label + '</span>' +
       '<span class="ph-mini-ruler p-' + row.ruler.key + '">' + canonicalPlanetGlyphMarkup(row.ruler.key, row.ruler.name) + ' ' + row.ruler.name + '</span>' +
       '<span class="ph-mini-time">' + fmtHM(row.start) + '–' + fmtHM(row.end) + '</span>' +
@@ -4323,7 +4337,7 @@
   const planetaryMonthEventCache = new Map();
   const personalTransitEventCache = new Map();
   const personalTransitBodies = ['Sun','Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune','Pluto'];
-  const personalAspectAngles = [
+  const calendarMajorAspectAngles = [
     {angle:0,name:'conjunct'},
     {angle:60,name:'sextile'},
     {angle:90,name:'square'},
@@ -4420,25 +4434,37 @@
     opposition:'awareness through polarity, contrast, and exchange'
   });
 
+  const calendarEventTypeDefaults = Object.freeze({"sunHorizon":false,"moonHorizon":false,"ingress":true,"station":true,"conjunction":true,"aspect":true,"lunation":true,"personal":true,"alert":true});
+
+  function normalizeCalendarDisplay(value) {
+    const parsed = value && typeof value === 'object' ? value : {};
+    const events = {};
+    Object.keys(calendarEventTypeDefaults).forEach(function (key) {
+      events[key] = typeof parsed.events?.[key] === 'boolean' ? parsed.events[key] : calendarEventTypeDefaults[key];
+    });
+    return {glyphs:parsed.glyphs !== false,names:parsed.names !== false,referents:parsed.referents === true,events:events};
+  }
+
   function calendarDisplayState() {
-    const fallback = {glyphs:true,names:true,referents:false};
-    try {
-      const parsed = JSON.parse(localStorage.getItem(calendarDisplayStorageKey) || 'null');
-      return parsed && typeof parsed === 'object'
-        ? {glyphs:parsed.glyphs !== false,names:parsed.names !== false,referents:parsed.referents === true}
-        : fallback;
-    } catch (error) { return fallback; }
+    try { return normalizeCalendarDisplay(JSON.parse(localStorage.getItem(calendarDisplayStorageKey) || 'null')); }
+    catch (error) { return normalizeCalendarDisplay(null); }
   }
 
   function setCalendarDisplayState(next) {
-    const value = {
-      glyphs:next && next.glyphs !== false,
-      names:next && next.names !== false,
-      referents:!!(next && next.referents)
-    };
+    const value = normalizeCalendarDisplay(next);
     try { localStorage.setItem(calendarDisplayStorageKey, JSON.stringify(value)); } catch (error) {}
     syncCalendarDisplayState(value);
     return value;
+  }
+
+  function calendarEventType(event) {
+    if (event.type === 'rise-set') return event.primaryMeta?.body === 'Moon' || /^Moon/i.test(event.action || '') ? 'moonHorizon' : 'sunHorizon';
+    return event.type;
+  }
+
+  function visibleCalendarEvents(events, display) {
+    const options = (display || calendarDisplayState()).events;
+    return events.filter(function (event) { return options[calendarEventType(event)] !== false; });
   }
 
   function syncCalendarDisplayState(value) {
@@ -4452,12 +4478,9 @@
     if (el.calendarDisplayGlyphs) el.calendarDisplayGlyphs.checked = display.glyphs;
     if (el.calendarDisplayNames) el.calendarDisplayNames.checked = display.names;
     if (el.calendarDisplayReferents) el.calendarDisplayReferents.checked = display.referents;
+    if (el.calendarDisplayOptions) el.calendarDisplayOptions.querySelectorAll('[data-calendar-event-type]').forEach(function (input) { input.checked = display.events[input.dataset.calendarEventType]; });
     if (el.calendarDisplaySummary) {
-      const active = [];
-      if (display.glyphs) active.push('Glyphs');
-      if (display.names) active.push('Names');
-      if (display.referents) active.push('Referents');
-      el.calendarDisplaySummary.textContent = active.length ? active.join(' · ') : 'Coordinates only';
+      el.calendarDisplaySummary.textContent = Object.values(display.events).filter(Boolean).length + '/' + Object.keys(display.events).length + ' event types';
     }
   }
 
@@ -4711,7 +4734,7 @@
         const color = calendarSourceColor(id);
         return '<label class="ph-calendar-sky-overlay"><input type="checkbox" data-calendar-sky-overlay="' + htmlText(id) + '"' + (shown.has(id) ? ' checked' : '') + '><span class="ph-calendar-sky-color" style="--ph-calendar-source-color:' + color + '" aria-hidden="true"></span><span class="ph-calendar-sky-overlay-name">' + htmlText(name) + '</span>' + badge + '</label>';
       }).join('') : '<p class="ph-calendar-alert-empty">No saved skies yet.</p>';
-      if (el.calendarSkyCount) el.calendarSkyCount.textContent = shown.size + ' shown';
+      if (el.calendarSkyCount) el.calendarSkyCount.textContent = 'Moving sky' + (shown.size ? ' + ' + shown.size : '');
     }
     if (el.calendarPersonalSource) {
       const shownRecords = visibleCalendarSkyRecords();
@@ -4746,7 +4769,7 @@
         const b = new Date(t);
         const lonB = phAstronomyLongitude(body, b);
         targets.forEach(function (target) {
-          personalAspectAngles.forEach(function (aspect) {
+          calendarMajorAspectAngles.forEach(function (aspect) {
             const targetLongitudes = (aspect.angle === 0 || aspect.angle === 180)
               ? [phNormDeg(target.longitude + aspect.angle)]
               : [phNormDeg(target.longitude + aspect.angle), phNormDeg(target.longitude - aspect.angle)];
@@ -4829,8 +4852,8 @@
     const jump = Number.isFinite(maxJump) ? maxJump : 90;
     let a = new Date(startDate);
     let fa = Number(fn(a));
-    for (let t = a.getTime() + stepMs; t <= endDate.getTime(); t += stepMs) {
-      const b = new Date(t);
+    while (a < endDate) {
+      const b = new Date(Math.min(a.getTime() + stepMs,endDate.getTime()));
       const fb = Number(fn(b));
       if (Number.isFinite(fa) && Number.isFinite(fb)) {
         const crossing = (fa === 0 || fb === 0 || (fa < 0 && fb > 0) || (fa > 0 && fb < 0));
@@ -4851,8 +4874,8 @@
       const stepHours = body === 'Moon' ? 4 : (['Mercury','Venus','Mars','Sun'].includes(body) ? 8 : 18);
       let a = new Date(startDate);
       let lonA = phAstronomyLongitude(body, a);
-      for (let t = a.getTime() + stepHours * 3600000; t <= endDate.getTime(); t += stepHours * 3600000) {
-        const b = new Date(t);
+      while (a < endDate) {
+        const b = new Date(Math.min(a.getTime() + stepHours * 3600000,endDate.getTime()));
         const lonB = phAstronomyLongitude(body, b);
         const signA = Math.floor(phNormDeg(lonA) / 30);
         const signB = Math.floor(phNormDeg(lonB) / 30);
@@ -4885,41 +4908,61 @@
     return events;
   }
 
-  function phMonthConjunctionEvents(startDate, endDate) {
+  // One moving-sky pass: unordered body pairs, both orientations of each
+  // non-antipodal angle, shared ephemeris samples, half-open time range.
+  function phMovingSkyAspectEvents(startDate, endDate) {
     const events = [];
-    for (let i = 0; i < alertBodies.length; i += 1) {
-      for (let j = i + 1; j < alertBodies.length; j += 1) {
-        const a = alertBodies[i], b = alertBodies[j];
-        const stepHours = (a === 'Moon' || b === 'Moon') ? 4 : 10;
-        phFindRootsInRange(function (date) {
-          return phSignedAngle(phAstronomyLongitude(a, date) - phAstronomyLongitude(b, date));
-        }, startDate, endDate, stepHours, 90).forEach(function (root) {
-          if ((a === 'Sun' && b === 'Moon') || (a === 'Moon' && b === 'Sun')) events.push({time:root,type:'lunation',body:a,targetBody:b,label:'New Moon'});
-          else events.push({time:root,type:'conjunction',body:a,targetBody:b,label:a + ' conjunct ' + b});
-        });
+    const step = 4 * 3600000;
+    const endMs = endDate.getTime();
+    const sample = function (date) { return alertBodies.map(function (body) { return phAstronomyLongitude(body,date); }); };
+    let left = new Date(startDate), lonLeft = sample(left);
+    while (left.getTime() < endMs) {
+      const right = new Date(Math.min(left.getTime() + step,endMs));
+      const lonRight = sample(right);
+      for (let i=0; i<alertBodies.length; i+=1) {
+        for (let j=i+1; j<alertBodies.length; j+=1) {
+          const body = alertBodies[i], targetBody = alertBodies[j];
+          const isSunMoon = body === 'Sun' && targetBody === 'Moon';
+          const relativeLeft = lonLeft[i]-lonLeft[j], relativeRight = lonRight[i]-lonRight[j];
+          calendarMajorAspectAngles.forEach(function (aspect) {
+            const targets = aspect.angle === 0 || aspect.angle === 180 ? [aspect.angle] : [aspect.angle,-aspect.angle];
+            targets.forEach(function (target) {
+              const fa = phSignedAngle(relativeLeft-target), fb = phSignedAngle(relativeRight-target);
+              if (!Number.isFinite(fa) || !Number.isFinite(fb) || Math.abs(fb-fa)>90) return;
+              if (!(fa===0 || fb===0 || fa*fb<0)) return;
+              const fn = function (date) { return phSignedAngle(phAstronomyLongitude(body,date)-phAstronomyLongitude(targetBody,date)-target); };
+              const root = Math.abs(fa)<1e-7 ? new Date(left) : Math.abs(fb)<1e-7 ? new Date(right) : phAlertBisect(fn,left,right,fa,fb);
+              if (!root || root<startDate || root>=endDate || Math.abs(fn(root))>0.002) return;
+              if (events.some(function (event) { return event.body===body && event.targetBody===targetBody && event.aspect===aspect.angle && Math.abs(event.time-root)<1000; })) return;
+              let type = aspect.angle===0 ? 'conjunction' : 'aspect';
+              let label = body+' '+aspect.name+' '+targetBody;
+              // Sun–Moon conjunction, opposition and squares are phase events,
+              // not duplicate ordinary aspects. The signed target determines the quarter.
+              if (isSunMoon && [0,90,180].includes(aspect.angle)) {
+                type='lunation';
+                label=aspect.angle===0 ? 'New Moon' : aspect.angle===180 ? 'Full Moon' : target===-90 ? 'First Quarter' : 'Last Quarter';
+              }
+              events.push({time:root,type:type,body:body,targetBody:targetBody,aspect:aspect.angle,aspectId:calendarAspectId(aspect.angle),label:label});
+            });
+          });
+        }
       }
+      left=right;
+      lonLeft=lonRight;
     }
     return events;
-  }
-
-  function phMonthFullMoonEvents(startDate, endDate) {
-    return phFindRootsInRange(function (date) {
-      return phSignedAngle((phAstronomyLongitude('Moon', date) - phAstronomyLongitude('Sun', date)) - 180);
-    }, startDate, endDate, 4, 90).map(function (root) {
-      return {time:root,type:'lunation',body:'Moon',targetBody:'Sun',label:'Full Moon'};
-    });
   }
 
   function detailedAutomaticEvent(event) {
     if (!event || !event.time) return event;
     const primary = event.body ? phEventBodyMeta(event.body, event.time) : null;
     const secondary = event.targetBody ? phEventBodyMeta(event.targetBody, event.time) : null;
-    if (event.type === 'conjunction' && primary && secondary) {
-      event.aspectId = 'conjunction';
-      event.label = phPlacementLabel(primary) + ' conjunct ' + phPlacementLabel(secondary);
+    if ((event.type === 'conjunction' || event.type === 'aspect') && primary && secondary) {
+      event.aspectId = calendarAspectId(event.aspect);
+      event.label = phPlacementLabel(primary) + ' ' + calendarAspectName(event.aspectId) + ' ' + phPlacementLabel(secondary);
     } else if (event.type === 'lunation' && primary && secondary) {
       event.lunationName = String(event.label || 'Lunation').split(' · ')[0];
-      event.aspectId = event.lunationName.toLowerCase().includes('full') ? 'opposition' : 'conjunction';
+      event.aspectId = calendarAspectId(event.aspect);
       event.label = String(event.label || 'Lunation') + ' · ' + phPlacementLabel(primary) + ' · ' + phPlacementLabel(secondary);
     } else if (event.type === 'ingress' && primary) {
       if (event.sign) { primary.sign = event.sign; primary.degree = 0; primary.minute = 0; }
@@ -4938,8 +4981,7 @@
     try {
       events = events.concat(phMonthIngressEvents(startDate, endDate));
       events = events.concat(phMonthStationEvents(startDate, endDate));
-      events = events.concat(phMonthConjunctionEvents(startDate, endDate));
-      events = events.concat(phMonthFullMoonEvents(startDate, endDate));
+      events = events.concat(phMovingSkyAspectEvents(startDate, endDate));
     } catch (error) {}
     const seen = new Set();
     events = events.map(detailedAutomaticEvent);
@@ -4954,9 +4996,10 @@
 
   function automaticPlanetaryMonthEvents(range) {
     if (!window.Astronomy) return [];
-    const key = [range.year, range.month, state.tz].join('|');
+    const key = [range.year, range.month, state.tz, state.lat, state.lon].join('|');
     if (planetaryMonthEventCache.has(key)) return planetaryMonthEventCache.get(key);
     const events = automaticPlanetaryEventsForRange(range.start, range.end);
+    if (planetaryMonthEventCache.size >= 24) planetaryMonthEventCache.delete(planetaryMonthEventCache.keys().next().value);
     planetaryMonthEventCache.set(key, events);
     return events;
   }
@@ -5006,7 +5049,8 @@
       const time = new Date(rule.nextAt);
       return {time:time, type:'alert', label:phAlertOccurrenceLabel(rule, time), rule:rule, isAlert:true};
     });
-    const allEvents = automatic.concat(personal, alerts).sort(function (a,b) { return a.time - b.time; });
+    const display = calendarDisplayState();
+    const allEvents = visibleCalendarEvents(automatic.concat(personal, alerts), display).sort(function (a,b) { return a.time - b.time; });
     const byDate = {};
     allEvents.forEach(function (event) {
       const key = dateInputValueFor(event.time, state.tz);
@@ -5027,20 +5071,28 @@
       const dayNumber = dt ? dt.day : toLocalWallDate(date,state.tz).getDate();
       const monthNumber = dt ? dt.month : toLocalWallDate(date,state.tz).getMonth()+1;
       const events = byDate[key] || [];
-      const visibleLimit = calendarDisplayState().referents ? 2 : 3;
-      const visible = events.slice(0,visibleLimit);
+      const visibleLimit = 3;
+      // Keep rare sky milestones and explicitly requested alerts visible in the
+      // overview, then restore chronological order within the selected entries.
+      const priority = function (event) {
+        return event.type === 'lunation' || event.isAlert ? 0 : event.type === 'station' || event.type === 'ingress' ? 1 : 2;
+      };
+      const visible = events.slice().sort(function (a,b) {
+        return priority(a)-priority(b) || a.time-b.time;
+      }).slice(0,visibleLimit).sort(function (a,b) { return a.time-b.time; });
       const eventMarkup = visible.map(function (event) {
         const aspectPresentation = calendarEventClassAndStyle(event);
-        return '<span class="ph-calendar-month-event ' + htmlText(event.isAlert ? 'alert' : event.type) + aspectPresentation.className + '"' + aspectPresentation.style + '><strong class="ph-calendar-event-time">' + htmlText(fmtHM(event.time)) + '</strong> ' + calendarEventMarkup(event) + '</span>';
+        return '<span class="ph-calendar-month-event ' + htmlText(event.isAlert ? 'alert' : event.type) + aspectPresentation.className + '"' + aspectPresentation.style + ' title="' + attrText(calendarMonthEventLabel(event)) + '"><strong class="ph-calendar-event-time">' + htmlText(fmtHM(event.time)) + '</strong>' + calendarEventMarkup(event, true) + '</span>';
       }).join('');
       const more = events.length > visibleLimit ? '<span class="ph-calendar-month-more">+' + (events.length - visibleLimit) + ' more</span>' : '';
       const notes = noteCounts[key] || 0;
       const classes = ['ph-calendar-month-day'];
       if (monthNumber !== range.month) classes.push('is-outside');
       if (key === todayKey) classes.push('is-today');
+      else classes.push(key < todayKey ? 'is-past' : 'is-future');
       if (key === selectedKey) classes.push('is-selected');
-      const ariaEvents = events.length ? events.map(function (event) { return calendarMonthEventLabel(event); }).join('; ') : 'No planetary events';
-      return '<button class="' + classes.join(' ') + '" type="button" data-calendar-month-date="' + htmlText(key) + '" aria-label="' + htmlText(key + '. ' + ariaEvents + (notes ? '. ' + notes + ' notes.' : '')) + '">' +
+      const ariaEvents = events.length ? events.map(function (event) { return calendarMonthEventLabel(event); }).join('; ') : 'No selected planetary events';
+      return '<button class="' + classes.join(' ') + '" type="button" data-calendar-month-date="' + htmlText(key) + '"' + (key === todayKey ? ' aria-current="date"' : '') + ' aria-label="' + htmlText(key + '. ' + (key === todayKey ? 'Today. ' : key < todayKey ? 'Past. ' : 'Future. ') + ariaEvents + (notes ? '. ' + notes + ' notes.' : '')) + '">' +
         '<span class="ph-calendar-month-top"><span class="ph-calendar-month-number">' + dayNumber + '</span>' + (notes ? '<span class="ph-calendar-month-note-badge">' + notes + ' note' + (notes===1?'':'s') + '</span>' : '') + '</span>' +
         '<span class="ph-calendar-month-events">' + eventMarkup + more + '</span>' +
       '</button>';
@@ -5049,30 +5101,35 @@
   }
 
   function syncCalendarView(base, day, frame) {
-    const month = state.calendarView === 'month';
-    if (el.calendarDayView) el.calendarDayView.hidden = month;
-    if (el.calendarMonthView) el.calendarMonthView.hidden = !month;
-    if (el.calendarMonthViewButton) {
-      el.calendarMonthViewButton.classList.toggle('is-active', month);
-      el.calendarMonthViewButton.setAttribute('aria-pressed', month ? 'true' : 'false');
-    }
-    if (el.calendarDayViewButton) {
-      el.calendarDayViewButton.classList.toggle('is-active', !month);
-      el.calendarDayViewButton.setAttribute('aria-pressed', month ? 'false' : 'true');
-    }
-    if (el.calendarViewEyebrow) el.calendarViewEyebrow.textContent = 'Planetary calendar · ' + (month ? 'Month' : 'Day');
+    const view = state.calendarView;
+    const month = view === 'month';
+    const hour = view === 'hour';
+    [[el.calendarMonthView,el.calendarMonthViewButton,'month'],
+      [el.calendarDayView,el.calendarDayViewButton,'day'],
+      [el.calendarHourView,el.calendarHourViewButton,'hour']].forEach(function (entry) {
+      const active = view === entry[2];
+      if (entry[0]) entry[0].hidden = !active;
+      if (entry[1]) {
+        entry[1].classList.toggle('is-active',active);
+        entry[1].setAttribute('aria-pressed',String(active));
+      }
+    });
+    if (el.calendarDateNavigation) el.calendarDateNavigation.dataset.view = view;
+    [el.calendarPrevDay, el.calendarNextDay, el.calendarToday].forEach(function (control) { if (control) control.hidden = hour; });
+    if (el.calendarSecondaryControls) el.calendarSecondaryControls.hidden = hour;
+    if (el.calendarViewEyebrow) el.calendarViewEyebrow.textContent = 'Planetary calendar · ' + (month ? 'Month' : hour ? 'Hour' : 'Day');
     if (month) {
       const range = calendarMonthRange(base);
       const monthLabel = new Date(range.start).toLocaleDateString('en-US',{timeZone:state.tz,month:'long',year:'numeric'});
       if (el.calendarDayTitle) el.calendarDayTitle.textContent = monthLabel;
-      if (el.calendarFrameNote) el.calendarFrameNote.textContent = 'Ingresses, stations, conjunctions, lunations, transits to shown saved-sky calendars, saved alerts, and journal activity at a glance.';
+      if (el.calendarFrameNote) el.calendarFrameNote.textContent = 'Selected planetary events, shown saved-sky calendars, and journal activity at a glance.';
       if (el.calendarPrevDay) el.calendarPrevDay.setAttribute('aria-label','Previous month');
       if (el.calendarNextDay) el.calendarNextDay.setAttribute('aria-label','Next month');
       renderCalendarMonth(base);
     } else {
       const calendarDateLabel = new Date(frame.localNow).toLocaleDateString('en-US', {timeZone: state.tz, weekday:'long', month:'long', day:'numeric', year:'numeric'});
       if (el.calendarDayTitle) el.calendarDayTitle.textContent = calendarDateLabel + ' · ' + day.name + ' day';
-      if (el.calendarFrameNote) el.calendarFrameNote.textContent = 'The planetary day runs from local sunrise to the following sunrise.';
+      if (el.calendarFrameNote) el.calendarFrameNote.textContent = hour ? 'A living heptagram, hour clock, and local sky guide.' : 'The planetary day runs from local sunrise to the following sunrise.';
       if (el.calendarPrevDay) el.calendarPrevDay.setAttribute('aria-label','Previous planetary day');
       if (el.calendarNextDay) el.calendarNextDay.setAttribute('aria-label','Next planetary day');
     }
@@ -5125,10 +5182,11 @@
       return true;
     }).sort(function (a,b) { return new Date(a.time) - new Date(b.time); });
     state.calendarEvents = ordered;
-    el.calendarEventLane.innerHTML = ordered.map(function (event) {
+    const visible = visibleCalendarEvents(ordered);
+    el.calendarEventLane.innerHTML = visible.length ? visible.map(function (event) {
       const aspectPresentation = calendarEventClassAndStyle(event);
       return '<span class="ph-calendar-event' + (event.isAlert ? ' is-alert' : '') + (event.isPersonal ? ' is-personal' : '') + (event.isSkyEvent ? ' is-sky-event' : '') + aspectPresentation.className + '"' + aspectPresentation.style + '><strong>' + htmlText(fmtHM(event.time)) + '</strong> ' + calendarEventMarkup(event) + '</span>';
-    }).join('');
+    }).join('') : '<p class="ph-calendar-event-empty">No selected events in this planetary day.</p>';
     renderCalendarFittedGlyphs(el.calendarEventLane);
   }
 
@@ -5139,6 +5197,7 @@
   }
 
   function scrollToHour(index) {
+    if (state.calendarView !== 'day') { state.calendarView = 'day'; rebuild(); }
     const row = document.getElementById('ph-hour-row-' + index);
     if (!row) return;
     row.scrollIntoView({behavior: 'smooth', block: 'center'});
@@ -5147,7 +5206,8 @@
   }
 
   function setHourJump(elm, row) {
-    if (!elm || !row) return;
+    if (!elm) return;
+    if (!row) { delete elm.dataset.hourJump; elm.disabled = true; return; }
     elm.dataset.hourJump = String(row.index);
     elm.disabled = false;
     elm.setAttribute('aria-label', 'Show hour ' + row.index + ' in the Planetary Calendar');
@@ -5160,12 +5220,7 @@
     return Array.from({length: 8}, function (_, i) { return weekdayToRuler[(startWeekday + i) % 7]; });
   }
 
-  function heptagramPointFor(key) {
-    const idx = chaldean.indexOf(key);
-    const angle = (-90 + idx * (360 / chaldean.length)) * Math.PI / 180;
-    const cx = 180, cy = 180, r = 142;
-    return {x: cx + Math.cos(angle) * r, y: cy + Math.sin(angle) * r, angle: angle};
-  }
+  function heptagramPointFor(key) { return planetaryTime.point(key); }
 
   function heptagramLabelPointFor(key) {
     const idx = chaldean.indexOf(key);
@@ -5184,21 +5239,6 @@
     return {x: cx + Math.cos(angle) * r, y: cy + Math.sin(angle) * r};
   }
 
-
-  function heptagramLine(aKey, bKey, className) {
-    const a = heptagramPointFor(aKey);
-    const b = heptagramPointFor(bKey);
-    return '<line class="' + className + '" x1="' + a.x.toFixed(2) + '" y1="' + a.y.toFixed(2) + '" x2="' + b.x.toFixed(2) + '" y2="' + b.y.toFixed(2) + '"></line>';
-  }
-
-  function heptagramPartialLine(aKey, bKey, className, fraction) {
-    const a = heptagramPointFor(aKey);
-    const b = heptagramPointFor(bKey);
-    const t = Math.max(0, Math.min(1, Number(fraction) || 0));
-    const x = a.x + (b.x - a.x) * t;
-    const y = a.y + (b.y - a.y) * t;
-    return '<line class="' + className + '" x1="' + a.x.toFixed(2) + '" y1="' + a.y.toFixed(2) + '" x2="' + x.toFixed(2) + '" y2="' + y.toFixed(2) + '"></line>';
-  }
 
   const heptagramColors = Object.freeze({saturn:'#8c7a42',jupiter:'#41752f',mars:'#c9211e',sun:'#d08a00',venus:'#b23b79',mercury:'#277390',moon:'#58628a'});
   const heptagramCanonicalArt = Object.freeze({
@@ -5232,33 +5272,24 @@
       '<g transform="scale('+(17/19)+')" data-master-glyph-unit="true">'+rings+'<g class="ph-core-heptagram-bubble"><circle cx="0" cy="0" r="19" fill="'+fill+'" stroke="'+color+'" stroke-width="'+(isHour?'2.8':'2.35')+'"></circle><g class="ph-core-heptagram-art" transform="matrix(0.64 0 0 0.64 -32 -32)">'+art+'</g></g></g></g><title>'+byKey[key].name+(isDay?' day ruler':'')+(isHour?' hour ruler':'')+'</title></g>';
   }
 
-  function activePreviewMoment(frame, rows, currentIdx) {
-    const liveHour = Math.max(1, Math.min(24, currentIdx + 1));
-    const liveRow = rows[liveHour - 1] || rows[0];
-    const liveNow = state.useSystem ? new Date() : frame.localNow;
-    const liveSpan = liveRow ? Math.max(1, liveRow.end.getTime() - liveRow.start.getTime()) : 1;
-    const liveFraction = liveRow ? Math.max(0, Math.min(0.999, (liveNow.getTime() - liveRow.start.getTime()) / liveSpan)) : 0;
-    const selectedPosition = Math.max(1, Math.min(24, state.heptagramHourOverride != null ? Number(state.heptagramHourOverride) || 1 : liveHour + liveFraction));
-    const selectedHour = Math.max(1, Math.min(24, Math.floor(selectedPosition)));
-    const hourFraction = selectedPosition >= 24 ? 1 : Math.max(0, Math.min(0.999, selectedPosition - selectedHour));
-    const row = rows[selectedHour - 1] || liveRow;
-    return row ? new Date(row.start.getTime() + Math.max(0, Math.min(1, hourFraction)) * Math.max(1, row.end.getTime() - row.start.getTime())) : liveNow;
+  function resolveHourMoment(frame, rows, currentIdx) {
+    const actual = frame.localNow;
+    const preview = state.heptagramHourOverride != null;
+    const actualRow = rows[currentIdx];
+    const fraction = Math.max(0, Math.min(1, (actual.getTime() - actualRow.start.getTime()) / Math.max(1, actualRow.end.getTime() - actualRow.start.getTime())));
+    const selectedPosition = preview ? Math.max(1, Math.min(24.99, Number(state.heptagramHourOverride) || 1)) : currentIdx + 1 + fraction;
+    const selectedHour = preview ? Math.min(24, Math.floor(selectedPosition)) : currentIdx + 1;
+    const row = rows[selectedHour - 1];
+    const hourFraction = preview ? selectedPosition - selectedHour : fraction;
+    const selectedNow = preview ? new Date(row.start.getTime() + hourFraction * (row.end.getTime() - row.start.getTime())) : actual;
+    return {selectedPosition,selectedHour,row,hourFraction,selectedNow,preview};
   }
 
-  function renderAnimatedHeptagram(frame, rows, dayKey, currentIdx) {
+  function renderAnimatedHeptagram(frame, rows, dayKey, moment) {
     if (!el.heptagramSvg) return;
-    const liveHour = Math.max(1, Math.min(24, currentIdx + 1));
-    const liveRow = rows[liveHour - 1] || rows[0];
-    const liveNow = state.useSystem ? new Date() : frame.localNow;
-    const liveSpan = liveRow ? Math.max(1, liveRow.end.getTime() - liveRow.start.getTime()) : 1;
-    const liveFraction = liveRow ? Math.max(0, Math.min(0.999, (liveNow.getTime() - liveRow.start.getTime()) / liveSpan)) : 0;
-    const selectedPosition = Math.max(1, Math.min(24, state.heptagramHourOverride != null ? Number(state.heptagramHourOverride) || 1 : liveHour + liveFraction));
-    const selectedHour = Math.max(1, Math.min(24, Math.floor(selectedPosition)));
-    const hourFraction = selectedPosition >= 24 ? 1 : Math.max(0, Math.min(0.999, selectedPosition - selectedHour));
-    if (el.heptagramHour) el.heptagramHour.value = String(selectedPosition);
+    const {selectedPosition,selectedHour,row,hourFraction,selectedNow,preview} = moment;
+    if (el.heptagramHour) el.heptagramHour.value = String(Math.min(24.99,selectedPosition));
     const day = byKey[dayKey];
-    const row = rows[selectedHour - 1] || rows[liveHour - 1];
-    const selectedNow = row ? new Date(row.start.getTime() + Math.max(0, Math.min(1, hourFraction)) * Math.max(1, row.end.getTime() - row.start.getTime())) : liveNow;
     if (el.panelCurrentTime) el.panelCurrentTime.textContent = fmtHM(selectedNow);
     if (row && el.minuteCountdown) {
       const minutesLeft = Math.max(0, minutesBetween(selectedNow, row.end));
@@ -5268,29 +5299,15 @@
     if (row && el.hourMeta) el.hourMeta.textContent = hourMetaLine(row, rows);
     if (row && el.currentInterpretation) el.currentInterpretation.innerHTML = compactHourInterpretation(day, row, rows);
     syncTimeFormatToggle();
-    const sequence24 = rows.map(function (r) { return r.ruler.key; });
-    const weekPath = ['sun','moon','mars','mercury','jupiter','venus','saturn','sun'];
-    const weekIndex = Math.max(0, weekPath.indexOf(dayKey));
-    const dayFraction = selectedPosition >= 24 ? 1 : Math.max(0, Math.min(1, (selectedPosition - 1) / 23));
-    let svg = '';
-    svg += '<circle class="ph-core-heptagram-circle" cx="180" cy="180" r="142"></circle>';
-    svg += '<circle class="ph-core-heptagram-guide" cx="180" cy="180" r="142"></circle>';
-
-    for (let i = 0; i < 7; i++) {
-      const a = weekPath[i], b = weekPath[i + 1];
-      if (i < weekIndex) svg += heptagramLine(a, b, 'ph-core-heptagram-week past');
-      else if (i === weekIndex) {
-        svg += heptagramLine(a, b, 'ph-core-heptagram-week future');
-        svg += heptagramPartialLine(a, b, 'ph-core-heptagram-week current', dayFraction);
-      } else svg += heptagramLine(a, b, 'ph-core-heptagram-week future');
-    }
-
-    for (let i = 0; i < 7; i++) svg += heptagramLine(chaldean[i], chaldean[(i + 1) % 7], 'ph-core-heptagram-hour future');
-    const hourKey = row.ruler.key;
-    const hourNext = chaldean[(chaldean.indexOf(hourKey) + 1) % 7];
-    svg += heptagramPartialLine(hourKey, hourNext, 'ph-core-heptagram-hour current', hourFraction);
-    chaldean.forEach(function (key) { svg += directHeptagramPlanetMarkup(key, dayKey, hourKey); });
+    const model = planetaryTime.describe(frame, dayKey, rows, selectedNow);
+    if (!model) return;
+    const weekPath = planetaryTime.WEEK;
+    const weekIndex = weekPath.indexOf(dayKey);
+    const dayFraction = model.dayFraction;
+    let svg = planetaryTime.trackMarkup(model, 'full');
+    chaldean.forEach(function (key) { svg += directHeptagramPlanetMarkup(key, dayKey, model.hourKey); });
     el.heptagramSvg.innerHTML = svg;
+    planetaryTime.annotate(el.heptagramSvg, model);
     el.heptagramSvg.dataset.directHeptagramReady = 'true';
 
     if (el.dayRulerPortrait && mythicProfiles[dayKey]) { el.dayRulerPortrait.src = mythicProfiles[dayKey]; el.dayRulerPortrait.alt = day.name + ' profile artwork'; }
@@ -5303,11 +5320,11 @@
     const completeText = weekIndex ? weekPath.slice(0, weekIndex + 1).map(function (key) { return byKey[key].name; }).join(' → ') : 'Sun';
     if (el.heptagramOrderText) el.heptagramOrderText.innerHTML = 'Planetary week path: ' + weekText + '. Completed this week: ' + completeText + '.';
     if (el.heptagramTimeText) el.heptagramTimeText.textContent = day.name + ' day is drawing from ' + byKey[weekPath[weekIndex]].name + ' toward ' + byKey[weekPath[weekIndex + 1]].name + '. Hour ' + selectedHour + ' is ' + row.ruler.name + ' hour, from ' + fmtHM(row.start) + ' to ' + fmtHM(row.end) + '. The hour handoff is ' + Math.round(hourFraction * 100) + '% drawn.';
-    if (el.heptagramGeometryText) el.heptagramGeometryText.textContent = 'Solid red lines mark completed planetary days in the current week. Pale guide lines mark future days. The glowing star line marks the current sunrise-to-sunrise day, and the inner ring marks the current planetary hour.';
+    if (el.heptagramGeometryText) el.heptagramGeometryText.textContent = 'Red traces the week and hour. Gold traces sunrise to sunset; blue traces sunset to next sunrise. Muted chords complete the half-day circuit.';
     if (el.heptagramSummary) {
-      el.heptagramSummary.innerHTML = 'The week has already carried <b>' + completeText + '</b>. Today, <b>' + day.name + '</b> is the day ruler, and <b>' + row.ruler.name + '</b> is the hour ruler. The heptagram shows the week, day, and hour moving together.';
+      el.heptagramSummary.innerHTML = 'The week has already carried <b>' + completeText + '</b>. Today, <b>' + day.name + '</b> is the day ruler, and <b>' + row.ruler.name + '</b> is the hour ruler. The heptagram shows the week, day, light/dark halves, and hour moving together.';
     }
-    if (el.heptagramHourLabel) el.heptagramHourLabel.textContent = (state.heptagramHourOverride != null ? 'Previewing' : 'Live now') + ' · hour ' + selectedHour + ' of 24 · ' + row.ruler.name + ' hour · ' + fmtHM(row.start) + '–' + fmtHM(row.end) + ' · day segment ' + Math.round(dayFraction * 100) + '%';
+    if (el.heptagramHourLabel) el.heptagramHourLabel.textContent = (preview ? 'Previewing' : state.useSystem ? 'Live now' : 'Selected time') + ' · hour ' + selectedHour + ' of 24 · ' + row.ruler.name + ' hour · ' + fmtHM(row.start) + '–' + fmtHM(row.end) + ' · ' + model.phaseLabel + ' · ' + model.recurrenceLabel + ' · day segment ' + Math.round(dayFraction * 100) + '%';
     if (el.heptagramHourBeads) {
       el.heptagramHourBeads.innerHTML = rows.map(function (r) {
         const cls = r.index < selectedHour ? 'past' : (r.index === selectedHour ? 'current' : 'future');
@@ -5356,6 +5373,7 @@
     lastCalendarRender = {frame:frame, rows:rows, dayKey:dayKey, idx:idx};
     const store = loadCalendarNotes();
     const audioRecords = calendarAudioRecords();
+    const display = calendarDisplayState();
     el.calendarTimeline.innerHTML = rows.map(function (r, i) {
       const notes = calendarNotesForHour(frame, r, store);
       const hourKey = calendarHourKey(frame, r);
@@ -5377,7 +5395,7 @@
         return '<article class="ph-calendar-note"><div><p><a href="record.html?play=' + encodeURIComponent(record.id) + '">▶ ' + label + '</a></p><small>' + htmlText(stamp) + ' · ' + Math.round(Number(record.durationSeconds)||0) + ' sec · saved in this browser</small></div></article>';
       }).join('');
       const draft = state.calendarDrafts && state.calendarDrafts[hourKey] ? state.calendarDrafts[hourKey] : '';
-      const hourEvents = (state.calendarEvents || []).filter(function (event) {
+      const hourEvents = visibleCalendarEvents(state.calendarEvents || [], display).filter(function (event) {
         const when = new Date(event.time).getTime();
         return when >= r.start.getTime() && (when < r.end.getTime() || (r.index === 24 && when === r.end.getTime()));
       });
@@ -5423,7 +5441,16 @@
     savePlanetaryHoursWhereWhen();
     if (el.settingsSummary) el.settingsSummary.textContent = (state.locationName || 'Manual place') + ' · ' + state.tz + ' · ' + (state.useSystem ? 'now' : dateInputValueFor(localNow(), state.tz) + ' ' + timeInputValueFor(localNow(), state.tz));
 
-    const frame = computeDayFrame(localNow(), state.lat, state.lon, state.tz);
+    const instant = localNow();
+    const frame = computeDayFrame(instant, state.lat, state.lon, state.tz);
+    document.getElementById('planetaryTimeUnavailable').hidden = !!frame;
+    if (!frame) {
+      el.datePick.value = dateInputValueFor(instant, state.tz);
+      el.timePick.value = timeInputValueFor(instant, state.tz);
+      el.calendarDayTitle.textContent = instant.toLocaleDateString('en-US',{timeZone:state.tz,weekday:'long',month:'long',day:'numeric',year:'numeric'});
+      el.calendarDayView.hidden = el.calendarHourView.hidden = el.calendarMonthView.hidden = true;
+      return;
+    }
     const dayKey = dayRulerKeyForWeekday(frame.start);
     const day = byKey[dayKey];
     const rows = buildHours(frame, dayKey);
@@ -5432,12 +5459,14 @@
 
     const calendarDateLabel = new Date(frame.localNow).toLocaleDateString('en-US', {timeZone: state.tz, weekday:'long', month:'long', day:'numeric', year:'numeric'});
     if (el.dayCalendarDate) el.dayCalendarDate.textContent = calendarDateLabel;
-    if (el.calendarDatePick) el.calendarDatePick.value = dateInputValueFor(frame.localNow, state.tz);
+    el.datePick.value = dateInputValueFor(frame.localNow, state.tz);
+    el.timePick.value = timeInputValueFor(frame.localNow, state.tz);
     if (el.dayRuler) el.dayRuler.innerHTML = pillFor(day, day.name + ' day');
     el.dayRulerMeta.textContent = '';
-    el.sunTimes.textContent = 'Bright hours are from sunrise at ' + fmtHMText(frame.sunrise) + ' to sunset at ' + fmtHMText(frame.sunset) + ', followed by dark hours until next sunrise at ' + fmtHMText(frame.end);
+    planetaryTime.renderSunTimes(el.sunTimes, frame, fmtHMText);
     el.bridgeInfo.textContent = '';
-    const skyMoment = activePreviewMoment(frame, rows, idx);
+    const moment = resolveHourMoment(frame, rows, idx);
+    const skyMoment = moment.selectedNow;
     const dateKeyForLedger = dateInputValueFor(skyMoment, state.tz);
     const skyDateTime = dateKeyForLedger + 'T' + timeInputValueFor(skyMoment, state.tz);
     if (el.phCurrentWheelCard) {
@@ -5502,7 +5531,7 @@
     if (el.lblSunset) el.lblSunset.textContent = 'Sunset ' + fmtHM(frame.sunset);
     el.lblEnd.textContent = fmtHM(frame.end);
 
-    renderAnimatedHeptagram(frame, rows, dayKey, idx);
+    renderAnimatedHeptagram(frame, rows, dayKey, moment);
     renderTicker(frame, rows);
     renderHoursCalendar(frame, rows, dayKey, idx);
     syncCalendarView(frame.localNow, day, frame);
@@ -5557,27 +5586,23 @@
     el.applyLocation.addEventListener('click', function () { applyLocationPreset(matchLocation(el.locationSearch.value)); });
     el.locationSearch.addEventListener('change', function () { const loc = matchLocation(el.locationSearch.value); if (loc) applyLocationPreset(loc); });
     el.tzSelect.addEventListener('change', function () { el.locationNote.innerHTML = '<span class="ph-warning">Timezone changed separately from the selected location. Check that it still matches the intended place.</span>'; rebuild(); });
-    if (el.useNow) el.useNow.addEventListener('click', function () {
-      state.useSystem = true;
-      el.useSystem.checked = true;
-      state.now = new Date();
-      const now = localNow();
-      el.datePick.value = dateInputValueFor(now, state.tz);
-      el.timePick.value = timeInputValueFor(now, state.tz);
-      rebuild();
-    });
     [el.datePick, el.timePick].forEach(function (input) {
-      if (!input) return;
       input.addEventListener('change', function () {
+        if (!el.datePick.value || !el.timePick.value) return;
         state.useSystem = false;
         el.useSystem.checked = false;
+        setManualDateFromInputs();
+        state.heptagramHourOverride = null;
+        state.calendarEditingHourKey = null;
+        rebuild();
       });
     });
     el.applyDT.addEventListener('click', function () {
       state.lat = safeNumber(el.lat.value, state.lat);
       state.lon = safeNumber(el.lon.value, state.lon);
       state.tz = el.tzSelect.value || state.tz;
-      if (!state.useSystem && el.datePick.value && el.timePick.value) setManualDateFromInputs();
+      state.heptagramHourOverride = null;
+      state.calendarEditingHourKey = null;
       rebuild();
       const details = document.getElementById('settingsDetails');
       if (details) details.open = false;
@@ -5587,6 +5612,7 @@
       el.lon.value = Number(state.lon).toFixed(4);
       el.tzSelect.value = state.tz;
       el.locationSearch.value = state.locationName || '';
+      el.useSystem.checked = state.useSystem;
       const now = localNow();
       el.datePick.value = dateInputValueFor(now, state.tz);
       el.timePick.value = timeInputValueFor(now, state.tz);
@@ -5755,7 +5781,7 @@
       state.now = addDays(base, delta);
       state.heptagramHourOverride = hourOverride == null ? null : hourOverride;
       if (el.useSystem) el.useSystem.checked = false;
-      if (el.manualTime) { el.manualTime.style.display = 'grid'; if (el.datePick) el.datePick.disabled = false; if (el.timePick) el.timePick.disabled = false; }
+      if (el.manualTime) { if (el.datePick) el.datePick.disabled = false; if (el.timePick) el.timePick.disabled = false; }
       if (el.datePick) el.datePick.value = dateInputValueFor(state.now, state.tz);
       if (el.timePick) el.timePick.value = timeInputValueFor(state.now, state.tz);
       rebuild();
@@ -5776,15 +5802,17 @@
     }
     if (el.prevDayCue) el.prevDayCue.addEventListener('click', function () { shiftManualDay(-1); });
     if (el.nextDayCue) el.nextDayCue.addEventListener('click', function () { shiftManualDay(1); });
-    [el.calendarDisplayGlyphs, el.calendarDisplayNames, el.calendarDisplayReferents].forEach(function (control) {
-      if (!control) return;
-      control.addEventListener('change', function () {
-        setCalendarDisplayState({
-          glyphs:!!(el.calendarDisplayGlyphs && el.calendarDisplayGlyphs.checked),
-          names:!!(el.calendarDisplayNames && el.calendarDisplayNames.checked),
-          referents:!!(el.calendarDisplayReferents && el.calendarDisplayReferents.checked)
-        });
-      });
+    if (el.calendarDisplayOptions) el.calendarDisplayOptions.addEventListener('change', function (event) {
+      const input = event.target;
+      const next = calendarDisplayState();
+      if (input.matches('[data-calendar-event-type]')) {
+        next.events[input.dataset.calendarEventType] = input.checked;
+      } else if (input === el.calendarDisplayGlyphs) next.glyphs = input.checked;
+      else if (input === el.calendarDisplayNames) next.names = input.checked;
+      else if (input === el.calendarDisplayReferents) next.referents = input.checked;
+      else return;
+      setCalendarDisplayState(next);
+      if (input.matches('[data-calendar-event-type]') || state.calendarView === 'month' && input === el.calendarDisplayReferents) rebuild();
     });
     if (el.calendarPersonalSkySelect) el.calendarPersonalSkySelect.addEventListener('change', function () {
       const id = el.calendarPersonalSkySelect.value;
@@ -5801,8 +5829,9 @@
       setCalendarSkyOverlayIds(ids);
       rebuild();
     });
-    if (el.calendarMonthViewButton) el.calendarMonthViewButton.addEventListener('click', function () { state.calendarView = 'month'; rebuild(); });
-    if (el.calendarDayViewButton) el.calendarDayViewButton.addEventListener('click', function () { state.calendarView = 'day'; rebuild(); });
+    [[el.calendarMonthViewButton,'month'],[el.calendarDayViewButton,'day'],[el.calendarHourViewButton,'hour']].forEach(function (entry) {
+      if (entry[0]) entry[0].addEventListener('click', function () { if (state.calendarView !== entry[1]) { state.calendarView = entry[1]; rebuild(); } });
+    });
     if (el.calendarPrevDay) el.calendarPrevDay.addEventListener('click', function () { if (state.calendarView === 'month') shiftCalendarMonth(-1); else shiftManualDay(-1); });
     if (el.calendarNextDay) el.calendarNextDay.addEventListener('click', function () { if (state.calendarView === 'month') shiftCalendarMonth(1); else shiftManualDay(1); });
     if (el.calendarToday) el.calendarToday.addEventListener('click', function () {
@@ -5810,8 +5839,8 @@
       state.heptagramHourOverride = null;
       state.calendarEditingHourKey = null;
       if (el.useSystem) el.useSystem.checked = true;
-      if (el.datePick) el.datePick.disabled = true;
-      if (el.timePick) el.timePick.disabled = true;
+      if (el.datePick) el.datePick.disabled = false;
+      if (el.timePick) el.timePick.disabled = false;
       rebuild();
     });
     if (el.calendarMonthGrid) el.calendarMonthGrid.addEventListener('click', function (event) {
@@ -5825,8 +5854,8 @@
       if (key === todayKey) {
         state.useSystem = true;
         if (el.useSystem) el.useSystem.checked = true;
-        if (el.datePick) el.datePick.disabled = true;
-        if (el.timePick) el.timePick.disabled = true;
+        if (el.datePick) el.datePick.disabled = false;
+        if (el.timePick) el.timePick.disabled = false;
       } else {
         state.useSystem = false;
         if (el.useSystem) el.useSystem.checked = false;
@@ -5834,20 +5863,6 @@
         if (el.timePick) { el.timePick.disabled = false; el.timePick.value = '12:00'; }
         setManualDateFromInputs();
       }
-      rebuild();
-    });
-    if (el.calendarDatePick) el.calendarDatePick.addEventListener('change', function () {
-      if (!el.calendarDatePick.value) return;
-      state.useSystem = false;
-      if (el.useSystem) el.useSystem.checked = false;
-      const timeValue = el.timePick && el.timePick.value ? el.timePick.value : '12:00';
-      if (el.datePick) el.datePick.value = el.calendarDatePick.value;
-      if (el.timePick && !el.timePick.value) el.timePick.value = timeValue;
-      setManualDateFromInputs();
-      state.heptagramHourOverride = null;
-      state.calendarEditingHourKey = null;
-      if (el.datePick) el.datePick.disabled = false;
-      if (el.timePick) el.timePick.disabled = false;
       rebuild();
     });
     if (el.heptagramHour) el.heptagramHour.addEventListener('input', function () { state.heptagramHourOverride = Number(el.heptagramHour.value) || null; rebuild(); });
@@ -5861,10 +5876,11 @@
       if (current >= 24) { shiftManualDay(1, 1); }
       else { state.heptagramHourOverride = Math.min(24, current + 1); rebuild(); }
     });
-    if (el.heptagramNow) el.heptagramNow.addEventListener('click', function () { state.heptagramHourOverride = null; state.useSystem = true; if (el.useSystem) el.useSystem.checked = true; if (el.manualTime) { el.manualTime.style.display = 'grid'; if (el.datePick) el.datePick.disabled = true; if (el.timePick) el.timePick.disabled = true; } rebuild(); });
+    if (el.heptagramNow) el.heptagramNow.addEventListener('click', function () { state.heptagramHourOverride = null; state.useSystem = true; if (el.useSystem) el.useSystem.checked = true; if (el.manualTime) { if (el.datePick) el.datePick.disabled = false; if (el.timePick) el.timePick.disabled = false; } rebuild(); });
     window.addEventListener('storage', function (event) {
       if (event.key === calendarDisplayStorageKey) {
         syncCalendarDisplayState();
+        rebuild();
         return;
       }
       if (event.key === defaultSkyStorageKey || event.key === calendarSkyOverlayStorageKey || event.key === 'relphiSkyLibraryV1') {
@@ -5888,17 +5904,16 @@
     el.lat.value = state.lat.toFixed(4);
     el.lon.value = state.lon.toFixed(4);
     el.useSystem.checked = state.useSystem;
-    el.manualTime.style.display = 'grid';
     const now = localNow();
     el.datePick.value = dateInputValueFor(now, state.tz);
     el.timePick.value = timeInputValueFor(now, state.tz);
-    if (el.calendarDatePick) el.calendarDatePick.value = dateInputValueFor(now, state.tz);
+
     populateCalendarAlertBuilder();
     bindEvents();
     bindCalendarCopySerializer();
     tickLocalClock();
     setInterval(tickLocalClock, 15000);
-    setInterval(function () { if (state.useSystem) rebuild(); }, 60000);
+    setInterval(function () { if (state.useSystem && document.activeElement !== el.datePick && document.activeElement !== el.timePick) rebuild(); }, 60000);
     rebuild();
   }
 
