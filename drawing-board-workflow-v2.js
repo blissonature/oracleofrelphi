@@ -4912,19 +4912,19 @@
     const motion=drawUIPrefs().animations&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     try{
       const back=card.closest('.card-row-card-wrap');
-      if(motion)await optionsBridge()?.prepareTurnArt?.(index);
+      if(motion){const img=focusArtImage(card);if(img){img.loading='eager';try{await img.decode();}catch(_){}}await optionsBridge()?.prepareTurnArt?.(index);}
       let fold=null;
       if(motion&&back?.animate)try{
-        fold=back.animate([{rotate:'y 0deg'},{rotate:'y 90deg'}],{duration:240,fill:'forwards',easing:'ease-in'});
+        fold=back.animate([{scale:'1 1'},{scale:'0.001 1'}],{duration:240,fill:'forwards',easing:'ease-in'});
         await fold.finished;
       }catch(_){}
       if(!optionsBridge()?.revealCard?.(index,{turning:true,keyboard})){fold?.cancel();return false;}
       fold?.cancel();
       const face=cardAt(index),front=face?.closest('.card-row-card-wrap');
       if(motion&&front?.animate)try{
-        const edge=front.animate([{rotate:'y -90deg'},{rotate:'y -90deg'}],{duration:1,fill:'forwards'});
+        const edge=front.animate([{scale:'0.001 1'},{scale:'0.001 1'}],{duration:1,fill:'forwards'});
         const img=focusArtImage(face);if(img){img.loading='eager';try{await img.decode();}catch(_){}}
-        const unfold=front.animate([{rotate:'y -90deg'},{rotate:'y 0deg'}],{duration:280,easing:'ease-out'});edge.cancel();await unfold.finished;
+        const unfold=front.animate([{scale:'0.001 1'},{scale:'1 1'}],{duration:280,easing:'ease-out'});edge.cancel();await unfold.finished;
       }catch(_){} 
       completeReadingDraw(index);
       if(keyboard)face?.focus({preventScroll:true});
@@ -5675,7 +5675,7 @@
           title.textContent='Riffle shuffle';instruction.textContent='Dividing and interleaving the deck';
           // The audited order remains authoritative. A single transient
           // canvas presents those same face-down cards from split to rest.
-          const offset=Math.min(cardH*.43,stageW*.22);
+          const offset=Math.min(cardH*.52,Math.max(cardH*.25,(stageW-cardH)/2));
           const split=buttons.map((entry,rank)=>{
             const source=presentation.order[rank],sourceSide=source<presentation.cut?-1:1;
             const rot=presentation.rotation,rotated=!!(rot&&source>=rot.offset&&source<rot.offset+rot.length);
@@ -5796,7 +5796,8 @@
             const bridgeEnd=riffleEnd+bridgeRise+bridgeSpan+bridgeRelease,settleTime=820,total=bridgeEnd+settleTime;
             const layer=card=>card.rank/Math.max(1,count-1);
             const packetY=card=>-cardH*.055*(card.sourceSide<0?card.source/Math.max(1,presentation.cut-1):(card.source-presentation.cut)/Math.max(1,count-presentation.cut-1));
-            const joinedX=card=>card.side*cardH*.13;
+            // Opposed short edges overlap by half a card at the end of the riffle.
+            const joinedX=card=>card.side*cardH*.25;
             const joinedY=card=>-layer(card)*cardH*.065;
             const finalTurn=-angle(split[count-1]); // the visible top finishes upright
             let phase='';
@@ -5827,7 +5828,7 @@
                   const released=spring((local-bridgeRise-layer(card)*bridgeSpan)/bridgeRelease);
                   const bend=mix(joined,peak,rise)*(1-released);
                   phaseBend=Math.max(phaseBend,bend/peak);
-                  const compression=mix(1,.15,rise);
+                  const compression=1;
                   paint(card,joinedX(card)*compression*(1-released),joinedY(card)*(1-released),angle(card),'bridge',bend/peak);
                 }
               }else{
