@@ -1,0 +1,50 @@
+name: Drawing Board loose riffle and table tap
+on:
+  pull_request:
+    paths:
+      - 'drawing-board-workflow-v2.js'
+      - 'tarot-app.js'
+      - 'tests/drawing-board-seeded-shuffle.mjs'
+      - '.github/workflows/drawing-board-shuffle-table-tap.yml'
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [checkout, hosted]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Verify actual full-motion shuffle, deck replay, and table contact
+        env:
+          PREVIEW_REF: ${{ github.event.pull_request.head.sha }}
+          TARGET: ${{ matrix.target }}
+          RELPHI_SHUFFLE_MOTION_ONLY: '1'
+          RELPHI_SHUFFLE_EVIDENCE_DIR: /tmp/relphi-shuffle-evidence
+        run: |
+          node --check drawing-board-workflow-v2.js
+          if [ "$TARGET" = hosted ]; then
+            export RELPHI_PREVIEW="https://www.oracleofrelphi.com/drawing-board-preview/drawing-board.html?ref=$PREVIEW_REF&standaloneDrawingBoard=1"
+          else
+            python3 -m http.server 8765 >/tmp/relphi-shuffle-server.log 2>&1 &
+            for attempt in $(seq 1 30); do
+              if curl -fsS http://127.0.0.1:8765/drawing-board.html >/dev/null; then break; fi
+              sleep 1
+            done
+          fi
+          node tests/drawing-board-seeded-shuffle.mjs
+      - name: Save actual canvas frames
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shuffle-frames-${{ matrix.target }}
+          path: /tmp/relphi-shuffle-evidence/
+          if-no-files-found: warn
