@@ -11,6 +11,21 @@ function sample(name,instant,dateTime,offset){
 const a=sample('Day sky','2026-12-14T19:00:00.000Z','2026-12-14T12:00',0);
 const b=sample('Night sky','2026-12-15T04:00:00.000Z','2026-12-14T21:00',29);
 const read=locator=>locator.evaluate(svg=>({day:svg.dataset.planetaryDay,hour:svg.dataset.planetaryHour,number:svg.dataset.hourNumber,half:svg.dataset.half,recurrence:svg.dataset.recurrence,total:svg.dataset.totalOccurrences,progress:Number(svg.dataset.halfProgress),bright:svg.querySelector('.relphi-time-half-bright')?.dataset.fraction,dark:svg.querySelector('.relphi-time-half-dark')?.dataset.fraction,guides:svg.querySelectorAll('.relphi-time-half-guide').length}));
+const assertSolidUniform=async locator=>{
+ const strokes=await locator.evaluate(svg=>Array.from(svg.querySelectorAll('line'),e=>{const s=getComputedStyle(e);return {stroke:s.stroke,width:s.strokeWidth,dash:s.strokeDasharray,filter:s.filter}}));
+ assert.ok(strokes.length>=21);
+ assert.ok(strokes.every(s=>s.dash==='none'),'all temporal chords solid');
+ const red=strokes.filter(s=>s.stroke==='rgb(201, 33, 30)');
+ assert.ok(red.length>=2,'week and hour traces present');
+ assert.ok(red.every(s=>s.width==='5px'&&s.filter==='none'),'uniform red line weight without glow');
+};
+const assertSunRows=async page=>{
+ const rows=page.locator('#sunTimes .ph-sun-range');
+ assert.equal(await rows.count(),2);
+ assert.match(await rows.nth(0).innerText(),/^Bright hours: \d{1,2}:\d{2} [ap]\.m\. – \d{1,2}:\d{2} [ap]\.m\.$/);
+ assert.match(await rows.nth(1).innerText(),/^Dark hours: \d{1,2}:\d{2} [ap]\.m\. – \d{1,2}:\d{2} [ap]\.m\. \(next sunrise\)$/);
+ assert.ok(await rows.nth(1).evaluate(e=>e.getBoundingClientRect().top>e.previousElementSibling.previousElementSibling.getBoundingClientRect().top));
+};
 const browser=await chromium.launch({headless:true});
 try {
  for(const width of [1440,390]){
@@ -27,6 +42,7 @@ try {
   await page.goto(href,{waitUntil:'domcontentloaded'});
   const full=page.locator('#heptagramSvg[data-temporal-heptagram="v1"]');
   await full.waitFor({timeout:45000});
+  await assertSolidUniform(full); await assertSunRows(page);
   const day=await read(full);
   assert.equal(day.half,'bright');assert.equal(day.guides,7);assert.equal(day.day,'moon');assert.equal(day.dark,undefined);
   const boundaries=await page.evaluate(()=>{
@@ -52,6 +68,10 @@ try {
   assert.equal(models[0].half,'bright');assert.equal(models[1].half,'dark');assert.equal(models[0].day,day.day);assert.equal(models[0].hour,day.hour);assert.equal(models[0].number,day.number);assert.equal(models[0].progress,day.progress);assert.equal(models[0].recurrence,day.recurrence);assert.equal(models[0].total,day.total);assert.ok(models.every(m=>m.guide===7&&m.glyphs===7));
   await page.waitForFunction(()=>['A','B'].every(slot=>window.RelphiSkyCardShell.get(slot)?.whereFingerprint?.querySelector('.relphi-time-half-bright')),null,{timeout:15000});
   assert.equal(await page.locator('#skyFoundationB .sky-where-fingerprint-heptagram .relphi-time-half-dark').count(),1);
+  for(const slot of ['A','B']) {
+   await assertSolidUniform(page.locator('#skyFoundation'+slot+' .sky-ph-heptagram').first());
+   await assertSolidUniform(page.locator('#skyFoundation'+slot+' .sky-where-fingerprint-heptagram').first());
+  }
   console.log('PASS committed A/B and derived fingerprints, full/mini exact parity',width);
   const card=page.locator('#skyFoundationB');
   await card.locator('[data-sky-drawer-tab="where"]').click();
@@ -59,6 +79,7 @@ try {
   await form.waitFor({timeout:15000});
   const draft=form.locator('.sky-where-when-draft-heptagram[data-canonical-heptagram-ready="true"]');
   await draft.waitFor({timeout:30000});
+  await assertSolidUniform(draft);
   const draftState=await read(draft);
   assert.equal(draftState.half,'dark');assert.equal(draftState.number,models[1].number);
   const link=form.locator('[data-draft-where-when-link="true"]');
