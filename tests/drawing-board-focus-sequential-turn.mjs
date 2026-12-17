@@ -55,7 +55,7 @@ try{
         assert.deepEqual(state.rowDrawAudit.events.filter(e=>e.type==='reveal').map(e=>e.index),revealed,'One audit event per explicit reveal');
         assert.equal(await reader.locator('.relphi-focus-strip .is-current').getAttribute('data-focus-position'),String(index));
         if(method==='bespoke')assert.equal(await reader.locator('.relphi-focus-position').textContent(),'Question '+(index+1));
-        const face=await boardCard(index).locator('img.or-card-art').getAttribute('src');
+        const face=await boardCard(index).locator('img.or-card-art').evaluate(img=>img.dataset.relphiFullSrc||img.currentSrc||img.src);
         const focused=await reader.locator('.relphi-focus-art-frame img').getAttribute('src');
         assert.equal(new URL(focused,url).href,new URL(face,url).href,'Focus art matches the card turned on the board');
       };
