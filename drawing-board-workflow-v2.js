@@ -5777,16 +5777,24 @@
             // first/last ranks of each packet and their audited interleave.
             const visible=new Set();
             for(const side of [-1,1]){
-              const packet=split.filter(card=>card.side===side),n=Math.min(7,packet.length);
+              const packet=split.filter(card=>card.side===side),n=Math.min(12,packet.length);
+              // Lower cards project farther out; the interleaved upper layers
+              // leave their corners visible rather than masking a whole packet.
+              packet.forEach((card,i)=>{
+                const p=i/Math.max(1,packet.length-1);
+                card.insertion=clamp01(p+.035*Math.sin(Math.PI*p)*Math.sin(i*2.39996));
+              });
               for(let i=0;i<n;i++)visible.add(packet[Math.round(i*(packet.length-1)/Math.max(1,n-1))]);
             }
             const visibleCards=split.filter(card=>visible.has(card));
-            const flat=(card,x,y,roll)=>paint(card,x,y,roll,'bridge',0);
-            function paint(card,x,y,roll,kind,amount){
+            let centers=[];
+            const flat=(card,x,y,roll,pitch=1,depth=0)=>paint(card,x,y,roll,'bridge',0,pitch,depth);
+            function paint(card,x,y,roll,kind,amount,pitch=1,depth=0){
+              centers.push({side:card.side,x,y});
               const h=hand(card),tip=-card.side*h;
               let level=Math.round(Math.max(0,Math.min(1,amount))*levels);
               if(kind==='riffle'&&level===levels){kind='bridge';level=joinLevel;}
-              ctx.save();ctx.translate(stageW/2+x,stageH/2+y);ctx.rotate(roll*Math.PI/180);
+              ctx.save();ctx.translate(stageW/2+x,stageH/2+y+depth);ctx.scale(1,pitch);ctx.rotate(roll*Math.PI/180);
               if(level===0){
                 ctx.drawImage(flatSurface,-cardW/2,-cardH/2,cardW,cardH);
               }else{
@@ -5801,22 +5809,39 @@
             const splitTime=780,flexTime=380,riffleSpan=1020,releaseTime=480;
             const riffleStart=splitTime,riffleEnd=riffleStart+flexTime+riffleSpan+releaseTime;
             const bridgeRise=800,bridgeSpan=720,bridgeRelease=780;
-            const bridgeEnd=riffleEnd+bridgeRise+bridgeSpan+bridgeRelease,settleTime=820,total=bridgeEnd+settleTime;
+            const bridgeEnd=riffleEnd+bridgeRise+bridgeSpan+bridgeRelease,settleTime=820,settleEnd=bridgeEnd+settleTime;
+            const tapLift=420,tapStrike=240,tapBounce=280,tapEnd=settleEnd+tapLift+tapStrike+tapBounce;
+            const setDownTime=650,total=tapEnd+setDownTime;
             const layer=card=>card.rank/Math.max(1,count-1);
             const packetY=card=>-cardH*.055*(card.sourceSide<0?card.source/Math.max(1,presentation.cut-1):(card.source-presentation.cut)/Math.max(1,count-presentation.cut-1));
-            // Opposed short edges overlap by half a card at the end of the riffle.
-            const joinedX=card=>card.side*cardH*.25;
-            const joinedY=card=>-layer(card)*cardH*.065;
+            // Insertion varies from a small 10% overlap to at most half a
+            // card. Transverse staggering exposes more individual corners.
+            // This geometry is presentation only, never a new random draw.
+            const joinedX=card=>card.side*cardH*(1-mix(.10,.50,card.insertion))/2;
+            const joinedY=card=>cardH*(-.085*layer(card)+.024*Math.sin(card.rank*2.39996));
+            const residual=.24;
             const finalTurn=-angle(split[count-1]); // the visible top finishes upright
+            // Rotate the entire loose packet, then tip it onto its short edge.
+            // The contact point stays fixed on the felt as the squared deck
+            // is lowered; pitch is a projection of the same cards, not a
+            // second stack or a new shuffle.
+            const gathered=(card,turn,loose,pitch,contact)=>{
+              const rad=turn*Math.PI/180,dx=joinedX(card)*residual*loose,dy=joinedY(card)*residual*loose;
+              const x=dx*Math.cos(rad)-dy*Math.sin(rad);
+              const y=(dx*Math.sin(rad)+dy*Math.cos(rad))*pitch+contact-cardH*pitch/2;
+              const thickness=-(1-layer(card))*cardH*.035*(1-pitch);
+              flat(card,x,y,angle(card)+turn,pitch,thickness);
+            };
             let phase='';
             const setPhase=name=>{
               if(name===phase)return;phase=name;canvas.dataset.shufflePhase=name;
-              title.textContent=name==='bridge'||name==='cascade'?'Bridge':name==='settle'?'Squaring the deck':'Riffle shuffle';
-              instruction.textContent=name==='riffle'?'Flexing and releasing the inward edges':name==='bridge'?'Arching the interleaved deck':name==='cascade'?'Releasing the arch card by card':name==='settle'?'Returning the deck to rest':'Dividing and orienting the packets';
+              title.textContent=name==='bridge'||name==='cascade'?'Bridge':name==='settle'||name==='tap'?'Squaring the deck':name==='set-down'?'Setting the deck down':'Riffle shuffle';
+              instruction.textContent=name==='riffle'?'Flexing and releasing the inward edges':name==='bridge'?'Arching the interleaved deck':name==='cascade'?'Releasing the arch and gathering the cards':name==='settle'?'Turning the loosely gathered deck':name==='tap'?'Tapping the short edge on the felt':name==='set-down'?'Lowering the squared deck to rest':'Dividing and orienting the packets';
             };
             const render=t=>{
               ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,stageW,stageH);
-              let phaseBend=0,phaseRoll=0;
+              centers=[];
+              let phaseBend=0,phaseRoll=0,phasePitch=1,phaseContact=.5*cardH;
               if(t<splitTime){
                 setPhase('split');const q=deliberate(t/splitTime);phaseRoll=angle(split[count-1])*q;
                 for(const card of visibleCards)flat(card,card.side*offset*q,packetY(card)*q,angle(card)*q);
@@ -5836,15 +5861,48 @@
                   const released=spring((local-bridgeRise-layer(card)*bridgeSpan)/bridgeRelease);
                   const bend=mix(joined,peak,rise)*(1-released);
                   phaseBend=Math.max(phaseBend,bend/peak);
-                  const compression=1;
-                  paint(card,joinedX(card)*compression*(1-released),joinedY(card)*(1-released),angle(card),'bridge',bend/peak);
+                  // The bridge corrects most of the insertion differences,
+                  // but does not prematurely square the pack.
+                  const remaining=mix(1,residual,released);
+                  paint(card,joinedX(card)*remaining,joinedY(card)*remaining,angle(card),'bridge',bend/peak);
                 }
+              }else if(t<settleEnd){
+                setPhase('settle');const q=deliberate((t-bridgeEnd)/settleTime),turn=finalTurn*q;
+                phaseRoll=angle(split[count-1])+turn;
+                for(const card of visibleCards)gathered(card,turn,1,1,phaseContact);
+              }else if(t<tapEnd){
+                setPhase('tap');const local=t-settleEnd;
+                let loose=1;
+                if(local<tapLift){
+                  const q=deliberate(local/tapLift);
+                  phasePitch=mix(1,.22,q);phaseContact=cardH*(.5-.13*q);
+                }else if(local<tapLift+tapStrike){
+                  const q=clamp01((local-tapLift)/tapStrike);
+                  phasePitch=.22;phaseContact=cardH*(.5-.13*(1-q*q));
+                  // Square only on the final approach to the contact plane.
+                  loose=1-deliberate((q-.82)/.18);
+                }else{
+                  const q=clamp01((local-tapLift-tapStrike)/tapBounce);
+                  phasePitch=.22;phaseContact=cardH*(.5-.027*Math.sin(Math.PI*q)*(1-q));
+                  loose=0;
+                }
+                for(const card of visibleCards)gathered(card,finalTurn,loose,phasePitch,phaseContact);
               }else{
-                setPhase('settle');const q=deliberate((t-bridgeEnd)/settleTime);
-                phaseRoll=angle(split[count-1])+finalTurn*q;
-                flat(split[count-1],0,0,phaseRoll);
+                setPhase('set-down');const q=deliberate((t-tapEnd)/setDownTime);
+                phasePitch=mix(.22,1,q);
+                for(const card of visibleCards)gathered(card,finalTurn,0,phasePitch,phaseContact);
               }
-              // A single compact observation for full-motion acceptance.
+              // Observe actual painted center geometry for browser acceptance;
+              // thickness is a visual projection, not loose card alignment.
+              const xs=centers.map(p=>p.x),ys=centers.map(p=>p.y);
+              canvas.dataset.shuffleSpread=(Math.hypot(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))/cardH).toFixed(4);
+              const left=centers.filter(p=>p.side<0).map(p=>p.x),right=centers.filter(p=>p.side>0).map(p=>p.x);
+              if(left.length&&right.length){
+                canvas.dataset.shuffleMinOverlap=(1-(Math.max(...right)-Math.min(...left))/cardH).toFixed(4);
+                canvas.dataset.shuffleMaxOverlap=(1-(Math.min(...right)-Math.max(...left))/cardH).toFixed(4);
+              }
+              canvas.dataset.shufflePitch=phasePitch.toFixed(4);
+              canvas.dataset.shuffleContact=(phaseContact/cardH).toFixed(4);
               canvas.dataset.shuffleBend=phaseBend.toFixed(3);
               canvas.dataset.shuffleRoll=phaseRoll.toFixed(2);
               if(phase==='split'){
