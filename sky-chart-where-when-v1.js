@@ -559,177 +559,18 @@
     }
   }
 
-  function weekdayRuler(instant, timeZone) {
-    const weekday = window.luxon.DateTime.fromJSDate(instant).setZone(timeZone).weekday;
-    return WEEKDAY_RULERS[weekday] || 'sun';
-  }
-
-  function solarNoonDate(localDate, timeZone) {
-    return window.luxon.DateTime.fromISO(`${localDate}T12:00`, { zone:timeZone }).toJSDate();
-  }
-
-  function solarFrame(instant, latitude, longitude, timeZone) {
-    if (!window.SunCalc) throw new Error('Sunrise and sunset calculation is unavailable.');
-    const local = window.luxon.DateTime.fromJSDate(instant).setZone(timeZone);
-    const todayDate = local.toFormat('yyyy-MM-dd');
-    const previousDate = local.minus({ days:1 }).toFormat('yyyy-MM-dd');
-    const nextDate = local.plus({ days:1 }).toFormat('yyyy-MM-dd');
-    const today = SunCalc.getTimes(solarNoonDate(todayDate, timeZone), latitude, longitude);
-    const previous = SunCalc.getTimes(solarNoonDate(previousDate, timeZone), latitude, longitude);
-    const next = SunCalc.getTimes(solarNoonDate(nextDate, timeZone), latitude, longitude);
-
-    const valid = value => value instanceof Date && !Number.isNaN(value.getTime());
-    if (![today.sunrise, today.sunset, previous.sunrise, previous.sunset, next.sunrise].every(valid)) {
-      throw new Error('Planetary hours are unavailable for this date or latitude because a complete sunrise-to-sunrise frame could not be calculated.');
-    }
-
-    if (instant >= today.sunrise) {
-      return { start:today.sunrise, sunrise:today.sunrise, sunset:today.sunset, end:next.sunrise };
-    }
-    return { start:previous.sunrise, sunrise:previous.sunrise, sunset:previous.sunset, end:today.sunrise };
-  }
-
-  function rotateHours(dayKey) {
-    const start = CHALDEAN.indexOf(dayKey);
-    return Array.from({ length:24 }, (_, index) => CHALDEAN[(start + index) % 7]);
-  }
-
-  function planetaryHourRows(frame, dayKey) {
-    const sequence = rotateHours(dayKey);
-    const daylight = frame.sunset.getTime() - frame.sunrise.getTime();
-    const night = frame.end.getTime() - frame.sunset.getTime();
-    const brightLength = daylight / 12;
-    const darkLength = night / 12;
-    return Array.from({ length:24 }, (_, index) => {
-      const bright = index < 12;
-      const start = bright
-        ? frame.sunrise.getTime() + index * brightLength
-        : frame.sunset.getTime() + (index - 12) * darkLength;
-      const end = start + (bright ? brightLength : darkLength);
-      return { index, ruler:sequence[index], start:new Date(start), end:new Date(end), bright };
-    });
-  }
-
-  function heptagramPoint(key, radius) {
-    const index = CHALDEAN.indexOf(key);
-    const angle = (-90 + index * (360 / 7)) * Math.PI / 180;
-    return { x:180 + Math.cos(angle) * radius, y:180 + Math.sin(angle) * radius };
-  }
-
-  function svgElement(name, attrs) {
-    const node = document.createElementNS('http://www.w3.org/2000/svg', name);
-    Object.entries(attrs || {}).forEach(([key, value]) => node.setAttribute(key, String(value)));
-    return node;
-  }
-
-  function line(parent, a, b, className) {
-    parent.appendChild(svgElement('line', {
-      x1:a.x, y1:a.y, x2:b.x, y2:b.y, class:className
-    }));
-  }
-
-  function partialLine(parent, a, b, fraction, className) {
-    const value = Math.max(0, Math.min(1, fraction));
-    line(parent, a, {
-      x:a.x + (b.x - a.x) * value,
-      y:a.y + (b.y - a.y) * value
-    }, className);
-  }
-
   async function drawHeptagram(svg, profile) {
     svg.dataset.canonicalSourceReady = 'pending';
-    const dt = window.luxon.DateTime.fromISO(profile.instant || profile.dateTime, {
-      zone:profile.timeZone,
-      setZone:true
-    });
-    const instant = dt.toUTC().toJSDate();
-    const frame = solarFrame(instant, Number(profile.latitude), Number(profile.longitude), profile.timeZone);
-    const dayKey = weekdayRuler(frame.start, profile.timeZone);
-    const rows = planetaryHourRows(frame, dayKey);
-    const currentIndex = Math.max(0, rows.findIndex(row => instant >= row.start && instant < row.end));
-    const current = rows[currentIndex] || rows[0];
-    const weekIndex = Math.max(0, WEEK_PATH.indexOf(dayKey));
-    const dayFraction = Math.max(0, Math.min(1, (instant.getTime() - frame.start.getTime()) / (frame.end.getTime() - frame.start.getTime())));
-    const hourFraction = Math.max(0, Math.min(1, (instant.getTime() - current.start.getTime()) / (current.end.getTime() - current.start.getTime())));
-
-    svg.replaceChildren();
-    svg.appendChild(svgElement('circle', { cx:180, cy:180, r:118, class:'sky-ph-circle' }));
-    svg.appendChild(svgElement('circle', { cx:180, cy:180, r:78, class:'sky-ph-guide' }));
-
-    for (let index = 0; index < 7; index += 1) {
-      const from = heptagramPoint(WEEK_PATH[index], 118);
-      const to = heptagramPoint(WEEK_PATH[index + 1], 118);
-      line(svg, from, to, `sky-ph-week-segment ${index < weekIndex ? 'past' : 'future'}`);
-      if (index === weekIndex) partialLine(svg, from, to, dayFraction, 'sky-ph-week-segment current');
-    }
-
-    const hourPoints = rows.map((row, index) => {
-      const key = row.ruler;
-      const base = heptagramPoint(key, 78);
-      const next = heptagramPoint(rows[(index + 1) % rows.length].ruler, 78);
-      return { row, base, next };
-    });
-    hourPoints.forEach((entry, index) => {
-      line(svg, entry.base, entry.next, `sky-ph-hour-segment ${index < currentIndex ? 'past' : 'future'}`);
-      if (index === currentIndex) partialLine(svg, entry.base, entry.next, hourFraction, 'sky-ph-hour-segment current');
-    });
-
-    const glyphJobs = [];
-    CHALDEAN.forEach(key => {
-      const point = heptagramPoint(key, 118);
-      const labelPoint = heptagramPoint(key, 151);
-      const group = svgElement('g', { class:`sky-ph-planet sky-ph-${key}`, style:`color:${PLANETS[key].color}` });
-      const circle = svgElement('circle', {
-        cx:point.x,
-        cy:point.y,
-        r:18,
-        class:`sky-ph-node${key === dayKey ? ' day' : ''}${key === current.ruler ? ' hour' : ''}`
-      });
-      const glyph = svgElement('g', {
-        transform:`translate(${point.x} ${point.y})`,
-        class:'sky-ph-node-glyph'
-      });
-      const label = svgElement('text', {
-        x:labelPoint.x,
-        y:labelPoint.y,
-        class:'sky-ph-node-label'
-      });
-      label.textContent = PLANETS[key].name;
-      group.append(circle, glyph, label);
-      svg.appendChild(group);
-      const entry = window.RelphiGlyphRegistry?.resolve(key);
-      if (entry?.asset && window.RelphiGlyphComponent?.draw) {
-        glyphJobs.push(window.RelphiGlyphComponent.draw(glyph, entry.id, {
-          radius:13,
-          padding:1,
-          color:key === current.ruler ? '#fff' : PLANETS[key].color
-        }).catch(error => console.error(error)));
-      }
-    });
-
-    const localFormatter = new Intl.DateTimeFormat('en-US', {
-      timeZone:profile.timeZone,
-      hour:'numeric',
-      minute:'2-digit'
-    });
-    const centerDay = svgElement('text', { x:180, y:169, class:'sky-ph-center-label' });
-    centerDay.textContent = `${PLANETS[dayKey].name} day`;
-    const centerHour = svgElement('text', { x:180, y:188, class:'sky-ph-center-label' });
-    centerHour.textContent = `${PLANETS[current.ruler].name} hour`;
-    const centerTime = svgElement('text', { x:180, y:207, class:'sky-ph-center-label' });
-    centerTime.textContent = `${localFormatter.format(current.start)}–${localFormatter.format(current.end)}`;
-    svg.append(centerDay, centerHour, centerTime);
-    await Promise.allSettled(glyphJobs);
+    const instant = window.luxon.DateTime.fromISO(profile.instant || profile.dateTime,{zone:profile.timeZone,setZone:true}).toUTC().toJSDate();
+    const model = window.RelphiPlanetaryTime.at(instant,Number(profile.latitude),Number(profile.longitude),profile.timeZone);
+    if (!model) throw new Error('Planetary hours are unavailable for this date or latitude.');
+    delete svg.dataset.canonicalHeptagramReady;
+    window.RelphiPlanetaryTime.renderSky(svg,model);
+    await window.RelphiSkyHeptagramCanonical.correct(svg);
     svg.dataset.canonicalSourceReady = 'true';
     window.dispatchEvent(new Event('relphi:sky-heptagram-source-ready'));
-
-    return {
-      dayKey,
-      hourKey:current.ruler,
-      hourNumber:currentIndex + 1,
-      start:current.start,
-      end:current.end
-    };
+    const row=model.rows[model.hourNumber-1];
+    return {dayKey:model.dayKey,hourKey:model.hourKey,hourNumber:model.hourNumber,start:row.start,end:row.end};
   }
 
   function planetaryHoursUrl(profile) {
