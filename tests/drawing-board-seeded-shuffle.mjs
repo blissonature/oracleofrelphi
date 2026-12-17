@@ -142,7 +142,7 @@ try{
       const speed=dialog.getByRole('slider',{name:'Shuffle speed'});
       await speed.waitFor();assert.equal(await speed.inputValue(),'2');
       await canvas.waitFor();
-      const observation=await page.evaluate(()=>window.__relphiShuffleObservation);
+      const observation=await page.evaluate(()=>Promise.race([window.__relphiShuffleObservation,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Timed out observing the complete shuffle canvas timeline')),25000))]));
       assert.equal(observation.count,78);assert.equal(observation.concealed,true);assert.equal(observation.blocked,true);
       const frames=observation.frames;
       const timed=frames.filter(f=>Number.isFinite(f.elapsed));
