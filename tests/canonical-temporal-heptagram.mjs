@@ -19,12 +19,21 @@ const assertSolidUniform=async locator=>{
  assert.ok(red.length>=2,'week and hour traces present');
  assert.ok(red.every(s=>s.width==='5px'&&s.filter==='none'),'uniform red line weight without glow');
 };
-const assertSunRows=async page=>{
- const rows=page.locator('#sunTimes .ph-sun-range');
- assert.equal(await rows.count(),2);
- assert.match(await rows.nth(0).innerText(),/^Bright hours\s+\d{1,2}:\d{2}\s[ap]\.m\. – \d{1,2}:\d{2}\s[ap]\.m\.$/);
- assert.match(await rows.nth(1).innerText(),/^Dark hours \(to next sunrise\)\s+\d{1,2}:\d{2}\s[ap]\.m\. – \d{1,2}:\d{2}\s[ap]\.m\.$/);
- assert.ok(await rows.nth(1).evaluate(e=>e.getBoundingClientRect().top>e.previousElementSibling.previousElementSibling.getBoundingClientRect().top));
+const assertSolarTimeline=async page=>{
+ const timeline=page.locator('#sunTimes .ph-solar-timeline');
+ await timeline.waitFor();
+ const result=await timeline.evaluate(svg=>{
+   const groups=[...svg.querySelectorAll('[data-solar-boundary]')];
+   const frame=window.RelphiPlanetaryTime.at(new Date('2026-12-14T19:00:00Z'),40.7608,-111.891,'America/Denver').frame;
+   const format=d=>d.toLocaleTimeString('en-US',{timeZone:'America/Denver',hour:'numeric',minute:'2-digit',hour12:true}).replace('AM','a.m.').replace('PM','p.m.');
+   const b=svg.getBoundingClientRect(),parent=svg.parentElement.getBoundingClientRect();
+   return {boundaries:groups.map(g=>[g.dataset.solarBoundary,g.querySelector('.ph-solar-boundary-label').textContent,g.querySelector('.ph-solar-time').textContent]),expected:[frame.sunrise,frame.sunset,frame.end].map(format),fills:[...svg.querySelectorAll('[data-solar-half]')].map(e=>[e.dataset.solarHalf,e.getAttribute('fill')]),ys:groups.map(g=>g.querySelector('circle').cy.baseVal.value),label:svg.getAttribute('aria-label'),fits:b.width<=parent.width+1&&b.width>150,labelsFit:groups.every(g=>{const t=g.querySelector('.ph-solar-time').getBBox();return t.x+t.width<90})};
+ });
+ assert.deepEqual(result.boundaries.map(b=>b.slice(0,2)),[['sunrise','Sunrise'],['sunset','Sunset'],['next-sunrise','Next sunrise']]);
+ assert.deepEqual(result.boundaries.map(b=>b[2]),result.expected);
+ assert.deepEqual(result.fills,[['bright','#fff0c9'],['dark','#26384f']]);
+ assert.ok(result.ys[0]<result.ys[1]&&result.ys[1]<result.ys[2]&&result.fits&&result.labelsFit,JSON.stringify(result));
+ assert.match(result.label,/Bright hours until sunset.*Dark hours until next sunrise/);
 };
 const browser=await chromium.launch({headless:true});
 try {
@@ -43,7 +52,7 @@ try {
   await page.goto(href,{waitUntil:'domcontentloaded'});
   const full=page.locator('#heptagramSvg[data-temporal-heptagram="v1"]');
   await full.waitFor({timeout:45000});
-  await assertSolidUniform(full); await assertSunRows(page);
+  await assertSolidUniform(full); await assertSolarTimeline(page);
   const day=await read(full);
   assert.equal(day.half,'bright');assert.equal(day.guides,7);assert.equal(day.day,'moon');assert.equal(day.dark,undefined);
   const boundaries=await page.evaluate(()=>{
