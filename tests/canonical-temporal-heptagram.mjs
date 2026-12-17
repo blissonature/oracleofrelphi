@@ -92,6 +92,52 @@ try {
   await full.waitFor({timeout:30000});const handoff=await read(full);
   assert.equal(handoff.half,'dark');assert.equal(handoff.number,models[1].number);assert.equal(handoff.progress,models[1].progress);
   console.log('PASS Sky Card to Planetary Hours handoff',width);
+
+  // A fixed handoff remains fixed, but never poisons subsequent ordinary visits.
+  await page.clock.setFixedTime(new Date('2026-12-17T22:29:00.000Z'));
+  await page.reload({waitUntil:'domcontentloaded'});
+  await full.waitFor({timeout:30000});
+  assert.equal(await page.evaluate(()=>window.RelphiPlanetaryHoursMoment.read().instant),b.calcProfile.instant);
+  assert.equal(await page.locator('#phTimeHeading').innerText(),'Selected time and planetary hour');
+  // Clicking a wanderer in a preview must not switch its position to the real clock.
+  await page.locator('#heptagramHour').fill('18.5');
+  const moon=page.locator('#wandererGrid [data-sky-body="Moon"]');
+  const previewInstant=await page.evaluate(()=>window.RelphiPlanetaryHoursMoment.read().instant);
+  const previewRail=await moon.locator('.ph-wanderer-now').getAttribute('style');
+  await moon.click();
+  assert.equal(await moon.locator('.ph-wanderer-now').getAttribute('style'),previewRail);
+  assert.equal(await page.evaluate(()=>window.RelphiPlanetaryHoursMoment.read().instant),previewInstant);
+  // Direct entry from the previous fixed moment: same place but actual present clock.
+  await page.goto(origin+'/planetaryhours.html',{waitUntil:'domcontentloaded'});
+  await full.waitFor({timeout:30000});
+  const active=()=>page.evaluate(()=>window.RelphiPlanetaryHoursMoment.read());
+  assert.equal((await active()).instant,'2026-12-17T22:29:00.000Z');
+  assert.equal((await active()).useSystem,true);
+  assert.equal((await active()).timeZone,'America/Denver');
+  assert.equal(await page.locator('#phPanelCurrentTime').innerText(),'3:29 PM');
+  assert.equal(await page.locator('#phTimeHeading').innerText(),'Current time and planetary hour');
+  assert.equal(await page.getByRole('heading',{name:'Where’s the Wanderer?'}).count(),1);
+  const liveRail=await moon.locator('.ph-wanderer-now').getAttribute('style');
+  await page.clock.setFixedTime(new Date('2026-12-17T22:34:00.000Z'));
+  await page.waitForFunction(()=>window.RelphiPlanetaryHoursMoment.read()?.instant==='2026-12-17T22:34:00.000Z',null,{timeout:10000});
+  assert.equal(await page.locator('#phPanelCurrentTime').innerText(),'3:34 PM');
+  assert.equal(await page.locator('#timePick').inputValue(),'15:34');
+  assert.notEqual(await moon.locator('.ph-wanderer-now').getAttribute('style'),liveRail);
+  assert.match(await page.locator('#skySourceText').innerText(),/3:34 PM/);
+  assert.match(await page.locator('#phCurrentWheelCard').getAttribute('href'),/2026-12-17T15%3A34/);
+  // Explicit fixed share still opens the right moment, then Live now clears the fixed URL.
+  await page.goto(href,{waitUntil:'domcontentloaded'});
+  await full.waitFor({timeout:30000});
+  assert.equal((await active()).instant,a.calcProfile.instant);
+  assert.equal(await page.locator('#phPanelCurrentTime').innerText(),'12:00 PM');
+  await page.locator('#heptagramNow').click();
+  assert.equal((await active()).instant,'2026-12-17T22:34:00.000Z');
+  assert.equal(new URLSearchParams(new URL(page.url()).hash.slice(1)).has('dt'),false);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await full.waitFor({timeout:30000});
+  assert.equal((await active()).instant,'2026-12-17T22:34:00.000Z');
+  assert.equal((await active()).useSystem,true);
+  console.log('PASS ordinary entry live despite stored noon, fixed handoffs, live-share reload, clock/wanderer minute refresh and selected-moment parity',width);
   await ctx.close();
  }
 } finally {await browser.close()}
