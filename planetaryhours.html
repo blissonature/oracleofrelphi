@@ -6,6 +6,7 @@
 <title>Planetary Hours | Oracle of Relphi</title>
 <link rel="stylesheet" href="style.css?v=349"/>
 <style>
+  #planetaryTimeUnavailable[hidden], #daySummary[hidden], #tableSection[hidden] { display:none; }
   .planetary-page {
     --relphi-red: #dc1f18;
     --relphi-red-dark: #dc1f18;
@@ -1500,6 +1501,7 @@
 </style>
 <script src="https://unpkg.com/suncalc@1.9.0/suncalc.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/luxon@3/build/global/luxon.min.js"></script>
+  <script src="relphi-planetary-time-v1.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/gh/cosinekitty/astronomy@master/source/js/astronomy.browser.min.js"></script>
 <style>/* v319 Planetary Hours system time visibility */ .ph-row-system-time{display:inline-flex!important}.ph-row-system-time input:disabled{opacity:.7;background:#f7f3ed;color:#444}</style>
   <link rel="stylesheet" href="relphi-copy-icon-convention-v1.css?v=3">
@@ -1553,6 +1555,7 @@
     </details>
   </section>
 
+  <p class="ph-panel" id="planetaryTimeUnavailable" hidden role="status">Planetary hours are unavailable here at this moment: a complete local sunrise-to-sunrise cycle could not be calculated. Choose another date or location.</p>
   <section class="ph-panel" id="daySummary">
     <div class="ph-summary-grid ph-summary-grid-merged ph-summary-grid-consolidated">
       <div class="ph-day-frame">
@@ -1604,7 +1607,7 @@
         <div class="ph-current-interpretation" id="currentInterpretation">—</div>
         <details class="ph-heptagram-reader ph-heptagram-reader-compact ph-heptagram-details">
           <summary>How to read this</summary>
-          <div class="ph-heptagram-teaching">The heptagram shows planetary time at three scales: completed week paths, the active sunrise-to-sunrise day path, and the highlighted planetary hour.</div>
+          <div class="ph-heptagram-teaching">The heptagram traces planetary time at four scales: completed week paths, the active sunrise-to-sunrise day path, and the highlighted planetary hour.</div>
           <p id="heptagramSummary" class="ph-heptagram-summary">—</p>
           <div class="ph-heptagram-derived ph-heptagram-derived-compact">
             <div><b>Week</b><br/><span id="heptagramOrderText">—</span></div>
@@ -1755,7 +1758,8 @@
     {key:'moon', sym:'☽', name:'Moon', focusDay:'Care, tides, memory', focusHour:'Nourish, adapt, reflect'}
   ];
   const byKey = Object.fromEntries(planets.map(function (p) { return [p.key, p]; }));
-  const chaldean = ['saturn','jupiter','mars','sun','venus','mercury','moon'];
+  const planetaryTime = window.RelphiPlanetaryTime;
+  const chaldean = planetaryTime.ORDER;
   const weekdayToRuler = {0:'sun',1:'moon',2:'mars',3:'mercury',4:'jupiter',5:'venus',6:'saturn'};
   const rulerToWeekday = {sun:0, moon:1, mars:2, mercury:3, jupiter:4, venus:5, saturn:6};
   const mythicProfiles = {
@@ -2701,41 +2705,10 @@
     return { sunrise: setTime(base, 6, 0), sunset: setTime(base, 18, 0) };
   }
 
-  function computeDayFrame(now, lat, lon, tz) {
-    const instant = new Date(now);
-    const base = localNoonFor(instant, tz, 0);
-    const today = solarTimes(base, lat, lon);
-    if (instant >= today.sunrise) {
-      const next = solarTimes(localNoonFor(instant, tz, 1), lat, lon);
-      return {start: today.sunrise, sunrise: today.sunrise, sunset: today.sunset, end: next.sunrise, localNow: instant};
-    }
-    const prev = solarTimes(localNoonFor(instant, tz, -1), lat, lon);
-    return {start: prev.sunrise, sunrise: prev.sunrise, sunset: prev.sunset, end: today.sunrise, localNow: instant};
-  }
-
-  function dayRulerKeyForWeekday(localStart) {
-    const day = new Intl.DateTimeFormat('en-US', {timeZone:state.tz,weekday:'short'}).format(localStart);
-    return weekdayToRuler[['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(day)];
-  }
-
+  function computeDayFrame(now, lat, lon, tz) { return planetaryTime.frame(now, lat, lon, tz); }
+  function dayRulerKeyForWeekday(localStart) { return planetaryTime.dayRuler(localStart, state.tz); }
   function buildHours(frame, dayKey) {
-    const seq = rotateTo(dayKey);
-    const daylight = frame.sunset.getTime() - frame.sunrise.getTime();
-    const night = frame.end.getTime() - frame.sunset.getTime();
-    const brightLen = daylight / 12;
-    const darkLen = night / 12;
-    const rows = [];
-    let t = frame.start.getTime();
-    for (let i = 0; i < 24; i++) {
-      const isBright = i < 12;
-      const len = isBright ? brightLen : darkLen;
-      const start = new Date(t);
-      const end = new Date(t + len);
-      const ruler = byKey[seq[i]];
-      rows.push({index: i + 1, start: start, end: end, ruler: ruler, isBright: isBright, ordinal: i + 1});
-      t += len;
-    }
-    return rows;
+    return planetaryTime.rows(frame, dayKey).map(row => Object.assign({}, row, {ruler:byKey[row.ruler]}));
   }
 
   function hoursHeldToday(rows, key) {
@@ -2747,6 +2720,7 @@
   function hoursLeftInDay(frame, now) { return Math.max(0, Math.ceil((frame.end.getTime() - now.getTime()) / 3600000)); }
 
   function miniCard(label, row, role) {
+    if (!row) return '<span class="ph-mini-label">' + label + '</span><span class="ph-mini-time">Unavailable</span>';
     return '<span class="ph-mini-label">' + label + '</span>' +
       '<span class="ph-mini-ruler p-' + row.ruler.key + '">' + canonicalPlanetGlyphMarkup(row.ruler.key, row.ruler.name) + ' ' + row.ruler.name + '</span>' +
       '<span class="ph-mini-time">' + fmtHM(row.start) + '–' + fmtHM(row.end) + '</span>' +
@@ -2923,7 +2897,8 @@
   }
 
   function setHourJump(elm, row) {
-    if (!elm || !row) return;
+    if (!elm) return;
+    if (!row) { delete elm.dataset.hourJump; elm.disabled = true; return; }
     elm.dataset.hourJump = String(row.index);
     elm.disabled = false;
     elm.setAttribute('aria-label', 'Show hour ' + row.index + ' in the 24-hour list');
@@ -2936,12 +2911,7 @@
     return Array.from({length: 8}, function (_, i) { return weekdayToRuler[(startWeekday + i) % 7]; });
   }
 
-  function heptagramPointFor(key) {
-    const idx = chaldean.indexOf(key);
-    const angle = (-90 + idx * (360 / chaldean.length)) * Math.PI / 180;
-    const cx = 180, cy = 180, r = 142;
-    return {x: cx + Math.cos(angle) * r, y: cy + Math.sin(angle) * r, angle: angle};
-  }
+  function heptagramPointFor(key) { return planetaryTime.point(key); }
 
   function heptagramLabelPointFor(key) {
     const idx = chaldean.indexOf(key);
@@ -2960,21 +2930,6 @@
     return {x: cx + Math.cos(angle) * r, y: cy + Math.sin(angle) * r};
   }
 
-
-  function heptagramLine(aKey, bKey, className) {
-    const a = heptagramPointFor(aKey);
-    const b = heptagramPointFor(bKey);
-    return '<line class="' + className + '" x1="' + a.x.toFixed(2) + '" y1="' + a.y.toFixed(2) + '" x2="' + b.x.toFixed(2) + '" y2="' + b.y.toFixed(2) + '"></line>';
-  }
-
-  function heptagramPartialLine(aKey, bKey, className, fraction) {
-    const a = heptagramPointFor(aKey);
-    const b = heptagramPointFor(bKey);
-    const t = Math.max(0, Math.min(1, Number(fraction) || 0));
-    const x = a.x + (b.x - a.x) * t;
-    const y = a.y + (b.y - a.y) * t;
-    return '<line class="' + className + '" x1="' + a.x.toFixed(2) + '" y1="' + a.y.toFixed(2) + '" x2="' + x.toFixed(2) + '" y2="' + y.toFixed(2) + '"></line>';
-  }
 
   const heptagramColors = Object.freeze({saturn:'#8c7a42',jupiter:'#41752f',mars:'#c9211e',sun:'#d08a00',venus:'#b23b79',mercury:'#277390',moon:'#58628a'});
   const heptagramCanonicalArt = Object.freeze({
@@ -3018,7 +2973,7 @@
     return {selectedPosition,selectedHour,row,hourFraction,selectedNow,preview};
   }
 
-  function renderAnimatedHeptagram(rows, dayKey, moment) {
+  function renderAnimatedHeptagram(frame, rows, dayKey, moment) {
     if (!el.heptagramSvg) return;
     const {selectedPosition,selectedHour,row,hourFraction,selectedNow,preview} = moment;
     if (el.heptagramHour) el.heptagramHour.value = String(Math.min(24.99,selectedPosition));
@@ -3032,29 +2987,15 @@
     if (row && el.hourMeta) el.hourMeta.textContent = hourMetaLine(row, rows);
     if (row && el.currentInterpretation) el.currentInterpretation.innerHTML = compactHourInterpretation(day, row, rows);
     syncTimeFormatToggle();
-    const sequence24 = rows.map(function (r) { return r.ruler.key; });
-    const weekPath = ['sun','moon','mars','mercury','jupiter','venus','saturn','sun'];
-    const weekIndex = Math.max(0, weekPath.indexOf(dayKey));
-    const dayFraction = Math.max(0, Math.min(1, (selectedPosition - 1) / 24));
-    let svg = '';
-    svg += '<circle class="ph-core-heptagram-circle" cx="180" cy="180" r="142"></circle>';
-    svg += '<circle class="ph-core-heptagram-guide" cx="180" cy="180" r="142"></circle>';
-
-    for (let i = 0; i < 7; i++) {
-      const a = weekPath[i], b = weekPath[i + 1];
-      if (i < weekIndex) svg += heptagramLine(a, b, 'ph-core-heptagram-week past');
-      else if (i === weekIndex) {
-        svg += heptagramLine(a, b, 'ph-core-heptagram-week future');
-        svg += heptagramPartialLine(a, b, 'ph-core-heptagram-week current', dayFraction);
-      } else svg += heptagramLine(a, b, 'ph-core-heptagram-week future');
-    }
-
-    for (let i = 0; i < 7; i++) svg += heptagramLine(chaldean[i], chaldean[(i + 1) % 7], 'ph-core-heptagram-hour future');
-    const hourKey = row.ruler.key;
-    const hourNext = chaldean[(chaldean.indexOf(hourKey) + 1) % 7];
-    svg += heptagramPartialLine(hourKey, hourNext, 'ph-core-heptagram-hour current', hourFraction);
-    chaldean.forEach(function (key) { svg += directHeptagramPlanetMarkup(key, dayKey, hourKey); });
+    const model = planetaryTime.describe(frame, dayKey, rows, selectedNow);
+    if (!model) return;
+    const weekPath = planetaryTime.WEEK;
+    const weekIndex = weekPath.indexOf(dayKey);
+    const dayFraction = model.dayFraction;
+    let svg = planetaryTime.trackMarkup(model, 'full');
+    chaldean.forEach(function (key) { svg += directHeptagramPlanetMarkup(key, dayKey, model.hourKey); });
     el.heptagramSvg.innerHTML = svg;
+    planetaryTime.annotate(el.heptagramSvg, model);
     el.heptagramSvg.dataset.directHeptagramReady = 'true';
 
     if (el.dayRulerPortrait && mythicProfiles[dayKey]) { el.dayRulerPortrait.src = mythicProfiles[dayKey]; el.dayRulerPortrait.alt = day.name + ' profile artwork'; }
@@ -3067,11 +3008,11 @@
     const completeText = weekIndex ? weekPath.slice(0, weekIndex + 1).map(function (key) { return byKey[key].name; }).join(' → ') : 'Sun';
     if (el.heptagramOrderText) el.heptagramOrderText.innerHTML = 'Planetary week path: ' + weekText + '. Completed this week: ' + completeText + '.';
     if (el.heptagramTimeText) el.heptagramTimeText.textContent = day.name + ' day is drawing from ' + byKey[weekPath[weekIndex]].name + ' toward ' + byKey[weekPath[weekIndex + 1]].name + '. Hour ' + selectedHour + ' is ' + row.ruler.name + ' hour, from ' + fmtHM(row.start) + ' to ' + fmtHM(row.end) + '. The hour handoff is ' + Math.round(hourFraction * 100) + '% drawn.';
-    if (el.heptagramGeometryText) el.heptagramGeometryText.textContent = 'Solid red lines mark completed planetary days in the current week. Pale guide lines mark future days. The glowing star line marks the current sunrise-to-sunrise day, and the inner ring marks the current planetary hour.';
+    if (el.heptagramGeometryText) el.heptagramGeometryText.textContent = 'Red traces the week and hour. Gold traces sunrise to sunset; blue traces sunset to next sunrise. Dotted chords are the remaining half-day circuit.';
     if (el.heptagramSummary) {
-      el.heptagramSummary.innerHTML = 'The week has already carried <b>' + completeText + '</b>. Today, <b>' + day.name + '</b> is the day ruler, and <b>' + row.ruler.name + '</b> is the hour ruler. The heptagram shows the week, day, and hour moving together.';
+      el.heptagramSummary.innerHTML = 'The week has already carried <b>' + completeText + '</b>. Today, <b>' + day.name + '</b> is the day ruler, and <b>' + row.ruler.name + '</b> is the hour ruler. The heptagram shows the week, day, light/dark halves, and hour moving together.';
     }
-    if (el.heptagramHourLabel) el.heptagramHourLabel.textContent = (preview ? 'Previewing' : state.useSystem ? 'Live now' : 'Selected time') + ' · hour ' + selectedHour + ' of 24 · ' + row.ruler.name + ' hour · ' + fmtHM(row.start) + '–' + fmtHM(row.end) + ' · day segment ' + Math.round(dayFraction * 100) + '%';
+    if (el.heptagramHourLabel) el.heptagramHourLabel.textContent = (preview ? 'Previewing' : state.useSystem ? 'Live now' : 'Selected time') + ' · hour ' + selectedHour + ' of 24 · ' + row.ruler.name + ' hour · ' + fmtHM(row.start) + '–' + fmtHM(row.end) + ' · ' + model.phaseLabel + ' · ' + model.recurrenceLabel + ' · day segment ' + Math.round(dayFraction * 100) + '%';
     if (el.heptagramHourBeads) {
       el.heptagramHourBeads.innerHTML = rows.map(function (r) {
         const cls = r.index < selectedHour ? 'past' : (r.index === selectedHour ? 'current' : 'future');
@@ -3147,6 +3088,10 @@
     if (el.settingsSummary) el.settingsSummary.textContent = (state.locationName || 'Manual place') + ' · ' + state.tz + ' · ' + (state.useSystem ? 'now' : dateInputValueFor(localNow(), state.tz) + ' ' + timeInputValueFor(localNow(), state.tz));
 
     const frame = computeDayFrame(instant, state.lat, state.lon, state.tz);
+    document.getElementById('planetaryTimeUnavailable').hidden = !!frame;
+    document.getElementById('daySummary').hidden = !frame;
+    document.getElementById('tableSection').hidden = !frame;
+    if (!frame) { activeContext = null; return; }
     const dayKey = dayRulerKeyForWeekday(frame.start);
     const day = byKey[dayKey];
     const rows = buildHours(frame, dayKey);
@@ -3224,7 +3169,7 @@
     if (el.lblSunset) el.lblSunset.textContent = 'Sunset ' + fmtHM(frame.sunset);
     el.lblEnd.textContent = fmtHM(frame.end);
 
-    renderAnimatedHeptagram(rows, dayKey, moment);
+    renderAnimatedHeptagram(frame, rows, dayKey, moment);
     renderTicker(frame, rows);
     renderHoursTable(rows, dayKey, idx);
     renderSkyOrientation(true);
