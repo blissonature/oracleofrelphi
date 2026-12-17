@@ -1,6 +1,21 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import path from 'node:path';
+const assertSolidUniform=async locator=>{
+ const strokes=await locator.evaluate(svg=>Array.from(svg.querySelectorAll('line'),e=>{const s=getComputedStyle(e);return {stroke:s.stroke,width:s.strokeWidth,dash:s.strokeDasharray,filter:s.filter}}));
+ assert.ok(strokes.length>=21);
+ assert.ok(strokes.every(s=>s.dash==='none'),'all temporal chords solid');
+ const red=strokes.filter(s=>s.stroke==='rgb(201, 33, 30)');
+ assert.ok(red.length>=2,'week and hour traces present');
+ assert.ok(red.every(s=>s.width==='5px'&&s.filter==='none'),'uniform red line weight without glow');
+};
+const assertSunRows=async page=>{
+ const rows=page.locator('#sunTimes .ph-sun-range');
+ assert.equal(await rows.count(),2);
+ assert.match(await rows.nth(0).innerText(),/^Bright hours: \d{1,2}:\d{2} [ap]\.m\. – \d{1,2}:\d{2} [ap]\.m\.$/);
+ assert.match(await rows.nth(1).innerText(),/^Dark hours: \d{1,2}:\d{2} [ap]\.m\. – \d{1,2}:\d{2} [ap]\.m\. \(next sunrise\)$/);
+ assert.ok(await rows.nth(1).evaluate(e=>e.getBoundingClientRect().top>e.previousElementSibling.previousElementSibling.getBoundingClientRect().top));
+};
 const browser=await chromium.launch({headless:true});
 try {
  for(const width of [1440,390]){
@@ -63,6 +78,7 @@ try {
   assert.equal(await page.locator('#calendarPrevDay').isVisible(),false);
   assert.equal(await station.locator('#heptagramSvg').count(),1);
   assert.ok(await station.locator('#heptagramSvg line').count()>0);
+  await assertSolidUniform(station.locator('#heptagramSvg')); await assertSunRows(page);
   assert.ok(await station.locator('#wandererGrid').innerText().then(t=>t.length>20));
   assert.ok(await station.locator('#moonDisc').innerHTML().then(t=>t.length>20));
   assert.ok(await station.locator('#phCurrentWheel svg').count()>0);
