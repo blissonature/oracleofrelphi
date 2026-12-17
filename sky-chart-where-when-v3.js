@@ -10,10 +10,7 @@ const SLOT_KEYS={A:'relphiSkyChartA',B:'relphiSkyChartB'};
 const SHARED_HOUSE_KEY='relphiSkySharedHouseSystemV1';
 const SIGNS=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
 const BODIES=['Sun','Moon','Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune','Pluto'];
-const CHALDEAN=['saturn','jupiter','mars','sun','venus','mercury','moon'];
-const WEEK_PATH=['sun','moon','mars','mercury','jupiter','venus','saturn','sun'];
-const WEEKDAY_RULERS={1:'moon',2:'mars',3:'mercury',4:'jupiter',5:'venus',6:'saturn',7:'sun'};
-const PLANETS={saturn:{color:'#8c7a42'},jupiter:{color:'#41752f'},mars:{color:'#c9211e'},sun:{color:'#d08a00'},venus:{color:'#b23b79'},mercury:{color:'#277390'},moon:{color:'#58628a'}};
+const planetaryTime=window.RelphiPlanetaryTime;
 const INFERENCE_MARKER='Inferred from pasted placements';
 const cardState={A:{selected:null,busy:false,summarySignature:'',rendering:false,rerender:false},B:{selected:null,busy:false,summarySignature:'',rendering:false,rerender:false}};
 const transactionState={editing:new Set(),committed:new Set()};
@@ -591,39 +588,25 @@ async function hereAndNow(slot){
   }catch(error){if(form.isConnected){setBusy(slot,false);status(slot,error?.code===1?'Location permission was denied.':error?.message||'Here and Now could not be resolved.',true)}}
 }
 
-function weekdayRuler(instant,timeZone){return WEEKDAY_RULERS[window.luxon.DateTime.fromJSDate(instant).setZone(timeZone).weekday]||'sun'}
-function solarNoonDate(localDate,timeZone){return window.luxon.DateTime.fromISO(`${localDate}T12:00`,{zone:timeZone}).toJSDate()}
-function solarFrame(instant,latitude,longitude,timeZone){
-  if(!window.SunCalc)throw new Error('Sunrise and sunset calculation is unavailable.');
-  const local=window.luxon.DateTime.fromJSDate(instant).setZone(timeZone),todayDate=local.toFormat('yyyy-MM-dd'),previousDate=local.minus({days:1}).toFormat('yyyy-MM-dd'),nextDate=local.plus({days:1}).toFormat('yyyy-MM-dd'),today=SunCalc.getTimes(solarNoonDate(todayDate,timeZone),latitude,longitude),previous=SunCalc.getTimes(solarNoonDate(previousDate,timeZone),latitude,longitude),next=SunCalc.getTimes(solarNoonDate(nextDate,timeZone),latitude,longitude),valid=value=>value instanceof Date&&!Number.isNaN(value.getTime());
-  if(![today.sunrise,today.sunset,previous.sunrise,previous.sunset,next.sunrise].every(valid))throw new Error('Planetary hours are unavailable for this date or latitude.');
-  return instant>=today.sunrise?{start:today.sunrise,sunrise:today.sunrise,sunset:today.sunset,end:next.sunrise}:{start:previous.sunrise,sunrise:previous.sunrise,sunset:previous.sunset,end:today.sunrise};
-}
-function rotateHours(dayKey){const start=CHALDEAN.indexOf(dayKey);return Array.from({length:24},(_,index)=>CHALDEAN[(start+index)%7])}
-function planetaryHourRows(frame,dayKey){const sequence=rotateHours(dayKey),daylight=frame.sunset-frame.sunrise,night=frame.end-frame.sunset,brightLength=daylight/12,darkLength=night/12;return Array.from({length:24},(_,index)=>{const bright=index<12,start=bright?frame.sunrise.getTime()+index*brightLength:frame.sunset.getTime()+(index-12)*darkLength;return{ruler:sequence[index],start:new Date(start),end:new Date(start+(bright?brightLength:darkLength))}})}
-function heptagramPoint(key,radius){const index=CHALDEAN.indexOf(key),angle=(-90+index*(360/7))*Math.PI/180;return{x:180+Math.cos(angle)*radius,y:180+Math.sin(angle)*radius}}
-function svgElement(name,attrs){const node=document.createElementNS('http://www.w3.org/2000/svg',name);Object.entries(attrs||{}).forEach(([key,value])=>node.setAttribute(key,String(value)));return node}
-function line(parent,a,b,className){parent.appendChild(svgElement('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,class:className}))}
-function partialLine(parent,a,b,fraction,className){const value=Math.max(0,Math.min(1,fraction));line(parent,a,{x:a.x+(b.x-a.x)*value,y:a.y+(b.y-a.y)*value},className)}
 async function drawHeptagram(svg,p){
-  if(!window.RelphiSkyHeptagramGeometry?.correct||!window.RelphiSkyHeptagramCanonical?.correct)throw new Error('The final heptagram rendering pipeline is unavailable.');
-  const dt=window.luxon.DateTime.fromISO(p.instant||p.dateTime,{zone:p.timeZone,setZone:true}),instant=dt.toUTC().toJSDate(),frame=solarFrame(instant,Number(p.latitude),Number(p.longitude),p.timeZone),dayKey=weekdayRuler(frame.start,p.timeZone),rows=planetaryHourRows(frame,dayKey),currentIndex=Math.max(0,rows.findIndex(row=>instant>=row.start&&instant<row.end)),current=rows[currentIndex]||rows[0],weekIndex=Math.max(0,WEEK_PATH.indexOf(dayKey)),dayFraction=Math.max(0,Math.min(1,(instant-frame.start)/(frame.end-frame.start))),hourFraction=Math.max(0,Math.min(1,(instant-current.start)/(current.end-current.start)));
+  if(!window.RelphiSkyHeptagramCanonical?.correct)throw new Error('The canonical glyph pipeline is unavailable.');
+  const dt=window.luxon.DateTime.fromISO(p.instant||p.dateTime,{zone:p.timeZone,setZone:true});
+  const model=planetaryTime.at(dt.toUTC().toJSDate(),Number(p.latitude),Number(p.longitude),p.timeZone);
+  if(!model)throw new Error('Planetary hours are unavailable for this date or latitude.');
   delete svg.dataset.canonicalSourceReady;
   delete svg.dataset.canonicalHeptagramReady;
   delete svg.dataset.canonicalHeptagramBusy;
-  delete svg.dataset.heptagramGeometryV6;
-  delete svg.dataset.heptagramGeometryV7;
-  svg.replaceChildren();svg.appendChild(svgElement('circle',{cx:180,cy:180,r:118,class:'sky-ph-circle'}));svg.appendChild(svgElement('circle',{cx:180,cy:180,r:78,class:'sky-ph-guide'}));
-  for(let index=0;index<7;index++){const from=heptagramPoint(WEEK_PATH[index],118),to=heptagramPoint(WEEK_PATH[index+1],118);line(svg,from,to,`sky-ph-week-segment ${index<weekIndex?'past':'future'}`);if(index===weekIndex)partialLine(svg,from,to,dayFraction,'sky-ph-week-segment current')}
-  rows.forEach((row,index)=>{const from=heptagramPoint(row.ruler,78),to=heptagramPoint(rows[(index+1)%rows.length].ruler,78);line(svg,from,to,`sky-ph-hour-segment ${index<currentIndex?'past':'future'}`);if(index===currentIndex)partialLine(svg,from,to,hourFraction,'sky-ph-hour-segment current')});
-  CHALDEAN.forEach(key=>{const point=heptagramPoint(key,118),group=svgElement('g',{class:`sky-ph-planet sky-ph-${key}${key===dayKey?' is-day-ruler':''}${key===current.ruler?' is-hour-ruler':''}`,style:`color:${PLANETS[key].color}`});group.append(svgElement('circle',{cx:point.x,cy:point.y,r:18,class:`sky-ph-node${key===dayKey?' day':''}${key===current.ruler?' hour':''}`}),svgElement('g',{transform:`translate(${point.x} ${point.y})`,class:'sky-ph-node-glyph'}));svg.appendChild(group)});
-  window.RelphiSkyHeptagramGeometry.correct(svg);await window.RelphiSkyHeptagramCanonical.correct(svg);svg.dataset.canonicalSourceReady='true';window.dispatchEvent(new CustomEvent('relphi:sky-heptagram-source-ready',{detail:{svg}}));return {dayKey,hourKey:current.ruler};
+  planetaryTime.renderSky(svg,model);
+  await window.RelphiSkyHeptagramCanonical.correct(svg);
+  svg.dataset.canonicalSourceReady='true';
+  window.dispatchEvent(new CustomEvent('relphi:sky-heptagram-source-ready',{detail:{svg}}));
+  return model;
 }
 function planetaryHoursHref(p){const params=new URLSearchParams();params.set('phShare','1');params.set('lat',String(p.latitude));params.set('lon',String(p.longitude));params.set('tz',String(p.timeZone||''));if(p.location)params.set('loc',String(p.location));let instant='';if(p.instant){const date=new Date(p.instant);if(Number.isFinite(date.getTime()))instant=date.toISOString()}if(!instant&&p.dateTime&&window.luxon?.DateTime){const dt=window.luxon.DateTime.fromISO(String(p.dateTime),{zone:String(p.timeZone||'UTC'),setZone:true});if(dt.isValid)instant=dt.toUTC().toISO()}if(instant)params.set('dt',instant);return new URL('/planetaryhours.html#'+params.toString(),window.location.origin).href}
 function summarySignature(p){return[p.instant||p.dateTime,p.latitude,p.longitude,p.timeZone,p.location].join('|')}
 async function renderSummary(slot,force=false){
   const state=cardState[slot];if(state.rendering){state.rerender=true;return}state.rendering=true;
-  try{do{state.rerender=false;const p=profileFor(slot),refs=shell(slot);if(!refs)break;const jump=refs.heptagram.closest('[data-sky-heptagram-frame]');const label=refs.summary.querySelector('[data-planetary-rulers]');if(p?.timeUnknown===true||!completeProfile(p)){refs.summary.hidden=true;jump?.removeAttribute('href');label?.remove();state.summarySignature='';refs.heptagram.replaceChildren();delete refs.heptagram.dataset.canonicalSourceReady;break}refs.summary.hidden=false;const signature=summarySignature(p);if(!force&&signature===state.summarySignature&&refs.heptagram.dataset.canonicalSourceReady==='true')continue;state.summarySignature=signature;refs.heptagram.setAttribute('viewBox',window.matchMedia?.('(max-width:620px)')?.matches?'0 -8 360 368':'0 0 360 360');try{const rulers=await drawHeptagram(refs.heptagram,p);const next=window.RelphiSkyWhereWhenDraftHeptagram.rulerLabel(rulers.dayKey,rulers.hourKey);label?.remove();refs.summary.insertBefore(next,jump);jump.href=planetaryHoursHref(p)}catch(error){jump?.removeAttribute('href');label?.remove();refs.summary.hidden=true;state.summarySignature='';console.error(error)}}while(state.rerender)}finally{state.rendering=false}
+  try{do{state.rerender=false;const p=profileFor(slot),refs=shell(slot);if(!refs)break;const jump=refs.heptagram.closest('[data-sky-heptagram-frame]');const label=refs.summary.querySelector('[data-planetary-rulers]');if(p?.timeUnknown===true||!completeProfile(p)){refs.summary.hidden=true;jump?.removeAttribute('href');label?.remove();state.summarySignature='';refs.heptagram.replaceChildren();delete refs.heptagram.dataset.canonicalSourceReady;break}refs.summary.hidden=false;const signature=summarySignature(p);if(!force&&signature===state.summarySignature&&refs.heptagram.dataset.canonicalSourceReady==='true')continue;state.summarySignature=signature;refs.heptagram.setAttribute('viewBox',window.matchMedia?.('(max-width:620px)')?.matches?'0 -8 360 368':'0 0 360 360');try{const rulers=await drawHeptagram(refs.heptagram,p);const next=window.RelphiSkyWhereWhenDraftHeptagram.rulerLabel(rulers.dayKey,rulers.hourKey,rulers);label?.remove();refs.summary.insertBefore(next,jump);jump.href=planetaryHoursHref(p)}catch(error){jump?.removeAttribute('href');label?.remove();refs.summary.hidden=true;state.summarySignature='';console.error(error)}}while(state.rerender)}finally{state.rendering=false}
 }
 function scheduleSummary(slot,force=false){const state=cardState[slot];if(state.rendering){state.rerender=true;return}void renderSummary(slot,force)}
 

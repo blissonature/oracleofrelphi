@@ -101,7 +101,7 @@ function renderWhere(slot,payload){
   if(!trace){mount.hidden=true;mount.removeAttribute('aria-label');if(whereRetry[slot]<24){whereRetry[slot]+=1;window.setTimeout(schedule,50)}return}
   whereRetry[slot]=0;
   mount.appendChild(trace);mount.hidden=false;
-  mount.setAttribute('aria-label',`Where and When fingerprint for Sky ${slot}: seven planetary ruler positions, highlighted day/hour glyphs, weekly heptagram and planetary-hour path.`);
+  mount.setAttribute('aria-label',`Where and When fingerprint for Sky ${slot}: seven planetary ruler positions, highlighted day/hour glyphs, weekly heptagram, planetary-hour path and light/dark transition track.`);
 }
 
 function renderPlacements(slot,payload){
