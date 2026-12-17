@@ -42,7 +42,7 @@ try {
   assert.deepEqual(boundaries.sunset,[13,boundaries.sunsetKey,0,false]);assert.deepEqual(boundaries.before,[12,true]);assert.deepEqual(boundaries.next,[1,boundaries.nextKey,true]);assert.equal(boundaries.edges,21);assert.ok(boundaries.gaps&&boundaries.polar);assert.equal(boundaries.dst,'saturn');assert.deepEqual(boundaries.counts,Array.from({length:24},(_,i)=>Math.floor(i/7)+1));
   await page.locator('#heptagramHour').fill('13');
   assert.equal((await read(full)).half,'dark');assert.equal((await read(full)).number,'13');
-  await page.locator('#heptagramHour').fill('24.50');
+  await page.locator('#heptagramHour').fill('24.5');
   const late=await read(full);assert.equal(late.number,'24');assert.ok(late.progress>0.95&&late.progress<1);
   console.log('PASS full-size hour interaction, 24th hour, exact sunset/sunrise, DST, polar, recurrence, geometry',width);
   await page.goto(origin+'/sky-chart.html',{waitUntil:'domcontentloaded'});
