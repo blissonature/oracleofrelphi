@@ -10,9 +10,6 @@
   const SIGNS = ['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
   const BODIES = ['Sun','Moon','Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune','Pluto'];
   const SLOW_BODIES = ['Sun','Jupiter','Saturn','Uranus','Neptune','Pluto'];
-  const CHALDEAN = ['saturn','jupiter','mars','sun','venus','mercury','moon'];
-  const WEEK_PATH = ['sun','moon','mars','mercury','jupiter','venus','saturn','sun'];
-  const WEEKDAY_RULERS = { 1:'moon', 2:'mars', 3:'mercury', 4:'jupiter', 5:'venus', 6:'saturn', 7:'sun' };
   const PLANETS = {
     saturn:{ name:'Saturn', color:'#8c7a42' },
     jupiter:{ name:'Jupiter', color:'#41752f' },
