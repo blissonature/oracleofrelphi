@@ -1,0 +1,43 @@
+name: Drawing Board summary Sky Connector mark
+on:
+  pull_request:
+    paths:
+      - 'tarot-app.js'
+      - 'drawing-board-workflow-v2.js'
+      - 'drawing-board-workflow-v2.css'
+      - 'tests/drawing-board-summary-sky-mark.mjs'
+      - '.github/workflows/drawing-board-summary-sky-mark.yml'
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [checkout, hosted]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Verify actual Reading Summary
+        env:
+          PREVIEW_REF: ${{ github.event.pull_request.head.sha }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          node --check tarot-app.js
+          node --check drawing-board-workflow-v2.js
+          if [ "$TARGET" = hosted ]; then
+            export RELPHI_TEST_URL="https://www.oracleofrelphi.com/drawing-board-preview/drawing-board.html?ref=$PREVIEW_REF&standaloneDrawingBoard=1"
+          else
+            python3 -m http.server 8000 >/tmp/relphi-summary-server.log 2>&1 &
+            for attempt in $(seq 1 30); do
+              if curl -fsS http://127.0.0.1:8000/drawing-board.html >/dev/null; then break; fi
+              sleep 1
+            done
+          fi
+          node tests/drawing-board-summary-sky-mark.mjs
