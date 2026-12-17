@@ -84,21 +84,37 @@ function trackMarkup(m,kind){
   return svg;
 }
 function renderSunTimes(container,f,format){
-  const doc=container.ownerDocument;
-  const range=(label,text,note='')=>{
-    const row=doc.createElement('span'),strong=doc.createElement('strong');
-    row.className='ph-sun-range';
-    strong.textContent=label;
-    row.append(strong);
-    if(note)row.append(doc.createTextNode(' '+note));
-    row.append(doc.createElement('br'),doc.createTextNode(text.replace(/ (a\.m\.|p\.m\.)/g,'\u00a0$1')));
-    return row;
+  // One sunrise-to-sunrise sequence: sunset is a shared boundary, not a repeated time.
+  const doc=container.ownerDocument,ns='http://www.w3.org/2000/svg';
+  const node=(tag,attrs={},label)=>{
+    const e=doc.createElementNS(ns,tag);
+    for(const [key,value] of Object.entries(attrs))e.setAttribute(key,String(value));
+    if(label!==undefined)e.textContent=label;
+    return e;
   };
-  container.replaceChildren(
-    range('Bright hours',format(f.sunrise)+' – '+format(f.sunset)),
-    doc.createElement('br'),
-    range('Dark hours',format(f.sunset)+' – '+format(f.end),'(to next sunrise)')
-  );
+  const sunrise=format(f.sunrise),sunset=format(f.sunset),nextSunrise=format(f.end);
+  const svg=node('svg',{class:'ph-solar-timeline',viewBox:'0 0 240 144',width:240,height:144,role:'img','aria-label':'Sunrise '+sunrise+'. Bright hours until sunset '+sunset+'. Dark hours until next sunrise '+nextSunrise+'.'});
+  Object.assign(svg.style,{display:'block',width:'100%',height:'auto',maxWidth:'18rem',marginInline:'auto'});
+  // Equal-height bands identify the halves, not their unequal durations.
+  const bright=node('rect',{x:110,y:17,width:129,height:54,rx:8,fill:'#fff0c9',stroke:'#d9b663','data-solar-half':'bright'});
+  const dark=node('rect',{x:110,y:73,width:129,height:54,rx:8,fill:'#26384f','data-solar-half':'dark'});
+  svg.append(bright,dark,
+    node('line',{x1:96,y1:18,x2:96,y2:72,stroke:'#bb8500','stroke-width':4,'stroke-linecap':'round','aria-hidden':'true'}),
+    node('line',{x1:96,y1:72,x2:96,y2:126,stroke:'#536c90','stroke-width':4,'stroke-linecap':'round','aria-hidden':'true'}));
+  const boundary=(key,label,time,y,color)=>{
+    const group=node('g',{'data-solar-boundary':key});
+    group.append(
+      node('circle',{cx:96,cy:y,r:5,fill:'#fffdfa',stroke:color,'stroke-width':2}),
+      node('text',{x:2,y:y-2,'font-size':13.5,'font-weight':600,fill:'#2d2926',class:'ph-solar-time'},time),
+      node('text',{x:2,y:y+11,'font-size':10.5,fill:'#5f5750',class:'ph-solar-boundary-label'},label));
+    return group;
+  };
+  svg.append(boundary('sunrise','Sunrise',sunrise,18,'#bb8500'),
+    boundary('sunset','Sunset',sunset,72,'#8d847a'),
+    boundary('next-sunrise','Next sunrise',nextSunrise,126,'#536c90'),
+    node('text',{x:174.5,y:48,'text-anchor':'middle','font-size':14,'font-weight':700,fill:'#684900'},'Bright hours'),
+    node('text',{x:174.5,y:104,'text-anchor':'middle','font-size':14,'font-weight':700,fill:'#fff'},'Dark hours'));
+  container.replaceChildren(svg);
 }
 function annotate(svg,m){
   Object.assign(svg.dataset,{temporalHeptagram:'v1',planetaryDay:m.dayKey,planetaryHour:m.hourKey,hourNumber:String(m.hourNumber),half:m.bright?'bright':'dark',halfHour:String(m.halfHour),halfProgress:String(m.halfFraction),recurrence:String(m.recurrence),totalOccurrences:String(m.totalOccurrences),planetaryHourPath:'chaldean-perimeter',heptagramGeometryV7:'true'});
