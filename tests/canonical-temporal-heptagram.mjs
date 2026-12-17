@@ -32,6 +32,7 @@ try {
   const ctx=await browser.newContext({viewport:{width,height:900},isMobile:width===390,hasTouch:width===390,timezoneId:'America/Los_Angeles'});
   for(const [url,file] of [['https://unpkg.com/suncalc@1.9.0/suncalc.js','node_modules/suncalc/suncalc.js'],['https://cdn.jsdelivr.net/npm/luxon@3/build/global/luxon.min.js','node_modules/luxon/build/global/luxon.min.js'],['https://cdn.jsdelivr.net/gh/cosinekitty/astronomy@master/source/js/astronomy.browser.min.js','vendor/astronomy-engine/astronomy.browser.min.js']]) await ctx.route(url,route=>route.fulfill({path:path.resolve(file),contentType:'application/javascript'}));
   await ctx.addInitScript(({a,b})=>{
+   if(location.protocol==='about:')return;
    if(!localStorage.getItem('relphiSkyChartA'))localStorage.setItem('relphiSkyChartA',JSON.stringify(a));
    if(!localStorage.getItem('relphiSkyChartB'))localStorage.setItem('relphiSkyChartB',JSON.stringify(b));
    localStorage.setItem('relphiSkyChartLastModeV1','comparison');
@@ -108,6 +109,7 @@ try {
   assert.equal(await moon.locator('.ph-wanderer-now').getAttribute('style'),previewRail);
   assert.equal(await page.evaluate(()=>window.RelphiPlanetaryHoursMoment.read().instant),previewInstant);
   // Direct entry from the previous fixed moment: same place but actual present clock.
+  await page.goto('about:blank');
   await page.goto(origin+'/planetaryhours.html',{waitUntil:'domcontentloaded'});
   await full.waitFor({timeout:30000});
   const active=()=>page.evaluate(()=>window.RelphiPlanetaryHoursMoment.read());
@@ -126,6 +128,7 @@ try {
   assert.match(await page.locator('#skySourceText').innerText(),/3:34 PM/);
   assert.match(await page.locator('#phCurrentWheelCard').getAttribute('href'),/2026-12-17T15%3A34/);
   // Explicit fixed share still opens the right moment, then Live now clears the fixed URL.
+  await page.goto('about:blank');
   await page.goto(href,{waitUntil:'domcontentloaded'});
   await full.waitFor({timeout:30000});
   assert.equal((await active()).instant,a.calcProfile.instant);
