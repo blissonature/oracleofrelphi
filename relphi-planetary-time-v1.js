@@ -72,7 +72,7 @@ function trackMarkup(m,kind){
   }
   for(const key of ORDER)svg+=segment(key,step(key,1),1,hour+' future');
   // All seven half-day chords are present; only today's two are traced.
-  const guide='stroke="#aaa39a" stroke-width="3" stroke-dasharray="4 8" stroke-opacity=".55" fill="none" stroke-linecap="round"';
+  const guide='stroke="#aaa39a" stroke-width="3" stroke-opacity=".55" fill="none" stroke-linecap="round"';
   const bright='stroke="#bb8500" stroke-width="5.5" fill="none" stroke-linecap="round"';
   const dark='stroke="#536c90" stroke-width="5.5" fill="none" stroke-linecap="round"';
   for(const key of ORDER)svg+=segment(key,step(key,12),1,'relphi-time-half-guide',guide);
@@ -80,6 +80,21 @@ function trackMarkup(m,kind){
   if(!m.bright)svg+=segment(m.sunsetKey,m.nextDayKey,m.halfFraction,'relphi-time-half-dark',dark);
   svg+=segment(m.hourKey,step(m.hourKey,1),m.hourFraction,hour+' current');
   return svg;
+}
+function renderSunTimes(container,f,format){
+  const doc=container.ownerDocument;
+  const range=(label,text)=>{
+    const row=doc.createElement('span'),strong=doc.createElement('strong');
+    row.className='ph-sun-range';
+    strong.textContent=label+': ';
+    row.append(strong,doc.createTextNode(text));
+    return row;
+  };
+  container.replaceChildren(
+    range('Bright hours',format(f.sunrise)+' – '+format(f.sunset)),
+    doc.createElement('br'),
+    range('Dark hours',format(f.sunset)+' – '+format(f.end)+' (next sunrise)')
+  );
 }
 function annotate(svg,m){
   Object.assign(svg.dataset,{temporalHeptagram:'v1',planetaryDay:m.dayKey,planetaryHour:m.hourKey,hourNumber:String(m.hourNumber),half:m.bright?'bright':'dark',halfHour:String(m.halfHour),halfProgress:String(m.halfFraction),recurrence:String(m.recurrence),totalOccurrences:String(m.totalOccurrences),planetaryHourPath:'chaldean-perimeter',heptagramGeometryV7:'true'});
@@ -92,5 +107,5 @@ function skyMarkup(m){
   }).join('');
 }
 function renderSky(svg,m){svg.innerHTML=skyMarkup(m);annotate(svg,m);}
-root.RelphiPlanetaryTime=Object.freeze({ORDER,WEEK,COLORS,step,dayRuler,frame,rows,describe,at,point,trackMarkup,annotate,renderSky});
+root.RelphiPlanetaryTime=Object.freeze({ORDER,WEEK,COLORS,step,dayRuler,frame,rows,describe,at,point,trackMarkup,renderSunTimes,annotate,renderSky});
 })(typeof window!=='undefined'?window:globalThis);
