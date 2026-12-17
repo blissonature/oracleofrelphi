@@ -67,8 +67,7 @@ function trackMarkup(m,kind){
   let svg='<circle class="'+circle+'circle" cx="180" cy="180" r="142"/><circle class="'+circle+'guide" cx="180" cy="180" r="142"/>';
   const weekIndex=WEEK.indexOf(m.dayKey);
   for(let i=0;i<7;i++){
-    svg+=segment(WEEK[i],WEEK[i+1],1,week+' '+(i<weekIndex?'past':'future'));
-    if(i===weekIndex)svg+=segment(WEEK[i],WEEK[i+1],m.dayFraction,week+' current');
+    if(i>=weekIndex)svg+=segment(WEEK[i],WEEK[i+1],1,week+' future');
   }
   for(const key of ORDER)svg+=segment(key,step(key,1),1,hour+' future');
   // All seven half-day chords are present; only today's two are traced.
@@ -78,22 +77,27 @@ function trackMarkup(m,kind){
   for(const key of ORDER)svg+=segment(key,step(key,12),1,'relphi-time-half-guide',guide);
   svg+=segment(m.dayKey,m.sunsetKey,m.bright?m.halfFraction:1,'relphi-time-half-bright',bright);
   if(!m.bright)svg+=segment(m.sunsetKey,m.nextDayKey,m.halfFraction,'relphi-time-half-dark',dark);
+  // Put traced red paths above the muted complete circuit.
+  for(let i=0;i<weekIndex;i++)svg+=segment(WEEK[i],WEEK[i+1],1,week+' past');
+  svg+=segment(WEEK[weekIndex],WEEK[weekIndex+1],m.dayFraction,week+' current');
   svg+=segment(m.hourKey,step(m.hourKey,1),m.hourFraction,hour+' current');
   return svg;
 }
 function renderSunTimes(container,f,format){
   const doc=container.ownerDocument;
-  const range=(label,text)=>{
+  const range=(label,text,note='')=>{
     const row=doc.createElement('span'),strong=doc.createElement('strong');
     row.className='ph-sun-range';
-    strong.textContent=label+': ';
-    row.append(strong,doc.createTextNode(text));
+    strong.textContent=label;
+    row.append(strong);
+    if(note)row.append(doc.createTextNode(' '+note));
+    row.append(doc.createElement('br'),doc.createTextNode(text.replace(/ (a\.m\.|p\.m\.)/g,'\u00a0$1')));
     return row;
   };
   container.replaceChildren(
     range('Bright hours',format(f.sunrise)+' – '+format(f.sunset)),
     doc.createElement('br'),
-    range('Dark hours',format(f.sunset)+' – '+format(f.end)+' (next sunrise)')
+    range('Dark hours',format(f.sunset)+' – '+format(f.end),'(to next sunrise)')
   );
 }
 function annotate(svg,m){
