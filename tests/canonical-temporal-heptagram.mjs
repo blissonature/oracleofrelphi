@@ -22,8 +22,8 @@ const assertSolidUniform=async locator=>{
 const assertSunRows=async page=>{
  const rows=page.locator('#sunTimes .ph-sun-range');
  assert.equal(await rows.count(),2);
- assert.match(await rows.nth(0).innerText(),/^Bright hours: \d{1,2}:\d{2} [ap]\.m\. – \d{1,2}:\d{2} [ap]\.m\.$/);
- assert.match(await rows.nth(1).innerText(),/^Dark hours: \d{1,2}:\d{2} [ap]\.m\. – \d{1,2}:\d{2} [ap]\.m\. \(next sunrise\)$/);
+ assert.match(await rows.nth(0).innerText(),/^Bright hours\s+\d{1,2}:\d{2}\s[ap]\.m\. – \d{1,2}:\d{2}\s[ap]\.m\.$/);
+ assert.match(await rows.nth(1).innerText(),/^Dark hours \(to next sunrise\)\s+\d{1,2}:\d{2}\s[ap]\.m\. – \d{1,2}:\d{2}\s[ap]\.m\.$/);
  assert.ok(await rows.nth(1).evaluate(e=>e.getBoundingClientRect().top>e.previousElementSibling.previousElementSibling.getBoundingClientRect().top));
 };
 const browser=await chromium.launch({headless:true});
