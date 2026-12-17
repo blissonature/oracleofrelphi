@@ -33,6 +33,9 @@ jobs:
           node --check drawing-board-workflow-v2.js
           if [ "$TARGET" = hosted ]; then
             export RELPHI_PREVIEW="https://www.oracleofrelphi.com/drawing-board-preview/drawing-board.html?ref=$PREVIEW_REF&standaloneDrawingBoard=1"
+            # Cross-origin artwork can taint the canvas. Keep the exact
+            # geometry assertions; save actual raster evidence in checkout.
+            unset RELPHI_SHUFFLE_EVIDENCE_DIR
           else
             python3 -m http.server 8765 >/tmp/relphi-shuffle-server.log 2>&1 &
             for attempt in $(seq 1 30); do
