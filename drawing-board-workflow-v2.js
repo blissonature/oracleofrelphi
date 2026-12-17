@@ -3868,7 +3868,7 @@
       const level=Number(button.dataset.recursionDepth);
       if (!setRecursionLevel(level)) return;
       const drawn=recursionIndicesForLevel(level).filter(index=>!!cardAt(index));
-      if (drawn.length) openFocus(drawn[0]);
+      if (drawn.length) navigateFocusTo(drawn[0]);
       else openAttune(recursionIndicesForLevel(level)[0]);
     }));
   }
@@ -5227,7 +5227,7 @@
         button.appendChild(span);
       }
       button.title=positionLabel(nativeIndex);
-      button.setAttribute('aria-label',positionLabel(nativeIndex)+(card?'':' · draw this position'));
+      button.setAttribute('aria-label',positionLabel(nativeIndex)+(card?(revealedCardAt(nativeIndex)?'':' · turn this card'):' · draw this position'));
       button.tabIndex=nativeIndex===index?0:-1;
     });
     existing.forEach(node=>node.remove());
@@ -5245,23 +5245,23 @@
       });
     };
     const activateDrawn=nativeIndex=>{
-      if (!Number.isInteger(nativeIndex) || !cardAt(nativeIndex) || nativeIndex===focusIndex) return;
-      const leaving=focusIndex;
-      if (leaving>=0 && leaving!==nativeIndex && isCrossingPosition(leaving)) acknowledgeCelticCrossing();
-      openFocus(nativeIndex);
+      if (!Number.isInteger(nativeIndex) || !revealedCardAt(nativeIndex) || nativeIndex===focusIndex) return;
+      navigateFocusTo(nativeIndex);
     };
     const drawnButtonAt=(x,y)=>{
       const hit=document.elementFromPoint(x,y)?.closest?.('.relphi-focus-strip [data-focus-position]');
       if (!hit || !strip.contains(hit)) return null;
       const nativeIndex=Number(hit.dataset.focusPosition);
-      return Number.isInteger(nativeIndex) && cardAt(nativeIndex) ? nativeIndex : null;
+      return Number.isInteger(nativeIndex) && revealedCardAt(nativeIndex) ? nativeIndex : null;
     };
     strip.addEventListener('pointerdown',event=>{
       if (event.button!=null && event.button!==0) return;
       const pressed=event.target.closest?.('[data-focus-position]');
       if (!pressed || !strip.contains(pressed)) return;
       const nativeIndex=Number(pressed.dataset.focusPosition);
-      if (!Number.isInteger(nativeIndex) || !cardAt(nativeIndex)) return;
+      // Scrubbing is for already revealed cards only. An unrevealed thumbnail
+      // retains its ordinary click/tap action and cannot turn during a drag.
+      if (!Number.isInteger(nativeIndex) || !revealedCardAt(nativeIndex)) return;
       activateDrawn(nativeIndex);
       setFingerCard(nativeIndex);
       gesture={id:event.pointerId,x:event.clientX,y:event.clientY,target:nativeIndex,moved:false};
@@ -5419,17 +5419,25 @@
       }
     }
   }
-  function navigateFocusTo(nativeIndex) {
+  async function navigateFocusTo(nativeIndex) {
     const next=Number(nativeIndex);
-    if (!Number.isInteger(next)) return;
+    if (activeDraw || !Number.isInteger(next)) return;
     const leaving=focusIndex;
+    const reader=document.querySelector('.relphi-focus-reader');
+    // A deliberate Focus navigation to a dealt back turns exactly that card.
+    // Use the board's single reveal transaction; never draw from the deck or
+    // dismiss the reader. A deliberate Close during turnover stays closed.
+    if(cardAt(next)?.dataset.rowFaceDown==='true'){
+      if(!reader || !await turnDealtCard(next))return;
+      if(document.querySelector('.relphi-focus-reader')!==reader || focusIndex!==leaving)return;
+    }
     if (leaving>=0 && leaving!==next && isCrossingPosition(leaving)) acknowledgeCelticCrossing();
-    if(cardAt(next)?.dataset.rowFaceDown==='true'){closeFocus({acknowledge:true,advanceSurface:false});cardAt(next)?.focus();return;}
-    if (cardAt(next)) openFocus(next);
+    if (revealedCardAt(next)) openFocus(next);
     else if (surfaceReadingSession || recursionActive() || craftedReadingActive()) drawReferent(next);
     else drawInto(focusItem(next),next);
   }
   function navigateFocusBy(delta) {
+    if (activeDraw) return;
     if (recursionActive()) return navigateRecursionFocusBy(delta);
     const polarity=polarityRound(focusIndex);
     if(polarity&&delta>0&&polarity.logical===11){closeFocus({acknowledge:true});return;}
