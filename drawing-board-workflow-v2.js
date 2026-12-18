@@ -1687,13 +1687,15 @@
     if(!motion||!board?.isConnected||!board.animate||!drawUIPrefs().animations||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return Promise.resolve();
     const to=getComputedStyle(board).transform;
     if(from===to)return Promise.resolve();
-    return board.animate([{transform:from},{transform:to}],{duration:260,easing:'cubic-bezier(.2,.7,.2,1)'}).finished.catch(()=>{});
+    const animation=board.animate([{transform:from},{transform:to}],{duration:260,easing:'cubic-bezier(.2,.7,.2,1)'});
+    animation.id='relphi-deck-viewport';return animation.finished.catch(()=>{});
   }
   function zoomExtents() {
     const root = panel();
     const workspace = root?.querySelector('.card-row-workspace');
     const bridge = optionsBridge();
     if (!root || !workspace || !bridge) return false;
+    root.querySelector('.card-row-board')?.getAnimations?.().filter(animation=>animation.id==='relphi-deck-viewport').forEach(animation=>animation.cancel());
     bridge.reflowFreeCards?.();
     const snapshot = bridge.capture();
     const bounds = renderedContentBounds(root);
