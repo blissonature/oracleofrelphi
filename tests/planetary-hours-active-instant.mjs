@@ -22,6 +22,8 @@ try {
   await check('1983-11-16','05:37','5:37 AM');
   const moon=page.locator('#wandererGrid [data-sky-body="Moon"]');
   await moon.waitFor();
+  await page.locator('#moonZodiacPosition strong').waitFor();
+  assert.notEqual(await page.locator('#moonZodiacPosition strong').textContent(),'—');
   const assertReadout=async()=>{
     const check=await page.evaluate(()=>{
       const text=id=>document.getElementById(id).textContent;
@@ -47,6 +49,8 @@ try {
   await assertReadout();
   await moon.click();await moon.locator('.ph-wanderer-selected-guide').waitFor();
   await assertReadout();await moon.click();
+  const gotIt=page.getByRole('button',{name:'Got it',exact:true});
+  if(await gotIt.isVisible())await gotIt.click();
   await page.locator('.ph-heptagram-details summary').click();assert.equal(await page.locator('.ph-heptagram-details').getAttribute('open'),'');
   await page.locator('.ph-heptagram-details summary').click();
   console.log('PASS compact readout, canonical hour and phase, common lunar crossings, date and metrics fit, expandable guide and interpretation',viewport.width);
@@ -81,6 +85,8 @@ try {
   const hh=String(Math.floor(mid/60)).padStart(2,'0'),mm=String(mid%60).padStart(2,'0');
   const fmt=(Math.floor(mid/60)%12||12)+':'+mm+(mid<720?' AM':' PM');
   await page.locator('#settingsDetails').evaluate(el=>el.open=true);
+  assert.equal(await page.locator('#manualTime').evaluate(el=>getComputedStyle(el).display),'grid');
+  assert.ok(await page.locator('#manualTime').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   await page.locator('#datePick').fill('1983-11-16');await page.locator('#timePick').fill(hh+':'+mm);await page.locator('#applyDT').click();
   await check('1983-11-16',hh+':'+mm,fmt);
   assert.equal(await page.locator('#phHourNumber').textContent(),'24 of 24');

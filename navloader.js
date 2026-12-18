@@ -189,7 +189,6 @@
         appendScript('planetary-hours-sect-v1.js?v=6');
       });
       appendScript('planetary-hours-location-prompt.js?v=5');
-      appendScript('planetary-hours-moon-position-v1.js?v=3');
     }
     if (/(^|\/)astrology-foundations\.html$/.test(location.pathname)) {
       loadCanonicalGlyphRuntime(function () {
