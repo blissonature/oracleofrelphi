@@ -63,7 +63,7 @@
     position.className = 'ph-moon-position';
     position.setAttribute('aria-live', 'polite');
     position.innerHTML = [
-      '<span class="ph-profile-label">Current zodiac position</span>',
+      '<span class="ph-profile-label">Zodiac</span>',
       '<span class="ph-moon-placement-line">',
       '<svg class="ph-moon-sign-glyph" viewBox="-19 -19 38 38" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false"></svg>',
       '<strong>—</strong>',
@@ -80,10 +80,10 @@
     const style = document.createElement('style');
     style.id = 'ph-moon-position-style';
     style.textContent = [
-      '.ph-moon-position{margin:.3rem 0 .55rem;line-height:1.25}',
-      '.ph-moon-placement-line{display:flex;align-items:center;gap:.42rem;margin-top:.15rem}',
-      '.ph-moon-sign-glyph{display:block;width:1.72rem;height:1.72rem;flex:0 0 1.72rem;overflow:visible}',
-      '.ph-moon-position strong{display:block;font-size:1.08rem;font-weight:900;color:#111}',
+      '.ph-moon-position{margin:.38rem 0 0;line-height:1.2}',
+      '.ph-moon-placement-line{display:flex;align-items:center;gap:.22rem;margin-top:.1rem}',
+      '.ph-moon-sign-glyph{display:block;width:1.25rem;height:1.25rem;flex:0 0 1.25rem;overflow:visible}',
+      '.ph-moon-position strong{display:block;font-size:.83rem;font-weight:850;color:#111;line-height:1.2}',
       '.ph-moon-position .ph-profile-label{font-size:.68rem}'
     ].join('');
     document.head.appendChild(style);

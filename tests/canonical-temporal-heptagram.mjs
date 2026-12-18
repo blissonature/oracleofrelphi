@@ -108,7 +108,7 @@ try {
   await page.reload({waitUntil:'domcontentloaded'});
   await full.waitFor({timeout:30000});
   assert.equal(await page.evaluate(()=>window.RelphiPlanetaryHoursMoment.read().instant),b.calcProfile.instant);
-  assert.equal(await page.locator('#phTimeHeading').innerText(),'Selected time and planetary hour');
+  assert.equal(await page.locator('#heptagramHourLabel').innerText(),'Selected time');
   // Clicking a wanderer in a preview must not switch its position to the real clock.
   await page.locator('#heptagramHour').fill('18.5');
   const moon=page.locator('#wandererGrid [data-sky-body="Moon"]');
@@ -126,7 +126,7 @@ try {
   assert.equal((await active()).useSystem,true);
   assert.equal((await active()).timeZone,'America/Denver');
   assert.equal(await page.locator('#phPanelCurrentTime').innerText(),'3:29 PM');
-  assert.equal(await page.locator('#phTimeHeading').innerText(),'Current time and planetary hour');
+  assert.equal(await page.locator('#heptagramHourLabel').innerText(),'Live now');
   assert.equal(await page.getByRole('heading',{name:'Where’s the Wanderer?'}).count(),1);
   const liveRail=await moon.locator('.ph-wanderer-now').getAttribute('style');
   await page.clock.setFixedTime(new Date('2026-12-17T22:34:00.000Z'));
