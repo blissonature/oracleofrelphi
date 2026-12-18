@@ -27,6 +27,7 @@
   let selectedReadingIndex = -1;
   let activeDraw = false;
   let repeatRiffle = null;
+  let deckSpaceKey = '';
   let openTool = '';
   let transformEditingUnlocked = false;
   let showPositionStickers = readStickerVisibility();
@@ -72,7 +73,7 @@
   function canDraw(){return !configuringCrafted()&&sacredResumeGateHandled;}
   const READING_METHOD_TITLES=Object.freeze({free:'Free Reading',bespoke:'Bespoke Reading',templates:'Template Reading',blocks:'Building Blocks Reading',surface:'See What Surfaces',astro:'Astrological Tarot Reading'});
   // Native bridge persists the method. This workflow owns transitions and permissions.
-  window.RelphiDrawingBoardFlow=Object.freeze({canDraw,drawNext:drawNextLogical,clearCards:clearCardsOnly,fit:zoomExtents,viewportGesturesAllowed,openFocus,turnCard:turnDealtCard,conclude:concludeSacredReading,onRestore(){sacredResumeGateHandled=false;}});
+  window.RelphiDrawingBoardFlow=Object.freeze({canDraw,drawNext:(selection='preferred')=>drawNextLogical(panel(),selection),clearCards:clearCardsOnly,fit:zoomExtents,viewportGesturesAllowed,openFocus,turnCard:turnDealtCard,conclude:concludeSacredReading,onRestore(){sacredResumeGateHandled=false;}});
   function zoomToolbarVisibleForState(root=panel()) {
     if(!root)return true;
     if(configuringCrafted()){
@@ -143,9 +144,9 @@
     const workspace=root?.querySelector('.card-row-workspace');
     if (!workspace) return null;
     const bounds=renderedContentBounds(root);
-    const toolbarH=visibleToolbarHeight(root);
-    const availableW=Math.max(1,workspace.clientWidth-GUTTER*2);
-    const availableH=Math.max(1,workspace.clientHeight-toolbarH-GUTTER*2);
+    const area=layoutDeckSpace(root)?.area;
+    const availableW=Math.max(1,area?.w||workspace.clientWidth-GUTTER*2);
+    const availableH=Math.max(1,area?.h||workspace.clientHeight-visibleToolbarHeight(root)-GUTTER*2);
     const contentW=Math.max(1,bounds.maxX-bounds.minX);
     const contentH=Math.max(1,bounds.maxY-bounds.minY);
     const limits=zoomLimits();
@@ -987,9 +988,9 @@
     }
     historyActions.prepend(consult);
     syncCardConsultation(root);
-    if(draw){draw.textContent='Draw';draw.title='Draw a card';draw.setAttribute('aria-label','Draw a card');drawActions.appendChild(draw);}
-    let shuffle=topActions.querySelector('#relphiShuffleDeck');
-    if(!shuffle){shuffle=document.createElement('button');shuffle.type='button';shuffle.id='relphiShuffleDeck';shuffle.textContent='Shuffle';shuffle.onclick=async()=>{if(repeatRiffle){repeatRiffle();return;}if(activeDraw||configuringCrafted())return;const input=optionsBridge()?.interactionInput?.();activeDraw=true;try{if(await openShuffleStage(optionsBridge()?.shuffle?.(input)))optionsBridge()?.acceptDeck?.();}finally{activeDraw=false;ensureBoardChrome(panel());}};}
+    if(draw){drawActions.appendChild(draw);}
+    let shuffle=root.querySelector('#relphiShuffleDeck');
+    if(!shuffle){shuffle=document.createElement('button');shuffle.type='button';shuffle.id='relphiShuffleDeck';shuffle.textContent='Shuffle';shuffle.onclick=async()=>{if(repeatRiffle){repeatRiffle();return;}if(activeDraw||!canDraw())return;const input=optionsBridge()?.interactionInput?.();activeDraw=true;try{if(await openShuffleStage(optionsBridge()?.shuffle?.(input)))optionsBridge()?.acceptDeck?.();}finally{activeDraw=false;ensureBoardChrome(panel());}};}
     const drawSnap=currentSnapshot()||{},riffles=Number(drawSnap.rowShuffleCount)||0;
     shuffle.hidden=configuringCrafted()||openingKeyActive()||(freeMode&&freeDrawMethod==='physical');
     shuffle.disabled=riffles>=22||(activeDraw&&!repeatRiffle);
@@ -1019,6 +1020,7 @@
     const title=bar.querySelector('.relphi-board-command-title strong');
     if(title)title.textContent=READING_METHOD_TITLES[activeMethod]||'Drawing Board';
     if(draw)draw.hidden=configuringCrafted()||openingKeyActive();
+    installDeckControl(root,draw,shuffle,freeMode);
     drawActions.hidden=[...drawActions.children].every(node=>node.hidden);
     if(clear){clear.hidden=!readingActive()||configuringCrafted();clear.disabled=!readingActive();}
     if(undo)undo.hidden=!freeMode||configuringCrafted();
@@ -1044,6 +1046,7 @@
       settingsButton.setAttribute('aria-expanded',String(settingsOpen&&!configuringCrafted()));
       settingsButton.classList.toggle('is-active',settingsOpen&&!configuringCrafted());
     }
+    syncDeckSpace(root);
     return settingsPanel;
   }
 
@@ -1621,6 +1624,67 @@
       maxY:Math.max(...rects.map(rect=>(rect.bottom-boardRect.top)/currentZoom))
     };
   }
+  // The deck is a screen-space instrument on the felt, not a second board.
+  // One rectangle allocator feeds both the existing board fit and the deck stage.
+  function installDeckControl(root,draw,shuffle,freeMode){
+    const workspace=root.querySelector('.card-row-workspace');
+    if(!workspace||!draw)return;
+    let dock=workspace.querySelector('.relphi-deck-control');
+    const digital=!configuringCrafted()&&!openingKeyActive()&&!(freeMode&&freeDrawMethod==='physical');
+    if(!digital){
+      dock?.remove();draw.textContent='Draw';draw.title='Draw a card';draw.setAttribute('aria-label','Draw a card');return;
+    }
+    if(!dock){
+      dock=document.createElement('section');dock.className='relphi-deck-control';dock.setAttribute('aria-label','Deck');
+      const fan=document.createElement('button');fan.type='button';fan.id='relphiFanDeck';fan.textContent='Fan';fan.title='Fan the deck';fan.setAttribute('aria-label','Fan the deck');fan.onclick=()=>drawNextLogical(panel(),'fan');
+      dock.append(fan);workspace.append(dock);
+    }
+    if(!draw.querySelector('img')){draw.replaceChildren();const img=document.createElement('img');img.alt='';img.draggable=false;draw.append(img);}
+    const back=optionsBridge()?.cardBackPath?.();
+    if(back&&draw.querySelector('img').getAttribute('src')!==back)draw.querySelector('img').src=back;
+    draw.title='Draw the top card';draw.setAttribute('aria-label',draw.title);
+    dock.append(draw,shuffle);
+    const snapshot=currentSnapshot()||{},available=optionsBridge()?.drawLimit?.()!==0;
+    const complete=configuredPositionCount()>0&&nextUndrawnNativeIndex(root)==null;
+    draw.disabled=!canDraw()||activeDraw||!available||complete;
+    dock.querySelector('#relphiFanDeck').disabled=draw.disabled||!!snapshot.rowAllowRepeats;
+    dock.hidden=!!workspace.querySelector('.relphi-deck-fan-dialog,.relphi-felt-prompt');
+  }
+  function layoutDeckSpace(root=panel()){
+    const workspace=root?.querySelector('.card-row-workspace');if(!workspace)return null;
+    const dock=workspace.querySelector('.relphi-deck-control'),stage=workspace.querySelector('[data-deck-stage]');
+    const W=workspace.clientWidth,H=workspace.clientHeight,g=START_EDGE_GUTTER+4;
+    const usableH=Math.max(1,H-visibleToolbarHeight(root)-2*g-6);
+    const narrow=W<650;
+    const area={x:g,y:g,w:Math.max(1,W-2*g),h:usableH};
+    if(!dock&&!stage)return {area,key:W+'x'+H+'|none'};
+    const extent=narrow?Math.min(usableH*.72,stage?Math.max(236,usableH*.66):150):stage?Math.max(280,(W-3*g)*.54):148;
+    const instrument=narrow?{x:g,y:g+usableH-extent,w:area.w,h:extent}:{x:g,y:g,w:extent,h:usableH};
+    if(narrow)area.h=Math.max(1,usableH-extent-g);
+    else{area.x=g+extent+g;area.w=Math.max(1,W-area.x-g);}
+    if(dock){
+      const width=Math.min(78,Math.max(52,(instrument.h-44)*500/866),instrument.w-44);
+      const height=width*866/500;
+      dock.style.setProperty('--deck-face-width',width+'px');
+      dock.style.setProperty('--deck-face-height',height+'px');
+      dock.style.left=(instrument.x+(instrument.w-width-44)/2)+'px';
+      dock.style.top=(instrument.y+(instrument.h-height-44)/2)+'px';
+      dock.hidden=!!workspace.querySelector('.relphi-deck-fan-dialog,.relphi-felt-prompt');
+    }
+    if(stage){
+      Object.assign(stage.style,{inset:'auto',left:instrument.x+'px',top:instrument.y+'px',width:instrument.w+'px',height:instrument.h+'px'});
+    }
+    return {area,key:[W,H,visibleToolbarHeight(root),stage?'stage':'deck',area.x,area.y,area.w,area.h].join('|')};
+  }
+  function syncDeckSpace(root=panel(),motion=false){
+    const layout=layoutDeckSpace(root);if(!layout||layout.key===deckSpaceKey)return Promise.resolve();
+    const board=root.querySelector('.card-row-board'),from=board&&getComputedStyle(board).transform;
+    zoomExtents();
+    if(!motion||!board?.isConnected||!board.animate||!drawUIPrefs().animations||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return Promise.resolve();
+    const to=getComputedStyle(board).transform;
+    if(from===to)return Promise.resolve();
+    return board.animate([{transform:from},{transform:to}],{duration:260,easing:'cubic-bezier(.2,.7,.2,1)'}).finished.catch(()=>{});
+  }
   function zoomExtents() {
     const root = panel();
     const workspace = root?.querySelector('.card-row-workspace');
@@ -1629,9 +1693,9 @@
     bridge.reflowFreeCards?.();
     const snapshot = bridge.capture();
     const bounds = renderedContentBounds(root);
-    const toolbarH = visibleToolbarHeight(root);
-    const availableW = Math.max(1, workspace.clientWidth - START_EDGE_GUTTER*2);
-    const availableH = Math.max(1, workspace.clientHeight - toolbarH - START_EDGE_GUTTER*2);
+    const layout=layoutDeckSpace(root);if(!layout)return false;
+    deckSpaceKey=layout.key;
+    const {x,y,w:availableW,h:availableH}=layout.area;
     const contentW = Math.max(1,bounds.maxX-bounds.minX);
     const contentH = Math.max(1,bounds.maxY-bounds.minY);
     const limits=zoomLimits();
@@ -1640,8 +1704,8 @@
     // Fit from the sacred board's upper-left corner instead of centering the spread
     // inside the remaining canvas. The tiny reveal is intentional: enough board to
     // register as a surface, without wasting the first view on empty gutter.
-    snapshot.rowPanX = Math.round(START_EDGE_GUTTER-bounds.minX*zoom);
-    snapshot.rowPanY = Math.round(START_EDGE_GUTTER-bounds.minY*zoom);
+    snapshot.rowPanX = Math.round(x-bounds.minX*zoom);
+    snapshot.rowPanY = Math.round(y-bounds.minY*zoom);
     return bridge.applyGeometry({rowZoom:snapshot.rowZoom,rowPanX:snapshot.rowPanX,rowPanY:snapshot.rowPanY});
   }
 
@@ -4097,7 +4161,7 @@
     show();
     requestAnimationFrame(show);
   }
-  function openAttune(index,freeManual=false) {
+  function openAttune(index,freeManual=false,selection='preferred') {
     const root=panel();
     const item=focusItem(index,root);
     if (!canDraw() || !root || activeDraw || (!freeManual&&(!(surfaceReadingSession || recursionActive() || craftedReadingActive()) || !isEmptyItem(item)))) return false;
@@ -4182,7 +4246,7 @@
     reader.querySelector('[data-attune-random]')?.addEventListener('click',()=>{
       const target=attuneIndex;
       closeAttune();
-      drawInto(focusItem(target,panel()),target);
+      drawInto(focusItem(target,panel()),target,selection);
     });
     reader.querySelector('[data-attune-confirm]')?.addEventListener('click',()=>{
       const target=attuneIndex;
@@ -5460,11 +5524,44 @@
     while(presentation){const action=await pickFromDeck(null,null,{shuffleOnly:presentation});if(action?.type!=='again')return action==='done';presentation=optionsBridge()?.shuffle?.(action.input);}
     return false;
   }
-  async function pickFromDeck(commit, targetIndex,{shuffleOnly=null}={}) {
+  // Transfer concealed artwork from the actual deck or chosen fan positions.
+  // One native commit produces all destinations before any simultaneous flights.
+  async function dealFromDeck(sources,commit,indices,interaction,method,targetIndex,reduced){
+    const transfers=[];
+    if(!reduced)for(const source of sources){
+      const img=source?.img,rect=img?.getBoundingClientRect();
+      if(!rect?.width||!rect.height)continue;
+      const width=img.offsetWidth||rect.width,height=img.offsetHeight||rect.height;
+      const x=rect.left+rect.width/2,y=rect.top+rect.height/2;
+      const node=document.createElement('img');node.src=img.src;node.alt='';node.setAttribute('aria-hidden','true');
+      node.className='relphi-deal-flight';
+      node.style.cssText='position:fixed;left:'+(x-width/2)+'px;top:'+(y-height/2)+'px;width:'+width+'px;height:'+height+'px;z-index:2147482000;pointer-events:none;object-fit:contain;transform-origin:center;transform:rotate('+(source.angle||0)+'deg)';
+      document.body.append(node);transfers.push({node,x,y,width,height,angle:source.angle||0,rank:source.rank||0});
+    }
+    let result=false;
+    try{
+      result=commit(indices,interaction,method,true);
+      if(!result)return false;
+      await Promise.all(transfers.map(async({node,x,y,width,height,angle,rank})=>{
+        const landing=cardAt(targetIndex+rank)?.querySelector('.or-card-art');
+        if(!landing)return;
+        const end=landing.getBoundingClientRect();
+        if(!end.width||!end.height)return;
+        const rotation=Number(optionsBridge()?.capture?.()?.rowCardTransforms?.[targetIndex+rank]?.rotation)||0,rad=rotation*Math.PI/180;
+        const scale=Math.min(end.width/(Math.abs(Math.cos(rad))*width+Math.abs(Math.sin(rad))*height),end.height/(Math.abs(Math.sin(rad))*width+Math.abs(Math.cos(rad))*height));
+        const dx=end.left+end.width/2-x,dy=end.top+end.height/2-y;
+        const old=landing.style.visibility;landing.style.visibility='hidden';
+        try{await node.animate([{transform:'rotate('+angle+'deg)'},{transform:'translate('+dx+'px,'+dy+'px) rotate('+rotation+'deg) scale('+scale+')'}],{duration:560,fill:'forwards',easing:'cubic-bezier(.25,.15,.22,1)'}).finished;}catch(_){}finally{landing.style.visibility=old;}
+      }));
+      return result;
+    }finally{transfers.forEach(({node})=>node.remove());}
+  }
+  async function pickFromDeck(commit, targetIndex,{shuffleOnly=null,selection='preferred'}={}) {
     closeAttune();
     dismissReadingRecord();
     const interaction=optionsBridge()?.interactionInput?.();
     closeFocus({acknowledge:true,advanceSurface:false});
+    if(!shuffleOnly&&!optionsBridge()?.deckPrepared?.()&&selection!=='preferred')optionsBridge()?.acceptDeck?.();
     if(!shuffleOnly&&!optionsBridge()?.deckPrepared?.()){
       const choice=await new Promise(resolve=>{
         const stage=createFeltPrompt(panel(),'Prepare your deck','Shuffle or preserve the current order.','<button type="button" data-prepare="shuffle" class="primary">Shuffle</button><button type="button" data-prepare="use">Use as is</button><button type="button" data-prepare="cancel">Cancel</button>',{deckPreparation:true});
@@ -5476,25 +5573,24 @@
       optionsBridge()?.acceptDeck?.();
     }
     const snap=currentSnapshot()||{},prefs=drawUIPrefs();
-    const top=!shuffleOnly&&(snap.rowAllowRepeats||!prefs.fan);
+    const top=!shuffleOnly&&(selection==='top'||snap.rowAllowRepeats||(selection==='preferred'&&!prefs.fan));
     const reduced=!prefs.animations||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if(top&&reduced)return commit(0,interaction,'top',true);
+    if(top)return dealFromDeck([{img:panel()?.querySelector('.relphi-deck-control #drawRandomRowCard img')}],commit,0,interaction,'top',targetIndex,reduced);
     const presentation=shuffleOnly||optionsBridge()?.fanPresentation?.(interaction,targetIndex);
-    const count=top?Math.min(1,presentation?.count||0):presentation?.count||0,limit=shuffleOnly?0:presentation?.limit||0;
+    const count=presentation?.count||0,limit=shuffleOnly?0:presentation?.limit||0;
     if(!count||(!shuffleOnly&&!limit))return false;
-    const deferred=!shuffleOnly;
-    const multi=deferred&&!top;
+    const multi=!shuffleOnly;
     const chosen=[];
     return new Promise(resolve=>{
       const dialog=document.createElement('section');
-      dialog.className='relphi-deck-fan-dialog';
+      dialog.className='relphi-deck-fan-dialog';dialog.dataset.deckStage=shuffleOnly?'shuffle':'fan';
       dialog.innerHTML='<h2 data-fan-title>Choose a card</h2><p data-fan-instruction>Select any face-down card from the fan.</p><div data-deck-fan></div><div class="relphi-fan-footer"><span aria-live="polite">'+count+' cards available</span><button type="button" data-fan-cancel>Cancel</button></div>';
       const fan=dialog.querySelector('[data-deck-fan]');
       const footer=dialog.querySelector('[data-fan-cancel]').parentElement;
       const confirm=document.createElement('button');confirm.type='button';confirm.className='primary';confirm.textContent='Deal';confirm.disabled=true;confirm.hidden=!multi;if(!shuffleOnly)footer.append(confirm);
       if(shuffleOnly){const done=footer.querySelector('[data-fan-cancel]');done.textContent='Done';done.disabled=true;done.setAttribute('aria-label','Finish shuffling');}
       const selectedLabel=footer.querySelector('[aria-live]');
-      if(multi){
+      if(multi&&selection==='preferred'){
         const preference=document.createElement('label');preference.className='relphi-fan-preference';
         preference.innerHTML='<input type="checkbox" data-fan-show-next checked><span>Show next time</span>';
         const checkbox=preference.querySelector('input');
@@ -5525,6 +5621,7 @@
       const workspace=panel()?.querySelector('.card-row-workspace');
       if(!workspace){resolve(false);return;}
       workspace.append(dialog);
+      const fitMotion=syncDeckSpace(panel(),true);
       // Fit one shared, large card geometry to the usable felt, including the lifted edge.
       const stageW=fan.clientWidth,stageH=fan.clientHeight;
       const cardH=Math.max(1,Math.min(stageH*.70,stageW*.52)),cardW=cardH*.58;
@@ -5562,7 +5659,7 @@
       const indexAt=(x,y)=>{const hit=document.elementFromPoint(x,y)?.closest('[data-fan-index]');return hit&&fan.contains(hit)?Number(hit.dataset.fanIndex):-1;};
       const title=dialog.querySelector('[data-fan-title]'),instruction=dialog.querySelector('[data-fan-instruction]');
       const animate=async(el,frames,options)=>{try{await el.animate(frames,options).finished;}catch(_){}};
-      const finish=result=>{if(finished)return;finished=true;if(shuffleOnly)repeatRiffle=null;dialog.remove();syncCardConsultation();ensureBoardChrome(panel());resolve(result);};
+      const finish=result=>{if(finished)return;finished=true;if(shuffleOnly)repeatRiffle=null;dialog.remove();const settled=syncDeckSpace(panel(),true);syncCardConsultation();ensureBoardChrome(panel());Promise.resolve(settled).then(()=>resolve(result));};
       dialog.addEventListener('cancel',event=>{event.preventDefault();if(!dialog.dataset.picking)finish(null);});
       dialog.querySelector('[data-fan-cancel]').onclick=()=>finish(shuffleOnly?'done':null);
       for(let i=0;i<count;i++){
@@ -5585,86 +5682,18 @@
         button.disabled=!!shuffleOnly||(!reduce&&count>1);
         button.onfocus=()=>highlight(i);
         button.onblur=()=>highlight(-1);
-        const revealSingle=async()=>{
-          if(!ready||finished||dialog.dataset.picking)return;
-          const entry=buttons[i],motion=!reduce&&typeof button.animate==='function';
-          // Retain the actual rendered pose (including any in-flight hover lift).
-          // The same element withdraws, rises, tilts and straightens in one gesture.
-          const startPose=getComputedStyle(button).transform;
-          dialog.dataset.picking='true';
-          button.style.transition='none';button.style.transform=startPose;
-          button.style.zIndex='1000';
-          img.style.filter='';img.style.outline='';img.style.translate='';entry.marker.hidden=true;
-          fan.querySelectorAll('button').forEach(b=>{b.disabled=true;});
-          // Keep all card backs opaque during transfer.
-          const cancel=dialog.querySelector('[data-fan-cancel]');cancel.disabled=true;
-          title.textContent='Deal the card';instruction.textContent='Place it face down on the board.';
-          try{
-            if(motion){
-              const pull=cardH*.22;
-              const bend=pose(entry.x*.62+pull*Math.sin(entry.rad),entry.y*.45-pull*Math.cos(entry.rad),38,entry.angle*.64,entry.yaw*.60,-12,1.025);
-              await animate(button,[{transform:startPose},{transform:bend,offset:.38},{transform:stack}],{duration:580,fill:'forwards',easing:'cubic-bezier(.3,.1,.22,1)'});
-              button.style.transform=stack;button.getAnimations().forEach(a=>a.cancel());
-              if(finished)return;
-              // Transfer the same visible card across the native render boundary,
-              // after its pose is centered, without a screen-position change.
-              const start=button.getBoundingClientRect();
-              button.style.cssText='position:fixed;left:'+start.left+'px;top:'+start.top+'px;width:'+start.width+'px;height:'+start.height+'px;padding:0;border:0;background:transparent;z-index:2147482000;transform-origin:center;pointer-events:none';
-              document.body.append(button);
-              dialog.style.visibility='hidden';
-              if(!commit(i,interaction,top?'top':'fan',deferred)){finish(false);return;}
-              const landing=cardAt(targetIndex)?.querySelector('.or-card-art');
-              if(landing){
-                const end=landing.getBoundingClientRect();
-                if(end.width>0&&end.height>0){
-                  const visibility=landing.style.visibility;landing.style.visibility='hidden';
-                  try{
-                    const dx=end.left+end.width/2-start.left-start.width/2,dy=end.top+end.height/2-start.top-start.height/2;
-                    const rotation=Number(optionsBridge()?.capture?.()?.rowCardTransforms?.[targetIndex]?.rotation)||0,angle=rotation*Math.PI/180;
-                    const scale=Math.min(end.width/(Math.abs(Math.cos(angle))*start.width+Math.abs(Math.sin(angle))*start.height),end.height/(Math.abs(Math.sin(angle))*start.width+Math.abs(Math.cos(angle))*start.height));
-                    await animate(button,[{transform:pose()},{transform:pose(dx*.56,dy*.56,22,rotation*.56,0,-7,(1+scale)/2),offset:.55},{transform:pose(dx,dy,0,rotation,0,0,scale)}],{duration:520,fill:'forwards',easing:'cubic-bezier(.25,.15,.22,1)'});
-                  }finally{landing.style.visibility=visibility;}
-                }
-              }
-            }else if(!commit(i,interaction,top?'top':'fan',deferred)){finish(false);return;}
-            finish(true);
-          }finally{button.remove();if(!finished)finish(false);}
-
-        };
-        button.onclick=()=>{if(shuffleOnly||!ready||finished||dialog.dataset.picking)return;if(!multi)return revealSingle();const at=chosen.indexOf(i);if(at>=0)chosen.splice(at,1);else if(chosen.length<limit)chosen.push(i);updateSelection();};
-        buttons[i].revealSingle=revealSingle;
+        button.onclick=()=>{if(shuffleOnly||!ready||finished||dialog.dataset.picking)return;const at=chosen.indexOf(i);if(at>=0)chosen.splice(at,1);else if(chosen.length<limit)chosen.push(i);updateSelection();};
       }
       const selectionInstruction=()=>configuredPositionCount()?'Select up to '+limit+' cards for the next compatible positions, then Deal face down.':'Select up to '+limit+' cards, then Deal face down.';
       confirm.onclick=async()=>{
-        if(shuffleOnly)return;
-        if(!ready||finished||!chosen.length||dialog.dataset.picking)return;
-        if(chosen.length===1)return buttons[chosen[0]].revealSingle();
-        dialog.dataset.picking='true';
-        confirm.disabled=true;dialog.querySelector('[data-fan-cancel]').disabled=true;
-        const picks=chosen.slice(),transfers=[];
-        if(!reduce&&typeof buttons[0].button.animate==='function'){
-          for(const i of picks){
-            const entry=buttons[i],button=entry.button,rect=button.getBoundingClientRect();
-            entry.marker.hidden=true;button.firstElementChild.style.translate='';button.firstElementChild.style.outline='';button.firstElementChild.style.filter='';
-            button.style.cssText='position:fixed;left:'+rect.left+'px;top:'+rect.top+'px;width:'+rect.width+'px;height:'+rect.height+'px;padding:0;border:0;background:transparent;z-index:2147482000;transform-origin:center;pointer-events:none';
-            document.body.append(button);transfers.push({button,rect});
-          }
-          dialog.style.visibility='hidden';
-        }
+        if(shuffleOnly||!ready||finished||!chosen.length||dialog.dataset.picking)return;
+        dialog.dataset.picking='true';confirm.disabled=true;dialog.querySelector('[data-fan-cancel]').disabled=true;
+        const picks=chosen.slice();
+        const sources=picks.map((i,rank)=>({img:buttons[i].button.firstElementChild,angle:buttons[i].angle,rank}));
         let result=false;
         try{
-          result=commit(picks,interaction,'fan',true);
-          if(result)await Promise.all(transfers.map(async({button,rect},rank)=>{
-            const landing=cardAt(targetIndex+rank)?.querySelector('.or-card-art');
-            if(!landing)return;
-            const end=landing.getBoundingClientRect();if(!end.width||!end.height)return;
-            const visibility=landing.style.visibility;landing.style.visibility='hidden';
-            const dx=end.left+end.width/2-rect.left-rect.width/2,dy=end.top+end.height/2-rect.top-rect.height/2;
-            const rotation=Number(optionsBridge()?.capture?.()?.rowCardTransforms?.[targetIndex+rank]?.rotation)||0;
-            const scale=Math.min(end.width/rect.width,end.height/rect.height);
-            try{await animate(button,[{transform:pose()},{transform:pose(dx,dy,0,rotation,0,0,scale)}],{duration:520,delay:Math.min(rank*45,420),fill:'forwards',easing:'cubic-bezier(.25,.15,.22,1)'});}finally{landing.style.visibility=visibility;}
-          }));
-        }finally{transfers.forEach(({button})=>button.remove());finish(result);}
+          result=await dealFromDeck(sources,(...args)=>{dialog.style.visibility='hidden';return commit(...args);},picks,interaction,'fan',targetIndex,reduce);
+        }finally{finish(result);}
       };
       if(multi){title.textContent='Choose cards';instruction.textContent=selectionInstruction();}if(!shuffleOnly)updateReferent();
       const finishShuffleAnimation=()=>{ready=true;title.textContent='Deck shuffled';instruction.textContent='Click Shuffle or tap the deck to riffle again, or choose Done.';const riffles=currentSnapshot()?.rowShuffleCount||0;selectedLabel.textContent=riffles+' of 22 riffles';const done=footer.querySelector('[data-fan-cancel]');done.disabled=false;if(riffles<22){repeatRiffle=()=>{if(ready&&!finished)finish({type:'again',input:optionsBridge()?.interactionInput?.()});};const top=buttons[buttons.length-1]?.button;if(top){top.disabled=false;top.removeAttribute('aria-hidden');top.tabIndex=0;top.setAttribute('aria-label','Riffle the deck again');top.onclick=repeatRiffle;}}ensureBoardChrome(panel());};
@@ -5676,9 +5705,9 @@
       fan.onpointercancel=()=>{gesture=null;highlight(-1);};
       syncCardConsultation();
       dialog.querySelector('[data-fan-cancel]').focus();
-      if(top){ready=true;buttons[0].button.disabled=false;buttons[0].revealSingle();}
-      else if(!reduce&&count>1&&buttons[0].button.animate){
+      if(!reduce&&count>1&&buttons[0].button.animate){
         (async()=>{
+          await fitMotion;if(finished)return;
           if(presentation.shuffled){
           title.textContent='Riffle shuffle';instruction.textContent='Dividing and interleaving the deck';
           // The audited order remains authoritative. A single transient
@@ -5945,7 +5974,7 @@
       }else if(shuffleOnly){finishShuffleAnimation();}else{ready=true;buttons.forEach(({button})=>{button.disabled=false;});}
     });
   }
-  async function drawInto(item, suppliedIndex) {
+  async function drawInto(item, suppliedIndex,selection='preferred') {
     const root=panel();
     if (!root || !canDraw() || activeDraw || !isEmptyItem(item) || currentPrefabState().designMode) return;
     const draw=root.querySelector('#drawRandomRowCard');
@@ -5972,25 +6001,26 @@
         if(!canDraw()||!optionsBridge()?.draw?.(picked,input,method,{targetIndex,faceDown}))return false;
         if(targetIndex!==drawnIndex)prefabBridge()?.swapPositionSlots?.(drawnIndex,targetIndex);
         zoomExtents();return true;
-      },targetIndex);
+      },targetIndex,{selection});
       if(!committed)return;
     }finally{activeDraw=false;ensureBoardChrome(panel());}
   }
   function nextUndrawnNativeIndex(root=panel()) {
     return orderedNativePositionIndices().find(index=>!cardAt(index,root) && isEmptyItem(focusItem(index,root))) ?? null;
   }
-  function drawReferent(index,root=panel()){
+  function drawReferent(index,root=panel(),selection='preferred'){
     if(!root)return false;
     const snap=currentSnapshot()||{},meta=snap.rowPositionMeta?.[index]||snap.rowActiveLayout?.positions?.[index]||{};
-    if(craftedReadingActive()||surfaceReadingSession||recursionActive()||meta.cardSource==='physical'||String(meta.linkTo??'')!=='')return openAttune(index);
-    return drawInto(focusItem(index,root),index);
+    if(polarityRound(index)&&nextUndrawnNativeIndex(root)!==index)return false;
+    if((selection==='preferred'&&craftedReadingActive())||surfaceReadingSession||recursionActive()||meta.cardSource==='physical'||String(meta.linkTo??'')!=='')return openAttune(index,false,selection);
+    return drawInto(focusItem(index,root),index,selection);
   }
-  async function drawNextLogical(root=panel()) {
+  async function drawNextLogical(root=panel(),selection='preferred') {
     if (!root || !canDraw() || activeDraw || openingKeyActive()) return;
     if (recursionActive()) {
       const session=ensureRecursionSession();
       const next=recursionNextCardIndex(session?.level||1);
-      if (next!=null) { openAttune(next); return; }
+      if (next!=null) { openAttune(next,false,selection); return; }
       if (session?.level<recursionDepthCount() && recursionTriadComplete(session.level)) {
         const last=recursionTriadIndices(session.level).slice(-1)[0];
         if (Number.isInteger(last) && cardAt(last)) {
@@ -6001,7 +6031,7 @@
       return;
     }
     const next=nextUndrawnNativeIndex(root);
-    if (next!=null) { drawReferent(next,root); return; }
+    if (next!=null) { drawReferent(next,root,selection); return; }
     if (configuredPositionCount()>0) {
       if(surfaceReadingSession)maybeGenerateSurfaceFollowups(root);
       return;
@@ -6011,7 +6041,7 @@
     if (!draw || draw.disabled) return;
     const target=currentCardCount(root);
     activeDraw=true;
-    try{const committed=await pickFromDeck((picked,input,method,faceDown)=>{if(!canDraw()||!optionsBridge()?.draw?.(picked,input,method,{targetIndex:target,faceDown}))return false;zoomExtents();return true;},target);if(!committed)return;}finally{activeDraw=false;ensureBoardChrome(panel());}
+    try{const committed=await pickFromDeck((picked,input,method,faceDown)=>{if(!canDraw()||!optionsBridge()?.draw?.(picked,input,method,{targetIndex:target,faceDown}))return false;zoomExtents();return true;},target,{selection});if(!committed)return;}finally{activeDraw=false;ensureBoardChrome(panel());}
   }
 
   function installLockedLayoutPointerGuards(root) {
@@ -6071,6 +6101,7 @@
     ensureBoardChrome(root);
     installPermanentControls(root);
     installBespokeContinuation(root);
+    syncDeckSpace(root);
     syncZoomToolbarVisibility(root);
     installPinchZoom(root);
     installReadingTextArea(root);
@@ -6168,7 +6199,7 @@
         if (isEmptyItem(item)) {
           event.preventDefault(); event.stopImmediatePropagation();
           if(!canDraw())return;
-          drawReferent(index,root);
+          drawReferent(index,root,'top');
           return;
         }
       }
@@ -6272,6 +6303,7 @@
     const reader=document.querySelector('.relphi-focus-reader');
     const attune=document.querySelector('.relphi-attune-reader');
     const target=event.target;
+    if(target?.matches?.('.card-row-drop-card')&&(event.key==='Enter'||event.key===' ')){event.preventDefault();target.click();return;}
     const editable=!!target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName || ''));
     if (attune && !editable && event.key==='ArrowRight') {
       const action=attune.querySelector('[data-attune-shared], [data-attune-random], [data-attune-confirm]:not(:disabled)');
