@@ -24,8 +24,7 @@ try{
       assert.equal(second.length,1);
       assert.notEqual(first[0],second[0]);
       await sky.selectOption('rainbow-a');
-      await page.locator('#drawRandomRowCard').click();
-      await page.locator('[data-prepare="use"]').click();
+      await page.locator('#relphiFanDeck').click();
       const fan=page.locator('.relphi-deck-fan-dialog');
       await fan.waitFor();
       const snap=()=>page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture());
