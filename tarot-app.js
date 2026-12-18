@@ -3761,7 +3761,7 @@
       };
     };
 
-    bind('drawRandomRowCard', () => window.RelphiDrawingBoardFlow ? window.RelphiDrawingBoardFlow.drawNext() : drawRandomRowCard());
+    bind('drawRandomRowCard', (_event,button) => window.RelphiDrawingBoardFlow ? window.RelphiDrawingBoardFlow.drawNext(button.closest('.relphi-deck-control')?'top':'preferred') : drawRandomRowCard());
     bind('undoShortList', () => undoShortList());
     bind('redoShortList', () => redoShortList());
     bind('clearShortListCardsOnly', () => window.RelphiDrawingBoardFlow ? window.RelphiDrawingBoardFlow.clearCards() : clearShortListCardsOnlyNative());
