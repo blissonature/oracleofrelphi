@@ -535,8 +535,10 @@
   }
 
   @media (max-width: 760px) {
+    .planetary-page { margin-top: 3rem; }
     .ph-summary-grid { grid-template-columns: 1fr; }
-    .ph-panel { padding: 1em; }
+    .ph-panel { padding: .75em; }
+    .ph-settings { padding: .6em .75em; }
     .ph-hour-nav { grid-template-columns: 1fr; }
   }
   .ph-moon-disc.southern-view {
@@ -1089,6 +1091,11 @@
   .ph-live-hour-label[hidden] { display: none; }
   .ph-live-hour-label { margin: 0; border-radius: 999px; padding: .2rem .48rem; color: #555; background: #f5f1ea; border: 1px solid #e9e2d9; font-size: .72rem; font-weight: 750; white-space: nowrap; }
   .ph-live-hour-label[data-mode="live"] { color: #325e35; background: #e9f2e7; border-color: #c7dec3; }
+  @media (max-width: 480px) {
+    .ph-hour-heading { gap: .2rem .4rem; }
+    .ph-hour-heading h1 { font-size: 1.3rem; }
+    .ph-tool-heading .planetary-subtitle { font-size: .78rem; }
+  }
   .ph-live-ruler-profiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; margin: .2rem auto .35rem; }
   .ph-hour-profile-only { grid-template-columns: minmax(0, 1fr); max-width: 100%; }
   .ph-day-ruler-profile-left { margin: .35rem auto .55rem; max-width: 18rem; }

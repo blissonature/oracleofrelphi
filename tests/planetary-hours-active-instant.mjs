@@ -29,6 +29,7 @@ try {
     const box=el=>el.getBoundingClientRect();
     return {title:heading.textContent,headings:document.querySelectorAll('main h1').length,inside:header.parentElement===center,brand:header.querySelector('.relphi-tool-brandline').textContent,subtitle:header.querySelector('.planetary-subtitle').textContent,settingsTop:box(document.getElementById('controls')).top,clockTop:box(document.getElementById('phPanelCurrentTime')).top,centerFirst:center.nextElementSibling===day,desktopOrder:box(day).right<=box(center).left&&box(center).right<=box(moon).left,mobileOrder:box(center).top<box(day).top&&box(day).top<box(moon).top,fit:header.scrollWidth<=header.clientWidth+1};
   });
+  console.log('Integrated header measurements',viewport.width,header);
   assert.equal(header.title,'Planetary Hours');
   assert.equal(header.headings,1);
   assert.equal(header.inside,true);
@@ -124,6 +125,21 @@ try {
   await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.RelphiPlanetaryHoursMoment?.read()?.instant);
   await check('1983-11-16','05:37','5:37 AM');
   console.log('PASS exact manual instant, final hour, preview reset, formatting, reload',viewport.width);
+  await page.locator('#settingsDetails').evaluate(el=>el.open=true);
+  await page.locator('#datePick').fill('2026-06-21');
+  await page.locator('#timePick').fill('12:00');
+  await page.locator('#applyDT').click();
+  await page.locator('#lat').fill('89');
+  await page.locator('#setLatLon').click();
+  assert.equal(await page.locator('#planetaryTimeUnavailable #phTimeHeading').isVisible(),true);
+  assert.equal(await page.locator('#heptagramHourLabel').isVisible(),false);
+  assert.equal(await page.locator('main h1').count(),1);
+  await page.locator('#lat').fill('40.7608');
+  await page.locator('#setLatLon').click();
+  assert.equal(await page.locator('.ph-living-heptagram-frame #phTimeHeading').isVisible(),true);
+  assert.equal(await page.locator('#heptagramHourLabel').isVisible(),true);
+  assert.equal(await page.locator('main h1').count(),1);
+  console.log('PASS single title retained and restored through unavailable solar cycle',viewport.width);
   await context.close();
  }
 }finally{await browser.close();}
