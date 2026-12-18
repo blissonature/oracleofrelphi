@@ -22,17 +22,17 @@
     --mercury:#277390;
     --moon:#58628a;
     max-width: 1100px;
-    margin: 4.5rem auto 2rem auto;
+    margin: 3.6rem auto 2rem;
     text-align: center;
   }
-  .planetary-page h1 {
-    margin-bottom: 0.25em;
+  @media (min-width: 1240px) {
+    .planetary-page { margin-top: .9rem; }
   }
   .planetary-subtitle {
-    max-width: 720px;
-    margin: 0.25rem auto 1.8rem auto;
+    margin: .18rem auto .35rem;
     color: #333;
-    line-height: 1.6;
+    font-size: .83rem;
+    line-height: 1.3;
     font-style: italic;
   }
   .ph-panel {
@@ -389,7 +389,9 @@
 
   .ph-settings {
     padding: 0.7em 1em;
+    margin: 0 auto .8rem;
   }
+  #daySummary { margin: .8rem auto 1.4em; }
   .ph-settings details > summary {
     cursor: pointer;
     display: flex;
@@ -533,7 +535,6 @@
   }
 
   @media (max-width: 760px) {
-    .planetary-page { margin-top: 4rem; }
     .ph-summary-grid { grid-template-columns: 1fr; }
     .ph-panel { padding: 1em; }
     .ph-hour-nav { grid-template-columns: 1fr; }
@@ -682,6 +683,11 @@
   .ph-aligned-list li { padding-left: .15rem; margin: .35rem 0; line-height: 1.4; }
   .ph-panel ul:not(.ph-aligned-list) { text-align: left; list-style-position: outside; padding-left: 1.25rem; }
   .ph-panel li { margin: .3rem 0; }
+  @media (min-width: 901px) {
+    .ph-summary-grid-consolidated > .ph-day-frame { grid-column: 1; grid-row: 1; }
+    .ph-summary-grid-consolidated > .ph-living-heptagram-frame { grid-column: 2; grid-row: 1; }
+    .ph-summary-grid-consolidated > .ph-moon-frame { grid-column: 3; grid-row: 1; }
+  }
   @media (max-width: 900px) { .ph-summary-grid-consolidated { grid-template-columns: 1fr !important; } }
 
 
@@ -1076,8 +1082,11 @@
   .ph-time-live { background: #111; }
   .ph-time-live:hover, .ph-time-live:focus { background: var(--relphi-red-dark); }
   .ph-heptagram-slider-row { flex: 1 1 100%; justify-content: center; font-weight: 800; font-size: .88rem; }
-  .ph-hour-heading { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: .35rem .65rem; margin: .05rem 0 .3rem; }
-  .ph-hour-frame-merged .ph-hour-heading h2 { margin: 0; font-size: clamp(1.15rem, 2vw, 1.5rem); line-height: 1.18; }
+  .ph-tool-heading { text-align: center; margin: 0 0 .25rem; }
+  .ph-hour-heading { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: .25rem .55rem; margin: 0; }
+  .ph-hour-heading h1 { margin: 0; font-size: clamp(1.45rem, 2.4vw, 2rem); line-height: 1.15; }
+  .ph-tool-heading .relphi-tool-brandline { margin: .08rem 0 .16rem; font-size: .75rem; line-height: 1.2; }
+  .ph-live-hour-label[hidden] { display: none; }
   .ph-live-hour-label { margin: 0; border-radius: 999px; padding: .2rem .48rem; color: #555; background: #f5f1ea; border: 1px solid #e9e2d9; font-size: .72rem; font-weight: 750; white-space: nowrap; }
   .ph-live-hour-label[data-mode="live"] { color: #325e35; background: #e9f2e7; border-color: #c7dec3; }
   .ph-live-ruler-profiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; margin: .2rem auto .35rem; }
@@ -1383,12 +1392,6 @@
 
   /* v320 mobile priority: the living instrument leads; day context follows compactly. */
   @media (max-width: 760px) {
-    .ph-summary-grid-consolidated > .ph-living-heptagram-frame { order: 1; }
-    .ph-summary-grid-consolidated > .ph-day-frame { order: 2; }
-    .ph-summary-grid-consolidated > .ph-moon-frame { order: 3; }
-    .ph-summary-grid-consolidated > .ph-wanderer-strip { order: 4; }
-    .ph-summary-grid-consolidated > .ph-sky-orientation-inline { order: 5; }
-
     .ph-day-frame { padding: .75rem; }
     .ph-day-frame h2 { font-size: 1.3rem; margin-bottom: .2rem; }
     .ph-day-frame .ph-calendar-date { font-size: 1rem; margin: 0 0 .45rem; }
@@ -1516,10 +1519,6 @@
 <body>
 <div id="nav-placeholder"></div>
 <main class="planetary-page">
-  <h1>Planetary <span class="red">Hours</span></h1>
-  <p class="relphi-tool-brandline">an Oracle of Relphi tool</p>
-  <p class="planetary-subtitle">A living heptagram, hour clock, and local sky guide.</p>
-
   <section class="ph-panel ph-settings" id="controls" aria-label="Planetary hours controls">
     <details id="settingsDetails">
       <summary><span>Where and when settings</span><span class="ph-settings-summary" id="settingsSummary">—</span></summary>
@@ -1562,22 +1561,15 @@
     </details>
   </section>
 
-  <p class="ph-panel" id="planetaryTimeUnavailable" hidden role="status">Planetary hours are unavailable here at this moment: a complete local sunrise-to-sunrise cycle could not be calculated. Choose another date or location.</p>
+  <section class="ph-panel" id="planetaryTimeUnavailable" hidden><p role="status">Planetary hours are unavailable here at this moment: a complete local sunrise-to-sunrise cycle could not be calculated. Choose another date or location.</p></section>
   <section class="ph-panel" id="daySummary">
     <div class="ph-summary-grid ph-summary-grid-merged ph-summary-grid-consolidated">
-      <div class="ph-day-frame">
-        <h2 class="ph-calendar-date" id="dayCalendarDate">—</h2>
-        <div class="ph-ruler-profile ph-day-ruler-profile-left" id="dayRulerProfile">
-          <img id="dayRulerPortrait" alt="" loading="lazy"/>
-          <div class="ph-day-ruler-photo-label"><strong id="dayRulerProfileName">—</strong><span class="ph-ruler-focus-line" id="dayRulerFocus">—</span></div>
-        </div>
-        <div class="ph-day-line"><p class="ph-tiny" id="dayRulerMeta">—</p></div>
-        <p id="sunTimes">—</p>
-        <p class="ph-tiny" id="bridgeInfo">—</p>
-        <a class="ph-current-wheel-card" id="phCurrentWheelCard" href="sky-chart.html#sky-calc" aria-label="Open this moment and location in Sky Chart"><h3>Current placements <span class="ph-current-wheel-jump" aria-hidden="true">↗</span></h3><div id="phCurrentWheel"></div></a>
-      </div>
       <div class="ph-hour-frame ph-hour-frame-merged ph-living-heptagram-frame">
-        <div class="ph-hour-heading"><h2 id="phTimeHeading">Planetary hour</h2><span class="ph-live-hour-label" id="heptagramHourLabel">—</span></div>
+        <header class="ph-tool-heading" id="phToolHeader">
+          <div class="ph-hour-heading"><h1 id="phTimeHeading">Planetary <span class="red">Hours</span></h1><span class="ph-live-hour-label" id="heptagramHourLabel">—</span></div>
+          <p class="relphi-tool-brandline">an Oracle of Relphi tool</p>
+          <p class="planetary-subtitle">A living heptagram, hour clock, and local sky guide.</p>
+        </header>
         <div class="ph-time-display-row"><div class="ph-panel-current-time" id="phPanelCurrentTime">--:--</div><button class="ph-time-format-toggle" id="timeFormatToggle" type="button" aria-pressed="false">12h</button></div>
         <div class="ph-hidden-hour-summary" hidden>
           <div id="topHourRuler">—</div>
@@ -1648,6 +1640,17 @@
           </div>
           <button class="ph-btn ph-hour-jump" id="topHourJump" type="button">Show in 24-hour list</button>
         </div>
+      </div>
+      <div class="ph-day-frame">
+        <h2 class="ph-calendar-date" id="dayCalendarDate">—</h2>
+        <div class="ph-ruler-profile ph-day-ruler-profile-left" id="dayRulerProfile">
+          <img id="dayRulerPortrait" alt="" loading="lazy"/>
+          <div class="ph-day-ruler-photo-label"><strong id="dayRulerProfileName">—</strong><span class="ph-ruler-focus-line" id="dayRulerFocus">—</span></div>
+        </div>
+        <div class="ph-day-line"><p class="ph-tiny" id="dayRulerMeta">—</p></div>
+        <p id="sunTimes">—</p>
+        <p class="ph-tiny" id="bridgeInfo">—</p>
+        <a class="ph-current-wheel-card" id="phCurrentWheelCard" href="sky-chart.html#sky-calc" aria-label="Open this moment and location in Sky Chart"><h3>Current placements <span class="ph-current-wheel-jump" aria-hidden="true">↗</span></h3><div id="phCurrentWheel"></div></a>
       </div>
       <div class="ph-moon-frame">
         <h2>Moon calendar</h2>
@@ -3106,7 +3109,13 @@
     if (el.settingsSummary) el.settingsSummary.textContent = (state.locationName || 'Manual place') + ' · ' + state.tz + ' · ' + (state.useSystem ? 'now' : dateInputValueFor(localNow(), state.tz) + ' ' + timeInputValueFor(localNow(), state.tz));
 
     const frame = computeDayFrame(instant, state.lat, state.lon, state.tz);
-    document.getElementById('planetaryTimeUnavailable').hidden = !!frame;
+    const unavailablePanel = document.getElementById('planetaryTimeUnavailable');
+    const instrumentPanel = document.querySelector('.ph-living-heptagram-frame');
+    const toolHeader = document.getElementById('phToolHeader');
+    const headerPanel = frame ? instrumentPanel : unavailablePanel;
+    if (toolHeader.parentElement !== headerPanel) headerPanel.prepend(toolHeader);
+    el.heptagramHourLabel.hidden = !frame;
+    unavailablePanel.hidden = !!frame;
     document.getElementById('daySummary').hidden = !frame;
     document.getElementById('tableSection').hidden = !frame;
     if (!frame) { activeContext = null; return; }

@@ -20,6 +20,26 @@ try {
     assert.equal(data.ctx.preview,false);
   };
   await check('1983-11-16','05:37','5:37 AM');
+  const header=await page.evaluate(()=>{
+    const heading=document.getElementById('phTimeHeading');
+    const header=document.getElementById('phToolHeader');
+    const center=document.querySelector('.ph-living-heptagram-frame');
+    const day=document.querySelector('.ph-day-frame');
+    const moon=document.querySelector('.ph-moon-frame');
+    const box=el=>el.getBoundingClientRect();
+    return {title:heading.textContent,headings:document.querySelectorAll('main h1').length,inside:header.parentElement===center,brand:header.querySelector('.relphi-tool-brandline').textContent,subtitle:header.querySelector('.planetary-subtitle').textContent,settingsTop:box(document.getElementById('controls')).top,clockTop:box(document.getElementById('phPanelCurrentTime')).top,centerFirst:center.nextElementSibling===day,desktopOrder:box(day).right<=box(center).left&&box(center).right<=box(moon).left,mobileOrder:box(center).top<box(day).top&&box(day).top<box(moon).top,fit:header.scrollWidth<=header.clientWidth+1};
+  });
+  assert.equal(header.title,'Planetary Hours');
+  assert.equal(header.headings,1);
+  assert.equal(header.inside,true);
+  assert.equal(header.brand,'an Oracle of Relphi tool');
+  assert.equal(header.subtitle,'A living heptagram, hour clock, and local sky guide.');
+  assert.ok(header.settingsTop<100,'Settings start above the fold');
+  assert.ok(header.clockTop<300,'Clock remains near the top');
+  assert.ok(header.centerFirst&&header.fit);
+  assert.ok(viewport.width===390?header.mobileOrder:header.desktopOrder);
+  console.log('PASS integrated single title, compact top spacing, responsive panel order',viewport.width,header);
+
   const moon=page.locator('#wandererGrid [data-sky-body="Moon"]');
   await moon.waitFor();
   await page.locator('#moonZodiacPosition strong').waitFor();
