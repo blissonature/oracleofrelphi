@@ -25,8 +25,8 @@ try{
         await click(page.locator('#relphiApplyOptions'));
         await click(page.locator('.relphi-board-toast-action'));
         await click(page.locator('.relphi-attune-reader').getByRole('button',{name:'Draw Card'}));
-      }else await click(page.locator('#drawRandomRowCard'));
-      await click(page.locator('[data-prepare="use"]'));
+        await click(page.locator('[data-prepare="use"]'));
+      }else await click(page.locator('#relphiFanDeck'));
       const fan=page.locator('.relphi-deck-fan-dialog');
       await fan.waitFor();
       for(let i=0;i<count;i++)await fan.locator('[data-fan-index="'+i+'"]').press('Enter');
