@@ -1649,6 +1649,7 @@
     const available=optionsBridge()?.drawLimit?.(meta.drawScope||snapshot.rowDrawScope||'full')!==0;
     const complete=configuredPositionCount()>0&&nextUndrawnNativeIndex(root)==null;
     draw.disabled=!canDraw()||activeDraw||!available||complete;
+    draw.setAttribute('aria-disabled',String(draw.disabled));
     dock.querySelector('#relphiFanDeck').disabled=draw.disabled||!!(meta.allowRepeats??snapshot.rowAllowRepeats);
     const remaining=snapshot.rowDrawAudit?(snapshot.rowDrawDeck?.length||0):Math.max(1,78-currentCardCount(root));
     dock.style.setProperty('--deck-thickness',Math.max(3,Math.min(18,remaining/78*18))+'px');
@@ -6150,7 +6151,7 @@
     root.querySelector('.relphi-bespoke-continue')?.remove();
     const bespoke=bespokeEditingAllowed(root)&&craftedReadingActive();
     const draw=root.querySelector('#drawRandomRowCard');
-    if(draw&&bespoke){
+    if(draw&&bespoke&&!draw.closest('.relphi-deck-control')){
       const complete=nextUndrawnNativeIndex(root)==null;
       if(complete)draw.disabled=true;
       draw.setAttribute('aria-disabled',String(draw.disabled));
