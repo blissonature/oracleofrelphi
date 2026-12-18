@@ -1644,10 +1644,14 @@
     if(back&&draw.querySelector('img').getAttribute('src')!==back)draw.querySelector('img').src=back;
     draw.title='Draw the top card';draw.setAttribute('aria-label',draw.title);
     dock.append(draw,shuffle);
-    const snapshot=currentSnapshot()||{},available=optionsBridge()?.drawLimit?.()!==0;
+    const snapshot=currentSnapshot()||{},next=nextUndrawnNativeIndex(root)??currentCardCount(root);
+    const meta=snapshot.rowPositionMeta?.[next]||snapshot.rowActiveLayout?.positions?.[next]||{};
+    const available=optionsBridge()?.drawLimit?.(meta.drawScope||snapshot.rowDrawScope||'full')!==0;
     const complete=configuredPositionCount()>0&&nextUndrawnNativeIndex(root)==null;
     draw.disabled=!canDraw()||activeDraw||!available||complete;
-    dock.querySelector('#relphiFanDeck').disabled=draw.disabled||!!snapshot.rowAllowRepeats;
+    dock.querySelector('#relphiFanDeck').disabled=draw.disabled||!!(meta.allowRepeats??snapshot.rowAllowRepeats);
+    const remaining=snapshot.rowDrawAudit?(snapshot.rowDrawDeck?.length||0):Math.max(1,78-currentCardCount(root));
+    dock.style.setProperty('--deck-thickness',Math.max(3,Math.min(18,remaining/78*18))+'px');
     dock.hidden=!!workspace.querySelector('.relphi-deck-fan-dialog,.relphi-felt-prompt');
   }
   function layoutDeckSpace(root=panel()){
@@ -5556,9 +5560,10 @@
       return result;
     }finally{transfers.forEach(({node})=>node.remove());}
   }
-  async function pickFromDeck(commit, targetIndex,{shuffleOnly=null,selection='preferred'}={}) {
+  async function pickFromDeck(commit, targetIndex,{shuffleOnly=null,selection='preferred',landingIndex=targetIndex}={}) {
     closeAttune();
     dismissReadingRecord();
+    layoutDeckSpace(panel());
     const interaction=optionsBridge()?.interactionInput?.();
     closeFocus({acknowledge:true,advanceSurface:false});
     if(!shuffleOnly&&!optionsBridge()?.deckPrepared?.()&&selection!=='preferred')optionsBridge()?.acceptDeck?.();
@@ -5575,7 +5580,7 @@
     const snap=currentSnapshot()||{},prefs=drawUIPrefs();
     const top=!shuffleOnly&&(selection==='top'||snap.rowAllowRepeats||(selection==='preferred'&&!prefs.fan));
     const reduced=!prefs.animations||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if(top)return dealFromDeck([{img:panel()?.querySelector('.relphi-deck-control #drawRandomRowCard img')}],commit,0,interaction,'top',targetIndex,reduced);
+    if(top)return dealFromDeck([{img:panel()?.querySelector('.relphi-deck-control #drawRandomRowCard img')}],commit,0,interaction,'top',landingIndex,reduced);
     const presentation=shuffleOnly||optionsBridge()?.fanPresentation?.(interaction,targetIndex);
     const count=presentation?.count||0,limit=shuffleOnly?0:presentation?.limit||0;
     if(!count||(!shuffleOnly&&!limit))return false;
@@ -5692,7 +5697,7 @@
         const sources=picks.map((i,rank)=>({img:buttons[i].button.firstElementChild,angle:buttons[i].angle,rank}));
         let result=false;
         try{
-          result=await dealFromDeck(sources,(...args)=>{dialog.style.visibility='hidden';return commit(...args);},picks,interaction,'fan',targetIndex,reduce);
+          result=await dealFromDeck(sources,(...args)=>{dialog.style.visibility='hidden';return commit(...args);},picks,interaction,'fan',landingIndex,reduce);
         }finally{finish(result);}
       };
       if(multi){title.textContent='Choose cards';instruction.textContent=selectionInstruction();}if(!shuffleOnly)updateReferent();
@@ -6001,7 +6006,7 @@
         if(!canDraw()||!optionsBridge()?.draw?.(picked,input,method,{targetIndex,faceDown}))return false;
         if(targetIndex!==drawnIndex)prefabBridge()?.swapPositionSlots?.(drawnIndex,targetIndex);
         zoomExtents();return true;
-      },targetIndex,{selection});
+      },targetIndex,{selection,landingIndex:drawnIndex});
       if(!committed)return;
     }finally{activeDraw=false;ensureBoardChrome(panel());}
   }
@@ -6012,6 +6017,7 @@
     if(!root)return false;
     const snap=currentSnapshot()||{},meta=snap.rowPositionMeta?.[index]||snap.rowActiveLayout?.positions?.[index]||{};
     if(polarityRound(index)&&nextUndrawnNativeIndex(root)!==index)return false;
+    if(!craftedReadingActive()&&freeDrawMethod==='physical')return openAttune(index,true,selection);
     if((selection==='preferred'&&craftedReadingActive())||surfaceReadingSession||recursionActive()||meta.cardSource==='physical'||String(meta.linkTo??'')!=='')return openAttune(index,false,selection);
     return drawInto(focusItem(index,root),index,selection);
   }
@@ -6144,8 +6150,8 @@
     const draw=root.querySelector('#drawRandomRowCard');
     if(draw&&bespoke){
       const complete=nextUndrawnNativeIndex(root)==null;
-      draw.disabled=complete;
-      draw.setAttribute('aria-disabled',String(complete));
+      if(complete)draw.disabled=true;
+      draw.setAttribute('aria-disabled',String(draw.disabled));
       draw.title=complete?'All Bespoke questions have cards.':'Draw the next Bespoke card';
     }
     if(!bespoke)return;
