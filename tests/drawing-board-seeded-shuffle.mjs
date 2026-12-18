@@ -240,6 +240,97 @@ try{
       console.log('Continuous flexible riffle, bridge and settle verified at '+viewport.width+'×'+viewport.height);
     }finally{await page.close();}
   }
+  // Portrait mode is the same physical timeline on the other card axis.
+  // Set the preference through the real Settings UI, then tap the deck to
+  // repeat: neither the audited deck nor the renderer may rotate a packet.
+  for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
+    const mobile=viewport.width<700;
+    const page=await browser.newPage({viewport,hasTouch:mobile,reducedMotion:'no-preference'});
+    page.setDefaultTimeout(45000);
+    const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    const act=locator=>mobile?locator.tap():locator.click();
+    const snap=()=>page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture());
+    try{
+      await page.goto(preview||base+'/drawing-board.html');
+      const shuffle=page.locator('#relphiShuffleDeck'),dialog=page.locator('.relphi-deck-fan-dialog');
+      await shuffle.waitFor();
+      await act(page.locator('#relphiBoardSettingsButton'));
+      const reversals=page.locator('#relphiFreeReversals');
+      assert.equal(await reversals.isChecked(),true);
+      await reversals.uncheck();
+      await act(page.locator('#relphiConfirmFreeSettings'));
+      assert.equal((await snap()).rowAllowReversals,false);
+      for(let round=1;round<=2;round++){
+        await page.evaluate(({saveFrames})=>{
+          window.__portraitObservation=new Promise(resolve=>{
+            let canvas=null,details=null;
+            const frames=[],images={};
+            const tick=()=>{
+              canvas ||= document.querySelector('[data-flexible-shuffle]');
+              if(!canvas){requestAnimationFrame(tick);return;}
+              if(!canvas.isConnected){resolve({frames,images,details});return;}
+              if(!details){
+                const cards=[...canvas.parentElement.querySelectorAll('[data-fan-index]')];
+                const back=new URL(window.RelphiDrawingBoardOptionsBridge.cardBackPath(),document.baseURI).href;
+                details={count:cards.length,concealed:cards.every(c=>c.disabled&&getComputedStyle(c).visibility==='hidden'&&c.querySelector('img').src===back)};
+              }
+              const d=canvas.dataset;
+              const f={phase:d.shufflePhase,roll:Number(d.shuffleRoll),left:Number(d.leftPacketRoll),right:Number(d.rightPacketRoll),bend:Number(d.shuffleBend),min:Number(d.shuffleMinOverlap),max:Number(d.shuffleMaxOverlap),spread:Number(d.shuffleSpread),pitch:Number(d.shufflePitch)};
+              frames.push(f);
+              if(saveFrames&&f.phase==='split'&&!images.split&&f.spread>.98){
+                // Inspect actual opaque pixels in each half of the canvas.
+                // A false telemetry value cannot make landscape cards pass.
+                const {width:w,height:h}=canvas;
+                const pixels=canvas.getContext('2d').getImageData(0,0,w,h).data;
+                details.packetBounds=[0,1].map(side=>{
+                  let x0=w,y0=h,x1=-1,y1=-1;
+                  for(let y=0;y<h;y++)for(let x=Math.floor(side*w/2);x<Math.floor((side+1)*w/2);x++){
+                    if(pixels[(y*w+x)*4+3]<128)continue;
+                    x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);
+                  }
+                  return {w:x1-x0+1,h:y1-y0+1};
+                });
+                images.split=canvas.toDataURL('image/png');
+              }
+              if(saveFrames&&f.phase==='bridge'&&f.bend>.85&&!images.bridge)images.bridge=canvas.toDataURL('image/png');
+              requestAnimationFrame(tick);
+            };requestAnimationFrame(tick);
+          });
+        },{saveFrames:!!evidenceDir});
+        await act(round===1?shuffle:dialog.getByRole('button',{name:'Riffle the deck again'}));
+        const observation=await page.evaluate(()=>Promise.race([window.__portraitObservation,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Portrait shuffle canvas timeout')),30000))]));
+        const {frames,details,images}=observation;
+        assert.equal(details.count,78);assert.equal(details.concealed,true);
+        assert.deepEqual([...new Set(frames.map(f=>f.phase))],['split','riffle','bridge','cascade','tap','set-down']);
+        assert.ok(frames.every(f=>Math.abs(f.roll)<.01),'Portrait cards never turn');
+        assert.ok(frames.filter(f=>f.phase==='split').every(f=>f.left===0&&f.right===0),'Both packets remain upright as they separate');
+        const rf=frames.filter(f=>f.phase==='riffle');
+        assert.ok(rf.some(f=>f.bend>.15&&f.bend<.8),'Portrait long edges visibly flex');
+        assert.ok(rf.at(-1).min>=.08&&rf.at(-1).min<=.13&&rf.at(-1).max>=.47&&rf.at(-1).max<=.501,'Insertion is relative to portrait card width, not height');
+        assert.ok(frames.some(f=>f.phase==='bridge'&&f.bend>.85));
+        assert.ok(frames.some(f=>f.phase==='tap'&&f.pitch<.24&&f.spread<.001));
+        assert.ok(frames.filter(f=>f.phase==='set-down').every(f=>f.spread<.001));
+        if(evidenceDir){
+          assert.ok(details.packetBounds?.every(b=>b.w>0&&b.h>b.w*1.3),'Actual painted packets are portrait: '+JSON.stringify(details.packetBounds));
+          const {writeFile}=await import('node:fs/promises');
+          await mkdir(evidenceDir,{recursive:true});
+          for(const name of ['split','bridge']){
+            assert.ok(images[name],'Rendered portrait evidence frame exists: '+name);
+            await writeFile(evidenceDir+'/'+viewport.width+'-portrait-'+round+'-'+name+'.png',Buffer.from(images[name].split(',')[1],'base64'));
+          }
+        }
+        const state=await snap();verify(state);
+        assert.equal(state.rowShuffleCount,round);
+        assert.equal(state.rowDrawAudit.events.at(-1).reversals,false);
+        assert.equal(state.rowDrawAudit.events.at(-1).rotation.length,0);
+        assert.ok(state.rowDrawDeck.every(card=>!card.reversed));
+      }
+      await act(dialog.getByRole('button',{name:'Finish shuffling'}));
+      await dialog.waitFor({state:'detached'});
+      assert.deepEqual(errors,[]);
+      console.log('PASS portrait riffle and repeated riffle, upright cards, bridge, table tap, replay '+viewport.width+'px');
+    }finally{await page.close();}
+  }
   if(!motionOnly){
   // Real picker preference: opting out never closes or changes the current fan.
   for(const viewport of [{width:1280,height:900},{width:390,height:844}]){

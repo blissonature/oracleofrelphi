@@ -2522,7 +2522,7 @@
     state.rowDrawAudit.events.push({type:kind,input,algorithm:ROW_SHUFFLE_VERSION,cut,order,rotation:{offset,length},reversals:!!state.rowAllowReversals,repeats:!!state.rowAllowRepeats});
     state.rowShuffled=true;
     if(kind==='initial'||kind==='manual')state.rowShuffleCount=(Number(state.rowShuffleCount)||0)+1;
-    return {count:n,cut,order,rotation:{offset,length},shuffled:true};
+    return {count:n,cut,order,rotation:{offset,length},reversals:!!state.rowAllowReversals,shuffled:true};
   }
   function ensureRowDrawDeck(input=rowInteractionInput(),shuffle=true){
     if([ROW_SHUFFLE_VERSION,LEGACY_ROW_SHUFFLE_VERSION].includes(state.rowDrawAudit?.version)&&state.rowDrawDeckSignature===state.rowDrawAudit.version)return null;
@@ -2625,7 +2625,7 @@
     queueDrawingBoardSave();
     const source=rowEligibleEntries(scope),count=source.length;
     const full=count===state.rowDrawDeck.length;
-    return {count,limit:rowFanBatchLimit(targetIndex,scope),cut:full&&fresh?fresh.cut:0,order:full&&fresh?fresh.order:[],shuffled:!!(full&&fresh)};
+    return {...(full&&fresh&&fresh.count===count?fresh:{cut:0,order:[],shuffled:false}),count,limit:rowFanBatchLimit(targetIndex,scope)};
   }
   function rowFanFace(index,targetIndex=state.shortList.length){
     const entry=rowEligibleEntries(positionDrawScope(targetIndex))[index],card=cardById(entry?.cardId);

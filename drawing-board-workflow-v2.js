@@ -5720,13 +5720,19 @@
           title.textContent='Riffle shuffle';instruction.textContent='Dividing and interleaving the deck';
           // The audited order remains authoritative. A single transient
           // canvas presents those same face-down cards from split to rest.
-          const offset=Math.min(cardH*.52,Math.max(cardH*.25,(stageW-cardH)/2));
+          // The same audited riffle bends across whichever edge meets the
+          // other packet. No reversals: portrait cards, long edges inward.
+          // Reversals: opposing quarter-turns, short edges inward.
+          const horizontal=presentation.reversals;
+          const riffleWidth=horizontal?cardW:cardH,riffleLength=horizontal?cardH:cardW;
+          const rasterRoll=horizontal?0:90;
+          const offset=Math.min(riffleLength*.52,Math.max(riffleLength*.25,(stageW-riffleLength)/2));
           const split=buttons.map((entry,rank)=>{
             const source=presentation.order[rank],sourceSide=source<presentation.cut?-1:1;
             const rot=presentation.rotation,rotated=!!(rot&&source>=rot.offset&&source<rot.offset+rot.length);
-            // Position the packets so their upper short edges turn outward.
+            // With reversals, position the turned packets with their upper short edges outward.
             // Spatial placement is independent of their audited source order.
-            const side=rot?.length?(rotated?1:-1):sourceSide;
+            const side=horizontal?(rotated?1:-1):sourceSide;
             return {entry,rank,side,sourceSide,source,rotated};
           });
           const back=buttons[0].button.firstElementChild;
@@ -5742,7 +5748,7 @@
             // loop now blits each card once rather than writing 936 transforms
             // and causing style/layout/paint work on every browser frame.
             const segments=24,levels=40,peak=1.30,joinLevel=6,joined=peak*joinLevel/levels;
-            const pad=cardH*.32,spriteW=cardW+2*pad,spriteH=cardH+2*pad;
+            const pad=riffleLength*.32,spriteW=riffleWidth+2*pad,spriteH=riffleLength+2*pad;
             const raster=Math.min(dpr,300/cardH),cache=new Map();
             const clamp01=t=>Math.max(0,Math.min(1,t));
             // Separate physical timing curves, all with zero endpoint velocity.
@@ -5754,14 +5760,16 @@
             const spring=t=>{t=clamp01(t);return 1-Math.pow(1-t,4)*(1+4*t);};
             const mix=(a,b,t)=>a+(b-a)*t;
             const hand=card=>card.rotated?-1:1;
-            const angle=card=>card.rotated?90:-90;
+            const angle=card=>horizontal?(card.rotated?90:-90):0;
             const key=(kind,h,tip,level)=>kind+':'+h+':'+tip+':'+level;
             // Rasterize the whole selected back once before slicing it. SVG
             // source-rectangle behavior otherwise varies with intrinsic size.
             const flatSurface=document.createElement('canvas');
-            flatSurface.width=Math.ceil(cardW*raster);flatSurface.height=Math.ceil(cardH*raster);
+            flatSurface.width=Math.ceil(riffleWidth*raster);flatSurface.height=Math.ceil(riffleLength*raster);
             const flatCtx=flatSurface.getContext('2d');flatCtx.scale(raster,raster);
-            flatCtx.beginPath();flatCtx.roundRect(0,0,cardW,cardH,4);flatCtx.clip();flatCtx.drawImage(back,0,0,cardW,cardH);
+            flatCtx.beginPath();flatCtx.roundRect(0,0,riffleWidth,riffleLength,4);flatCtx.clip();
+            flatCtx.translate(riffleWidth/2,riffleLength/2);flatCtx.rotate(rasterRoll*Math.PI/180);
+            flatCtx.drawImage(back,-cardW/2,-cardH/2,cardW,cardH);
             const sprite=(kind,h,tip,level)=>{
               const id=key(kind,h,tip,level);
               if(cache.has(id))return cache.get(id);
@@ -5769,24 +5777,24 @@
               surface.width=Math.ceil(spriteW*raster);surface.height=Math.ceil(spriteH*raster);
               const g=surface.getContext('2d');g.scale(raster,raster);g.translate(pad,pad);
               const q=level/levels;
-              // The inward short edge rises during the riffle. At q=1
+              // The inward edge rises during the riffle. At q=1
               // the flex is exactly the shallow bow that starts the bridge.
               const bend=kind==='riffle'?joined*deliberate(q):peak*q,k=2*bend;
-              const lift=kind==='riffle'?cardH*.23*Math.sin(Math.PI*q):0;
+              const lift=kind==='riffle'?riffleLength*.23*Math.sin(Math.PI*q):0;
               const width=1-.24*bend/peak;
               const point=u=>{
-                const arc=k<.00001?0:cardH*.95*(Math.cos(k*u)-Math.cos(k*.5))/k;
-                const y=k<.00001?cardH*(u+.5):cardH*(.5+Math.sin(k*u)/k);
+                const arc=k<.00001?0:riffleLength*.95*(Math.cos(k*u)-Math.cos(k*.5))/k;
+                const y=k<.00001?riffleLength*(u+.5):riffleLength*(.5+Math.sin(k*u)/k);
                 const inner=(1+tip*2*u)/2;
                 return [h*(arc+lift*inner*inner),y];
               };
-              const step=cardH/segments,sourceStep=flatSurface.height/segments;
+              const step=riffleLength/segments,sourceStep=flatSurface.height/segments;
               let a=point(-.5);
               for(let j=0;j<segments;j++){
                 const b=point((j+1)/segments-.5),overlap=j===segments-1?0:.55;
-                g.save();g.transform(width,0,(b[0]-a[0])/step,(b[1]-a[1])/step,a[0]+cardW*(1-width)/2,a[1]);
-                g.drawImage(flatSurface,0,j*sourceStep,flatSurface.width,sourceStep*(1+overlap/step),0,0,cardW,step+overlap);
-                g.fillStyle='rgba(220,205,180,.55)';g.fillRect(0,0,.7,step+overlap);g.fillRect(cardW-.7,0,.7,step+overlap);
+                g.save();g.transform(width,0,(b[0]-a[0])/step,(b[1]-a[1])/step,a[0]+riffleWidth*(1-width)/2,a[1]);
+                g.drawImage(flatSurface,0,j*sourceStep,flatSurface.width,sourceStep*(1+overlap/step),0,0,riffleWidth,step+overlap);
+                g.fillStyle='rgba(220,205,180,.55)';g.fillRect(0,0,.7,step+overlap);g.fillRect(riffleWidth-.7,0,.7,step+overlap);
                 g.restore();a=b;
               }
               cache.set(id,surface);return surface;
@@ -5831,31 +5839,30 @@
               const h=hand(card),tip=-card.side*h;
               let level=Math.round(Math.max(0,Math.min(1,amount))*levels);
               if(kind==='riffle'&&level===levels){kind='bridge';level=joinLevel;}
-              ctx.save();ctx.translate(stageW/2+x,stageH/2+y+depth);ctx.scale(1,pitch);ctx.rotate(roll*Math.PI/180);
+              ctx.save();ctx.translate(stageW/2+x,stageH/2+y+depth);ctx.scale(1,pitch);ctx.rotate((roll-rasterRoll)*Math.PI/180);
               if(level===0){
-                ctx.drawImage(flatSurface,-cardW/2,-cardH/2,cardW,cardH);
+                ctx.drawImage(flatSurface,-riffleWidth/2,-riffleLength/2,riffleWidth,riffleLength);
               }else{
                 const surface=cache.get(key(kind,h,kind==='riffle'?tip:0,level));
-                ctx.drawImage(surface,-cardW/2-pad,-cardH/2-pad,spriteW,spriteH);
+                ctx.drawImage(surface,-riffleWidth/2-pad,-riffleLength/2-pad,spriteW,spriteH);
               }
               ctx.restore();
             }
-            // Packet separation itself establishes orientation: turn the
-            // chosen reversed packet clockwise and the other counterclockwise.
-            // No extra half-turn is needed after the packets are separated.
+            // With reversals, separation establishes the opposed orientations.
+            // Without reversals neither packet needs to turn at all.
             const splitTime=780,flexTime=380,riffleSpan=1020,releaseTime=480;
             const riffleStart=splitTime,riffleEnd=riffleStart+flexTime+riffleSpan+releaseTime;
             const bridgeRise=800,bridgeSpan=720,bridgeRelease=780;
-            const bridgeEnd=riffleEnd+bridgeRise+bridgeSpan+bridgeRelease,settleTime=820,settleEnd=bridgeEnd+settleTime;
+            const bridgeEnd=riffleEnd+bridgeRise+bridgeSpan+bridgeRelease,settleTime=horizontal?820:0,settleEnd=bridgeEnd+settleTime;
             const tapLift=420,tapStrike=240,tapBounce=280,tapEnd=settleEnd+tapLift+tapStrike+tapBounce;
             const setDownTime=650,total=tapEnd+setDownTime;
             const layer=card=>card.rank/Math.max(1,count-1);
-            const packetY=card=>-cardH*.055*(card.sourceSide<0?card.source/Math.max(1,presentation.cut-1):(card.source-presentation.cut)/Math.max(1,count-presentation.cut-1));
+            const packetY=card=>-riffleLength*.055*(card.sourceSide<0?card.source/Math.max(1,presentation.cut-1):(card.source-presentation.cut)/Math.max(1,count-presentation.cut-1));
             // Insertion varies from a small 10% overlap to at most half a
             // card. Transverse staggering exposes more individual corners.
             // This geometry is presentation only, never a new random draw.
-            const joinedX=card=>card.side*cardH*(1-mix(.10,.50,card.insertion))/2;
-            const joinedY=card=>cardH*(-.085*layer(card)+.024*Math.sin(card.rank*2.39996));
+            const joinedX=card=>card.side*riffleLength*(1-mix(.10,.50,card.insertion))/2;
+            const joinedY=card=>riffleLength*(-.085*layer(card)+.024*Math.sin(card.rank*2.39996));
             const residual=.24;
             const finalTurn=-angle(split[count-1]); // the visible top finishes upright
             // Rotate the entire loose packet, then tip it onto its short edge.
@@ -5932,11 +5939,11 @@
               // Observe actual painted center geometry for browser acceptance;
               // thickness is a visual projection, not loose card alignment.
               const xs=centers.map(p=>p.x),ys=centers.map(p=>p.y);
-              canvas.dataset.shuffleSpread=(Math.hypot(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))/cardH).toFixed(4);
+              canvas.dataset.shuffleSpread=(Math.hypot(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))/riffleLength).toFixed(4);
               const left=centers.filter(p=>p.side<0).map(p=>p.x),right=centers.filter(p=>p.side>0).map(p=>p.x);
               if(left.length&&right.length){
-                canvas.dataset.shuffleMinOverlap=(1-(Math.max(...right)-Math.min(...left))/cardH).toFixed(4);
-                canvas.dataset.shuffleMaxOverlap=(1-(Math.min(...right)-Math.max(...left))/cardH).toFixed(4);
+                canvas.dataset.shuffleMinOverlap=(1-(Math.max(...right)-Math.min(...left))/riffleLength).toFixed(4);
+                canvas.dataset.shuffleMaxOverlap=(1-(Math.min(...right)-Math.max(...left))/riffleLength).toFixed(4);
               }
               canvas.dataset.shufflePitch=phasePitch.toFixed(4);
               canvas.dataset.shuffleContact=(phaseContact/cardH).toFixed(4);
