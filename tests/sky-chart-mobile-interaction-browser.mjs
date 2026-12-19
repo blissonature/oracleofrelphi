@@ -31,7 +31,23 @@ for (const width of [1280,390,320]) {
     const layout=await lab.evaluate(n=>{const r=n.getBoundingClientRect();return{left:r.left,right:r.right,viewport:innerWidth,scroll:n.scrollWidth,client:n.clientWidth}});
     assert.ok(layout.left>=-1&&layout.right<=layout.viewport+1&&layout.scroll<=layout.client+1,JSON.stringify(layout));
     assert.equal(await learnPage.locator('[data-learn-angle]').count(),2);
-    await learnPage.waitForFunction(()=>[...document.querySelectorAll('[data-learn-angle]')].every(n=>n.querySelector('svg, path, text')&&!n.dataset.relphiGlyphError));
+    await learnPage.waitForFunction(()=>[...document.querySelectorAll('[data-layer="learn-angles"] [data-angle-axis="true"]')].length===4&&[...document.querySelectorAll('[data-layer="learn-angles"] [data-angle-axis="true"]')].every(n=>n.querySelector('[data-canonical-fit="registry-component"]')&&!n.dataset.relphiGlyphError&&window.RelphiSkyWheelSpec.role('A').angle.includes(Number(n.dataset.angleLane))));
+    await learnPage.getByRole('tab',{name:'Configurations',exact:true}).click();
+    const config=learnPage.locator('.sky-configuration-selector');
+    if(!await config.evaluate(n=>n.open))await config.locator('summary').click();
+    const all=config.locator('input[data-configuration-type="all"]');
+    if(await all.isChecked())await all.uncheck();
+    await config.locator('input[data-configuration-type="grand-trine"]').check();
+    await learnPage.waitForFunction(()=>document.querySelector('.sky-configuration-results-grid')?.children.length===1);
+    await config.locator('input[data-configuration-type="kite"]').check();
+    await learnPage.waitForFunction(()=>document.querySelector('.sky-configuration-results-grid')?.children.length===2);
+    await learnPage.locator('.sky-configuration-results-grid [data-configuration-type="grand-trine"]').click();
+    const selected=learnPage.locator('.sky-configuration-match-row.is-selected');
+    await selected.waitFor({state:'visible'});
+    const key=await selected.getAttribute('data-configuration-match'),prior=await selected.innerText();
+    await lab.locator('[data-learn-angle-slider="midheaven"]').fill('100');
+    await learnPage.waitForFunction(({key,prior})=>{const row=document.querySelector('.sky-configuration-match-row.is-selected');return row?.dataset.configurationMatch===key&&row.innerText!==prior},{key,prior});
+    assert.deepEqual((await snapshot()).aspects,before.aspects);
     if(mobile)assert.equal(await lab.evaluate(n=>n.parentElement.id),'skyFoundationComparison');
     console.log('LEARN_HOUSE_GEOMETRY_PASS',width,JSON.stringify(layout));
   } finally { await learnPage.close(); }
