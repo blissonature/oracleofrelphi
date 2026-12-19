@@ -298,6 +298,7 @@ const domains=['Yod','Heh','Vav','Heh-final'];
       await page.locator('#crowleyInvoke').click();
       await waitPhase('cut',1);
       await page.locator('#crowleyMakeCut').click();
+      await verifyCutAnimation(1);
       await waitPhase('domain-test',1);
       await page.locator('#crowleyTestDomain').click();
       await waitPhase('failed',1);
