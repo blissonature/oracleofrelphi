@@ -124,7 +124,7 @@
   }
   function commitLearnNumber(core,field){
     const kind=field.dataset.learnNumber,startup=window.RelphiSkyStartupMode,raw=field.value.trim(),value=Number(raw),limit=startup.learnLatitudeLimit;
-    const valid=/^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$/.test(raw)&&Number.isFinite(value)&&(kind==='latitude'?Math.abs(value)<=limit:value>=0&&value<=360);
+    const valid=/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)&&Number.isFinite(value)&&(kind==='latitude'?Math.abs(value)<=limit:value>=0&&value<=360);
     if(valid)setLearnCoordinate(kind,kind==='latitude'?Number(value.toFixed(2)):Number(value.toFixed(2))%360);
     syncLearnLab(core,field);
     if(!valid){const error=core.querySelector('[data-learn-error]');error.textContent=kind==='latitude'?'Enter a signed latitude from −'+limit+'° to '+limit+'°.':'Enter a longitude from 0° to 360°.';error.hidden=false}
