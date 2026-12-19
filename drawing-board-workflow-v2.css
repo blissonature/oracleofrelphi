@@ -15,6 +15,25 @@
 #shortListPanel .drawing-board-mode-switch>button.is-active{border-bottom-color:var(--relphi-board-red)!important;color:#a61712!important}
 #shortListPanel .drawing-board-mode-switch>button:focus-visible{outline:2px solid var(--relphi-board-red)!important;outline-offset:-2px!important}
 #shortListPanel .drawing-board-board-mode{display:block}
+/* One native felt and the existing ritual guide, never a second card renderer.
+   Keep the 37-card ring and its readable consultation in separate grid cells. */
+#shortListPanel .drawing-board-board-mode:has(>#crowleyHarmonicGuide[data-opening-phase="reading"]){
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,35%);gap:.6rem;align-items:start;
+  --relphi-felt-height:clamp(28rem,76svh,49rem);
+}
+#shortListPanel .drawing-board-board-mode:has(>#crowleyHarmonicGuide[data-opening-phase="reading"])>*{grid-column:1/-1}
+#shortListPanel .drawing-board-board-mode:has(>#crowleyHarmonicGuide[data-opening-phase="reading"])>.card-row-workspace{grid-column:1;order:1}
+#shortListPanel .drawing-board-board-mode:has(>#crowleyHarmonicGuide[data-opening-phase="reading"])>#crowleyHarmonicGuide{
+  grid-column:2;order:2;align-self:start;max-height:var(--relphi-felt-height);overflow:auto;overscroll-behavior:contain;margin:0;
+}
+@media(max-width:850px){
+  #shortListPanel .drawing-board-board-mode:has(>#crowleyHarmonicGuide[data-opening-phase="reading"]){
+    grid-template-columns:minmax(0,1fr);--relphi-felt-height:clamp(17rem,96vw,37rem);
+  }
+  #shortListPanel .drawing-board-board-mode:has(>#crowleyHarmonicGuide[data-opening-phase="reading"])>#crowleyHarmonicGuide{
+    grid-column:1;max-height:none;overflow:visible;
+  }
+}
 #shortListPanel.relphi-referents-mode .drawing-board-board-mode{display:none!important}
 #shortListPanel .relphi-global-board-actions{position:relative!important;z-index:1900!important;display:flex!important;align-items:center!important;gap:.45rem!important;flex-wrap:wrap!important;width:calc(100% - 1rem)!important;margin:.5rem .5rem .35rem!important;pointer-events:auto!important;touch-action:manipulation!important}
 #shortListPanel .relphi-global-board-actions>button{position:relative!important;z-index:1!important;min-height:2.35rem!important;margin:0!important;padding:.44rem .78rem!important;border:1.5px solid var(--relphi-board-ink)!important;border-radius:8px!important;background:#fff!important;color:var(--relphi-board-ink)!important;font:inherit!important;font-size:.79rem!important;font-weight:850!important;line-height:1!important;box-shadow:none!important;white-space:nowrap!important;pointer-events:auto!important;touch-action:manipulation!important}
@@ -25,7 +44,7 @@
 
 #shortListPanel .card-row-more-options{display:none!important}
 #shortListPanel .card-row-action-staging{display:none!important}
-#shortListPanel .card-row-workspace{position:relative!important;isolation:isolate!important;width:100%!important;height:clamp(28rem,62svh,40rem)!important;min-height:clamp(28rem,62svh,40rem)!important;max-height:clamp(28rem,62svh,40rem)!important;overflow:clip!important;border:1px solid rgba(17,17,17,.14)!important;border-radius:14px!important;background-color:var(--row-table-bg,#7d1f28)!important;background-image:var(--row-table-image,none)!important;background-position:center!important;background-size:cover!important;touch-action:pan-x pan-y!important}
+#shortListPanel .card-row-workspace{position:relative!important;isolation:isolate!important;width:100%!important;height:var(--relphi-felt-height,clamp(28rem,62svh,40rem))!important;min-height:var(--relphi-felt-height,clamp(28rem,62svh,40rem))!important;max-height:var(--relphi-felt-height,clamp(28rem,62svh,40rem))!important;overflow:clip!important;border:1px solid rgba(17,17,17,.14)!important;border-radius:14px!important;background-color:var(--row-table-bg,#7d1f28)!important;background-image:var(--row-table-image,none)!important;background-position:center!important;background-size:cover!important;touch-action:pan-x pan-y!important}
 #shortListPanel .card-row-workspace.relphi-is-pinching,#shortListPanel .card-row-workspace.relphi-is-pinching *{touch-action:none!important;user-select:none!important;-webkit-user-select:none!important}
 #shortListPanel .card-row-workspace>.short-list-row.card-row-board{position:absolute!important;inset:0 auto auto 0!important;margin:0!important;padding:0!important;overflow:visible!important;background:transparent!important;transform-origin:0 0!important}
 #shortListPanel .card-row-workspace>.short-list-row.card-row-board>.card-row-item{position:absolute!important;width:var(--row-envelope-w,174px)!important;min-width:var(--row-envelope-w,174px)!important;max-width:var(--row-envelope-w,174px)!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important;transform:rotate(var(--row-card-rotation,0deg)) scale(var(--row-card-scale,1))!important;transform-origin:50% 50%!important}
@@ -159,7 +178,7 @@
   #shortListPanel .relphi-sacred-card-source{grid-template-columns:1fr!important}
   #shortListPanel .relphi-surface-readiness-message{align-items:stretch!important;flex-direction:column!important}
   #shortListPanel .relphi-surface-readiness-message button{width:100%!important}
-  #shortListPanel .card-row-workspace{height:clamp(23rem,58svh,36rem)!important;min-height:clamp(23rem,58svh,36rem)!important;max-height:clamp(23rem,58svh,36rem)!important}
+  #shortListPanel .card-row-workspace{height:var(--relphi-felt-height,clamp(23rem,58svh,36rem))!important;min-height:var(--relphi-felt-height,clamp(23rem,58svh,36rem))!important;max-height:var(--relphi-felt-height,clamp(23rem,58svh,36rem))!important}
   #shortListPanel .card-row-drawing-board>summary{padding-left:3.6rem!important}
   #shortListPanel .card-row-workspace-toolbar.relphi-board-controller{left:.4rem!important;bottom:.4rem!important;max-width:calc(100% - .8rem)!important;padding:.3rem!important;gap:.25rem!important}
   #shortListPanel .relphi-zoom-row{gap:.22rem!important}

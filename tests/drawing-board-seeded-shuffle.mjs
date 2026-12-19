@@ -129,8 +129,8 @@ try{
               if(f.phase==='riffle'&&f.minOverlap>=.09&&f.maxOverlap>=.48&&!images.riffle)names.push('riffle');
               if(f.phase==='bridge'&&f.bend>.86&&!images.bridge)names.push('bridge');
               if(f.phase==='settle'&&Math.abs(f.roll)<5&&!images.loose)names.push('loose');
-              if(f.phase==='tap'&&f.pitch<.24&&f.spread<.001&&!images.tap)names.push('tap');
-              if(f.phase==='set-down'&&f.pitch>.96&&!images.rest)names.push('rest');
+              if(f.phase==='square'&&f.pitch===1&&f.spread<.02&&!images.square)names.push('square');
+              if(f.phase==='rest'&&f.pitch===1&&!images.rest)names.push('rest');
               for(const name of names)images[name]=canvas.toDataURL('image/png');
             }
             requestAnimationFrame(tick);
@@ -148,7 +148,7 @@ try{
       const timed=frames.filter(f=>Number.isFinite(f.elapsed));
       const measuredRate=(timed.at(-1).elapsed-timed[0].elapsed)/(timed.at(-1).timestamp-timed[0].timestamp);
       assert.ok(Math.abs(measuredRate-2)<.15,'Default animation clock runs at twice the original speed: '+measuredRate);
-      assert.deepEqual([...new Set(frames.map(f=>f.phase))],['split','riffle','bridge','cascade','settle','tap','set-down']);
+      assert.deepEqual([...new Set(frames.map(f=>f.phase))],['split','riffle','bridge','cascade','settle','square','rest']);
       const splitting=frames.filter(f=>f.phase==='split');
       const direction=Math.sign(splitting.at(-1).roll);
       assert.ok(splitting.some(f=>Math.abs(f.roll)>20&&Math.abs(f.roll)<70),'Packet turns while moving apart');
@@ -156,13 +156,13 @@ try{
       assert.ok(Math.abs(splitting.at(-1).roll)>75,'Split ends lengthwise before the riffle');
       assert.ok(splitting.some(f=>f.left<-20&&f.right>20),'Both packets turn outward while separating');
       assert.ok(splitting.at(-1).left<-75&&splitting.at(-1).right>75,'Opposed quarter-turns end lengthwise');
-      const riffle=frames.filter(f=>f.phase==='riffle'),bridge=frames.filter(f=>f.phase==='bridge'),cascade=frames.filter(f=>f.phase==='cascade'),settle=frames.filter(f=>f.phase==='settle'),tap=frames.filter(f=>f.phase==='tap'),setDown=frames.filter(f=>f.phase==='set-down');
+      const riffle=frames.filter(f=>f.phase==='riffle'),bridge=frames.filter(f=>f.phase==='bridge'),cascade=frames.filter(f=>f.phase==='cascade'),settle=frames.filter(f=>f.phase==='settle'),square=frames.filter(f=>f.phase==='square'),rest=frames.filter(f=>f.phase==='rest');
       assert.ok(riffle.some(f=>f.bend>.15&&f.bend<.8),'Riffle must flex before releasing');
       assert.ok(riffle.every(f=>Math.abs(Math.abs(f.roll)-90)<.1),'Riffle remains lengthwise, from left to right');
       assert.ok(bridge.some(f=>f.bend>.85),'Bridge reaches a pronounced arch');
       assert.ok(cascade.some(f=>f.bend>.1&&f.bend<.7),'Arch progressively releases');
       assert.ok(settle.some(f=>Math.abs(f.roll)>25&&Math.abs(f.roll)<65),'Final turn has intermediate frames');
-      assert.ok(Math.abs(settle.at(-1).roll)<10,'Deck turns upright before the table tap');
+      assert.ok(Math.abs(settle.at(-1).roll)<10,'Deck turns upright before planar squaring');
       const endRiffle=riffle.at(-1);
       assert.ok(endRiffle.minOverlap>=.08&&endRiffle.minOverlap<=.13,'Smallest insertion is about a tenth of a card: '+endRiffle.minOverlap);
       assert.ok(endRiffle.maxOverlap>=.47&&endRiffle.maxOverlap<=.501,'Largest insertion is no more than half a card: '+endRiffle.maxOverlap);
@@ -170,19 +170,18 @@ try{
       const loose=cascade.at(-1).spread;
       assert.ok(loose>.15&&loose<.30&&loose<endRiffle.spread*.35,'Bridge partly aligns the deck, retaining loose corners: '+loose);
       assert.ok(settle.every(f=>f.spread>.15),'Turning the gathered deck must not prematurely square it');
-      assert.ok(tap.some(f=>f.pitch<.27&&f.spread>.02&&f.contact<.48),'Deck lifts onto short edge while still loose');
-      assert.ok(tap.some(f=>f.pitch<.24&&f.spread<.001&&f.contact>.475),'Deck fully squares at the table tap');
-      assert.ok(setDown.every(f=>f.spread<.001&&Math.abs(f.contact-.5)<.001),'Deck stays square while lowering onto the same contact edge');
-      assert.ok(setDown.some(f=>f.pitch>.4&&f.pitch<.8)&&setDown.at(-1).pitch>.96,'Squared deck visibly lowers flat before renderer handoff');
+      assert.ok(square.some(f=>f.spread>.02)&&square.at(-1).spread<.02,'Loose cards visibly converge to one stack');
+      assert.ok([...settle,...square,...rest].every(f=>f.pitch===1&&Math.abs(f.contact-.5)<.001),'No deck bow or tilt after the bridge');
+      assert.ok(rest.every(f=>f.spread<.001),'Deck rests flat and square');
       if(evidenceDir){
         const {writeFile}=await import('node:fs/promises');
         await mkdir(evidenceDir,{recursive:true});
-        for(const name of ['riffle','bridge','loose','tap','rest']){
+        for(const name of ['riffle','bridge','loose','square','rest']){
           assert.ok(observation.images[name],'Rendered evidence frame exists: '+name);
           await writeFile(evidenceDir+'/'+viewport.width+'-'+name+'.png',Buffer.from(observation.images[name].split(',')[1],'base64'));
         }
       }
-      console.log('PASS variable insertion, partial bridge alignment, short-edge table tap, squared set-down '+viewport.width+'px');
+      console.log('PASS variable insertion, partial bridge alignment, flat square and rest '+viewport.width+'px');
       // Sample actual frame velocities: a linear turn would fail this test.
       // Compare average speed over the central portion with the endpoints.
       const easedTurn=(samples,label)=>{
@@ -196,13 +195,11 @@ try{
       assert.ok(riffle.length>=12&&cascade.length>=12&&settle.length>=5,'Motion needs multiple presented frames per phase');
       const gaps=frames.slice(1).map((f,i)=>f.timestamp-frames[i].timestamp).sort((a,b)=>a-b);
       console.log('Full-motion '+viewport.width+'×'+viewport.height+': '+frames.length+' frames, median '+gaps[Math.floor(gaps.length/2)].toFixed(1)+'ms, p95 '+gaps[Math.floor(gaps.length*.95)].toFixed(1)+'ms');
-      const done=dialog.getByRole('button',{name:'Finish shuffling'});
-      await done.waitFor();await page.waitForFunction(()=>!document.querySelector('[data-flexible-shuffle]')&&!document.querySelector('[data-fan-cancel]').disabled);
-      const top=dialog.getByRole('button',{name:'Riffle the deck again'});
-      assert.equal(await top.locator('img').evaluate(img=>getComputedStyle(img).visibility),'visible');
+      await dialog.waitFor({state:'detached'});
+      await shuffle.waitFor({state:'visible'});
       const before=await page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture());
       verify(before);assert.equal(before.rowShuffleCount,1);
-      if(viewport.width<700)await top.tap();else await top.click();
+      if(viewport.width<700)await shuffle.tap();else await shuffle.click();
       await canvas.waitFor();assert.equal(await speed.inputValue(),'2');
       await page.waitForFunction(()=>Number(document.querySelector('[data-flexible-shuffle]')?.dataset.shuffleTime)>100);
       const clock=()=>canvas.evaluate(c=>({time:Number(c.dataset.shuffleTime),wall:performance.now()}));
@@ -227,14 +224,13 @@ try{
       assert.ok(next.time>=prior.time&&next.time-prior.time<=2*(next.wall-prior.wall)+100,'Speed change preserves the current pose');
       const rate=await canvas.evaluate(c=>new Promise(resolve=>{const start=Number(c.dataset.shuffleTime),wall=performance.now();const tick=()=>{const elapsed=performance.now()-wall;if(elapsed>=200)resolve((Number(c.dataset.shuffleTime)-start)/elapsed);else requestAnimationFrame(tick);};requestAnimationFrame(tick);}));
       assert.ok(Math.abs(rate-1)<.25,'Slider adjusts the running animation clock: '+rate);
-      await page.waitForFunction(()=>!document.querySelector('[data-flexible-shuffle]')&&!document.querySelector('[data-fan-cancel]').disabled);
-      await done.click();
+      await dialog.waitFor({state:'detached'});
       const after=await page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture());
       verify(after);assert.equal(after.rowShuffleCount,2);assert.equal(await dialog.count(),0);
       await page.reload();await shuffle.waitFor();
       const resume=page.locator('[data-sacred-reading-resume]');if(await resume.isVisible())await resume.click();
       await shuffle.click();await speed.waitFor();assert.equal(await speed.inputValue(),'1');
-      await speed.fill('2');await done.click();
+      await speed.fill('2');await dialog.waitFor({state:'detached'});
       console.log('PASS default 2×, live speed adjustment, no clock jump, persistence '+viewport.width);
       assert.deepEqual(errors,[]);
       console.log('Continuous flexible riffle, bridge and settle verified at '+viewport.width+'×'+viewport.height);
@@ -297,19 +293,19 @@ try{
             };requestAnimationFrame(tick);
           });
         },{saveFrames:!!evidenceDir});
-        await act(round===1?shuffle:dialog.getByRole('button',{name:'Riffle the deck again'}));
+        await act(shuffle);
         const observation=await page.evaluate(()=>Promise.race([window.__portraitObservation,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Portrait shuffle canvas timeout')),30000))]));
         const {frames,details,images}=observation;
         assert.equal(details.count,78);assert.equal(details.concealed,true);
-        assert.deepEqual([...new Set(frames.map(f=>f.phase))],['split','riffle','bridge','cascade','tap','set-down']);
+        assert.deepEqual([...new Set(frames.map(f=>f.phase))],['split','riffle','bridge','cascade','square','rest']);
         assert.ok(frames.every(f=>Math.abs(f.roll)<.01),'Portrait cards never turn');
         assert.ok(frames.filter(f=>f.phase==='split').every(f=>f.left===0&&f.right===0),'Both packets remain upright as they separate');
         const rf=frames.filter(f=>f.phase==='riffle');
         assert.ok(rf.some(f=>f.bend>.15&&f.bend<.8),'Portrait long edges visibly flex');
         assert.ok(rf.at(-1).min>=.08&&rf.at(-1).min<=.13&&rf.at(-1).max>=.47&&rf.at(-1).max<=.501,'Insertion is relative to portrait card width, not height');
         assert.ok(frames.some(f=>f.phase==='bridge'&&f.bend>.85));
-        assert.ok(frames.some(f=>f.phase==='tap'&&f.pitch<.24&&f.spread<.001));
-        assert.ok(frames.filter(f=>f.phase==='set-down').every(f=>f.spread<.001));
+        assert.ok(frames.filter(f=>f.phase==='square'||f.phase==='rest').every(f=>f.pitch===1));
+        assert.ok(frames.filter(f=>f.phase==='rest').every(f=>f.spread<.001));
         if(evidenceDir){
           assert.ok(details.packetBounds?.every(b=>b.w>0&&b.h>b.w*1.3),'Actual painted packets are portrait: '+JSON.stringify(details.packetBounds));
           const {writeFile}=await import('node:fs/promises');
@@ -319,16 +315,16 @@ try{
             await writeFile(evidenceDir+'/'+viewport.width+'-portrait-'+round+'-'+name+'.png',Buffer.from(images[name].split(',')[1],'base64'));
           }
         }
+        await dialog.waitFor({state:'detached'});
         const state=await snap();verify(state);
         assert.equal(state.rowShuffleCount,round);
         assert.equal(state.rowDrawAudit.events.at(-1).reversals,false);
         assert.equal(state.rowDrawAudit.events.at(-1).rotation.length,0);
         assert.ok(state.rowDrawDeck.every(card=>!card.reversed));
       }
-      await act(dialog.getByRole('button',{name:'Finish shuffling'}));
       await dialog.waitFor({state:'detached'});
       assert.deepEqual(errors,[]);
-      console.log('PASS portrait riffle and repeated riffle, upright cards, bridge, table tap, replay '+viewport.width+'px');
+      console.log('PASS portrait riffle and repeated riffle, upright cards, bridge, planar square, replay '+viewport.width+'px');
     }finally{await page.close();}
   }
   if(!motionOnly){

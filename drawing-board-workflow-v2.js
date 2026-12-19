@@ -26,7 +26,6 @@
   let suppressStripClickUntil = 0;
   let selectedReadingIndex = -1;
   let activeDraw = false;
-  let repeatRiffle = null;
   let deckSpaceKey = '';
   let openTool = '';
   let transformEditingUnlocked = false;
@@ -990,10 +989,10 @@
     syncCardConsultation(root);
     if(draw){drawActions.appendChild(draw);}
     let shuffle=root.querySelector('#relphiShuffleDeck');
-    if(!shuffle){shuffle=document.createElement('button');shuffle.type='button';shuffle.id='relphiShuffleDeck';shuffle.textContent='Shuffle';shuffle.onclick=async()=>{if(repeatRiffle){repeatRiffle();return;}if(activeDraw||!canDraw())return;const input=optionsBridge()?.interactionInput?.();activeDraw=true;try{if(await openShuffleStage(optionsBridge()?.shuffle?.(input)))optionsBridge()?.acceptDeck?.();}finally{activeDraw=false;ensureBoardChrome(panel());}};}
+    if(!shuffle){shuffle=document.createElement('button');shuffle.type='button';shuffle.id='relphiShuffleDeck';shuffle.textContent='Shuffle';shuffle.onclick=async()=>{if(activeDraw||!canDraw())return;const input=optionsBridge()?.interactionInput?.();activeDraw=true;try{if(await openShuffleStage(optionsBridge()?.shuffle?.(input)))optionsBridge()?.acceptDeck?.();}finally{activeDraw=false;ensureBoardChrome(panel());}};}
     const drawSnap=currentSnapshot()||{},riffles=Number(drawSnap.rowShuffleCount)||0;
     shuffle.hidden=configuringCrafted()||openingKeyActive()||(freeMode&&freeDrawMethod==='physical');
-    shuffle.disabled=riffles>=22||(activeDraw&&!repeatRiffle);
+    shuffle.disabled=riffles>=22||activeDraw;
     shuffle.title='Riffle shuffle · '+riffles+' of 22';shuffle.setAttribute('aria-label',shuffle.title);
     drawActions.insertBefore(shuffle,draw||null);
     if(draw&&freeMode&&freeDrawMethod!=='physical')draw.disabled=optionsBridge()?.drawLimit?.()===0;
@@ -1664,9 +1663,9 @@
     const area={x:g,y:g,w:Math.max(1,W-2*g),h:usableH};
     if(!dock&&!stage)return {area,key:W+'x'+H+'|none'};
     const extent=narrow?Math.min(usableH*.72,stage?Math.max(236,usableH*.66):150):stage?Math.max(280,(W-3*g)*.54):148;
-    const instrument=narrow?{x:g,y:g+usableH-extent,w:area.w,h:extent}:{x:g,y:g,w:extent,h:usableH};
+    const instrument=narrow?{x:g,y:g+usableH-extent,w:area.w,h:extent}:{x:W-g-extent,y:g,w:extent,h:usableH};
     if(narrow)area.h=Math.max(1,usableH-extent-g);
-    else{area.x=g+extent+g;area.w=Math.max(1,W-area.x-g);}
+    else{area.w=Math.max(1,instrument.x-g-area.x);}
     if(dock){
       const width=Math.min(78,Math.max(52,(instrument.h-44)*500/866),instrument.w-44);
       const height=width*866/500;
@@ -1711,8 +1710,9 @@
     // Fit from the sacred board's upper-left corner instead of centering the spread
     // inside the remaining canvas. The tiny reveal is intentional: enough board to
     // register as a surface, without wasting the first view on empty gutter.
-    snapshot.rowPanX = Math.round(x-bounds.minX*zoom);
-    snapshot.rowPanY = Math.round(y-bounds.minY*zoom);
+    const ritual=openingKeyActive();
+    snapshot.rowPanX = Math.round(x-bounds.minX*zoom+(ritual?Math.max(0,(availableW-contentW*zoom)/2):0));
+    snapshot.rowPanY = Math.round(y-bounds.minY*zoom+(ritual?Math.max(0,(availableH-contentH*zoom)/2):0));
     return bridge.applyGeometry({rowZoom:snapshot.rowZoom,rowPanX:snapshot.rowPanX,rowPanY:snapshot.rowPanY});
   }
 
@@ -5528,8 +5528,7 @@
 
   function isEmptyItem(item) { return !!item && !item.querySelector('[data-row-card]') && item.classList.contains('card-row-placeholder-item'); }
   async function openShuffleStage(presentation){
-    while(presentation){const action=await pickFromDeck(null,null,{shuffleOnly:presentation});if(action?.type!=='again')return action==='done';presentation=optionsBridge()?.shuffle?.(action.input);}
-    return false;
+    return !!presentation && await pickFromDeck(null,null,{shuffleOnly:presentation})==='done';
   }
   // Transfer concealed artwork from the actual deck or chosen fan positions.
   // One native commit produces all destinations before any simultaneous flights.
@@ -5596,7 +5595,7 @@
       const fan=dialog.querySelector('[data-deck-fan]');
       const footer=dialog.querySelector('[data-fan-cancel]').parentElement;
       const confirm=document.createElement('button');confirm.type='button';confirm.className='primary';confirm.textContent='Deal';confirm.disabled=true;confirm.hidden=!multi;if(!shuffleOnly)footer.append(confirm);
-      if(shuffleOnly){const done=footer.querySelector('[data-fan-cancel]');done.textContent='Done';done.disabled=true;done.setAttribute('aria-label','Finish shuffling');}
+      if(shuffleOnly){const done=footer.querySelector('[data-fan-cancel]');done.hidden=true;done.disabled=true;}
       const selectedLabel=footer.querySelector('[aria-live]');
       if(multi&&selection==='preferred'){
         const preference=document.createElement('label');preference.className='relphi-fan-preference';
@@ -5667,7 +5666,7 @@
       const indexAt=(x,y)=>{const hit=document.elementFromPoint(x,y)?.closest('[data-fan-index]');return hit&&fan.contains(hit)?Number(hit.dataset.fanIndex):-1;};
       const title=dialog.querySelector('[data-fan-title]'),instruction=dialog.querySelector('[data-fan-instruction]');
       const animate=async(el,frames,options)=>{try{await el.animate(frames,options).finished;}catch(_){}};
-      const finish=result=>{if(finished)return;finished=true;if(shuffleOnly)repeatRiffle=null;dialog.remove();const settled=syncDeckSpace(panel(),true);syncCardConsultation();ensureBoardChrome(panel());Promise.resolve(settled).then(()=>resolve(result));};
+      const finish=result=>{if(finished)return;finished=true;dialog.remove();const settled=syncDeckSpace(panel(),true);syncCardConsultation();ensureBoardChrome(panel());Promise.resolve(settled).then(()=>resolve(result));};
       dialog.addEventListener('cancel',event=>{event.preventDefault();if(!dialog.dataset.picking)finish(null);});
       dialog.querySelector('[data-fan-cancel]').onclick=()=>finish(shuffleOnly?'done':null);
       for(let i=0;i<count;i++){
@@ -5704,7 +5703,7 @@
         }finally{finish(result);}
       };
       if(multi){title.textContent='Choose cards';instruction.textContent=selectionInstruction();}if(!shuffleOnly)updateReferent();
-      const finishShuffleAnimation=()=>{ready=true;title.textContent='Deck shuffled';instruction.textContent='Click Shuffle or tap the deck to riffle again, or choose Done.';const riffles=currentSnapshot()?.rowShuffleCount||0;selectedLabel.textContent=riffles+' of 22 riffles';const done=footer.querySelector('[data-fan-cancel]');done.disabled=false;if(riffles<22){repeatRiffle=()=>{if(ready&&!finished)finish({type:'again',input:optionsBridge()?.interactionInput?.()});};const top=buttons[buttons.length-1]?.button;if(top){top.disabled=false;top.removeAttribute('aria-hidden');top.tabIndex=0;top.setAttribute('aria-label','Riffle the deck again');top.onclick=repeatRiffle;}}ensureBoardChrome(panel());};
+      const finishShuffleAnimation=()=>finish('done');
       fan.style.touchAction='none';
       fan.onpointermove=event=>{if(shuffleOnly||!ready||dialog.dataset.picking)return;highlight(indexAt(event.clientX,event.clientY));};
       fan.onpointerleave=()=>{if(!gesture)highlight(-1);};
@@ -5712,7 +5711,7 @@
       fan.onpointerup=event=>{if(gesture!==event.pointerId)return;const index=indexAt(event.clientX,event.clientY);gesture=null;if(fan.hasPointerCapture(event.pointerId))fan.releasePointerCapture(event.pointerId);if(index>=0)buttons[index].button.click();else highlight(-1);};
       fan.onpointercancel=()=>{gesture=null;highlight(-1);};
       syncCardConsultation();
-      dialog.querySelector('[data-fan-cancel]').focus();
+      dialog.querySelector(shuffleOnly?'input[type=range]':'[data-fan-cancel]')?.focus();
       if(!reduce&&count>1&&buttons[0].button.animate){
         (async()=>{
           await fitMotion;if(finished)return;
@@ -5854,8 +5853,7 @@
             const riffleStart=splitTime,riffleEnd=riffleStart+flexTime+riffleSpan+releaseTime;
             const bridgeRise=800,bridgeSpan=720,bridgeRelease=780;
             const bridgeEnd=riffleEnd+bridgeRise+bridgeSpan+bridgeRelease,settleTime=horizontal?820:0,settleEnd=bridgeEnd+settleTime;
-            const tapLift=420,tapStrike=240,tapBounce=280,tapEnd=settleEnd+tapLift+tapStrike+tapBounce;
-            const setDownTime=650,total=tapEnd+setDownTime;
+            const squareTime=550,squareEnd=settleEnd+squareTime,total=squareEnd+220;
             const layer=card=>card.rank/Math.max(1,count-1);
             const packetY=card=>-riffleLength*.055*(card.sourceSide<0?card.source/Math.max(1,presentation.cut-1):(card.source-presentation.cut)/Math.max(1,count-presentation.cut-1));
             // Insertion varies from a small 10% overlap to at most half a
@@ -5865,22 +5863,16 @@
             const joinedY=card=>riffleLength*(-.085*layer(card)+.024*Math.sin(card.rank*2.39996));
             const residual=.24;
             const finalTurn=-angle(split[count-1]); // the visible top finishes upright
-            // Rotate the entire loose packet, then tip it onto its short edge.
-            // The contact point stays fixed on the felt as the squared deck
-            // is lowered; pitch is a projection of the same cards, not a
-            // second stack or a new shuffle.
-            const gathered=(card,turn,loose,pitch,contact)=>{
+            // Square in the fixed overhead plane. No tipping, bounce or bow.
+            const gathered=(card,turn,loose)=>{
               const rad=turn*Math.PI/180,dx=joinedX(card)*residual*loose,dy=joinedY(card)*residual*loose;
-              const x=dx*Math.cos(rad)-dy*Math.sin(rad);
-              const y=(dx*Math.sin(rad)+dy*Math.cos(rad))*pitch+contact-cardH*pitch/2;
-              const thickness=-(1-layer(card))*cardH*.035*(1-pitch);
-              flat(card,x,y,angle(card)+turn,pitch,thickness);
+              flat(card,dx*Math.cos(rad)-dy*Math.sin(rad),dx*Math.sin(rad)+dy*Math.cos(rad),angle(card)+turn);
             };
             let phase='';
             const setPhase=name=>{
               if(name===phase)return;phase=name;canvas.dataset.shufflePhase=name;
-              title.textContent=name==='bridge'||name==='cascade'?'Bridge':name==='settle'||name==='tap'?'Squaring the deck':name==='set-down'?'Setting the deck down':'Riffle shuffle';
-              instruction.textContent=name==='riffle'?'Flexing and releasing the inward edges':name==='bridge'?'Arching the interleaved deck':name==='cascade'?'Releasing the arch and gathering the cards':name==='settle'?'Turning the loosely gathered deck':name==='tap'?'Tapping the short edge on the felt':name==='set-down'?'Lowering the squared deck to rest':'Dividing and orienting the packets';
+              title.textContent=name==='bridge'||name==='cascade'?'Bridge':name==='settle'||name==='square'?'Squaring the deck':name==='rest'?'Deck squared':'Riffle shuffle';
+              instruction.textContent=name==='riffle'?'Flexing and releasing the inward edges':name==='bridge'?'Arching the interleaved deck':name==='cascade'?'Releasing the arch and gathering the cards':name==='settle'?'Turning the loosely gathered deck':name==='square'?'Aligning the cards flat on the felt':name==='rest'?'Returning to the deck':'Dividing and orienting the packets';
             };
             const render=t=>{
               ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,stageW,stageH);
@@ -5913,28 +5905,13 @@
               }else if(t<settleEnd){
                 setPhase('settle');const q=deliberate((t-bridgeEnd)/settleTime),turn=finalTurn*q;
                 phaseRoll=angle(split[count-1])+turn;
-                for(const card of visibleCards)gathered(card,turn,1,1,phaseContact);
-              }else if(t<tapEnd){
-                setPhase('tap');const local=t-settleEnd;
-                let loose=1;
-                if(local<tapLift){
-                  const q=deliberate(local/tapLift);
-                  phasePitch=mix(1,.22,q);phaseContact=cardH*(.5-.13*q);
-                }else if(local<tapLift+tapStrike){
-                  const q=clamp01((local-tapLift)/tapStrike);
-                  phasePitch=.22;phaseContact=cardH*(.5-.13*(1-q*q));
-                  // Square only on the final approach to the contact plane.
-                  loose=1-deliberate((q-.82)/.18);
-                }else{
-                  const q=clamp01((local-tapLift-tapStrike)/tapBounce);
-                  phasePitch=.22;phaseContact=cardH*(.5-.027*Math.sin(Math.PI*q)*(1-q));
-                  loose=0;
-                }
-                for(const card of visibleCards)gathered(card,finalTurn,loose,phasePitch,phaseContact);
+                for(const card of visibleCards)gathered(card,turn,1);
+              }else if(t<squareEnd){
+                setPhase('square');const q=deliberate((t-settleEnd)/squareTime);
+                for(const card of visibleCards)gathered(card,finalTurn,1-q);
               }else{
-                setPhase('set-down');const q=deliberate((t-tapEnd)/setDownTime);
-                phasePitch=mix(.22,1,q);
-                for(const card of visibleCards)gathered(card,finalTurn,0,phasePitch,phaseContact);
+                setPhase('rest');
+                for(const card of visibleCards)gathered(card,finalTurn,0);
               }
               // Observe actual painted center geometry for browser acceptance;
               // thickness is a visual projection, not loose card alignment.

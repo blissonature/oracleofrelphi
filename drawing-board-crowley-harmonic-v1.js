@@ -546,6 +546,7 @@
   function renderPhase(box){
     if(cutPresentation)return;
     if(!box)return;
+    box.dataset.openingPhase=phase;
     const gate=box.querySelector('#crowleyDomainGate');
     gate.hidden=!(phase==='domain'||phase==='invocation'||phase==='cut'||phase==='domain-test'||(phase==='failed'&&operation===1&&attemptFailed));
     if(!gate.hidden){

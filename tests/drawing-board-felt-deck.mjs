@@ -48,14 +48,13 @@ try{
       assert.equal(await card(0).getAttribute('data-row-face-down'),'true');
       // Bottom edge riffles the actual remaining deck while the board stays visible.
       await tap(bottom);await stage.waitFor();assert.equal(await stage.getAttribute('data-deck-stage'),'shuffle');
-      const done=stage.getByRole('button',{name:'Finish shuffling'});
-      await page.waitForFunction(()=>{const b=document.querySelector('[data-deck-stage] [data-fan-cancel]');return b&&!b.disabled;});
       await assertFitted();
+      await stage.waitFor({state:'detached'});await ready();
       const shuffled=await snap();
       assert.equal(shuffled.shortList[0],first.shortList[0]);
       assert.equal(shuffled.rowShuffleCount,1);
       assert.equal(shuffled.rowDrawDeck.length,first.rowDrawDeck.length);
-      await tap(done);await stage.waitFor({state:'detached'});await ready();
+      assert.equal(await dock.isVisible(),true,'Automatic return to the three-zone deck');
       // Left edge opens an explicit fan; cancellation never consumes a card.
       await tap(left);await stage.waitFor();
       assert.equal(await stage.getAttribute('data-deck-stage'),'fan');

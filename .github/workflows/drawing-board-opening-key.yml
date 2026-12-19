@@ -1,0 +1,42 @@
+name: Drawing Board complete Opening of the Key
+on:
+  pull_request:
+    paths:
+      - drawing-board-workflow-v2.js
+      - drawing-board-workflow-v2.css
+      - drawing-board-crowley-harmonic-v1.js
+      - tarot-app.js
+      - tests/drawing-board-opening-key-browser.test.js
+      - .github/workflows/drawing-board-opening-key.yml
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [checkout, hosted]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Verify all five operations on desktop and mobile
+        env:
+          PREVIEW_REF: ${{ github.event.pull_request.head.sha }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          if [ "$TARGET" = checkout ]; then
+            python3 -m http.server 8000 >/tmp/relphi-opening-server.log 2>&1 &
+            for attempt in $(seq 1 30); do
+              if curl -fsS http://127.0.0.1:8000/drawing-board.html >/dev/null; then break; fi
+              sleep 1
+            done
+            export RELPHI_TEST_URL=http://127.0.0.1:8000/drawing-board.html
+          fi
+          node tests/drawing-board-opening-key-browser.test.js

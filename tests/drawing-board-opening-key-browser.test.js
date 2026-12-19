@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const ref=process.env.PREVIEW_REF;
 assert.match(ref||'',/^[0-9a-f]{40}$/i,'Run against an exact preview commit');
-const url='https://www.oracleofrelphi.com/drawing-board-preview/tarot.html?ref='+ref+'&board=workflow-v2&standaloneDrawingBoard=1#tarot';
+const url=process.env.RELPHI_TEST_URL||'https://www.oracleofrelphi.com/drawing-board-preview/drawing-board.html?ref='+ref+'&standaloneDrawingBoard=1';
 const domains=['Yod','Heh','Vav','Heh-final'];
 
 (async()=>{
@@ -256,6 +256,14 @@ const domains=['Yod','Heh','Vav','Heh-final'];
       assert.ok(radius>10);
       const ringErrors=rects.slice(1).map(p=>Math.abs(Math.hypot(p.x-rects[0].x,p.y-rects[0].y)-radius));
       assert.ok(Math.max(...ringErrors)<2,'Actual rendered cards must form a ring: '+JSON.stringify({radius,maxError:Math.max(...ringErrors),center:rects[0],rects}));
+      const layout=await page.evaluate(()=>{
+        const felt=document.querySelector('.card-row-workspace').getBoundingClientRect();
+        const guide=document.querySelector('#crowleyHarmonicGuide').getBoundingClientRect();
+        const cards=[...document.querySelectorAll('.card-row-board > .card-row-item')].map(n=>n.getBoundingClientRect());
+        return {fitted:cards.every(r=>r.left>=felt.left-2&&r.right<=felt.right+2&&r.top>=felt.top-2&&r.bottom<=felt.bottom+2),beside:guide.left>=felt.right-2,below:guide.top>=felt.bottom-2};
+      });
+      assert.ok(layout.fitted,'All 37 cards fit within the felt');
+      assert.ok(viewport.width>850?layout.beside:layout.below,'Readable consultation must not occlude any of the ring');
       await readPacket(4);
       console.log('Operation IV verified at '+viewport.width+'px');
       await dealStack(5,true);
