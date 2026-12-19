@@ -546,7 +546,9 @@
   function renderPhase(box){
     if(cutPresentation)return;
     if(!box)return;
+    const enteredReading=phase==='reading'&&box.dataset.openingPhase!=='reading';
     box.dataset.openingPhase=phase;
+    if(enteredReading)requestAnimationFrame(()=>window.RelphiDrawingBoardFlow?.fit?.());
     const gate=box.querySelector('#crowleyDomainGate');
     gate.hidden=!(phase==='domain'||phase==='invocation'||phase==='cut'||phase==='domain-test'||(phase==='failed'&&operation===1&&attemptFailed));
     if(!gate.hidden){

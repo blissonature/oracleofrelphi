@@ -38,7 +38,8 @@ const domains=['Yod','Heh','Vav','Heh-final'];
         assert.equal(bypass,false,'Operation IV cannot be exposed before Operations I–III pass');
         await noExposure();
         assert.equal(await page.locator('#drawRandomRowCard').isVisible(),false);
-        assert.equal(await page.locator('#clearShortListCardsOnly').isVisible(),false);
+        assert.equal(await page.locator('#clearShortListCardsOnly').getAttribute('aria-label'),'Conclude the sacred reading');
+        assert.equal(await page.locator('#relphiShuffleDeck').isVisible(),false);
       }
       const predictedFirst=()=>page.evaluate(()=>{const l=window.RelphiTarotLedgerBridge,s=l.openingKeySession();return l.openingKeyFirstPackets(l.openingKeyDeck(s.significatorId).deck,39,s.significatorId);});
       async function openFirst(correct=true){
@@ -148,6 +149,8 @@ const domains=['Yod','Heh','Vav','Heh-final'];
         const done=await session();
         assert.equal(done.pairSteps.length,Math.floor((s.activePacket.length-1)/2));
         assert.ok(done.storySteps.length>0);
+        assert.equal(await page.locator('#crowleyMainLinesCorrect').isEnabled(),false,'Accuracy verdict must be chosen explicitly');
+        await page.locator('input[name="crowleyAccuracy"][value="correct"]').check();
         assert.equal(await page.locator('#crowleyMainLinesCorrect').isEnabled(),true);
         await page.locator('#crowleyMainLinesCorrect').click();
         await waitPhase(op===5?'complete':'stage',op===5?5:op+1);
