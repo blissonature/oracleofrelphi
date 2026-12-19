@@ -6,7 +6,7 @@ for (const width of [1280,390,320]) {
   const mobile=width<500, learnPage=await browser.newPage({viewport:{width,height:844},hasTouch:mobile,isMobile:mobile});
   try {
     await learnPage.goto('http://127.0.0.1:4173/sky-chart.html',{waitUntil:'domcontentloaded'});
-    const lab=learnPage.locator('#skyFoundationLearnCore [data-core-house-geometry]');
+    const lab=learnPage.locator('[data-core-house-geometry]');
     await lab.waitFor({state:'visible',timeout:30000});
     const system=lab.locator('[data-learn-system]');
     assert.equal(await system.locator('option').count(),8);
@@ -31,6 +31,8 @@ for (const width of [1280,390,320]) {
     const layout=await lab.evaluate(n=>{const r=n.getBoundingClientRect();return{left:r.left,right:r.right,viewport:innerWidth,scroll:n.scrollWidth,client:n.clientWidth}});
     assert.ok(layout.left>=-1&&layout.right<=layout.viewport+1&&layout.scroll<=layout.client+1,JSON.stringify(layout));
     assert.equal(await learnPage.locator('[data-learn-angle]').count(),2);
+    await learnPage.waitForFunction(()=>[...document.querySelectorAll('[data-learn-angle]')].every(n=>n.querySelector('svg, path, text')&&!n.dataset.relphiGlyphError));
+    if(mobile)assert.equal(await lab.evaluate(n=>n.parentElement.id),'skyFoundationComparison');
     console.log('LEARN_HOUSE_GEOMETRY_PASS',width,JSON.stringify(layout));
   } finally { await learnPage.close(); }
 }

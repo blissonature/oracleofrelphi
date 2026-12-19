@@ -87,8 +87,16 @@
     const sentence="While "+planet(first)+"'s affairs of "+first.structure+" concern "+field(first)+", "+planet(second)+" in "+second.structure+" has jurisdiction over "+field(second)+".";
     return {left:a,right:b,sentence,modality:a.modality===b.modality?'Same':'Different',polarity:a.polarity===b.polarity?'Same':'Different',element:a.element===b.element?'Same':'Different',adjacent:[1,11].includes(Math.abs(left-right))?'Yes':'No'};
   }
+  const compactLearnLayout=window.matchMedia('(max-width:900px)');
+  function placeLearnLab(){
+    const lab=document.querySelector('[data-core-house-geometry]'),core=document.getElementById('skyFoundationLearnCore'),wheel=document.getElementById('skyFoundationWheelMount');
+    if(!lab||!core||!wheel)return;
+    const anchor=compactLearnLayout.matches?wheel:core.querySelector('[data-core-invitation]');
+    if(anchor&&lab.nextElementSibling!==anchor)anchor.before(lab);
+  }
+  compactLearnLayout.addEventListener('change',placeLearnLab);
   function syncLearnLab(core){
-    const startup=window.RelphiSkyStartupMode,model=startup.readLearnGeometry(),lab=core.querySelector('[data-core-house-geometry]');if(!lab)return;
+    const startup=window.RelphiSkyStartupMode,model=startup.readLearnGeometry(),lab=document.querySelector('[data-core-house-geometry]');if(!lab)return;
     lab.querySelector('[data-learn-system]').value=model.system;
     for(const kind of ['ascendant','midheaven']){
       const longitude=model[kind],sign=Math.floor(longitude/30)%12,degree=longitude%30;
@@ -156,7 +164,7 @@
       ascendantControl.append(step(-1),picker.trigger,step(1),descendant.row);
       core.querySelector('[data-core-ascendant-instruction]').after(ascendantControl);
     }
-    ascendantControl.syncAscendant();syncLearnLab(core);
+    ascendantControl.syncAscendant();placeLearnLab();syncLearnLab(core);
     const tab=core.dataset.coreActiveTab||'houses',asc=learnAsc(),index=learnSignForState(state),ctx=Number.isInteger(index)?learnSignContext(index):null,ruler=state?.kind==='ruler'?state.value:tab==='rulers'?(ctx?.ruler||''):'';
     const structure=core.querySelector('[data-core-structure]'),structureKey=[tab,asc,ruler,tab==='rulers'?index:'',...learnCusps()].join('|');
     const detail=core.querySelector('[data-core-content]');
