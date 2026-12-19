@@ -160,7 +160,7 @@ const domains=['Yod','Heh','Vav','Heh-final'];
         const surface=page.locator('.crowley-cut-presentation');
         await surface.waitFor({state:'visible'});
         const before=await session();
-        await page.locator('[data-crowley-finish-cut]').waitFor({state:'visible',timeout:12000});
+        await page.waitForFunction(()=>{const b=document.querySelector('[data-crowley-finish-cut]');return b&&!b.disabled;},null,{timeout:12000});
         assert.deepEqual(await session(),before,'Animation must not change the committed result');
         if(op===1){
           const labels=await surface.locator('svg text').allTextContents();
