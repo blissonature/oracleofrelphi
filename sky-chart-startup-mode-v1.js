@@ -76,7 +76,7 @@ function readMode(){
 }
 // Single owner for the Learn-only geometric sky; never writes the working/natal sky.
 let learnGeometry=null,learnGeometryError='';
-const LEARN_OBLIQUITY=23.4393;
+const LEARN_OBLIQUITY=23.4393,LEARN_LATITUDE_LIMIT=66.5,LEARN_PRECISION=0.01;
 function buildLearnGeometry(input){
   const engine=window.RelphiHouseSystems;
   const angles=engine.anglesFromSidereal(input);
@@ -95,7 +95,7 @@ function readLearnHouse(longitude){return window.RelphiSkyHouseIntegrity.houseFo
 function setLearnGeometry(patch){
   try{
     const prior=readLearnGeometry(),input={system:patch.system??prior.system,latitude:patch.latitude??prior.latitude,siderealDegrees:prior.siderealDegrees,obliquityDegrees:prior.obliquityDegrees};
-    if(!Number.isFinite(input.latitude)||Math.abs(input.latitude)>60)throw new Error('Choose a latitude from 60° S to 60° N.');
+    if(!Number.isFinite(input.latitude)||Math.abs(input.latitude)>LEARN_LATITUDE_LIMIT)throw new Error('Choose a latitude from '+LEARN_LATITUDE_LIMIT+'° S to '+LEARN_LATITUDE_LIMIT+'° N.');
     if(patch.angle)input.siderealDegrees=window.RelphiHouseSystems.siderealForAngle({...input,angle:patch.angle,longitude:patch.longitude});
     const next=buildLearnGeometry(input);
     learnGeometryError='';
@@ -200,7 +200,7 @@ function read(key){
 function compareMode(){return readMode()==='comparison'}
 function slotLabel(slot){return compareMode()?'Sky '+slot:'Sky'}
 function scopeTitle(title){return compareMode()?title:'Intrasky'}
-window.RelphiSkyStartupMode=Object.freeze({compareMode,slotLabel,scopeTitle,read,readMode,usesSignAspects,writeMode,syncRoot,hasStoredSkyA,hasStoredSkyB,recoverTransientState,readLearnAscendant,setLearnAscendant,readLearnGeometry,readLearnHouse,setLearnGeometry,readLearnError:()=>learnGeometryError});
+window.RelphiSkyStartupMode=Object.freeze({compareMode,slotLabel,scopeTitle,read,readMode,usesSignAspects,writeMode,syncRoot,hasStoredSkyA,hasStoredSkyB,recoverTransientState,readLearnAscendant,setLearnAscendant,readLearnGeometry,readLearnHouse,setLearnGeometry,learnLatitudeLimit:LEARN_LATITUDE_LIMIT,learnPrecision:LEARN_PRECISION,readLearnError:()=>learnGeometryError});
 
 // Fail closed into the ordinary single-sky view before the body can paint.
 syncRoot();

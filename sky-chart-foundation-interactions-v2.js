@@ -95,18 +95,45 @@
     if(anchor&&lab.nextElementSibling!==anchor)anchor.before(lab);
   }
   compactLearnLayout.addEventListener('change',placeLearnLab);
-  function syncLearnLab(core){
+  function learnCoordinateMarkup(kind,label){
+    const startup=window.RelphiSkyStartupMode,latitude=kind==='latitude',min=latitude?-startup.learnLatitudeLimit:0,max=latitude?startup.learnLatitudeLimit:360-startup.learnPrecision,step=startup.learnPrecision;
+    const id='sky-learn-'+kind,slider=latitude?'data-learn-latitude':'data-learn-angle-slider="'+kind+'"',output=latitude?'data-learn-latitude-value':'data-learn-degree="'+kind+'"';
+    const name=latitude?'Latitude (signed decimal degrees)':label+' longitude (decimal degrees)';
+    const arrow=(direction,path)=>'<button type="button" class="sky-harmonic-step-button" data-learn-step="'+kind+'" data-direction="'+direction+'" aria-label="'+(direction>0?'Increase ':'Decrease ')+label+' by '+step+' degrees"><svg viewBox="0 0 10 7" aria-hidden="true"><path d="'+path+'" fill="currentColor"/></svg></button>';
+    return '<div class="sky-learn-coordinate"><div class="sky-learn-coordinate-heading"><div><label for="'+id+'">'+label+'</label><output '+output+'></output></div><span class="sky-harmonic-stepper"><input id="'+id+'" data-learn-number="'+kind+'" type="text" inputmode="decimal" role="spinbutton" aria-label="'+name+'" aria-valuemin="'+min+'" aria-valuemax="'+max+'" title="'+name+'">'+arrow(1,'M0 7 5 0 10 7Z')+arrow(-1,'M0 0 5 7 10 0Z')+'</span></div><input '+slider+' aria-label="'+(latitude?'Latitude':label+' longitude')+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'"></div>';
+  }
+  function syncLearnLab(core,forceField=null){
     const startup=window.RelphiSkyStartupMode,model=startup.readLearnGeometry(),lab=document.querySelector('[data-core-house-geometry]');if(!lab)return;
     lab.querySelector('[data-learn-system]').value=model.system;
-    for(const kind of ['ascendant','midheaven']){
-      const longitude=model[kind],sign=Math.floor(longitude/30)%12,degree=longitude%30;
-      lab.querySelector('[data-learn-angle-slider="'+kind+'"]').value=String(Math.min(359.9,longitude));
-      lab.querySelector('[data-learn-degree="'+kind+'"]').textContent=SIGN_NAMES[sign]+' '+degree.toFixed(1)+'°';
+    for(const kind of ['ascendant','midheaven','latitude']){
+      const latitude=kind==='latitude',value=latitude?model.latitude:((Math.round(model[kind]*100)%36000+36000)%36000)/100;
+      const slider=lab.querySelector(latitude?'[data-learn-latitude]':'[data-learn-angle-slider="'+kind+'"]'),field=lab.querySelector('[data-learn-number="'+kind+'"]');
+      slider.value=String(value);
+      if(document.activeElement!==field||forceField===field)field.value=value.toFixed(2);
+      field.setAttribute('aria-valuenow',value.toFixed(2));
+      const sign=Math.floor(value/30)%12,degree=value%30;
+      const description=latitude?Math.abs(value).toFixed(2)+'°'+(value<0?' S':value>0?' N':''):SIGN_NAMES[sign]+' '+degree.toFixed(2)+'°';
+      lab.querySelector(latitude?'[data-learn-latitude-value]':'[data-learn-degree="'+kind+'"]').textContent=description;
+      field.setAttribute('aria-valuetext',description);
     }
-    lab.querySelector('[data-learn-latitude]').value=String(model.latitude);
-    lab.querySelector('[data-learn-latitude-value]').textContent=Math.abs(model.latitude)+'° '+(model.latitude<0?'S':model.latitude>0?'N':'');
     lab.querySelector('[data-learn-system-note]').textContent=model.note;
     const error=lab.querySelector('[data-learn-error]');error.textContent=startup.readLearnError();error.hidden=!error.textContent;
+  }
+  function setLearnCoordinate(kind,value){
+    return window.RelphiSkyStartupMode.setLearnGeometry(kind==='latitude'?{latitude:value}:{angle:kind,longitude:value});
+  }
+  function commitLearnNumber(core,field){
+    const kind=field.dataset.learnNumber,startup=window.RelphiSkyStartupMode,raw=field.value.trim(),value=Number(raw),limit=startup.learnLatitudeLimit;
+    const valid=/^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$/.test(raw)&&Number.isFinite(value)&&(kind==='latitude'?Math.abs(value)<=limit:value>=0&&value<=360);
+    if(valid)setLearnCoordinate(kind,kind==='latitude'?Number(value.toFixed(2)):Number(value.toFixed(2))%360);
+    syncLearnLab(core,field);
+    if(!valid){const error=core.querySelector('[data-learn-error]');error.textContent=kind==='latitude'?'Enter a signed latitude from −'+limit+'° to '+limit+'°.':'Enter a longitude from 0° to 360°.';error.hidden=false}
+  }
+  function stepLearnNumber(core,kind,direction){
+    const startup=window.RelphiSkyStartupMode,model=startup.readLearnGeometry(),step=startup.learnPrecision,limit=startup.learnLatitudeLimit,field=core.querySelector('[data-learn-number="'+kind+'"]');
+    const next=(Math.round(model[kind]/step)+direction)*step;
+    setLearnCoordinate(kind,kind==='latitude'?Math.max(-limit,Math.min(limit,Number(next.toFixed(2)))):Number(((next%360+360)%360).toFixed(2))%360);
+    syncLearnLab(core,field);
   }
   function updateLearnCore(state){
     const mount=document.getElementById('skyFoundationWheelMount');if(!mount)return;
@@ -115,7 +142,7 @@
     if(!active)return;
     if(!core){
       core=document.createElement('section');core.id='skyFoundationLearnCore';core.className='sky-foundation-panel';core.setAttribute('aria-label','Sky Card');
-      core.innerHTML='<header class="sky-core-heading sky-foundation-heading"><span class="sky-foundation-slot" style="--slot-color:#c9211e">Sky Card</span><button type="button" class="sky-card-hits-structure-tab sky-core-sound" data-core-sound aria-label="Sky Card sound" aria-pressed="false" title="Enable geometry-derived tones">Enable sound</button></header><div data-core-ascendant-instruction><p>Drag either angle to rotate the sky. Latitude changes the separation of the angles. Zodiacal relationships remain fixed.</p><button type="button" data-core-dismiss-ascendant-note aria-label="Dismiss Ascendant note" title="Dismiss note"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="#relphi-close"></use></svg></button></div><section data-core-house-geometry aria-label="House geometry lab"><label class="sky-learn-system">House system<select data-learn-system aria-label="House system"></select></label><label><span>Ascendant <output data-learn-degree="ascendant"></output></span><input data-learn-angle-slider="ascendant" aria-label="Ascendant longitude" type="range" min="0" max="359.9" step="0.1"></label><label><span>m.c. <output data-learn-degree="midheaven"></output></span><input data-learn-angle-slider="midheaven" aria-label="Midheaven longitude" type="range" min="0" max="359.9" step="0.1"></label><label><span>Latitude <output data-learn-latitude-value></output></span><input data-learn-latitude aria-label="Latitude" type="range" min="-60" max="60" step="1"></label><p data-learn-system-note></p><p data-learn-error role="status" hidden></p><p>Choose Configurations and isolate a pattern. Learn uses 15° of each sign; watch those fixed points cross house cusps.</p></section><div data-core-invitation><nav class="sky-sky-mode-selector" aria-label="Explore Sky Chart"><button type="button" data-core-explore><span>Want to explore or compare moments?</span><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><use href="'+location.href.split('#')[0]+'#relphi-chevron-right"></use></svg></button></nav></div><div class="sky-card-hits-structure-tabs sky-core-tabs" role="tablist" aria-label="Sky Card views"><button type="button" class="sky-card-hits-structure-tab" data-core-tab="houses" role="tab" aria-selected="true">Houses</button><button type="button" class="sky-card-hits-structure-tab" data-core-tab="signs" role="tab" aria-selected="false">Signs</button><button type="button" class="sky-card-hits-structure-tab" data-core-tab="rulers" role="tab" aria-selected="false">Rulers</button><button type="button" class="sky-card-hits-structure-tab" data-core-tab="vocab" role="tab" aria-selected="false">Vocab</button></div><div data-core-structure class="sky-card-hits-structure"></div><div data-core-content hidden><div class="sky-learn-core-identity"><a data-core-card><img alt=""><span></span></a><div><h3 data-core-title></h3><p data-core-qualities></p><p data-core-description></p></div></div></div>';
+      core.innerHTML='<header class="sky-core-heading sky-foundation-heading"><span class="sky-foundation-slot" style="--slot-color:#c9211e">Sky Card</span><button type="button" class="sky-card-hits-structure-tab sky-core-sound" data-core-sound aria-label="Sky Card sound" aria-pressed="false" title="Enable geometry-derived tones">Enable sound</button></header><div data-core-ascendant-instruction><p>Drag either angle to rotate the sky. Latitude changes the separation of the angles. Zodiacal relationships remain fixed.</p><button type="button" data-core-dismiss-ascendant-note aria-label="Dismiss Ascendant note" title="Dismiss note"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="#relphi-close"></use></svg></button></div><section data-core-house-geometry aria-label="House geometry lab"><label class="sky-learn-system">House system<select data-learn-system aria-label="House system"></select></label>'+learnCoordinateMarkup('ascendant','Ascendant')+learnCoordinateMarkup('midheaven','m.c.')+learnCoordinateMarkup('latitude','Latitude')+'<p>Longitudes: 0–360°. Latitude: negative for south; limited to ±66.5° below the polar circles. Some house systems are undefined near this limit.</p><p data-learn-system-note></p><p data-learn-error role="status" hidden></p><p>Choose Configurations and isolate a pattern. Learn uses 15° of each sign; watch those fixed points cross house cusps.</p></section><div data-core-invitation><nav class="sky-sky-mode-selector" aria-label="Explore Sky Chart"><button type="button" data-core-explore><span>Want to explore or compare moments?</span><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><use href="'+location.href.split('#')[0]+'#relphi-chevron-right"></use></svg></button></nav></div><div class="sky-card-hits-structure-tabs sky-core-tabs" role="tablist" aria-label="Sky Card views"><button type="button" class="sky-card-hits-structure-tab" data-core-tab="houses" role="tab" aria-selected="true">Houses</button><button type="button" class="sky-card-hits-structure-tab" data-core-tab="signs" role="tab" aria-selected="false">Signs</button><button type="button" class="sky-card-hits-structure-tab" data-core-tab="rulers" role="tab" aria-selected="false">Rulers</button><button type="button" class="sky-card-hits-structure-tab" data-core-tab="vocab" role="tab" aria-selected="false">Vocab</button></div><div data-core-structure class="sky-card-hits-structure"></div><div data-core-content hidden><div class="sky-learn-core-identity"><a data-core-card><img alt=""><span></span></a><div><h3 data-core-title></h3><p data-core-qualities></p><p data-core-description></p></div></div></div>';
       core.querySelector('[data-core-ascendant-instruction]').hidden=ascendantNoteDismissed;
       const lab=core.querySelector('[data-core-house-geometry]'),system=lab.querySelector('[data-learn-system]');
       for(const [value,label] of Object.entries(window.RelphiHouseSystems.systems)){const option=document.createElement('option');option.value=value;option.textContent=label;system.appendChild(option)}
@@ -124,8 +151,16 @@
         if(target.matches('[data-learn-system]'))startup.setLearnGeometry({system:target.value});
         else if(target.matches('[data-learn-angle-slider]'))startup.setLearnGeometry({angle:target.dataset.learnAngleSlider,longitude:Number(target.value)});
         else if(target.matches('[data-learn-latitude]'))startup.setLearnGeometry({latitude:Number(target.value)});
+        else return;
         syncLearnLab(core);
       });
+      lab.addEventListener('change',event=>{if(event.target.matches('[data-learn-number]'))commitLearnNumber(core,event.target)});
+      lab.addEventListener('keydown',event=>{
+        const field=event.target;if(!field.matches('[data-learn-number]'))return;
+        if(event.key==='Enter'){event.preventDefault();commitLearnNumber(core,field);field.blur()}
+        else if(event.key==='ArrowUp'||event.key==='ArrowDown'){event.preventDefault();commitLearnNumber(core,field);stepLearnNumber(core,field.dataset.learnNumber,event.key==='ArrowUp'?1:-1)}
+      });
+      lab.addEventListener('click',event=>{const button=event.target.closest('[data-learn-step]');if(button)stepLearnNumber(core,button.dataset.learnStep,Number(button.dataset.direction))});
       document.getElementById('skyFoundationRoot').insertBefore(core,mount.parentElement);
     }
     const explore=core.querySelector('[data-core-explore]');
@@ -277,6 +312,21 @@
     const list=document.getElementById('skyFoundationRelationshipList'),count=document.getElementById('skyFoundationRelationshipCount');if(!list||!count)return;
     const selectionCleared=document.getElementById('skyFoundationRoot')?.dataset.relationshipSelectionCleared==='true',selected=selectionCleared?null:document.querySelector('.sky-foundation-relationship-row[aria-current="true"]');const selectedKey=selected?[selected.dataset.leftPlacement,selected.dataset.aspect,selected.dataset.rightPlacement,selected.getAttribute('aria-label')].join('|'):'';
     const expanded=window.RelphiInlineRelationship?.selected?.();const expandedKey=expanded?.dataset.learnRelationship==='true'?relationshipIdentity(expanded):'';
+    // Learn's zodiac relationships never change identity as the house cusps move.
+    // Keep their glyph hosts, focus and scroll position; only update house coordinates.
+    const existing=[...list.children];
+    if(relations.length&&relations.every((relation,index)=>{const row=existing[index];return relation.learn&&row?.dataset.learnRelationship==='true'&&row.dataset.leftPlacement===relation.left.id&&row.dataset.rightPlacement===relation.right.id&&row.dataset.aspect===relation.aspect.id&&Number(row.dataset.sourceOrb).toFixed(6)===relation.orb.toFixed(6)})&&existing.length===relations.length){
+      for(const [index,relation] of relations.entries()){
+        const row=existing[index],left=String(relation.left.house),right=String(relation.right.house);
+        if(row.dataset.leftHouse===left&&row.dataset.rightHouse===right)continue;
+        row.dataset.leftHouse=left;row.dataset.rightHouse=right;
+        // The existing relationship layout owner refreshes these coordinates
+        // on the interactions-ready event, without replacing the row.
+        delete row.dataset.relationshipLayout;
+      }
+      if(expandedKey){const replacement=existing.find(row=>relationshipIdentity(row)===expandedKey);if(replacement)window.RelphiInlineRelationship?.expand?.(replacement)}
+      return;
+    }
     list.replaceChildren();count.textContent=relations.length+'/'+relations.length;count.dataset.total=String(relations.length);
     relations.forEach((relation,index)=>{
       const left=coordinate(relation.left),right=coordinate(relation.right),row=document.createElement('button');
@@ -907,7 +957,7 @@
     const wheel=document.querySelector('#skyFoundationWheelMount .sky-foundation-wheel'),matrix=wheel?.getScreenCTM();if(!matrix)return;
     const p=new DOMPoint(event.clientX,event.clientY).matrixTransform(matrix.inverse()),v=wheel.viewBox.baseVal;
     const degree=(Math.atan2(p.y-(v.y+v.height/2),p.x-(v.x+v.width/2))*180/Math.PI+540)%360;
-    window.RelphiSkyStartupMode.setLearnGeometry({angle:angleGesture.kind,longitude:Math.round(degree*10)/10});
+    window.RelphiSkyStartupMode.setLearnGeometry({angle:angleGesture.kind,longitude:Math.round(degree*100)/100});
     const core=document.getElementById('skyFoundationLearnCore');if(core)syncLearnLab(core);
   }
   function beginTouch(event){

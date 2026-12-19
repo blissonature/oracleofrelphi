@@ -10,8 +10,25 @@ for (const width of [1280,390,320]) {
     await lab.waitFor({state:'visible',timeout:30000});
     const system=lab.locator('[data-learn-system]');
     assert.equal(await system.locator('option').count(),8);
-    const snapshot=()=>learnPage.evaluate(()=>({model:window.RelphiSkyStartupMode.readLearnGeometry(),cusps:[...document.querySelectorAll('#skyFoundationWheelMount [data-layer="a-houses"] path')].map(n=>Number(n.dataset.houseCuspStart)),aspects:[...document.querySelectorAll('#skyFoundationWheelMount [data-layer="aspects"] > line.sky-foundation-aspect:not(.sky-foundation-aspect-hit)')].map(n=>[n.getAttribute('x1'),n.getAttribute('y1'),n.getAttribute('x2'),n.getAttribute('y2')])}));
+    const waitForWheel=()=>learnPage.waitForFunction(()=>{const model=window.RelphiSkyStartupMode.readLearnGeometry(),paths=[...document.querySelectorAll('#skyFoundationWheelMount [data-layer="a-houses"] path')];return paths.length===12&&paths.every((p,i)=>Number(p.dataset.houseCuspStart)===model.cusps[i])});
+    const snapshot=async()=>{await waitForWheel();return learnPage.evaluate(()=>({model:window.RelphiSkyStartupMode.readLearnGeometry(),cusps:[...document.querySelectorAll('#skyFoundationWheelMount [data-layer="a-houses"] path')].map(n=>Number(n.dataset.houseCuspStart)),aspects:[...document.querySelectorAll('#skyFoundationWheelMount [data-layer="aspects"] > line.sky-foundation-aspect:not(.sky-foundation-aspect-hit)')].map(n=>[n.getAttribute('x1'),n.getAttribute('y1'),n.getAttribute('x2'),n.getAttribute('y2')])}));}
     const before=await snapshot();
+    const latitude=lab.locator('[data-learn-number="latitude"]'),mc=lab.locator('[data-learn-number="midheaven"]');
+    assert.equal(await lab.locator('[data-learn-latitude]').getAttribute('max'),'66.5');
+    await latitude.fill('-63.25');await latitude.press('Enter');
+    assert.equal((await snapshot()).model.latitude,-63.25);
+    await lab.locator('[data-learn-step="latitude"][data-direction="1"]').click();
+    assert.equal((await snapshot()).model.latitude,-63.24);
+    await latitude.fill('63.75');await latitude.press('Enter');
+    assert.equal((await snapshot()).model.latitude,63.75);
+    await latitude.fill('40');await latitude.press('Enter');
+    await mc.fill('252.50');await mc.press('Enter');
+    assert.ok(Math.abs((await snapshot()).model.midheaven-252.5)<.001);
+    await lab.locator('[data-learn-step="midheaven"][data-direction="-1"]').click();
+    assert.ok(Math.abs((await snapshot()).model.midheaven-252.49)<.001);
+    await mc.press('ArrowUp');
+    assert.ok(Math.abs((await snapshot()).model.midheaven-252.5)<.001);
+    assert.equal(await lab.locator('[data-learn-angle-slider="midheaven"]').getAttribute('step'),'0.01');
     await lab.locator('[data-learn-angle-slider="midheaven"]').fill('230');
     for(const value of await system.locator('option').evaluateAll(nodes=>nodes.map(n=>n.value))){
       await system.selectOption(value);
