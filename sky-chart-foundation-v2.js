@@ -270,7 +270,34 @@ function buildLearnWheel(){
   const cusps=model.cusps;
   const result=buildSingleWheel([],cusps,'A',true);
   const chart=result.chart;
-  const lines=chart.querySelector('[data-layer="aspects"]');
+  renderLearnRelationshipLines(chart);
+  chart.dataset.skyExperience='learn';
+  chart.setAttribute('aria-label','Zodiac template: twelve signs and twelve houses');
+  const selectedAscendant=learnAscendantIndex();
+  chart.dataset.learnAscendant=String(selectedAscendant);
+  renderLearnAngles(chart,model);
+  chart.querySelectorAll('.sky-foundation-sign-sector').forEach(node=>node.setAttribute('fill-opacity','1'));
+  return result;
+}
+function renderLearnRelationshipLines(chart){
+  const startup=window.RelphiSkyStartupMode,mode=startup.readLearnRelationshipMode(),lines=chart.querySelector('[data-layer="aspects"]');
+  if(!lines)return;
+  if(mode==='signs'&&chart.dataset.learnRelationshipMode==='signs'&&lines.childElementCount)return;
+  chart.dataset.learnRelationshipMode=mode;
+  lines.replaceChildren();
+  if(mode==='angles'){
+    const radius=Math.max(1,geometry('A').inner-1);
+    for(const relation of startup.readLearnAngleRelationships()){
+      const left=polar(radius,relation.left.value),right=polar(radius,relation.right.value);
+      lines.appendChild(svg('line',{x1:left.x,y1:left.y,x2:right.x,y2:right.y,stroke:relation.aspect.color,class:'sky-foundation-aspect',
+        'data-aspect':relation.aspect.id,'data-left-placement':relation.left.id,'data-right-placement':relation.right.id,
+        'data-left-sky':'A','data-right-sky':'B','data-relationship-mode':'A-B','data-orb':relation.orb.toFixed(6),
+        'data-left-sign':String(relation.left.sign),'data-right-sign':String(relation.right.sign),'data-phase-error':relation.phaseError.toFixed(6),
+        'data-learn-relation':'true','data-interactive':'aspect','data-focus-piece':'aspect',tabindex:'0',role:'button',
+        'aria-label':relation.left.name+' '+relation.aspect.id+' '+relation.right.name}));
+    }
+    return;
+  }
   const byStep=['','semi-sextile','sextile','square','trine','quincunx','opposition'];
   const byAspect=Object.fromEntries(ASPECTS.map(aspect=>[aspect.id,aspect]));
   // The sign-sector midpoint determines the ANGLE; the white disk bounds
@@ -290,13 +317,6 @@ function buildLearnWheel(){
       tabindex:'0',role:'button',
       'aria-label':SIGN_NAMES[i]+' '+id+' '+SIGN_NAMES[j]}));
   }
-  chart.dataset.skyExperience='learn';
-  chart.setAttribute('aria-label','Zodiac template: twelve signs and twelve houses');
-  const selectedAscendant=learnAscendantIndex();
-  chart.dataset.learnAscendant=String(selectedAscendant);
-  renderLearnAngles(chart,model);
-  chart.querySelectorAll('.sky-foundation-sign-sector').forEach(node=>node.setAttribute('fill-opacity','1'));
-  return result;
 }
 function renderLearnAngles(chart,model){
   const houseLayerNode=chart.querySelector('[data-layer="a-houses"]');
@@ -308,7 +328,7 @@ function renderLearnAngles(chart,model){
   for(let i=0;i<12;i++){const p=polar(z.glyphLane,i*30+15);obstacles.push({kind:'circle',x:p.x,y:p.y,r:Number(z.glyphRadius)+1})}
   // These are axes, not natal placements: share comparison's placement and
   // interruption renderer without admitting them to sign-aspect filtering.
-  const records=[['asc',model.ascendant],['dsc',norm(model.ascendant+180)],['mc',model.midheaven],['ic',norm(model.midheaven+180)]].map(([id,value])=>({id,value}));
+  const records=window.RelphiSkyStartupMode.readLearnAngleRecords();
   addAngles(leaders,placements,'A',records,model.cusps,g,obstacles,[],true);
   const layers={'a-houses':houseLayerNode,leaders,placements};
   clipAngleDividerSources(layers,takeAngleDividerSources(layers),false);
@@ -317,7 +337,7 @@ function mountLearnWheel(mount,chart){
   const previous=mount.querySelector(':scope > .sky-foundation-wheel[data-learn-ascendant]');
   if(previous?.dataset.skyExperience==='learn'){
     const oldLayer=previous.querySelector('[data-layer="a-houses"]'),newLayer=chart.querySelector('[data-layer="a-houses"]');
-    if(oldLayer&&newLayer){oldLayer.replaceWith(newLayer);previous.dataset.learnAscendant=chart.dataset.learnAscendant;renderLearnAngles(previous,window.RelphiSkyStartupMode.readLearnGeometry());return}
+    if(oldLayer&&newLayer){oldLayer.replaceWith(newLayer);previous.dataset.learnAscendant=chart.dataset.learnAscendant;renderLearnAngles(previous,window.RelphiSkyStartupMode.readLearnGeometry());renderLearnRelationshipLines(previous);return}
   }
   mount.replaceChildren(chart);
 }
@@ -334,6 +354,7 @@ function refreshLearnGeometry(){
   chart.querySelector('[data-layer="a-houses"]').replaceWith(layer);
   chart.dataset.learnAscendant=String(learnAscendantIndex());
   renderLearnAngles(chart,model);
+  renderLearnRelationshipLines(chart);
   window.RelphiSkyFoundationInteractions?.syncLearnHouseRing?.();
   lastSignature=signature(read(KEYS.A),read(KEYS.B));
   window.dispatchEvent(new Event('relphi:sky-foundation-ready'));

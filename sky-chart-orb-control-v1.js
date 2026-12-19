@@ -72,10 +72,12 @@
     // Relationship scope/sort controller alone owns helper ordering.
     return button;
   }
+  function signOnlyMode(){const startup=window.RelphiSkyStartupMode;return startup?.usesSignAspects?.()&&!(startup.readMode()==='learn'&&startup.readLearnRelationshipMode?.()==='angles')}
   function apply(){
     queued=false;
-    if(window.RelphiSkyStartupMode?.usesSignAspects?.()){
+    if(signOnlyMode()){
       document.querySelectorAll('[data-learn-relationship="true"],[data-learn-relation="true"]').forEach(node=>node.classList.remove('sky-chart-orb-hidden','sky-orb-filter-hidden'));
+      const more=document.querySelector('[data-harmonic-show-more]');if(more)more.hidden=true;
       return;
     }
     const limit=Number(model()?.getWindow?.()??model()?.defaultWindow??7);
@@ -178,7 +180,7 @@
   function install(){
     const slot=document.querySelector('#skyFoundationFocus .sky-focus-heading-controls');
     if(!slot)return false;
-    const learn=window.RelphiSkyStartupMode?.usesSignAspects?.();
+    const learn=signOnlyMode();
     let field=document.querySelector('[data-orb-field="true"]');
     if(learn){field?.remove();return true;}
     const anchor=slot.querySelector(':scope>.sky-focus-presentation');if(!anchor)return false;

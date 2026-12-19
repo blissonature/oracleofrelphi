@@ -84,6 +84,35 @@ for (const width of [1280,390,320]) {
     await learnPage.locator('[data-learn-angle-slider="midheaven"]').fill('252.5');
     await learnPage.waitForFunction(()=>{const hosts=[...document.querySelectorAll('[data-configuration-type="grand-trine"] .sky-configuration-match-glyph')];return hosts.length===12&&hosts.every(n=>!n.hidden&&n.dataset.canonicalGlyphReady==='true'&&n.querySelector('svg[data-canonical-glyph-id]'))});
     assert.deepEqual((await snapshot()).aspects,before.aspects);
+    // The angle lesson uses the real antipodal axes, not displaced sign samples.
+    const mode=lab.locator('[data-learn-relationship-mode]');
+    await mode.selectOption('angles');
+    const windowInput=learnPage.locator('[data-harmonic-window-input]');
+    await windowInput.waitFor({state:'visible'});
+    await lab.locator('[data-learn-number="latitude"]').fill('40');await lab.locator('[data-learn-number="latitude"]').press('Enter');
+    await mc.fill('267');await mc.press('Enter');
+    await learnPage.waitForFunction(()=>document.querySelector('[data-layer="aspects"] line[data-left-placement="asc"][data-aspect="square"]'));
+    const grandCross=config.locator('input[data-configuration-type="grand-cross"]');
+    await grandCross.check();
+    await windowInput.fill('12');await windowInput.press('Tab');
+    const angleTile=learnPage.locator('.sky-configuration-results-grid [data-configuration-type="grand-cross"]');
+    await angleTile.waitFor({state:'visible'});
+    const phase=await learnPage.evaluate(()=>Math.max(...window.RelphiSkyStartupMode.readLearnAngleRelationships().filter(r=>r.aspect.id==='square').map(r=>r.phaseError)));
+    assert.ok(phase>10&&phase<11);
+    await angleTile.click();
+    await learnPage.waitForFunction(()=>document.querySelector('.sky-configuration-match-row.is-selected')?.querySelectorAll('[data-canonical-placement]').length>=4);
+    await windowInput.fill('10');await windowInput.press('Tab');
+    await angleTile.waitFor({state:'detached'});
+    await learnPage.waitForFunction(()=>{const lines=[...document.querySelectorAll('[data-layer="aspects"] > line.sky-foundation-aspect:not(.sky-foundation-aspect-hit)')];return lines.filter(n=>!n.classList.contains('sky-chart-orb-hidden')&&n.style.display!=='none').every(n=>n.dataset.aspect==='opposition')&&lines.filter(n=>n.dataset.aspect==='opposition'&&n.style.display!=='none').length===2});
+    await windowInput.fill('12');await windowInput.press('Tab');
+    await angleTile.waitFor({state:'visible'});
+    await mc.fill('270');await mc.press('Enter');
+    await windowInput.fill('0');await windowInput.press('Tab');
+    await angleTile.waitFor({state:'visible'});
+    await mode.selectOption('signs');
+    await windowInput.waitFor({state:'detached'});
+    await learnPage.waitForFunction(()=>document.querySelectorAll('#skyFoundationRelationshipList>[data-learn-relationship="true"]').length===66);
+    console.log('LEARN_ANGLE_HARMONIC_WINDOW_PASS',width,phase);
     if(mobile)assert.equal(await lab.evaluate(n=>n.parentElement.id),'skyFoundationComparison');
     console.log('LEARN_HOUSE_GEOMETRY_PASS',width,JSON.stringify(layout));
   } finally { await learnPage.close(); }
