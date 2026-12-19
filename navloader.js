@@ -75,8 +75,8 @@
 
   let catalogPromise;
   window.RelphiLoadSymbolCatalog=function(){
-    if(window.RelphiSymbolCatalog)return Promise.resolve(window.RelphiSymbolCatalog);
-    if(!catalogPromise)catalogPromise=(async()=>{for(const [src,key] of [["tarot-cards.js","RELPHI_TAROT_CARDS"],["relphi-symbolic-reference.js?v=3","RELPHI_SYMBOLIC_REFERENCE"],["relphi-locked-interpretations.js?v=207","RELPHI_LOCKED_INTERPRETATIONS"],["relphi-placement-vocab-v1.js?v=3","RelphiPlacementVocab"],["relphi-glyph-registry-v1.js?v=30","RelphiGlyphRegistry"],["sky-chart-harmonic-orb-v1.js","RelphiHarmonicOrb"],["relphi-tarot-search-v1.js","RelphiTarotSearch"],["relphi-symbol-catalog-v1.js","RelphiSymbolCatalog"]]){if(window[key])continue;await new Promise((resolve,reject)=>appendScript(src,()=>window[key]?resolve():reject(Error('Missing '+key)),reject));}return window.RelphiSymbolCatalog;})().catch(error=>{catalogPromise=null;throw error});
+    if(window.RelphiSymbolCatalog&&window.RelphiSkyConnector)return Promise.resolve(window.RelphiSymbolCatalog);
+    if(!catalogPromise)catalogPromise=(async()=>{for(const [src,key] of [["tarot-cards.js","RELPHI_TAROT_CARDS"],["relphi-symbolic-reference.js?v=3","RELPHI_SYMBOLIC_REFERENCE"],["relphi-locked-interpretations.js?v=207","RELPHI_LOCKED_INTERPRETATIONS"],["relphi-placement-vocab-v1.js?v=3","RelphiPlacementVocab"],["relphi-glyph-registry-v1.js?v=30","RelphiGlyphRegistry"],["sky-chart-harmonic-orb-v1.js","RelphiHarmonicOrb"],["relphi-tarot-search-v1.js","RelphiTarotSearch"],["relphi-symbol-catalog-v1.js","RelphiSymbolCatalog"],["relphi-sky-connector-v1.js?v=8","RelphiSkyConnector"]]){if(window[key])continue;await new Promise((resolve,reject)=>appendScript(src,()=>window[key]?resolve():reject(Error('Missing '+key)),reject));}return window.RelphiSymbolCatalog;})().catch(error=>{catalogPromise=null;throw error});
     return catalogPromise;
   };
   function initMenu() {
@@ -214,9 +214,9 @@
       if (isTarotContext()) appendScript('tarot-card-selection-scroll-v1.js?v=2', function () {
         requestAnimationFrame(function () { window.RelphiTarotCardSelectionScroll?.scrollFromLocation(); });
       });
-      if (isTarotContext() && !isDrawingBoardContext()) appendScript('relphi-sky-connector-v1.js?v=7');
+      if (isTarotContext() && !isDrawingBoardContext()) appendScript('relphi-sky-connector-v1.js?v=8');
       if (isDrawingBoardContext()) appendScript('drawing-board-workflow-v2.js?v=182', function () {
-        appendScript('relphi-sky-connector-v1.js?v=7');
+        appendScript('relphi-sky-connector-v1.js?v=8');
         appendScript('drawing-board-crowley-harmonic-v1.js?v=19', function () {
           window.dispatchEvent(new Event('relphi:tarot-enhancements-ready'));
         });

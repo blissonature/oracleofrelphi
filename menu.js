@@ -95,6 +95,7 @@
       const found=C.search(q);
       for(const g of C.grouped(found))group(g.label,g.items.slice(0,6).map(n=>({name:n.name,href:C.href(n.id)})));
       if(found.length)group('Browse all matches',[{href:C.bookHref({q}),name:'The Book of Symbols · '+found.length+' matches'}]);
+      const hits=window.RelphiSkyConnector?.evidence(q)||[];group('Sky Connector',hits.slice(0,6).map(h=>({name:h.name,href:C.bookHref({q})})));
       status.textContent=results.childElementCount?'Results open in a new tab.':'No matches.';
     }catch(error){if(epoch!==searchEpoch)return;status.textContent='Symbol catalog unavailable. Try again.';console.error(error)}
   });

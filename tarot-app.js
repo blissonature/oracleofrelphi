@@ -1436,7 +1436,7 @@
     if (card?.card_type !== 'Pip') return [];
     return connectedDecanHits(card,activations).map(hit=>{
         const minutes=Math.floor((hit.degree%1)*60+1e-8);
-        const placement=hit.planet+' · '+hit.sign+' '+Math.floor(hit.degree)+'°'+String(minutes).padStart(2,'0')+'′'+(hit.house?' · H'+hit.house:'');
+        const placement=(hit.skyName?hit.skyName+' · ':'')+hit.planet+' · '+hit.sign+' '+Math.floor(hit.degree)+'°'+String(minutes).padStart(2,'0')+'′'+(hit.house?' · H'+hit.house:'');
         const referents=[window.RelphiPlacementVocab.phrase(hit.planet,hit.sign,hit.house)];
         return {placement,referents};
       });
@@ -5012,6 +5012,7 @@
           ${lockedInterpretationComparisonHtml(card)}
           ${zodiacRangeGraphicHtml(card)}
           ${skyConnectorDetailHtml(card)}
+          ${window.RelphiSymbolCatalog?.relatedMarkup('tarot:'+card.card_id)||''}
           ${signList(card.astrology?.sign).length === 1 && SIGN_DATA[card.astrology?.sign] ? `<p class="generated-note">${escapeHtml(dignityLine(card.astrology.sign))}</p>` : ''}
           ${card.card_type === 'Pip' ? `<section class="ruler-interaction"><p class="eyebrow">Ruler interaction</p><p>${escapeHtml(decanRulerInteraction(card))}</p></section>` : ''}
           ${card.card_type === 'Court' ? `<section class="ruler-interaction"><p class="eyebrow">Formula interaction</p><p>${escapeHtml(courtRulerInteraction(card))}</p></section>` : ''}

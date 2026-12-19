@@ -11,5 +11,7 @@ else if(n){const list=C.list(n.group),i=list.findIndex(x=>x.id===id);out.innerHT
 else if(q){const found=C.search(q);out.innerHTML='<h2>Results for '+e(q)+'</h2>'+(found.length?C.grouped(found).map(g=>'<section><h3>'+e(g.label)+'</h3>'+items(g.items)+'</section>').join(''):'<p>No matching canonical symbols.</p>')}
 else if(C.groups[collection])out.innerHTML='<h2>'+e(C.groups[collection])+'</h2>'+items(C.list(collection));
 else out.innerHTML='<h2>Collections</h2><div class="book-index">'+Object.entries(C.groups).map(([k,v])=>'<a href="'+e(C.bookHref({collection:k}))+'"><strong>'+e(v)+'</strong><small>'+C.list(k).length+' entries</small></a>').join('')+'</div>';
+function showEvidence(){const previous=out.querySelector('.book-sky-evidence');previous?.remove();if(!id&&!q)return;const hits=window.RelphiSkyConnector?.evidence(q,id)||[];if(!hits.length)return;const section=document.createElement('section');section.className='book-sky-evidence';section.innerHTML='<h3>Sky Connector matches</h3><ul>'+hits.slice(0,40).map(h=>'<li><strong>'+e(h.name)+'</strong><small>'+e(h.detail)+'</small></li>').join('')+'</ul>';out.append(section)}
+window.RelphiSkyConnector?.install();showEvidence();window.addEventListener('relphi:sky-context-change',showEvidence);
 root.querySelector('form').addEventListener('submit',event=>{event.preventDefault();const val=root.querySelector('#bookQuery').value.trim();location.href=C.bookHref(val?{q:val}:{})});
 }if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init()})();
