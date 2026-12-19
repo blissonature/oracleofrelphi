@@ -796,23 +796,7 @@
     }
     return elementGlyph || title(card);
   }
-  function cardSearchTokens(card) {
-    const n = rankNumber(card), roman = rankRoman(card);
-    const rwsName = card?.systems?.golden_dawn_rws?.display_name || card?.name || '';
-    const thothName = card?.systems?.thoth?.display_name || card?.name || '';
-    const aliases = [normalizedTitle(card), rwsName, thothName, titleNoThe(rwsName), titleNoThe(thothName), card?.name, card?.systems?.thoth?.title, card?.systems?.golden_dawn_rws?.title];
-    if (n != null) aliases.push(String(n), roman, roman?.toLowerCase());
-    if (card?.rank) aliases.push(card.rank); const courtCode = courtRankCode(card); if (courtCode) aliases.push(courtCode, courtCode.toLowerCase());
-    const suitLetter = { Wands:'W', Cups:'C', Swords:'S', Pentacles:'P' }[card?.suit] || '';
-    const suitAltLetter = card?.suit === 'Pentacles' ? 'D' : '';
-    const rn = rankNumber(card);
-    const rankShort = card?.card_type === 'Ace' ? 'A' : (card?.card_type === 'Pip' ? String(rn) : courtCode);
-    if (rankShort && suitLetter) aliases.push(rankShort + suitLetter, suitLetter + rankShort, (rankShort + suitLetter).toLowerCase(), (suitLetter + rankShort).toLowerCase());
-    if (rankShort && suitAltLetter) aliases.push(rankShort + suitAltLetter, suitAltLetter + rankShort, (rankShort + suitAltLetter).toLowerCase(), (suitAltLetter + rankShort).toLowerCase());
-    if (card?.card_type === 'Ace') aliases.push('one', '1', 'I');
-    if (card?.suit === 'Pentacles') aliases.push('Disks', 'Pentacles/Disks');
-    return aliases.filter(Boolean).join(' ');
-  }
+  function cardSearchTokens(card){return window.RelphiTarotSearch.tokens(card);}
   function cardInfoLine(card) {
     const a = card?.astrology || {};
     return [card?.card_type, suitDisplay(card), card?.element, a.planet, a.sign, a.decan, card?.systems?.thoth?.title].filter(Boolean).join(' · ');
@@ -4174,133 +4158,7 @@
     try { return statementForCard(card) || ''; }
     catch (error) { return ''; }
   }
-  function cardTypeBucket(card) {
-    if (card.card_type === 'Major') return 0;
-    if (card.card_type === 'Ace') return 1;
-    if (card.card_type === 'Pip') return 2;
-    if (card.card_type === 'Court') return 3;
-    return 4;
-  }
-  function searchDisplayOrder(card) {
-    return cardTypeBucket(card) * 1000 + displayOrder(card);
-  }
-  function exactTitleScore(card, q) {
-    const values = [title(card), card.name, card.systems?.golden_dawn_rws?.display_name, card.systems?.thoth?.display_name, titleNoThe(title(card)), titleNoThe(card.name), titleNoThe(card.systems?.golden_dawn_rws?.display_name || ''), titleNoThe(card.systems?.thoth?.display_name || '')].filter(Boolean).map(normalizeSearch);
-    return values.includes(q) ? 10000 : 0;
-  }
-  function exactFormulaScore(card, q) {
-    return normalizeSearch(card.elemental_formula || '') === q ? 9500 : 0;
-  }
-  function moonClusterScore(card, q) {
-    if (q !== 'moon') return 0;
-    const t = normalizeSearch(title(card));
-    if (t === 'the moon' || t === 'moon') return 9000;
-    if (t.includes('high priestess')) return 8900;
-    if (t.includes('chariot')) return 8800;
-    return searchCorpus(card).includes('moon') ? 5000 - searchDisplayOrder(card) : 0;
-  }
-  function resultScore(card, q, terms) {
-    const haystack = searchCorpus(card) + ' ' + normalizeSearch(cardSearchTokens(card));
-    if (!terms.every(term => haystack.includes(term))) return -1;
-    let score = 1000;
-    score += exactTitleScore(card, q);
-    score += exactFormulaScore(card, q);
-    score += moonClusterScore(card, q);
-    if (normalizeSearch(card.astrology?.planet || '') === q) score += 4200;
-    if (normalizeSearch(card.astrology?.sign || '') === q) score += 3600;
-    if (normalizeSearch(card.suit || '') === q || normalizeSearch(card.thoth_suit || '') === q) score += 1800;
-    score -= searchDisplayOrder(card) / 10;
-    return score;
-  }
-  function searchCorpus(card) {
-    return normalizeSearch([
-      title(card), card.name, card.card_id, card.card_type, card.arcana, card.suit, card.thoth_suit, card.rank, card.rws_rank,
-      card.element, card.rank_element, card.elemental_formula, card.polarity, (card.tags || []).join(' '),
-      JSON.stringify(card.astrology || {}), JSON.stringify(card.hebrew || {}), JSON.stringify(card.systems || {}),
-      safeSearchStatement(card)
-    ].filter(Boolean).join(' '));
-  }
-  function typedRankNumber(query) {
-    const cleaned = String(query || '').trim().toLowerCase();
-    const wordMap = { one: 1, ace: 1, aces: 1, two: 2, twos: 2, three: 3, threes: 3, four: 4, fours: 4, five: 5, fives: 5, six: 6, sixes: 6, seven: 7, sevens: 7, eight: 8, eights: 8, nine: 9, nines: 9, ten: 10, tens: 10 };
-    if (/^(10|[1-9])$/.test(cleaned)) return Number(cleaned);
-    const romanValue = ROMAN_TO_NUMBER[String(query || '').trim().toUpperCase()];
-    if (romanValue) return romanValue;
-    return wordMap[cleaned] || null;
-  }
-  function exactShorthandResults(raw) {
-    const found = resolveCardToken(raw);
-    return found ? [found] : [];
-  }
-  function courtRanksForCode(code) {
-    return COURT_CODE_RANKS[code] ? code : null;
-  }
-  function suitFromLetter(letter) {
-    return { W:'Wands', C:'Cups', S:'Swords', D:'Pentacles', P:'Pentacles' }[String(letter || '').toUpperCase()] || '';
-  }
-  function cardMatchesSuit(card, suit) {
-    return card.suit === suit || (suit === 'Pentacles' && card.thoth_suit === 'Disks');
-  }
-  function resolveCardToken(raw) {
-    const original = String(raw || '').trim();
-    const q = original.toUpperCase().replace(/\s+/g, '');
-    if (!q) return null;
-    const suitMap = { W:'Wands', C:'Cups', S:'Swords', D:'Pentacles', P:'Pentacles' };
-    const rankMap = { A:'Ace', '2':'Two', '3':'Three', '4':'Four', '5':'Five', '6':'Six', '7':'Seven', '8':'Eight', '9':'Nine', '10':'Ten' };
-    const courtRanks = courtRanksForCode(q);
-    if (courtRanks) return null;
-    let m = q.match(/^(C[1-4])([WCSDP])$/);
-    if (m) {
-      const ranks = courtRanksForCode(m[1]); const suit = suitMap[m[2]];
-      return cards.find(card => card.card_type === 'Court' && courtRankCode(card) === m[1] && cardMatchesSuit(card, suit)) || null;
-    }
-    m = q.match(/^([WCSDP])(C[1-4])$/);
-    if (m) {
-      const suit = suitMap[m[1]]; const ranks = courtRanksForCode(m[2]);
-      return cards.find(card => card.card_type === 'Court' && courtRankCode(card) === m[2] && cardMatchesSuit(card, suit)) || null;
-    }
-    m = q.match(/^(10|[2-9]|A)([WCSDP])$/);
-    if (m) return cards.find(card => rankKey(card) === rankMap[m[1]] && cardMatchesSuit(card, suitMap[m[2]])) || null;
-    m = q.match(/^([WCSDP])(10|[2-9]|A)$/);
-    if (m) return cards.find(card => rankKey(card) === rankMap[m[2]] && cardMatchesSuit(card, suitMap[m[1]])) || null;
-    m = q.match(/^Q([WCSDP])$/);
-    if (m) return cards.find(card => card.card_type === 'Court' && (card.rank || card.rws_rank) === 'Queen' && cardMatchesSuit(card, suitMap[m[1]])) || null;
-    m = q.match(/^K([WCSDP])$/);
-    if (m) return cards.find(card => card.card_type === 'Court' && courtRankCode(card) === 'C4' && cardMatchesSuit(card, suitMap[m[1]])) || null;
-    const normalized = normalizeSearch(original);
-    return cards.find(card => normalizeSearch(title(card)) === normalized || normalizeSearch(card.name) === normalized || normalizeSearch(card.systems?.thoth?.display_name) === normalized || normalizeSearch(titleNoThe(card.systems?.golden_dawn_rws?.display_name || '')) === normalized || normalizeSearch(titleNoThe(card.systems?.thoth?.display_name || '')) === normalized) || null;
-  }
-  function orderedCardTokenResults(raw) {
-    const text = String(raw || '').trim();
-    if (!/[\s,;]+/.test(text)) return [];
-    const tokens = text.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean);
-    if (tokens.length < 2) return [];
-    const resolved = tokens.map(resolveCardToken);
-    if (resolved.some(card => !card)) return [];
-    const seen = new Set();
-    return resolved.filter(card => { if (seen.has(card.card_id)) return false; seen.add(card.card_id); return true; });
-  }
-  function searchResults() {
-    const raw = state.query.trim().replace(/^\//, '');
-    const query = normalizeSearch(raw);
-    if (!query) return [];
-    const ordered = orderedCardTokenResults(raw);
-    if (ordered.length) return ordered;
-    const courtCode = courtRanksForCode(String(raw || '').trim().toUpperCase().replace(/\s+/g, ''));
-    if (courtCode) return sortCardsForDisplay(cards.filter(card => card.card_type === 'Court' && courtRankCode(card) === courtCode));
-    const exact = exactShorthandResults(raw);
-    const terms = query.split(/\s+/).filter(Boolean);
-    const rank = typedRankNumber(raw);
-    if (rank != null) {
-      return sortCardsForDisplay(cards.filter(card => rankNumber(card) === rank));
-    }
-    if (query.length === 1) return [];
-    const scored = cards.map(card => ({ card, score: resultScore(card, query, terms) })).filter(item => item.score >= 0);
-    if (exact.length) {
-      exact.forEach(card => { const found = scored.find(item => item.card.card_id === card.card_id); if (found) found.score += 12000; else scored.push({ card, score: 12000 }); });
-    }
-    return scored.sort((a,b) => b.score - a.score || searchDisplayOrder(a.card) - searchDisplayOrder(b.card) || title(a.card).localeCompare(title(b.card))).map(item => item.card);
-  }
+  function searchResults(){return window.RelphiTarotSearch.search(state.query,{statement:safeSearchStatement,sort:sortCardsForDisplay});}
   function displayOrder(card) {
     const suitOrder = { Wands: 100, Cups: 120, Swords: 140, Pentacles: 160 };
     if (card.card_type === 'Major') return rankNumber(card) ?? 0;
