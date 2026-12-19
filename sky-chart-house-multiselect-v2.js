@@ -145,7 +145,7 @@
   }
 
   function visible(node) {
-    if(learn()&&(node?.dataset?.learnRelationship==='true'||node?.dataset?.learnRelation==='true')){const asc=Number(document.documentElement.dataset.skyLearnAscendant||0);return ['left','right'].some(side=>state.learn.has(String((Number(node.dataset[side+'Sign'])-asc+12)%12+1)))}
+    if(learn()&&(node?.dataset?.learnRelationship==='true'||node?.dataset?.learnRelation==='true')){return ['left','right'].some(side=>state.learn.has(String(window.RelphiSkyStartupMode.readLearnHouse(Number(node.dataset[side+'Sign'])*30+15))))}
     const slots = relationshipSlots(node);
     return endpointVisible(node, 'left', slots.left) && endpointVisible(node, 'right', slots.right);
   }

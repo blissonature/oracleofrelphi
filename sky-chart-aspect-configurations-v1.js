@@ -102,8 +102,10 @@ function resultHouseFor(sky,id,item){
   return null;
 }
 function learnMode(){return window.RelphiSkyStartupMode?.usesSignAspects?.()===true}
+function learnAngleMode(){const startup=window.RelphiSkyStartupMode;return startup?.readMode?.()==='learn'&&startup.readLearnRelationshipMode?.()==='angles'}
 function learnVertex(key){return String(key).startsWith('S:')}
-function learnSignRecord(id){const sign=CONFIG_SIGN_NAMES.findIndex(name=>name.toLowerCase()===id);if(sign<0)return null;const asc=Number(document.documentElement.dataset.skyLearnAscendant||0);return {sky:'S',id,value:sign*30+15,sign,house:(sign-asc+12)%12+1,label:placementLabel(id)};}
+function signPattern(pattern){return pattern.vertices.every(learnVertex)&&!learnAngleMode()}
+function learnSignRecord(id){if(learnAngleMode()){const record=window.RelphiSkyStartupMode.readLearnAngleRecords().find(item=>item.id===id);return record?{...record,sky:'S',label:placementLabel(id)}:null}const sign=CONFIG_SIGN_NAMES.findIndex(name=>name.toLowerCase()===id);if(sign<0)return null;return {sky:'S',id,value:sign*30+15,sign,house:window.RelphiSkyStartupMode.readLearnHouse(sign*30+15),label:placementLabel(id)};}
 function resultVertexRecord(key){
   const [sky,id]=String(key||'').split(':');if(sky==='S')return learnSignRecord(id);if(!RESULT_KEYS[sky]||!id)return null;
   for(const [sourceKey,item] of resultSource(resultRead(sky))){if(!item||typeof item!=='object'||Array.isArray(item))continue;const canonical=resultCanonical(sourceKey,item);if(canonical!==id)continue;const value=resultLongitude(item);if(Number.isFinite(value)){const sign=Math.floor(resultNorm(value)/30),house=resultHouseFor(sky,id,item);return{sky,id,value,sign,house,label:placementLabel(id)}}}
@@ -122,7 +124,7 @@ function resultPoint(value,radius=47){const angle=(resultNorm(value)-180)*Math.P
 function placementLabel(id){return PLACEMENT_SYMBOLS[id]||window.RelphiGlyphRegistry?.get?.(id)?.fallback||String(id||'').replace(/-/g,' ')}
 function placementWord(id){const entry=window.RelphiGlyphRegistry?.get?.(id)||window.RelphiGlyphRegistry?.resolve?.(id);return entry?.name||String(id||'').replace(/-/g,' ').replace(/\b\w/g,letter=>letter.toUpperCase())}
 function vertexLabel(key){const [sky,id]=String(key||'').split(':');return{sky,id,label:placementLabel(id)}}
-function patternScopeLabel(pattern){const scope=patternScope(pattern);return scope==='signs'?'By sign':SCOPES.find(item=>item.id===scope)?.label||scope}
+function patternScopeLabel(pattern){const scope=patternScope(pattern);return scope==='signs'?(learnAngleMode()?'By angle':'By sign'):SCOPES.find(item=>item.id===scope)?.label||scope}
 function structureText(pattern){return CONFIG_STRUCTURE[pattern.type]||'a compound aspect pattern'}
 function configurationFunction(key){
   const item=vertexLabel(key),meaning=CONFIG_PLACEMENT_MEANING[item.id]||'this function';
@@ -183,6 +185,7 @@ function configurationMotionText(pattern){
 }
 function learnInterpretation(pattern){
   const records=pattern.vertices.map(resultVertexRecord).filter(Boolean),first=records[0];
+  if(learnAngleMode()){const phase=Number(pattern.maxPhase);return (pattern.type==='grand-cross'?'The Ascendant–Descendant and m.c.–i.c. axes form two oppositions and four squares.':'The four chart angles form this pattern.')+(Number.isFinite(phase)?' It requires a Harmonic Window of at least '+Number(phase.toFixed(4))+'°.':'')+' '+records.map(r=>r.name+' · '+CONFIG_SIGN_NAMES[r.sign]+' (H'+r.house+')').join(' · ')+'.';}
   const elements=['Fire','Earth','Air','Water'],modalities=['Cardinal','Fixed','Mutable'];
   const principle=pattern.type==='grand-trine'?elements[first.sign%4]+' signs form an elemental triangle.':pattern.type==='grand-cross'?modalities[first.sign%3]+' signs form a square of modality.':pattern.type==='grand-sextile'?(first.sign%2===0?'Fire and Air':'Earth and Water')+' signs share a polarity and form two interlocking grand trines.':CONFIG_INTERPRETATION[pattern.type]||'';
   const apex=pattern.apex?resultVertexRecord(pattern.apex):null;
@@ -388,7 +391,9 @@ function configurationMatchRow(pattern,index){
     if(item.sky==='S'){
       const identity=document.createElement('span');identity.className='sky-configuration-sign-identity';identity.append(glyph);
       const display=window.RelphiSkyRelationshipDisplay?.getState?.()||{glyphs:true,names:false};
-      glyph.hidden=display.glyphs===false;
+      // A configuration constituent must retain a sign identity. Unlike
+      // Relationships, this compact row has no referents-only label.
+      glyph.hidden=display.glyphs===false&&display.names===true;
       const name=document.createElement('span');name.className='sky-configuration-sign-name';name.textContent=placementWord(item.id);name.hidden=!display.names;
       identity.append(name);participant.append(identity);
       const house=window.RelphiHouseMedallion.create(record.house);
@@ -403,7 +408,7 @@ function configurationMatchRow(pattern,index){
   const scope=document.createElement('span');
   scope.textContent=patternScopeLabel(pattern);
   const exact=document.createElement('span');
-  exact.textContent=pattern.vertices.every(learnVertex)?'':Number.isFinite(pattern.maxPhase)?pattern.maxPhase.toFixed(2)+'°':'';
+  exact.textContent=signPattern(pattern)?'':Number.isFinite(pattern.maxPhase)?pattern.maxPhase.toFixed(2)+'°':'';
   meta.append(scope,exact);
   button.append(placements,meta);
   button.setAttribute('aria-label','Match '+(index+1)+': '+configurationMatchLabel(pattern)+', '+patternScopeLabel(pattern)+(exact.textContent?', '+exact.textContent:''));
@@ -451,7 +456,7 @@ function renderSelectedConfiguration(tile,pattern){
   }
   tile.dataset.configurationResult=pattern.key;
   const exact=tile.querySelector(':scope>.sky-configuration-result-summary .sky-configuration-result-exactness');
-  if(exact)exact.textContent=pattern.vertices.every(learnVertex)?'':Number.isFinite(pattern.maxPhase)?pattern.maxPhase.toFixed(2)+'°':'';
+  if(exact)exact.textContent=signPattern(pattern)?'':Number.isFinite(pattern.maxPhase)?pattern.maxPhase.toFixed(2)+'°':'';
   paintConfigurationMiniGlyphs(visual);
 }
 async function copySelectedConfiguration(tile,button){
@@ -525,7 +530,7 @@ function resultGroupTile(group,index){
   const name=document.createElement('strong');name.textContent=type?.label||group.type;
   const meta=document.createElement('span');meta.className='sky-configuration-result-meta';
   const countChip=document.createElement('span');countChip.className='sky-configuration-count-chip';countChip.textContent='×'+group.matches.length;
-  const exact=document.createElement('span');exact.className='sky-configuration-result-exactness';exact.textContent=pattern.vertices.every(learnVertex)?'':Number.isFinite(pattern.maxPhase)?pattern.maxPhase.toFixed(2)+'°':'';
+  const exact=document.createElement('span');exact.className='sky-configuration-result-exactness';exact.textContent=signPattern(pattern)?'':Number.isFinite(pattern.maxPhase)?pattern.maxPhase.toFixed(2)+'°':'';
   meta.append(countChip,exact);top.append(name,meta);
   const rail=document.createElement('span');rail.innerHTML=aspectColorRail(pattern);copy.append(top,rail.firstElementChild);
   button.append(thumb,copy);
@@ -571,7 +576,7 @@ function patternsForResults(){return learnMode()?rawPatternsForResults():hierarc
 let configurationCopyTimer=0,configurationExportBusy=false,configurationExportLibrary=null;
 function configurationVertexText(key){
   const record=resultVertexRecord(key),item=vertexLabel(key);
-  if(learnVertex(key)&&record)return CONFIG_SIGN_NAMES[record.sign]+' · H'+record.house;
+  if(learnVertex(key)&&record)return (learnAngleMode()?record.name+' · ':'')+CONFIG_SIGN_NAMES[record.sign]+' · H'+record.house;
   if(!record)return 'Sky '+item.sky+' '+item.label;
   const signNames=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
   const sign=Math.floor(resultNorm(record.value)/30),within=resultNorm(record.value)-sign*30,degree=Math.floor(within),minute=Math.floor((within-degree)*60+1e-7);
@@ -581,7 +586,7 @@ function configurationVertexText(key){
 function serializeConfigurationPattern(pattern){
   const type=TYPE_MAP.get(pattern.type)?.label||pattern.type;
   const scope=patternScopeLabel(pattern);
-  const exact=!pattern.vertices.every(learnVertex)&&Number.isFinite(pattern.maxPhase)?' · max phase '+pattern.maxPhase.toFixed(2)+'°':'';
+  const exact=!signPattern(pattern)&&Number.isFinite(pattern.maxPhase)?' · max phase '+pattern.maxPhase.toFixed(2)+'°':'';
   const vertices=pattern.vertices.map(configurationVertexText).join(' · ');
   const recipe=CONFIG_STRUCTURE[pattern.type]||'compound aspect pattern';
   const interpretation=interpretationText(pattern);
@@ -661,8 +666,8 @@ function inevitableMoreButton(hiddenCount){
 function renderResultsPanel(){
   const panel=ensureResultsPanel();if(!panel)return;
   const signMode=window.RelphiSkyStartupMode?.usesSignAspects?.()===true;
-  panel.dataset.configurationMode=signMode?'signs':'placements';
-  panel.querySelector('.sky-configuration-results-heading h2').textContent=signMode?'Configurations by Sign':'Configurations';
+  panel.dataset.configurationMode=signMode?(learnAngleMode()?'angles':'signs'):'placements';
+  panel.querySelector('.sky-configuration-results-heading h2').textContent=signMode?(learnAngleMode()?'Configurations by Angle':'Configurations by Sign'):'Configurations';
   const visiblePatterns=patternsForResults(),groups=groupedPatternsForResults(),hiddenInevitable=signMode?[]:hierarchicalPatterns(hiddenInevitablePatterns());
   const empty=!visiblePatterns.length&&!hiddenInevitable.length;
   bindConfigurationActions(panel);
@@ -716,15 +721,16 @@ function eligibleRow(row,windowValue){if(!activeMode(relationshipMode(row)))retu
 function endpoint(row,side){const prefix=side==='left'?'left':'right';return{key:nodeKey(row.dataset[`${prefix}Sky`],row.dataset[`${prefix}Placement`]),sky:String(row.dataset[`${prefix}Sky`]||'').toUpperCase(),placement:String(row.dataset[`${prefix}Placement`]||''),sign:Number(row.dataset[`${prefix}Sign`]),house:Number(row.dataset[`${prefix}House`])}}
 function collectLearnGraph(){
   const nodes=new Map(),edges=new Map();
-  for(const name of CONFIG_SIGN_NAMES){const id=name.toLowerCase();nodes.set('S:'+id,learnSignRecord(id));}
-  // The canonical Relationships by Sign rows already represent all 66 edges.
-  // Visibility controls never remove edges from the detector's input graph.
+  const angular=learnAngleMode(),windowValue=angular?harmonicWindow():0;
+  const ids=angular?window.RelphiSkyStartupMode.readLearnAngleRecords().map(record=>record.id):CONFIG_SIGN_NAMES.map(name=>name.toLowerCase());
+  for(const id of ids)nodes.set('S:'+id,learnSignRecord(id));
+  // Use the existing relationship rows and the canonical phase window, never a separate pattern approximation.
   for(const row of document.querySelectorAll('#skyFoundationRelationshipList>.sky-foundation-relationship-row[data-learn-relationship="true"]')){
-    const left='S:'+CONFIG_SIGN_NAMES[Number(row.dataset.leftSign)]?.toLowerCase(),right='S:'+CONFIG_SIGN_NAMES[Number(row.dataset.rightSign)]?.toLowerCase(),aspect=row.dataset.aspect;
-    if(!nodes.has(left)||!nodes.has(right)||left===right||!aspect)continue;
-    edges.set(edgeKey(left,right),new Map([[aspect,{row,aspect,phase:0,left,right}]]));
+    const left='S:'+row.dataset.leftPlacement,right='S:'+row.dataset.rightPlacement,aspect=row.dataset.aspect,phase=angular?phaseError(row):0;
+    if(!nodes.has(left)||!nodes.has(right)||left===right||!aspect||(angular&&phase>windowValue+1e-9))continue;
+    const key=edgeKey(left,right),byAspect=edges.get(key)||new Map();byAspect.set(aspect,{row,aspect,phase,left,right});edges.set(key,byAspect);
   }
-  return {windowValue:0,nodes,edges};
+  return {windowValue,nodes,edges};
 }
 function collectGraph(){
   if(learnMode())return collectLearnGraph();
@@ -889,7 +895,7 @@ function patternScope(pattern){
 }
 function configCells(scope,type){
   const available=configurationScopes(),scopes=scope==='all'?available:available.includes(scope)?[scope]:[];
-  const eligible=learnMode()?TYPE_IDS.filter(id=>id!=='thors-hammer'):TYPE_IDS;
+  const eligible=learnMode()&&!learnAngleMode()?TYPE_IDS.filter(id=>id!=='thors-hammer'):TYPE_IDS;
   const types=type==='all'?eligible:eligible.includes(type)?[type]:[];
   const out=[];scopes.forEach(scopeId=>types.forEach(typeId=>out.push([scopeId,typeId])));return out;
 }
@@ -911,7 +917,7 @@ function configRow(type,labelText,master=false){
   const name=document.createElement('strong');name.className='sky-chart-configuration-name';name.textContent=labelText;
   const choices=document.createElement('div');choices.className='sky-chart-configuration-choices';choices.setAttribute('role','group');choices.setAttribute('aria-label',labelText);
   const scopes=!learnMode()&&bActive()?SCOPES:[];
-  choices.append(configChoice('all',type,labelText+(learnMode()?' by sign':': all relationship scopes')),...scopes.map(scope=>configChoice(scope.id,type,labelText+': '+scope.label)));
+  choices.append(configChoice('all',type,labelText+(learnMode()?(learnAngleMode()?' by angle':' by sign'):': all relationship scopes')),...scopes.map(scope=>configChoice(scope.id,type,labelText+': '+scope.label)));
   row.append(name,choices);return row;
 }
 function syncConfigInputs(){
@@ -922,7 +928,7 @@ function syncConfigInputs(){
 }
 function renderConfigurationSection(){
   const panel=ensureResultsPanel(),selector=panel?.querySelector('.sky-configuration-selector'),body=selector?.querySelector('.sky-configuration-selector-body');if(!body)return;
-  const signMode=learnMode(),mode=signMode?'signs':'placements';selector.hidden=false;
+  const signMode=learnMode(),mode=signMode?(learnAngleMode()?'angles':'signs'):'placements';selector.hidden=false;
   const existing=body.querySelector('.sky-chart-configuration-section'),scopeCount=String(!signMode&&bActive()?4:1);
   if(existing?.dataset.configurationScopeCount===scopeCount&&existing.dataset.configurationMode===mode){syncConfigInputs();const inevitable=existing.querySelector('[data-configuration-inevitable]');if(inevitable)inevitable.checked=inevitableEnabled;return;}
   if(!existing||existing.dataset.configurationMode!==mode)selector.open=!configurationFocusActive();
@@ -937,7 +943,7 @@ function renderConfigurationSection(){
   const inevitableInput=document.createElement('input');inevitableInput.type='checkbox';inevitableInput.checked=inevitableEnabled;inevitableInput.dataset.configurationInevitable='true';inevitableInput.setAttribute('aria-label','Inevitable');inevitableInput.setAttribute('aria-description',INEVITABLE_TOOLTIP);
   const inevitableText=document.createElement('span');inevitableText.textContent='Inevitable';inevitable.append(inevitableInput,inevitableText);section.appendChild(inevitable);}
   const list=document.createElement('div');list.className='sky-chart-configuration-list';
-  list.appendChild(configRow('all','All configurations',true));TYPES.forEach(type=>{const row=configRow(type.id,type.label,false);if(signMode&&type.id==='thors-hammer'){const note=document.createElement('small');note.className='sky-configuration-sign-lattice-note';note.textContent='Not possible by sign: 135° is not a multiple of 30°.';row.append(note);}list.appendChild(row)});
+  list.appendChild(configRow('all','All configurations',true));TYPES.forEach(type=>{const row=configRow(type.id,type.label,false);if(signMode&&!learnAngleMode()&&type.id==='thors-hammer'){const note=document.createElement('small');note.className='sky-configuration-sign-lattice-note';note.textContent='Not possible by sign: 135° is not a multiple of 30°.';row.append(note);}list.appendChild(row)});
   section.appendChild(list);body.appendChild(section);syncConfigInputs();
 }
 function relationIndex(edge){return String(edge?.row?.dataset?.relationIndex||'')}
@@ -975,7 +981,7 @@ function renderOverlay(){
   const chosen=selectedPatternsForVisibility(),linesByEdge=new Map();
   // In Learn the ordinary 66 lines are the default picture; only the selected
   // configuration's edges are overlaid when consulting a result.
-  layer.dataset.configurationMode=learnMode()?'signs':'placements';
+  layer.dataset.configurationMode=learnMode()?(learnAngleMode()?'angles':'signs'):'placements';
   for(const pattern of chosen)for(const edge of pattern.edges){
     const key=edgeNodeKey(edge);let line=linesByEdge.get(key);
     if(!line){
