@@ -24,6 +24,7 @@ const domains=['Yod','Heh','Vav','Heh-final'];
         assert.equal(await summary.isVisible(),false,'Generic Reading Summary must not appear for Opening of the Key');
         assert.equal(await summary.locator('.relphi-reading-text-card').count(),0);
         assert.equal(await page.locator('.card-row-board .or-card-layer').count(),0,'Packet artwork has no individual interpretation layers');
+        assert.equal(await page.locator('.card-row-stats').count(),0,'Generic whole-packet statistics do not precede story work');
         assert.equal(await page.locator('#relphiFocusConsult').isVisible(),false,'The ritual Guide owns consultation');
         assert.equal(await page.locator('#crowleyCompletedOperations').isVisible(),false,'Final narrative summary is deferred');
       }
@@ -110,10 +111,11 @@ const domains=['Yod','Heh','Vav','Heh-final'];
         await assertNarrativeOnly();
         const geometry=await page.evaluate(()=>{
           const rect=selector=>document.querySelector(selector).getBoundingClientRect();
-          const guide=rect('#crowleyHarmonicGuide'),felt=rect('.card-row-workspace'),focus=rect('.crowley-focus-modes article:not([hidden]) .crowley-focus-heading'),cards=rect('.crowley-focus-modes article:not([hidden]) .crowley-story-layout'),actions=rect('#drawing-board-document-actions');
-          return {guideTop:guide.top+scrollY,focusTop:focus.top+scrollY,focusBottom:focus.bottom+scrollY,cardsTop:cards.top+scrollY,guideLeft:guide.left,feltRight:felt.right,feltTop:felt.top,guideBottom:guide.bottom,actionsTop:actions.top,feltBottom:felt.bottom,innerHeight,overflow:document.documentElement.scrollWidth>innerWidth+1};
+          const guide=rect('#crowleyHarmonicGuide'),felt=rect('.card-row-workspace'),focus=rect('.crowley-focus-modes article:not([hidden]) .crowley-focus-heading'),cards=rect('.crowley-focus-modes article:not([hidden]) .crowley-story-layout'),art=rect('.crowley-focus-modes article:not([hidden]) .crowley-story-layout img'),actions=rect('#drawing-board-document-actions');
+          return {guideTop:guide.top+scrollY,focusTop:focus.top+scrollY,focusBottom:focus.bottom+scrollY,cardsTop:cards.top+scrollY,artTop:art.top+scrollY,artHeight:art.height,guideLeft:guide.left,feltRight:felt.right,feltTop:felt.top,guideBottom:guide.bottom,actionsTop:actions.top,feltBottom:felt.bottom,innerHeight,overflow:document.documentElement.scrollWidth>innerWidth+1};
         });
         assert.ok(geometry.guideTop<geometry.innerHeight&&geometry.focusBottom<geometry.innerHeight&&geometry.cardsTop<geometry.innerHeight,'Guide, Story Focus, and card art begin above the fold: '+JSON.stringify(geometry));
+        assert.ok(geometry.artTop+geometry.artHeight*(viewport.width>850?1:.75)<=geometry.innerHeight,'Desktop art fully visible and most mobile art visible above fold: '+JSON.stringify(geometry));
         assert.ok(viewport.width>850?geometry.guideLeft>=geometry.feltRight-2:geometry.feltTop>=geometry.guideBottom-2,'Guide beside felt on desktop and first on mobile');
         assert.ok(geometry.actionsTop>=geometry.feltBottom-2,'Document tools follow the board');
         assert.equal(geometry.overflow,false);

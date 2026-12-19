@@ -848,7 +848,7 @@
       .crowley-facedown-pile img{display:block;width:1.5rem;height:auto;aspect-ratio:500/866;border-radius:3px}
       .crowley-facedown-pile b,.crowley-facedown-pile small{font-size:.7rem}
       .crowley-focus-summary summary{cursor:pointer;font-weight:800}
-      @media(max-width:720px){#crowleyHarmonicGuide{padding:.6rem!important}.crowley-crafted-focus{padding:0}.crowley-focus-modes>article{padding:.6rem}.crowley-story-controls .relphi-button,.crowley-pair-controls .relphi-button{min-height:2.75rem}.crowley-focus-card figcaption{font-size:.8rem}.crowley-focus-modes,.crowley-domain-results{grid-template-columns:minmax(0,1fr)}.crowley-failure-result{grid-template-columns:1fr 1fr}.crowley-significator-memory{align-items:center}.crowley-step-heading>span{font-size:.7rem}}
+      @media(max-width:720px){#crowleyHarmonicGuide{padding:.6rem!important}.crowley-crafted-focus{padding:0}.crowley-focus-modes>article{padding:.6rem}.crowley-story-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.crowley-story-controls .relphi-field:not([hidden]){grid-column:1/-1}.crowley-story-controls .relphi-button,.crowley-pair-controls .relphi-button{min-height:2.75rem}.crowley-focus-card figcaption{font-size:.8rem}.crowley-focus-modes,.crowley-domain-results{grid-template-columns:minmax(0,1fr)}.crowley-failure-result{grid-template-columns:1fr 1fr}.crowley-significator-memory{align-items:center}.crowley-step-heading>span{font-size:.7rem}}
     `;
     document.head.appendChild(s);
   }
