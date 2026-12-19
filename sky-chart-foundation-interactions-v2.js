@@ -314,10 +314,13 @@
     const expanded=window.RelphiInlineRelationship?.selected?.();const expandedKey=expanded?.dataset.learnRelationship==='true'?relationshipIdentity(expanded):'';
     // Learn's zodiac relationships never change identity as the house cusps move.
     // Keep their glyph hosts, focus and scroll position; only update house coordinates.
-    const existing=[...list.children];
-    if(relations.length&&relations.every((relation,index)=>{const row=existing[index];return relation.learn&&row?.dataset.learnRelationship==='true'&&row.dataset.leftPlacement===relation.left.id&&row.dataset.rightPlacement===relation.right.id&&row.dataset.aspect===relation.aspect.id&&Number(row.dataset.sourceOrb).toFixed(6)===relation.orb.toFixed(6)})&&existing.length===relations.length){
-      for(const [index,relation] of relations.entries()){
-        const row=existing[index],left=String(relation.left.house),right=String(relation.right.house);
+    const existing=[...list.children].filter(row=>row.matches('[data-learn-relationship="true"]'));
+    const key=(left,aspect,right)=>[left,aspect,right].join('|');
+    const byIdentity=new Map(existing.map(row=>[key(row.dataset.leftPlacement,row.dataset.aspect,row.dataset.rightPlacement),row]));
+    const rowFor=relation=>byIdentity.get(key(relation.left.id,relation.aspect.id,relation.right.id));
+    if(relations.length&&existing.length===relations.length&&byIdentity.size===relations.length&&relations.every(relation=>{const row=rowFor(relation);return relation.learn&&row&&Number(row.dataset.sourceOrb).toFixed(6)===relation.orb.toFixed(6)})){
+      for(const relation of relations){
+        const row=rowFor(relation),left=String(relation.left.house),right=String(relation.right.house);
         if(row.dataset.leftHouse===left&&row.dataset.rightHouse===right)continue;
         row.dataset.leftHouse=left;row.dataset.rightHouse=right;
         // The existing relationship layout owner refreshes these coordinates
