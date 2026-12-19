@@ -1,6 +1,44 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 const browser=await chromium.launch({headless:true});
+/* Learn distinguishes the fixed zodiac geometry from chart-dependent houses.
+   Verify the native disclosure on desktop and touch screens before the
+   existing comparison interaction regressions. */
+for (const width of [1280, 390, 320]) {
+  const mobile=width<500;
+  const learnPage=await browser.newPage({viewport:{width,height:844},hasTouch:mobile,isMobile:mobile});
+  try {
+    await learnPage.goto('http://127.0.0.1:4173/sky-chart.html',{waitUntil:'domcontentloaded'});
+    const lesson=learnPage.locator('#skyFoundationLearnCore [data-core-house-geometry]');
+    await lesson.waitFor({state:'visible',timeout:30000});
+    const summary=lesson.locator('summary');
+    const activate=async locator=>mobile?locator.tap():locator.click();
+    assert.match(await summary.innerText(),/houses 1, 5 and 10/);
+    assert.equal(await lesson.evaluate(n=>n.open),false);
+    await activate(summary);
+    assert.equal(await lesson.evaluate(n=>n.open),true);
+    assert.match(await lesson.innerText(),/120°/);
+    assert.match(await lesson.innerText(),/Whole Sign teaching model/);
+    assert.match(await lesson.innerText(),/Porphyry divides/);
+    const layout=await lesson.evaluate(n=>{const r=n.getBoundingClientRect();return{left:r.left,right:r.right,viewport:innerWidth,scroll:n.scrollWidth,client:n.clientWidth}});
+    assert.ok(layout.left>=-1&&layout.right<=layout.viewport+1&&layout.scroll<=layout.client+1,JSON.stringify(layout));
+    await activate(summary);
+    assert.equal(await lesson.evaluate(n=>n.open),false);
+    const rising=learnPage.locator('#skyFoundationLearnCore [data-ascendant-step="1"]');
+    const prior=await learnPage.locator('html').getAttribute('data-sky-learn-ascendant');
+    await activate(rising);
+    await learnPage.waitForFunction(value=>document.documentElement.dataset.skyLearnAscendant!==value,prior);
+    assert.equal(await lesson.count(),1);
+    const vocab=learnPage.locator('#skyFoundationLearnCore [data-core-tab="vocab"]');
+    await activate(vocab);
+    assert.equal(await vocab.getAttribute('aria-selected'),'true');
+    assert.equal(await lesson.count(),1);
+    await activate(summary);
+    assert.equal(await lesson.evaluate(n=>n.open),true);
+    console.log('LEARN_HOUSE_GEOMETRY_PASS',width,JSON.stringify(layout));
+  } finally { await learnPage.close(); }
+}
+
 const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
 const errors=[];page.on('pageerror',e=>errors.push(e.message));
 const SIGNS=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
