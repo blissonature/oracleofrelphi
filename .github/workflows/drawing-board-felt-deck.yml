@@ -1,0 +1,43 @@
+name: Drawing Board felt deck surfaces
+on:
+  pull_request:
+    paths:
+      - drawing-board-workflow-v2.js
+      - drawing-board-workflow-v2.css
+      - tarot-app.js
+      - tests/drawing-board-felt-deck.mjs
+      - .github/workflows/drawing-board-felt-deck.yml
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [checkout, hosted]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Verify felt deck interactions on desktop and mobile
+        env:
+          PREVIEW_REF: ${{ github.event.pull_request.head.sha }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          node --check drawing-board-workflow-v2.js
+          node --check tarot-app.js
+          if [ "$TARGET" = hosted ]; then
+            export RELPHI_TEST_URL="https://www.oracleofrelphi.com/drawing-board-preview/drawing-board.html?ref=$PREVIEW_REF&standaloneDrawingBoard=1"
+          else
+            python3 -m http.server 8000 >/tmp/relphi-felt-deck-server.log 2>&1 &
+            for attempt in $(seq 1 30); do
+              if curl -fsS http://127.0.0.1:8000/drawing-board.html >/dev/null; then break; fi
+              sleep 1
+            done
+          fi
+          node tests/drawing-board-felt-deck.mjs

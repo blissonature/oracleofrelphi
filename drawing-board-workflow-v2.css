@@ -15,6 +15,27 @@
 #shortListPanel .drawing-board-mode-switch>button.is-active{border-bottom-color:var(--relphi-board-red)!important;color:#a61712!important}
 #shortListPanel .drawing-board-mode-switch>button:focus-visible{outline:2px solid var(--relphi-board-red)!important;outline-offset:-2px!important}
 #shortListPanel .drawing-board-board-mode{display:block}
+/* One native felt and the existing ritual guide, never a second card renderer.
+   Keep the 37-card ring and its readable consultation in separate grid cells. */
+#shortListPanel .drawing-board-board-mode:has(>#crowleyHarmonicGuide[data-opening-phase="reading"]){
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,35%);gap:.6rem;align-items:start;
+  --relphi-felt-height:clamp(28rem,76svh,49rem);
+}
+#shortListPanel .drawing-board-board-mode:has(>#crowleyHarmonicGuide[data-opening-phase="reading"])>*{grid-column:1/-1}
+#shortListPanel .drawing-board-board-mode:has(>#crowleyHarmonicGuide[data-opening-phase="reading"])>.card-row-workspace{grid-column:1;order:1}
+#shortListPanel .drawing-board-board-mode:has(>#crowleyHarmonicGuide[data-opening-phase="reading"])>#crowleyHarmonicGuide{
+  grid-column:2;order:2;align-self:start;max-height:var(--relphi-felt-height);overflow:auto;overscroll-behavior:contain;margin:0;
+}
+#shortListPanel .drawing-board-board-mode:has(>#crowleyHarmonicGuide[data-opening-phase="reading"])>:is(#drawing-board-document-actions,#drawing-board-reading-text){order:3}
+@media(max-width:850px){
+  #shortListPanel .drawing-board-board-mode:has(>#crowleyHarmonicGuide[data-opening-phase="reading"]){
+    grid-template-columns:minmax(0,1fr);--relphi-felt-height:clamp(17rem,96vw,37rem);
+  }
+  #shortListPanel .drawing-board-board-mode:has(>#crowleyHarmonicGuide[data-opening-phase="reading"])>#crowleyHarmonicGuide{
+    grid-column:1;order:1;max-height:none;overflow:visible;
+  }
+  #shortListPanel .drawing-board-board-mode:has(>#crowleyHarmonicGuide[data-opening-phase="reading"])>.card-row-workspace{order:2}
+}
 #shortListPanel.relphi-referents-mode .drawing-board-board-mode{display:none!important}
 #shortListPanel .relphi-global-board-actions{position:relative!important;z-index:1900!important;display:flex!important;align-items:center!important;gap:.45rem!important;flex-wrap:wrap!important;width:calc(100% - 1rem)!important;margin:.5rem .5rem .35rem!important;pointer-events:auto!important;touch-action:manipulation!important}
 #shortListPanel .relphi-global-board-actions>button{position:relative!important;z-index:1!important;min-height:2.35rem!important;margin:0!important;padding:.44rem .78rem!important;border:1.5px solid var(--relphi-board-ink)!important;border-radius:8px!important;background:#fff!important;color:var(--relphi-board-ink)!important;font:inherit!important;font-size:.79rem!important;font-weight:850!important;line-height:1!important;box-shadow:none!important;white-space:nowrap!important;pointer-events:auto!important;touch-action:manipulation!important}
@@ -25,7 +46,7 @@
 
 #shortListPanel .card-row-more-options{display:none!important}
 #shortListPanel .card-row-action-staging{display:none!important}
-#shortListPanel .card-row-workspace{position:relative!important;isolation:isolate!important;width:100%!important;height:clamp(28rem,62svh,40rem)!important;min-height:clamp(28rem,62svh,40rem)!important;max-height:clamp(28rem,62svh,40rem)!important;overflow:clip!important;border:1px solid rgba(17,17,17,.14)!important;border-radius:14px!important;background-color:var(--row-table-bg,#7d1f28)!important;background-image:var(--row-table-image,none)!important;background-position:center!important;background-size:cover!important;touch-action:pan-x pan-y!important}
+#shortListPanel .card-row-workspace{position:relative!important;isolation:isolate!important;width:100%!important;height:var(--relphi-felt-height,clamp(28rem,62svh,40rem))!important;min-height:var(--relphi-felt-height,clamp(28rem,62svh,40rem))!important;max-height:var(--relphi-felt-height,clamp(28rem,62svh,40rem))!important;overflow:clip!important;border:1px solid rgba(17,17,17,.14)!important;border-radius:14px!important;background-color:var(--row-table-bg,#7d1f28)!important;background-image:var(--row-table-image,none)!important;background-position:center!important;background-size:cover!important;touch-action:pan-x pan-y!important}
 #shortListPanel .card-row-workspace.relphi-is-pinching,#shortListPanel .card-row-workspace.relphi-is-pinching *{touch-action:none!important;user-select:none!important;-webkit-user-select:none!important}
 #shortListPanel .card-row-workspace>.short-list-row.card-row-board{position:absolute!important;inset:0 auto auto 0!important;margin:0!important;padding:0!important;overflow:visible!important;background:transparent!important;transform-origin:0 0!important}
 #shortListPanel .card-row-workspace>.short-list-row.card-row-board>.card-row-item{position:absolute!important;width:var(--row-envelope-w,174px)!important;min-width:var(--row-envelope-w,174px)!important;max-width:var(--row-envelope-w,174px)!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important;transform:rotate(var(--row-card-rotation,0deg)) scale(var(--row-card-scale,1))!important;transform-origin:50% 50%!important}
@@ -159,7 +180,7 @@
   #shortListPanel .relphi-sacred-card-source{grid-template-columns:1fr!important}
   #shortListPanel .relphi-surface-readiness-message{align-items:stretch!important;flex-direction:column!important}
   #shortListPanel .relphi-surface-readiness-message button{width:100%!important}
-  #shortListPanel .card-row-workspace{height:clamp(23rem,58svh,36rem)!important;min-height:clamp(23rem,58svh,36rem)!important;max-height:clamp(23rem,58svh,36rem)!important}
+  #shortListPanel .card-row-workspace{height:var(--relphi-felt-height,clamp(23rem,58svh,36rem))!important;min-height:var(--relphi-felt-height,clamp(23rem,58svh,36rem))!important;max-height:var(--relphi-felt-height,clamp(23rem,58svh,36rem))!important}
   #shortListPanel .card-row-drawing-board>summary{padding-left:3.6rem!important}
   #shortListPanel .card-row-workspace-toolbar.relphi-board-controller{left:.4rem!important;bottom:.4rem!important;max-width:calc(100% - .8rem)!important;padding:.3rem!important;gap:.25rem!important}
   #shortListPanel .relphi-zoom-row{gap:.22rem!important}
@@ -3686,10 +3707,6 @@ body:has(.relphi-attune-reader:not(.relphi-felt-prompt)),body:has(.relphi-focus-
 .relphi-fan-footer .relphi-fan-preference{display:inline-flex;align-items:center;gap:.35rem;font:700 .75rem Montserrat,Arial,sans-serif;color:inherit;white-space:nowrap;cursor:pointer}
 .relphi-fan-footer .relphi-fan-preference input{width:1rem;height:1rem;margin:0;accent-color:#a61712;cursor:pointer}
 .relphi-fan-footer .relphi-fan-preference input:focus-visible{outline:2px solid #fff3de;outline-offset:3px}
-.relphi-fan-footer .relphi-shuffle-speed{display:flex;align-items:center;gap:.38rem;min-width:0;max-width:100%;font:800 .75rem Montserrat,Arial,sans-serif;color:inherit}
-.relphi-fan-footer .relphi-shuffle-speed input{flex:none;width:clamp(4rem,19vw,9rem);min-width:0;margin:0;accent-color:#fff3de;cursor:pointer;touch-action:none}
-.relphi-fan-footer .relphi-shuffle-speed output{flex:0 0 5ch;width:5ch;text-align:right;font-variant-numeric:tabular-nums}
-.relphi-fan-footer .relphi-shuffle-speed input:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .relphi-fan-footer button:not([hidden]){min-height:2.25rem;padding:.4rem .68rem;border:1.25px solid #b9afa7;border-radius:8px;background:#fff;color:#312b27;font:850 .76rem Montserrat,Arial,sans-serif;cursor:pointer}
 .relphi-fan-footer button.primary{background:#a61712;border-color:#a61712;color:#fff}
 .relphi-fan-footer button:disabled{opacity:.45;cursor:default}
@@ -3729,3 +3746,62 @@ body:has(.relphi-attune-reader:not(.relphi-felt-prompt)),body:has(.relphi-focus-
 
 #shortListPanel .relphi-reading-text-card > :not(.relphi-summary-art){grid-column:2}
 #shortListPanel .relphi-summary-art{grid-column:1;grid-row:1 / span 5;align-self:start;display:block;object-fit:contain;width:36px;height:auto;border-radius:2px}
+
+/* A deck is one physical-looking instrument in viewport space. The three
+   buttons occupy disjoint, keyboard- and touch-accessible surfaces. */
+#shortListPanel .relphi-deck-control{
+  position:absolute;z-index:1400;display:grid;
+  grid-template-columns:44px var(--deck-face-width,78px);
+  grid-template-rows:var(--deck-face-height,135px) 44px;
+  filter:drop-shadow(2px 5px 4px #0005);isolation:isolate;
+}
+#shortListPanel .relphi-deck-control[hidden],#shortListPanel .card-row-workspace:has(.relphi-felt-prompt,.relphi-deck-fan-dialog)>.relphi-deck-control{display:none}
+#shortListPanel .relphi-deck-control>button{
+  appearance:none;box-sizing:border-box;min-width:0;min-height:0;
+  padding:0;margin:0;border:0;cursor:pointer;touch-action:manipulation;
+  font:700 .72rem system-ui,sans-serif;line-height:1;color:#392e27;
+}
+#shortListPanel .relphi-deck-control>#drawRandomRowCard{
+  grid-column:2;grid-row:1;display:block;width:var(--deck-face-width,78px);height:var(--deck-face-height,135px);
+  background:#fffdf5;border-radius:5px 5px 3px 0;overflow:hidden;
+}
+#shortListPanel .relphi-deck-control>#drawRandomRowCard>img{display:block;width:var(--deck-face-width,78px);height:var(--deck-face-height,135px);object-fit:contain;pointer-events:none}
+#shortListPanel .relphi-deck-control>#relphiFanDeck{
+  grid-column:1;grid-row:1 / span 2;position:relative;writing-mode:vertical-rl;
+  display:grid;place-items:center;padding-right:var(--deck-thickness,18px);
+  background:transparent;color:#fff3de;
+}
+#shortListPanel .relphi-deck-control>#relphiFanDeck::after{
+  content:"";position:absolute;right:0;top:0;
+  width:var(--deck-thickness,18px);height:calc(var(--deck-face-height) + var(--deck-thickness,18px));
+  background:repeating-linear-gradient(90deg,#eee4d6 0 1.5px,#b2a28f 1.5px 2px);
+  clip-path:polygon(100% 0,0 calc(var(--deck-thickness,18px)*.65),0 100%,100% calc(100% - var(--deck-thickness,18px)));
+  pointer-events:none;
+}
+#shortListPanel .relphi-deck-control>#relphiShuffleDeck{
+  grid-column:2;grid-row:2;position:relative;background:transparent;color:#fff3de;
+  padding-top:var(--deck-thickness,18px);
+}
+#shortListPanel .relphi-deck-control>#relphiShuffleDeck::before{
+  content:"";position:absolute;top:0;left:calc(-1 * var(--deck-thickness,18px));right:0;
+  height:var(--deck-thickness,18px);
+  background:repeating-linear-gradient(0deg,#eadccd 0 1.5px,#aa9984 1.5px 2px);
+  clip-path:polygon(var(--deck-thickness,18px) 0,100% 0,calc(100% - var(--deck-thickness,18px)*.7) 100%,0 100%);
+  pointer-events:none;
+}
+/* The temporary renderer is transparent and never affects deck or board layout. */
+#shortListPanel .relphi-deck-control[data-shuffling]>button{visibility:hidden}
+#shortListPanel .relphi-felt-riffle{position:absolute;inset:0;z-index:1401;pointer-events:none;background:transparent}
+#shortListPanel .relphi-felt-shuffle-speed{
+  position:absolute;z-index:1402;transform:translateX(-50%);display:flex;align-items:center;
+  gap:.35rem;white-space:nowrap;color:#fff3de;font:700 .68rem system-ui,sans-serif;
+}
+#shortListPanel .relphi-felt-shuffle-speed input{width:76px;min-width:0;margin:0;accent-color:#fff3de;touch-action:none}
+#shortListPanel .relphi-felt-shuffle-speed output{min-width:3ch;font-variant-numeric:tabular-nums}
+#shortListPanel .relphi-deck-control>button:focus-visible{outline:3px solid #fff;outline-offset:-4px;filter:brightness(1.15)}
+#shortListPanel .relphi-deck-fan-dialog[data-deck-stage]{
+  background:color-mix(in srgb,var(--row-table-bg,#7d1f28) 91%,black);
+  border:1px solid #fff3de30;padding:.48rem;
+}
+#shortListPanel .relphi-deck-fan-dialog[data-deck-stage] h2{font-size:.95rem;margin-bottom:.15rem}
+#shortListPanel .relphi-deck-fan-dialog[data-deck-stage] p{font-size:.72rem;margin-bottom:.3rem}

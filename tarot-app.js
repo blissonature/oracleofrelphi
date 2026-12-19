@@ -891,9 +891,9 @@
     const connectedSkyMark = connectedSkyMarkMarkup(card.card_id,connectedDecanHits(card));
     const layerSources = '';
     const layerTitle = String(options.layerTitle || normalizedTitle(card)).trim();
-    const rawLayerText = String(options.layerText || layerInterpretation(card)).trim();
+    const rawLayerText = options.artOnly?'':String(options.layerText || layerInterpretation(card)).trim();
     const layerText = stripLeadingCardTitle(rawLayerText, card, layerTitle);
-    const essenceText = String(options.essenceText || cardEssenceLabel(card)).trim();
+    const essenceText = options.artOnly?'':String(options.essenceText || cardEssenceLabel(card)).trim();
     const essenceClass = card.card_type === 'Major' && !options.essenceText ? ' or-card-essence--major' : '';
     const dragAttrs = context === 'short-list'
       ? ' draggable="true" data-row-card="' + escapeHtml(card.card_id) + '"'
@@ -919,7 +919,7 @@
       <img class="or-card-art relphi-surface-face" src="${escapeHtml(rwsImagePath(card))}" alt="${escapeHtml(rwsImageAlt(card))}" loading="lazy"${context === 'short-list' ? ` data-relphi-adaptive-art="true" data-relphi-art-card="${escapeHtml(card.card_id)}" data-relphi-full-src="${escapeHtml(rwsImagePath(card))}" data-relphi-art-tier="full"` : ''}>
       ${inlinePositionSticker}${houseNumberSticker}
       ${glyphTags ? `<div class="or-card-badges relphi-sticker-row">${glyphTags}</div>` : ''}${badge}${connectedSkyMark}${placementBubble}
-      <div class="or-card-layer relphi-info-layer"${context==='short-list'?' inert':''} data-id="${escapeHtml(card.card_id)}"><div class="or-layer-head relphi-info-static"><span class="or-card-title-banner card-title-link" role="button" tabindex="0" data-card-id="${escapeHtml(card.card_id)}">${layerTitleHtml}</span></div><div class="or-card-essence${essenceClass}">${escapeHtml(essenceText)}</div><div class="or-layer-scroll relphi-info-scroll"><span>${escapeHtml(nbHyphens(layerText))}</span>${layerSources}</div></div>${placementLayer}
+      ${options.artOnly?'':`<div class="or-card-layer relphi-info-layer"${context==='short-list'?' inert':''} data-id="${escapeHtml(card.card_id)}"><div class="or-layer-head relphi-info-static"><span class="or-card-title-banner card-title-link" role="button" tabindex="0" data-card-id="${escapeHtml(card.card_id)}">${layerTitleHtml}</span></div><div class="or-card-essence${essenceClass}">${escapeHtml(essenceText)}</div><div class="or-layer-scroll relphi-info-scroll"><span>${escapeHtml(nbHyphens(layerText))}</span>${layerSources}</div></div>`}${placementLayer}
     </article>`;
   }
   function cloneBoardValue(value, fallback = {}) {
@@ -2522,7 +2522,7 @@
     state.rowDrawAudit.events.push({type:kind,input,algorithm:ROW_SHUFFLE_VERSION,cut,order,rotation:{offset,length},reversals:!!state.rowAllowReversals,repeats:!!state.rowAllowRepeats});
     state.rowShuffled=true;
     if(kind==='initial'||kind==='manual')state.rowShuffleCount=(Number(state.rowShuffleCount)||0)+1;
-    return {count:n,cut,order,rotation:{offset,length},shuffled:true};
+    return {count:n,cut,order,rotation:{offset,length},reversals:!!state.rowAllowReversals,shuffled:true};
   }
   function ensureRowDrawDeck(input=rowInteractionInput(),shuffle=true){
     if([ROW_SHUFFLE_VERSION,LEGACY_ROW_SHUFFLE_VERSION].includes(state.rowDrawAudit?.version)&&state.rowDrawDeckSignature===state.rowDrawAudit.version)return null;
@@ -2625,7 +2625,7 @@
     queueDrawingBoardSave();
     const source=rowEligibleEntries(scope),count=source.length;
     const full=count===state.rowDrawDeck.length;
-    return {count,limit:rowFanBatchLimit(targetIndex,scope),cut:full&&fresh?fresh.cut:0,order:full&&fresh?fresh.order:[],shuffled:!!(full&&fresh)};
+    return {...(full&&fresh&&fresh.count===count?fresh:{cut:0,order:[],shuffled:false}),count,limit:rowFanBatchLimit(targetIndex,scope)};
   }
   function rowFanFace(index,targetIndex=state.shortList.length){
     const entry=rowEligibleEntries(positionDrawScope(targetIndex))[index],card=cardById(entry?.cardId);
@@ -2634,12 +2634,13 @@
   function shuffleRowDeck(input=rowInteractionInput()){
     if(crowleyOpeningActive()||state.rowLayoutDesignMode||window.RelphiDrawingBoardFlow?.canDraw?.()===false||state.rowShuffleCount>=22)return false;
     const initial=ensureRowDrawDeck(input);
-    if(initial){refreshShortListViews();return initial;}
+    if(initial){queueDrawingBoardSave();return initial;}
     pushBoardUndo();
     reconcileRowDeckRules(input);
     if(!state.rowSacredMethod)state.rowSacredMethod='free';
     const result=rowRiffle('manual',input);
-    refreshShortListViews();
+    // Shuffling changes deck order only. Never rebuild or reframe laid cards.
+    queueDrawingBoardSave();
     return result;
   }
   function drawRandomRowCard(chosenIndex,interaction=rowInteractionInput(),selectionMethod='top',{targetIndex=state.shortList.length,faceDown=false}={}){
@@ -3332,6 +3333,7 @@
     descriptionLayersEnabled:()=>rowDescriptionsEnabled,
     setDescriptionLayersEnabled:setRowDescriptionLayersEnabled,
     shuffle:shuffleRowDeck,
+    historyAvailability:()=>({undo:state.shortListUndo.length>0,redo:state.shortListRedo.length>0}),
     drawLimit:rowDrawLimit,
     prepareDeck:ensureRowDrawDeck,
     deckPrepared:()=>!!state.rowDeckPrepared,
@@ -3605,7 +3607,7 @@
     return gate;
   }
   function activateRowDescription(index){
-    if(!rowDescriptionsEnabled||rowDescriptionGate(index)?.phase==='turning')return false;
+    if(crowleyOpeningActive()||!rowDescriptionsEnabled||rowDescriptionGate(index)?.phase==='turning')return false;
     rowDescriptionGates.delete(index);
     return setRowDescriptionOpen(rowDescriptionCard(index),true);
   }
@@ -3681,14 +3683,16 @@
     if(rowCardIsFaceDown(index))return `<div class="card-row-item" data-row-index="${index}" style="${cardRowItemStyle(index)}">${panel}<div class="card-row-card-wrap"><button type="button" class="or-card tarot-card-surface relphi-surface relphi-surface--card card-row-card" data-row-card="" data-row-face-down="true" aria-label="Turn over card at position ${index+1}"><img class="or-card-art relphi-surface-face" src="${escapeHtml(rowCardBackPath())}" alt="" draggable="false"></button></div></div>`;
     const transformTarget = index === rowTransformTargetIndex(rowSlotCount());
     const transform = rowCardTransform(index);
-    const miniDescription = Number(transform?.scale) > 0 && Number(transform.scale) < COMPACT_CARD_DESCRIPTION_SCALE_THRESHOLD;
+    const artOnly=crowleyOpeningActive();
+    const miniDescription = !artOnly && Number(transform?.scale) > 0 && Number(transform.scale) < COMPACT_CARD_DESCRIPTION_SCALE_THRESHOLD;
     const reversed = rowCardIsReversed(index);
     let cardHtml = renderCardSurface(card, {
       context: 'short-list',
       selected,
       positionLabel: '',
       selectable: true,
-      layerText: rowCardInterpretation(card, index),
+      artOnly,
+      layerText: artOnly?'':rowCardInterpretation(card, index),
       layerTitle: `${title(card)}${reversed ? ' · Reversed' : ''}`,
       essenceText: miniDescription ? compactCardDescription(card,index) : ''
     });
@@ -3761,7 +3765,7 @@
       };
     };
 
-    bind('drawRandomRowCard', () => window.RelphiDrawingBoardFlow ? window.RelphiDrawingBoardFlow.drawNext() : drawRandomRowCard());
+    bind('drawRandomRowCard', (_event,button) => window.RelphiDrawingBoardFlow ? window.RelphiDrawingBoardFlow.drawNext(button.closest('.relphi-deck-control')?'top':'preferred') : drawRandomRowCard());
     bind('undoShortList', () => undoShortList());
     bind('redoShortList', () => redoShortList());
     bind('clearShortListCardsOnly', () => window.RelphiDrawingBoardFlow ? window.RelphiDrawingBoardFlow.clearCards() : clearShortListCardsOnlyNative());
@@ -3811,7 +3815,7 @@
     const displaySlots = rowSlots;
     const boardDrawerOpen = boardDrawerWasOpen !== false || state.cardRowBoardOpen;
     const optionsOpen = !!(optionsWasOpen || state.cardRowSettingsOpen);
-    const boardStatsHtml = items.length&&!rowCardFaceDownArray().some(Boolean) ? rowStatsHtml(items, selectedItems) : '';
+    const boardStatsHtml = !crowleyOpeningActive()&&items.length&&!rowCardFaceDownArray().some(Boolean) ? rowStatsHtml(items, selectedItems) : '';
     const boardHtml = `<div class="card-row-workspace" style="${cardRowWorkspaceStyle(displaySlots)}" aria-label="Pan-and-zoom Drawing Board workspace"><div class="card-row-workspace-toolbar"><label class="card-row-zoom-label" title="Zoom the board">Zoom <input id="rowZoom" type="range" min="${CARD_ROW_ZOOM_MIN}" max="${CARD_ROW_ZOOM_MAX}" step="0.01" value="${rowZoom}"><span id="rowZoomValue">${Math.round(rowZoom * 100)}%</span></label><button type="button" id="resetCardRowPan" title="Center the Drawing Board">Center</button><span class="card-row-pan-note">Drag the table background to pan. Position stickers appear only when you add a placeholder or type a sticker.</span></div><div class="short-list-row card-row-board" style="${cardRowBoardStyle(displaySlots)}" aria-label="Movable Drawing Board">${polarityAxesHtml()}${Array.from({ length: displaySlots }).map((_, i) => { const card = items[i]; const envelopeArt = rowEnvelopeArtFor(i); const panel = rowPositionPanelHtml(i, { force: !card }); if (card) { return rowCardEnvelopeHtml(card, i, panel); } return `<div class="card-row-item card-row-placeholder-item" data-row-index="${i}" data-row-placeholder="${i}" style="${cardRowItemStyle(i)}">${panel}<div class="card-row-drop-card${envelopeArt ? ' has-custom-envelope-art' : ''}" tabindex="0">${envelopeArt ? `<img src="${escapeHtml(envelopeArt)}" alt="Custom placeholder art for position ${i + 1}">` : '<span class="card-row-drop-card-inner">Position placeholder</span>'}</div></div>`; }).join('')}</div></div>${boardStatsHtml}`;
     const moreOptionsHtml = `<details class="card-row-more-options card-row-settings-panel"><summary>More Board Options</summary><div class="card-row-tools card-row-composer"><label class="card-row-name-label">Name <input id="rowName" type="text" value="${escapeHtml(rowName)}" placeholder="Reading name"></label><label class="card-row-position-label">Position stickers <input id="rowPositionLabels" type="text" list="rowStickerPresetList" value="${escapeHtml(positionValue)}" placeholder="Type stickers, or choose a spread…"><datalist id="rowStickerPresetList">${STICKER_PRESETS.map(preset => `<option value="${escapeHtml(stickerPresetDisplay(preset))}">${escapeHtml(preset.labels.join(', '))}</option>`).join('')}</datalist></label><label class="card-row-draw-scope-label">Pack <select id="rowDrawScope">${option('full','Full Pack')}${option('shown','Shown cards')}${option('uhn','Universal Human Needs')}${option('majors','Majors')}${option('primordial-majors','Primordial Element Majors')}${option('planetary-majors','Planetary Majors')}${option('zodiac-majors','Zodiac Majors')}${option('aces','Aces')}${option('courts','Courts')}${option('pips','Pips')}${option('decans','Decan pips')}${option('wands','Wands')}${option('cups','Cups')}${option('swords','Swords')}${option('pentacles','Pentacles / Disks')}${option('tags','Keywords / Tags')}</select></label>${keywordSubpackHtml()}<label class="spread-toggle"><input id="rowAllowRepeats" type="checkbox" ${state.rowAllowRepeats ? 'checked' : ''}> Repeats</label><label class="spread-toggle"><input id="rowSnapEnabled" type="checkbox" ${state.rowSnapEnabled ? 'checked' : ''}> Align</label><label class="spread-toggle"><input id="rowRotationSnapEnabled" type="checkbox" ${state.rowRotationSnapEnabled ? 'checked' : ''}> Rotation snap</label><span class="card-row-snap-steppers"><button type="button" id="rowSnapGridMinus" aria-label="Smaller alignment snap">−</button><span id="rowSnapGridValue">${escapeHtml(rowSnapGrid().label)}</span><button type="button" id="rowSnapGridPlus" aria-label="Larger alignment snap">+</button><button type="button" id="rowRotationSnapMinus" aria-label="Smaller rotation snap">−</button><span id="rowRotationSnapValue">${rowRotationSnapDegrees()}°</span><button type="button" id="rowRotationSnapPlus" aria-label="Larger rotation snap">+</button></span><label class="card-row-color-label">Placeholder color <input id="rowEnvelopeColor" type="color" value="${escapeHtml(state.rowEnvelopeColor || '#f3f0ea')}"></label><label class="card-row-table-color-label">Table <input id="rowTableColor" type="color" value="${escapeHtml(state.rowTableColor || '#7d1f28')}"></label><button type="button" id="rowTableImageUpload">Upload table image</button><button type="button" id="rowTableImageReset" ${state.rowTableImage ? '' : 'disabled'}>Reset table</button><button type="button" id="resetCardRowLayout" ${displaySlots ? '' : 'disabled'}>Reset layout</button><button type="button" id="resetRowCardTransform" ${displaySlots ? '' : 'disabled'}>Reset selected card</button><button type="button" id="selectAllRow" ${items.length ? '' : 'disabled'}>Select all</button><button type="button" id="clearRowSelection" ${state.shortListSelection.length ? '' : 'disabled'}>Clear selection</button><button type="button" id="snapshotCardRowArrangement" ${displaySlots ? '' : 'disabled'}>Snapshot</button><button type="button" id="downloadRowHtml" ${items.length ? '' : 'disabled'}>Board with art</button><button type="button" id="downloadRowTextHtml" ${items.length ? '' : 'disabled'}>Text only</button><button type="button" id="downloadRowJson" ${items.length ? '' : 'disabled'}>Board data</button><button type="button" id="printCardRowImage" ${items.length ? '' : 'disabled'}>Image</button><label class="card-row-notes-label">Notes <textarea id="rowNotes" rows="1" placeholder="Board notes">${escapeHtml(rowNotes)}</textarea></label><input id="rowTableImageFile" type="file" accept="image/*" hidden></div></details>`;
     wrap.innerHTML = `<details class="short-list-drawer card-row-drawing-board"><summary><strong>Drawing Board <span class="card-row-count">${items.length}</span></strong></summary><div class="drawing-board-board-mode" aria-label="Free Draw"><div class="drawing-board-top-actions" aria-label="Board actions"><button type="button" id="drawRandomRowCard" title="Draw random card" aria-label="Draw random card">Draw</button><button type="button" id="undoShortList" class="board-history-icon" ${state.shortListUndo.length ? '' : 'disabled'} title="Undo" aria-label="Undo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7 4 12l5 5"></path><path d="M4 12h9a7 7 0 0 1 7 7"></path></svg></button><button type="button" id="redoShortList" class="board-history-icon" ${state.shortListRedo.length ? '' : 'disabled'} title="Redo" aria-label="Redo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="m15 7 5 5-5 5"></path><path d="M20 12h-9a7 7 0 0 0-7 7"></path></svg></button><button type="button" id="clearShortListCardsOnly" ${items.length ? '' : 'disabled'} title="Remove drawn cards and keep the spread positions" aria-label="Clear cards and keep spread positions">Clear Cards</button></div><span class="short-list-actions card-row-icon-toolbar card-row-action-staging" aria-label="Drawing Board staging controls" hidden><button type="button" id="addCardPlaceholder" title="Add placeholder" aria-label="Add placeholder">Add placeholder</button><label class="quick-reversal-toggle" title="Allow reversed cards in future draws"><input id="rowAllowReversalsQuick" type="checkbox" ${state.rowAllowReversals ? 'checked' : ''}> Reversals</label><button type="button" id="clearShortList" ${displaySlots ? '' : 'disabled'} title="Clear board" aria-label="Clear Drawing Board">Clear</button></span>${moreOptionsHtml}${boardHtml}</div></details>`;
@@ -4008,6 +4012,7 @@
       const index=Number(cardEl.closest('[data-row-index]')?.dataset.rowIndex);
       bindRowDescription(cardEl,index);
       cardEl.addEventListener('click', event => {
+        if(crowleyOpeningActive())return;
         if(cardEl.dataset.rowFaceDown==='true'){event.preventDefault();event.stopPropagation();const index=Number(cardEl.closest('[data-row-index]')?.dataset.rowIndex);if(window.RelphiDrawingBoardFlow?.turnCard)window.RelphiDrawingBoardFlow.turnCard(index,{keyboard:event.detail===0});else revealRowCard(index,{keyboard:event.detail===0});return;}
         if (event.target.closest('[data-filter], [data-row-transform-handle], [data-row-reverse]')) return;
         const rowItem = cardEl.closest('.card-row-item[data-row-index]');

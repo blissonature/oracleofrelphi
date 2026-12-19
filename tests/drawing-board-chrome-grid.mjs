@@ -59,13 +59,9 @@ try {
     await page.locator('.relphi-board-settings-panel').waitFor({state:'visible'});
     await page.locator('#relphiConfirmFreeSettings').click();
     await page.locator('.relphi-board-settings-panel').waitFor({state:'hidden'});
-    await page.locator('#drawRandomRowCard').click();
-    await page.locator('[data-prepare="shuffle"]').click();
-    const finish=page.getByRole('button',{name:'Finish shuffling'});
-    await finish.waitFor({state:'visible'});
-    const fanControl=await finish.evaluate(b=>({radius:getComputedStyle(b).borderRadius,height:b.getBoundingClientRect().height}));
-    assert.equal(fanControl.radius,'8px');assert.ok(fanControl.height>=36);
-    await finish.click();
+    await page.locator('#relphiShuffleDeck').click();
+    await page.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.capture().rowShuffleCount===1&&!document.querySelector('#drawRandomRowCard').disabled);
+    await page.locator('#relphiFanDeck').click();
     await page.locator('.relphi-deck-fan-dialog [data-fan-index]').first().press('Enter');
     await page.getByRole('button',{name:'Deal',exact:true}).click();
     await page.locator('.relphi-deck-fan-dialog').waitFor({state:'detached'});
