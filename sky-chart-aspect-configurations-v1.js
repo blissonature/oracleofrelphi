@@ -388,7 +388,9 @@ function configurationMatchRow(pattern,index){
     if(item.sky==='S'){
       const identity=document.createElement('span');identity.className='sky-configuration-sign-identity';identity.append(glyph);
       const display=window.RelphiSkyRelationshipDisplay?.getState?.()||{glyphs:true,names:false};
-      glyph.hidden=display.glyphs===false;
+      // A configuration constituent must retain a sign identity. Unlike
+      // Relationships, this compact row has no referents-only label.
+      glyph.hidden=display.glyphs===false&&display.names===true;
       const name=document.createElement('span');name.className='sky-configuration-sign-name';name.textContent=placementWord(item.id);name.hidden=!display.names;
       identity.append(name);participant.append(identity);
       const house=window.RelphiHouseMedallion.create(record.house);

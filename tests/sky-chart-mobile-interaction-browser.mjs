@@ -47,6 +47,25 @@ for (const width of [1280,390,320]) {
     const key=await selected.getAttribute('data-configuration-match'),prior=await selected.innerText();
     await lab.locator('[data-learn-angle-slider="midheaven"]').fill('100');
     await learnPage.waitForFunction(({key,prior})=>{const row=document.querySelector('.sky-configuration-match-row.is-selected');return row?.dataset.configurationMatch===key&&row.innerText!==prior},{key,prior});
+
+    // Referents-only has no compact constituent referent in this stack.
+    // Preserve the canonical sign identifier while respecting names-only.
+    const detail=learnPage.locator('[data-configuration-type="grand-trine"] .sky-configuration-result-detail');
+    const display=learnPage.getByRole('button',{name:'Choose display layers'}).first();
+    const glyphs=learnPage.getByRole('checkbox',{name:'Glyphs',exact:true});
+    const names=learnPage.getByRole('checkbox',{name:'Names',exact:true});
+    const referents=learnPage.getByRole('checkbox',{name:'Referents',exact:true});
+    await display.click();
+    await referents.check();await names.uncheck();await glyphs.uncheck();
+    await learnPage.waitForFunction(()=>{const hosts=[...document.querySelectorAll('[data-configuration-type="grand-trine"] .sky-configuration-match-glyph')];return hosts.length===12&&hosts.every(n=>!n.hidden&&n.dataset.canonicalGlyphReady==='true'&&n.querySelector('svg[data-canonical-glyph-id]')&&n.getBoundingClientRect().width>0)});
+    assert.equal(await detail.locator('.sky-configuration-match-glyph:not([hidden])').count(),12);
+    await names.check();await referents.uncheck();
+    await learnPage.waitForFunction(()=>{const hosts=[...document.querySelectorAll('[data-configuration-type="grand-trine"] .sky-configuration-match-glyph')];return hosts.length===12&&hosts.every(n=>n.hidden&&!n.nextElementSibling.hidden)});
+    await glyphs.check();await names.uncheck();
+    await learnPage.waitForFunction(()=>{const hosts=[...document.querySelectorAll('[data-configuration-type="grand-trine"] .sky-configuration-match-glyph')];return hosts.length===12&&hosts.every(n=>!n.hidden&&n.dataset.canonicalGlyphReady==='true'&&n.nextElementSibling.hidden)});
+    if(await detail.locator('.sky-configuration-match-glyph').count()!==12)throw new Error('Grand Trine sign identities lost');
+    await learnPage.locator('[data-learn-angle-slider="midheaven"]').fill('252.5');
+    await learnPage.waitForFunction(()=>{const hosts=[...document.querySelectorAll('[data-configuration-type="grand-trine"] .sky-configuration-match-glyph')];return hosts.length===12&&hosts.every(n=>!n.hidden&&n.dataset.canonicalGlyphReady==='true'&&n.querySelector('svg[data-canonical-glyph-id]'))});
     assert.deepEqual((await snapshot()).aspects,before.aspects);
     if(mobile)assert.equal(await lab.evaluate(n=>n.parentElement.id),'skyFoundationComparison');
     console.log('LEARN_HOUSE_GEOMETRY_PASS',width,JSON.stringify(layout));
