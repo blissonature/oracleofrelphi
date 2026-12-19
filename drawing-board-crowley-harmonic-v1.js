@@ -238,14 +238,22 @@
     return '<section class="relphi-focus-surface crowley-crafted-focus crowley-crafted-focus--op'+operation+'" data-narrative-stage="'+stage+'" aria-label="'+title+'"><header><span class="eyebrow relphi-eyebrow">'+escapeText(title)+'</span><h3 class="relphi-heading">'+escapeText(fieldLabel||op.field)+'</h3>'+fieldReference+prior+'</header><ol class="crowley-narrative-stages"><li aria-current="'+(stage==='story'?'step':'false')+'"><button type="button" data-crowley-stage="story">1 · Follow the story</button></li><li aria-current="'+(stage==='pairs'?'step':'false')+'"><button type="button" data-crowley-stage="pairs" '+(!storyDone?'disabled':'')+'>2 · Deepen the story</button></li><li aria-current="'+(stage==='review'?'step':'false')+'"><button type="button" data-crowley-stage="review" '+(!storyDone||!pairsDone?'disabled':'')+'>3 · Establish main lines</button></li></ol><div class="crowley-focus-modes"><article class="relphi-card" '+(stage!=='story'?'hidden':'')+'><div class="crowley-focus-heading"><b>Story Focus</b><span>Step '+(view.note+1)+'</span></div><div data-crowley-story-controls></div><div class="crowley-story-layout">'+cardReferent(view.from,'Current')+aspectDisclosure(count.aspect,'count','Count '+view.count+' · '+(view.direction<0?'←':'→')+' '+count.movement)+cardReferent(view.to,'Next')+'</div>'+noteField('story',view.note,storyNotes[view.note],'How does the next card develop the story?')+'</article><article class="relphi-card crowley-pair-focus" '+(stage!=='pairs'?'hidden':'')+'><div class="crowley-focus-heading"><b>Pair Focus</b><span>±'+pair.radius+'</span></div><div data-crowley-pair-controls></div>'+pairDiagram+noteField('pair',pair.radius,pairNotes[pair.radius],'What does this pairing confirm, complicate or clarify?')+'</article></div><details class="crowley-focus-summary" '+(stage==='review'?'open':'')+'><summary>Operation '+operation+' review · '+storySteps.length+' counts · '+pairSteps.length+' pairs</summary><h4>Continuous story</h4>'+storyReview+'<h4>Pairs around the Significator</h4>'+pairReview+'</details>'+(stage==='review'?'<section class="relphi-card crowley-main-lines"><h3>Establish the main lines</h3><p>Consider the story as a whole. Which themes recur? What do the pairs confirm or complicate? What central account connects them to the question?</p>'+noteField('main','main',mainLines,'Summarize the main lines in your own words.')+'</section>':'')+'</section>';
 
   }
+  // The native board can refit without changing the ritual narrative. Keep
+  // the existing interactive focus DOM in that case, including open details
+  // and the live note field; only a changed narrative needs a new render.
+  const focusRenderKeys=new WeakMap();
   function renderOperationFocus(){
     const host=document.getElementById('crowleyOperationFocus');
     if(!host)return;
     if(phase!=='reading')return;
+    const markup=operationFocusMarkup();
+    const structuralKey=markup.replace(/(<textarea\b[^>]*>)[\s\S]*?(<\/textarea>)/g,'$1$2');
+    if(focusRenderKeys.get(host)===structuralKey)return;
+    focusRenderKeys.set(host,structuralKey);
     const open=Array.from(host.querySelectorAll('details')).map(d=>d.open);
     const box=host.closest('#crowleyHarmonicGuide');
     const storyControls=box.querySelector('.crowley-story-controls'),pairControls=box.querySelector('.crowley-pair-controls');
-    host.innerHTML=operationFocusMarkup();
+    host.innerHTML=markup;
     host.querySelector('[data-crowley-story-controls]')?.append(storyControls);
     host.querySelector('[data-crowley-pair-controls]')?.append(pairControls);
     host.querySelectorAll('details').forEach((d,i)=>{if(open[i])d.open=true;});
