@@ -1,40 +1,36 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 const browser=await chromium.launch({headless:true});
-/* Learn distinguishes the fixed zodiac geometry from chart-dependent houses.
-   Verify the native disclosure on desktop and touch screens before the
-   existing comparison interaction regressions. */
-for (const width of [1280, 390, 320]) {
-  const mobile=width<500;
-  const learnPage=await browser.newPage({viewport:{width,height:844},hasTouch:mobile,isMobile:mobile});
+/* Exercise the same Learn geometry model at desktop and mobile widths. */
+for (const width of [1280,390,320]) {
+  const mobile=width<500, learnPage=await browser.newPage({viewport:{width,height:844},hasTouch:mobile,isMobile:mobile});
   try {
     await learnPage.goto('http://127.0.0.1:4173/sky-chart.html',{waitUntil:'domcontentloaded'});
-    const lesson=learnPage.locator('#skyFoundationLearnCore [data-core-house-geometry]');
-    await lesson.waitFor({state:'visible',timeout:30000});
-    const summary=lesson.locator('summary');
-    const activate=async locator=>mobile?locator.tap():locator.click();
-    assert.match(await summary.innerText(),/houses 1, 5 and 10/);
-    assert.equal(await lesson.evaluate(n=>n.open),false);
-    await activate(summary);
-    assert.equal(await lesson.evaluate(n=>n.open),true);
-    assert.match(await lesson.innerText(),/120°/);
-    assert.match(await lesson.innerText(),/Whole Sign teaching model/);
-    assert.match(await lesson.innerText(),/Porphyry divides/);
-    const layout=await lesson.evaluate(n=>{const r=n.getBoundingClientRect();return{left:r.left,right:r.right,viewport:innerWidth,scroll:n.scrollWidth,client:n.clientWidth}});
+    const lab=learnPage.locator('#skyFoundationLearnCore [data-core-house-geometry]');
+    await lab.waitFor({state:'visible',timeout:30000});
+    const system=lab.locator('[data-learn-system]');
+    assert.equal(await system.locator('option').count(),8);
+    const snapshot=()=>learnPage.evaluate(()=>({model:window.RelphiSkyStartupMode.readLearnGeometry(),cusps:[...document.querySelectorAll('#skyFoundationWheelMount [data-layer="a-houses"] path')].map(n=>Number(n.dataset.houseCuspStart)),aspects:[...document.querySelectorAll('#skyFoundationWheelMount [data-layer="aspects"] > line.sky-foundation-aspect:not(.sky-foundation-aspect-hit)')].map(n=>[n.getAttribute('x1'),n.getAttribute('y1'),n.getAttribute('x2'),n.getAttribute('y2')])}));
+    const before=await snapshot();
+    await lab.locator('[data-learn-angle-slider="midheaven"]').fill('230');
+    for(const value of await system.locator('option').evaluateAll(nodes=>nodes.map(n=>n.value))){
+      await system.selectOption(value);
+      await learnPage.waitForFunction(v=>window.RelphiSkyStartupMode.readLearnGeometry().system===v,value);
+      const current=await snapshot();
+      assert.equal(current.cusps.length,12);
+      assert.deepEqual(current.cusps,current.model.cusps);
+      assert.deepEqual(current.aspects,before.aspects);
+    }
+    await system.selectOption('porphyry');
+    await lab.locator('[data-learn-angle-slider="ascendant"]').fill('65');
+    const final=await snapshot();
+    assert.ok(Math.abs(final.model.ascendant-65)<.01);
+    assert.notDeepEqual(final.cusps,before.cusps);
+    assert.deepEqual(final.aspects,before.aspects);
+    await learnPage.waitForFunction(()=>[...document.querySelectorAll('#skyFoundationRelationshipList>[data-learn-relationship="true"]')].every(n=>Number(n.dataset.leftHouse)===window.RelphiSkyStartupMode.readLearnHouse(Number(n.dataset.leftSign)*30+15)&&Number(n.dataset.rightHouse)===window.RelphiSkyStartupMode.readLearnHouse(Number(n.dataset.rightSign)*30+15)));
+    const layout=await lab.evaluate(n=>{const r=n.getBoundingClientRect();return{left:r.left,right:r.right,viewport:innerWidth,scroll:n.scrollWidth,client:n.clientWidth}});
     assert.ok(layout.left>=-1&&layout.right<=layout.viewport+1&&layout.scroll<=layout.client+1,JSON.stringify(layout));
-    await activate(summary);
-    assert.equal(await lesson.evaluate(n=>n.open),false);
-    const rising=learnPage.locator('#skyFoundationLearnCore [data-ascendant-step="1"]');
-    const prior=await learnPage.locator('html').getAttribute('data-sky-learn-ascendant');
-    await activate(rising);
-    await learnPage.waitForFunction(value=>document.documentElement.dataset.skyLearnAscendant!==value,prior);
-    assert.equal(await lesson.count(),1);
-    const vocab=learnPage.locator('#skyFoundationLearnCore [data-core-tab="vocab"]');
-    await activate(vocab);
-    assert.equal(await vocab.getAttribute('aria-selected'),'true');
-    assert.equal(await lesson.count(),1);
-    await activate(summary);
-    assert.equal(await lesson.evaluate(n=>n.open),true);
+    assert.equal(await learnPage.locator('[data-learn-angle]').count(),2);
     console.log('LEARN_HOUSE_GEOMETRY_PASS',width,JSON.stringify(layout));
   } finally { await learnPage.close(); }
 }

@@ -74,8 +74,38 @@ function readMode(){
   // First-time visitors enter the zodiac lesson; an existing sky opens Discover.
   return rawGet('relphiSkyChartA')?'single':'learn';
 }
-function readLearnAscendant(){const n=Number(html.dataset.skyLearnAscendant||0);return Number.isInteger(n)&&n>=0&&n<12?n:0}
-function setLearnAscendant(value){const n=Number(value);if(!Number.isInteger(n)||n<0||n>11)return false;if(readLearnAscendant()===n)return false;html.dataset.skyLearnAscendant=String(n);window.dispatchEvent(new CustomEvent('relphi:sky-learn-ascendant-changed',{detail:{sign:n}}));return true}
+// Single owner for the Learn-only geometric sky; never writes the working/natal sky.
+let learnGeometry=null,learnGeometryError='';
+const LEARN_OBLIQUITY=23.4393;
+function buildLearnGeometry(input){
+  const engine=window.RelphiHouseSystems;
+  const angles=engine.anglesFromSidereal(input);
+  const result=engine.calculateCusps({...input,...angles});
+  return Object.freeze({...input,...angles,cusps:Object.freeze(result.cusps),note:result.note});
+}
+function readLearnGeometry(){
+  if(!learnGeometry){
+    const input={system:'whole-sign',latitude:40,siderealDegrees:270,obliquityDegrees:LEARN_OBLIQUITY};
+    learnGeometry=buildLearnGeometry(input);
+  }
+  return learnGeometry;
+}
+function readLearnAscendant(){return Math.floor((readLearnGeometry().ascendant+1e-8)%360/30)}
+function readLearnHouse(longitude){return window.RelphiSkyHouseIntegrity.houseFor(longitude,readLearnGeometry().cusps)}
+function setLearnGeometry(patch){
+  try{
+    const prior=readLearnGeometry(),input={system:patch.system??prior.system,latitude:patch.latitude??prior.latitude,siderealDegrees:prior.siderealDegrees,obliquityDegrees:prior.obliquityDegrees};
+    if(!Number.isFinite(input.latitude)||Math.abs(input.latitude)>60)throw new Error('Choose a latitude from 60° S to 60° N.');
+    if(patch.angle)input.siderealDegrees=window.RelphiHouseSystems.siderealForAngle({...input,angle:patch.angle,longitude:patch.longitude});
+    const next=buildLearnGeometry(input);
+    learnGeometryError='';
+    if(next.system===prior.system&&next.latitude===prior.latitude&&Math.abs(next.siderealDegrees-prior.siderealDegrees)<1e-7)return false;
+    learnGeometry=next;html.dataset.skyLearnAscendant=String(readLearnAscendant());
+    window.dispatchEvent(new CustomEvent('relphi:sky-learn-ascendant-changed',{detail:{sign:readLearnAscendant(),geometry:next}}));
+    return true;
+  }catch(error){learnGeometryError=String(error.message||error);return false}
+}
+function setLearnAscendant(value){const n=Number(value);if(!Number.isInteger(n)||n<0||n>11)return false;return setLearnGeometry({angle:'ascendant',longitude:n*30+0.5})}
 function writeMode(mode){
   const next=mode==='learn'?'learn':mode==='comparison'?'comparison':'single';
   try{if(rawGet(MODE_KEY)!==next)window.RelphiSkyWorkingStorage.setItem(MODE_KEY,next)}catch(_){}
@@ -170,7 +200,7 @@ function read(key){
 function compareMode(){return readMode()==='comparison'}
 function slotLabel(slot){return compareMode()?'Sky '+slot:'Sky'}
 function scopeTitle(title){return compareMode()?title:'Intrasky'}
-window.RelphiSkyStartupMode=Object.freeze({compareMode,slotLabel,scopeTitle,read,readMode,usesSignAspects,writeMode,syncRoot,hasStoredSkyA,hasStoredSkyB,recoverTransientState,readLearnAscendant,setLearnAscendant});
+window.RelphiSkyStartupMode=Object.freeze({compareMode,slotLabel,scopeTitle,read,readMode,usesSignAspects,writeMode,syncRoot,hasStoredSkyA,hasStoredSkyB,recoverTransientState,readLearnAscendant,setLearnAscendant,readLearnGeometry,readLearnHouse,setLearnGeometry,readLearnError:()=>learnGeometryError});
 
 // Fail closed into the ordinary single-sky view before the body can paint.
 syncRoot();

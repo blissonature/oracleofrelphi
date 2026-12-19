@@ -534,10 +534,15 @@ html[data-sky-last-mode="comparison"] #skyFoundationFocus > .sky-chart-filter-ba
 :is(#skyFoundationLearnCore,#skyFoundationA) .sky-sky-mode-selector button:disabled{opacity:.45;cursor:default;text-decoration:none}
 :is(#skyFoundationLearnCore,#skyFoundationA) .sky-sky-mode-selector button:focus-visible{outline:2px solid #c9211e;outline-offset:2px}
 :is(#skyFoundationLearnCore,#skyFoundationA) .sky-sky-mode-selector button:not(:disabled):hover{box-shadow:0 2px 6px #332e2a22;border-color:#a99e92}
-#skyFoundationLearnCore [data-core-house-geometry]{margin:0 0 12px;padding:8px 10px;border:1px solid #d5cbc0;border-radius:9px;background:#fffdf8;font:inherit;font-size:.78rem;line-height:1.45;overflow-wrap:break-word}
-#skyFoundationLearnCore [data-core-house-geometry] summary{cursor:pointer;font-weight:700;padding:3px 0}
-#skyFoundationLearnCore [data-core-house-geometry] summary:focus-visible{outline:2px solid #6b625a;outline-offset:3px}
-#skyFoundationLearnCore [data-core-house-geometry] p{margin:.55rem 0 0;font-size:inherit;line-height:inherit}
+#skyFoundationLearnCore [data-core-house-geometry]{display:grid;gap:8px;min-width:0;margin:0 0 12px;padding:9px 10px;border:1px solid #d5cbc0;border-radius:9px;background:#fffdf8;font-size:.78rem;line-height:1.4}
+#skyFoundationLearnCore [data-core-house-geometry] label{display:grid;gap:3px;min-width:0}
+#skyFoundationLearnCore [data-core-house-geometry] label>span{display:flex;justify-content:space-between;gap:4px;font-weight:700}
+#skyFoundationLearnCore [data-core-house-geometry] select{width:100%;min-width:0;font:inherit;padding:6px;border:1px solid #d5cbc0;border-radius:6px;background:white;color:inherit}
+#skyFoundationLearnCore [data-core-house-geometry] input[type=range]{width:100%;min-width:0;margin:0;accent-color:#332e2a;height:24px}
+#skyFoundationLearnCore [data-core-house-geometry] p{margin:0;font-size:inherit;line-height:inherit}
+#skyFoundationLearnCore [data-learn-error]{color:#a31515}
+.sky-foundation-wheel [data-learn-angle]{cursor:grab;touch-action:none;pointer-events:all}
+.sky-foundation-wheel [data-learn-angle]:active{cursor:grabbing}
 #skyFoundationLearnCore [data-core-invitation]{width:100%;box-sizing:border-box;margin:0 0 12px}
 #skyFoundationA [data-compare-invitation]{padding:4px 10px 8px}
 @media(max-width:620px){

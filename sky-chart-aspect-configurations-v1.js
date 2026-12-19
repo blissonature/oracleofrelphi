@@ -103,7 +103,7 @@ function resultHouseFor(sky,id,item){
 }
 function learnMode(){return window.RelphiSkyStartupMode?.usesSignAspects?.()===true}
 function learnVertex(key){return String(key).startsWith('S:')}
-function learnSignRecord(id){const sign=CONFIG_SIGN_NAMES.findIndex(name=>name.toLowerCase()===id);if(sign<0)return null;const asc=Number(document.documentElement.dataset.skyLearnAscendant||0);return {sky:'S',id,value:sign*30+15,sign,house:(sign-asc+12)%12+1,label:placementLabel(id)};}
+function learnSignRecord(id){const sign=CONFIG_SIGN_NAMES.findIndex(name=>name.toLowerCase()===id);if(sign<0)return null;return {sky:'S',id,value:sign*30+15,sign,house:window.RelphiSkyStartupMode.readLearnHouse(sign*30+15),label:placementLabel(id)};}
 function resultVertexRecord(key){
   const [sky,id]=String(key||'').split(':');if(sky==='S')return learnSignRecord(id);if(!RESULT_KEYS[sky]||!id)return null;
   for(const [sourceKey,item] of resultSource(resultRead(sky))){if(!item||typeof item!=='object'||Array.isArray(item))continue;const canonical=resultCanonical(sourceKey,item);if(canonical!==id)continue;const value=resultLongitude(item);if(Number.isFinite(value)){const sign=Math.floor(resultNorm(value)/30),house=resultHouseFor(sky,id,item);return{sky,id,value,sign,house,label:placementLabel(id)}}}
