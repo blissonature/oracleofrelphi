@@ -15,8 +15,8 @@ for(const width of [1280,390,320]){
  assert.equal(await page.evaluate(()=>RelphiSymbolCatalog.related('modality:mutable').filter(r=>r.id.startsWith('sign:')).length),4);
  await page.locator('.book-index a').filter({hasText:'Modalities'}).click();
  await page.locator('.book-symbol-list a').filter({hasText:'Mutable'}).click();
- await page.locator('.book-correspondences a').filter({hasText:'Gemini'}).waitFor();
- await page.locator('.book-correspondences a').filter({hasText:'Yod'}).waitFor();
+ await page.locator('.book-correspondences a').filter({hasText:/^Gemini$/}).waitFor();
+ await page.locator('.book-correspondences a').filter({hasText:/^Yod$/i}).waitFor();
  const before=await page.evaluate(()=>RelphiSymbolCatalog.search('Jupiter').map(n=>n.id));
  await page.evaluate(()=>{localStorage.setItem('relphiSkyLibraryV1',JSON.stringify([{id:'test-a',name:'Test sky',pinned:true,placements:{Jupiter:{name:'Jupiter',longitude:25},Sun:{name:'Sun',longitude:115}}},{id:'test-b',name:'Second sky',pinned:true,placements:{Mars:{name:'Mars',longitude:25}}},{id:'test-c',name:'Third sky',pinned:true,placements:{Moon:{name:'Moon',longitude:28}}}]));});
  await page.reload({waitUntil:'domcontentloaded'});
@@ -27,7 +27,7 @@ for(const width of [1280,390,320]){
  assert.equal(await page.evaluate(()=>RelphiSkyConnector.connected().length),3);
  assert.deepEqual(await page.evaluate(()=>RelphiSymbolCatalog.search('Jupiter').map(n=>n.id)),before);
  assert.ok(await page.evaluate(()=>RelphiSkyConnector.evidence('Jupiter').length>0));
- await page.locator('#menuButton').click();await page.locator('#relphiUniversalSearch').fill('Jupiter');
+ await page.locator('#menuButton').waitFor();await page.locator('#menuButton').click();await page.locator('#relphiUniversalSearch').fill('Jupiter');
  const result=page.locator('[data-relphi-nav-results] a').filter({hasText:/^Jupiter$/}).first();await result.waitFor();
  assert.equal(await result.getAttribute('target'),'_blank');
  const popupPromise=page.waitForEvent('popup');await result.click();const popup=await popupPromise;
@@ -35,6 +35,13 @@ for(const width of [1280,390,320]){
  await page.goto(base+'tarot.html?card=ace_of_wands',{waitUntil:'domcontentloaded'});await page.locator('#cardDetail').waitFor({state:'visible'});assert.ok((await page.locator('#cardDetail').innerText()).includes('Ace'));
  assert.equal(await page.evaluate(()=>RelphiTarotSearch.search('7D')[0]?.card_id),'seven_of_pentacles');
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+5),'horizontal overflow at '+width);
+ await page.goto(base+'tarot.html?entry=planet%3Ajupiter',{waitUntil:'domcontentloaded'});
+ await page.locator('.connector-picker summary').click();await page.locator('[data-moment="capture"]').click();
+ await page.waitForFunction(()=>RelphiSkyConnector.connected().length===4);
+ const snapshot=await page.evaluate(()=>RelphiSkyConnector.state().moment.updatedAt);
+ await page.reload({waitUntil:'domcontentloaded'});assert.equal(await page.evaluate(()=>RelphiSkyConnector.state().moment.updatedAt),snapshot);
+ await page.locator('[data-remove-sky="__moment__"]').click();
+ assert.equal(await page.evaluate(()=>RelphiSkyConnector.connected().length),3);
  await page.goto(base+'index.html',{waitUntil:'domcontentloaded'});await page.locator('#menuButton').waitFor();await page.locator('#menuButton').click();await page.locator('#relphiUniversalSearch').fill('Drawing Board');
  await page.locator('[data-relphi-nav-results] a').filter({hasText:'Drawing Board'}).first().waitFor();
  await page.goto(base+'drawing-board.html',{waitUntil:'domcontentloaded'});await page.locator('#shortListPanel').waitFor();await page.locator('.relphi-sky-connector').waitFor();

@@ -16,7 +16,7 @@ jobs:
           node-version: '22'
       - name: Syntax checks
         run: |
-          for f in relphi-tarot-search-v1.js relphi-symbol-catalog-v1.js relphi-book-of-symbols-v1.js relphi-sky-connector-v1.js menu.js navloader.js tarot-app.js; do node --check "$f"; done
+          for f in relphi-tarot-search-v1.js relphi-symbol-catalog-v1.js relphi-book-of-symbols-v1.js relphi-sky-connector-v1.js relphi-sky-calculation-v1.js menu.js navloader.js tarot-app.js; do node --check "$f"; done
       - name: Install Chromium
         run: |
           npm install --no-save playwright@1.55.0
@@ -25,3 +25,5 @@ jobs:
         run: |
           python3 -m http.server 8765 >/tmp/relphi-http.log 2>&1 &
           node tests/book-of-symbols-integration.mjs
+      - name: Verify commit-specific hosted preview
+        run: node tests/book-of-symbols-hosted-preview.mjs
