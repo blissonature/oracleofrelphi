@@ -47,9 +47,9 @@ try{
       assert.equal(await stage.count(),0);
       assert.equal(await card(0).getAttribute('data-row-face-down'),'true');
       // Bottom edge riffles the actual remaining deck while the board stays visible.
-      await tap(bottom);await stage.waitFor();assert.equal(await stage.getAttribute('data-deck-stage'),'shuffle');
-      await assertFitted();
-      await stage.waitFor({state:'detached'});await ready();
+      await tap(bottom);const shuffleCanvas=page.locator('[data-shuffle-on-felt]');await shuffleCanvas.waitFor();
+      assert.equal(await stage.count(),0,'Shuffle never opens a separate picker');
+      await shuffleCanvas.waitFor({state:'detached'});await ready();
       const shuffled=await snap();
       assert.equal(shuffled.shortList[0],first.shortList[0]);
       assert.equal(shuffled.rowShuffleCount,1);

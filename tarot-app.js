@@ -2634,12 +2634,13 @@
   function shuffleRowDeck(input=rowInteractionInput()){
     if(crowleyOpeningActive()||state.rowLayoutDesignMode||window.RelphiDrawingBoardFlow?.canDraw?.()===false||state.rowShuffleCount>=22)return false;
     const initial=ensureRowDrawDeck(input);
-    if(initial){refreshShortListViews();return initial;}
+    if(initial){queueDrawingBoardSave();return initial;}
     pushBoardUndo();
     reconcileRowDeckRules(input);
     if(!state.rowSacredMethod)state.rowSacredMethod='free';
     const result=rowRiffle('manual',input);
-    refreshShortListViews();
+    // Shuffling changes deck order only. Never rebuild or reframe laid cards.
+    queueDrawingBoardSave();
     return result;
   }
   function drawRandomRowCard(chosenIndex,interaction=rowInteractionInput(),selectionMethod='top',{targetIndex=state.shortList.length,faceDown=false}={}){
@@ -3332,6 +3333,7 @@
     descriptionLayersEnabled:()=>rowDescriptionsEnabled,
     setDescriptionLayersEnabled:setRowDescriptionLayersEnabled,
     shuffle:shuffleRowDeck,
+    historyAvailability:()=>({undo:state.shortListUndo.length>0,redo:state.shortListRedo.length>0}),
     drawLimit:rowDrawLimit,
     prepareDeck:ensureRowDrawDeck,
     deckPrepared:()=>!!state.rowDeckPrepared,

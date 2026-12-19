@@ -82,7 +82,7 @@
     if(craftedReadingActive()||boardHasCraftedStructure(root))return persistedCraftedPath(root)==='bespoke';
     return true;
   }
-  function viewportGesturesAllowed(root=panel()) { return viewportControlsExpanded && zoomToolbarVisibleForState(root); }
+  function viewportGesturesAllowed(root=panel()) { return !root?.querySelector('[data-shuffle-on-felt]')&&viewportControlsExpanded && zoomToolbarVisibleForState(root); }
   function cardControlsPath(root=panel()) {
     if(configuringCrafted())return optionsSession?.path==='bespoke'?'bespoke':'';
     if(craftedReadingActive()||boardHasCraftedStructure(root)) return persistedCraftedPath(root)==='bespoke' ? 'bespoke' : '';
@@ -954,8 +954,8 @@
     }
     const freeMode=!craftedReadingActive();
     bar.classList.toggle('relphi-board-free-mode',freeMode);
-    if(undo)undo.hidden=!freeMode;
-    if(redo)redo.hidden=!freeMode;
+    if(undo){undo.hidden=!freeMode;undo.disabled=activeDraw||!optionsBridge()?.historyAvailability?.().undo;}
+    if(redo){redo.hidden=!freeMode;redo.disabled=activeDraw||!optionsBridge()?.historyAvailability?.().redo;}
     if(undo){
       undo.classList.add('board-history-icon');
       undo.title='Undo';
@@ -989,7 +989,7 @@
     syncCardConsultation(root);
     if(draw){drawActions.appendChild(draw);}
     let shuffle=root.querySelector('#relphiShuffleDeck');
-    if(!shuffle){shuffle=document.createElement('button');shuffle.type='button';shuffle.id='relphiShuffleDeck';shuffle.textContent='Shuffle';shuffle.onclick=async()=>{if(activeDraw||!canDraw())return;const input=optionsBridge()?.interactionInput?.();activeDraw=true;try{if(await openShuffleStage(optionsBridge()?.shuffle?.(input)))optionsBridge()?.acceptDeck?.();}finally{activeDraw=false;ensureBoardChrome(panel());}};}
+    if(!shuffle){shuffle=document.createElement('button');shuffle.type='button';shuffle.id='relphiShuffleDeck';shuffle.textContent='Shuffle';shuffle.onclick=async()=>{if(activeDraw||!canDraw())return;const input=optionsBridge()?.interactionInput?.();activeDraw=true;try{const presentation=optionsBridge()?.shuffle?.(input);ensureBoardChrome(panel());if(await shuffleOnFelt(presentation))optionsBridge()?.acceptDeck?.();}finally{activeDraw=false;ensureBoardChrome(panel());}};}
     const drawSnap=currentSnapshot()||{},riffles=Number(drawSnap.rowShuffleCount)||0;
     shuffle.hidden=configuringCrafted()||openingKeyActive()||(freeMode&&freeDrawMethod==='physical');
     shuffle.disabled=riffles>=22||activeDraw;
@@ -1021,7 +1021,7 @@
     if(draw)draw.hidden=configuringCrafted()||openingKeyActive();
     installDeckControl(root,draw,shuffle,freeMode);
     drawActions.hidden=[...drawActions.children].every(node=>node.hidden);
-    if(clear){clear.hidden=!readingActive()||configuringCrafted();clear.disabled=!readingActive();}
+    if(clear){clear.hidden=!readingActive()||configuringCrafted();clear.disabled=!readingActive()||activeDraw;}
     if(undo)undo.hidden=!freeMode||configuringCrafted();
     if(redo)redo.hidden=!freeMode||configuringCrafted();
     // Settings is an overlay: anchor it immediately below the command bar
@@ -1042,6 +1042,7 @@
     }
     const settingsButton=bar.querySelector('#relphiBoardSettingsButton');
     if(settingsButton){
+      settingsButton.disabled=activeDraw;
       settingsButton.setAttribute('aria-expanded',String(settingsOpen&&!configuringCrafted()));
       settingsButton.classList.toggle('is-active',settingsOpen&&!configuringCrafted());
     }
@@ -1659,10 +1660,10 @@
     const dock=workspace.querySelector('.relphi-deck-control'),stage=workspace.querySelector('[data-deck-stage]');
     const W=workspace.clientWidth,H=workspace.clientHeight,g=START_EDGE_GUTTER+4;
     const usableH=Math.max(1,H-visibleToolbarHeight(root)-2*g-6);
-    const narrow=W<650;
+    const narrow=W<730;
     const area={x:g,y:g,w:Math.max(1,W-2*g),h:usableH};
     if(!dock&&!stage)return {area,key:W+'x'+H+'|none'};
-    const extent=narrow?Math.min(usableH*.72,stage?Math.max(236,usableH*.66):150):stage?Math.max(280,(W-3*g)*.54):148;
+    const extent=narrow?Math.min(usableH*.72,stage?Math.max(236,usableH*.66):150):stage?Math.max(280,(W-3*g)*.54):Math.min(W-2*g,Math.ceil(2*78*866/500+38));
     const instrument=narrow?{x:g,y:g+usableH-extent,w:area.w,h:extent}:{x:W-g-extent,y:g,w:extent,h:usableH};
     if(narrow)area.h=Math.max(1,usableH-extent-g);
     else{area.w=Math.max(1,instrument.x-g-area.x);}
@@ -1671,7 +1672,7 @@
       const height=width*866/500;
       dock.style.setProperty('--deck-face-width',width+'px');
       dock.style.setProperty('--deck-face-height',height+'px');
-      dock.style.left=(instrument.x+(instrument.w-width-44)/2)+'px';
+      dock.style.left=(instrument.x+instrument.w/2-width/2-44)+'px';
       dock.style.top=(instrument.y+(instrument.h-height-44)/2)+'px';
       dock.hidden=!!workspace.querySelector('.relphi-deck-fan-dialog,.relphi-felt-prompt');
     }
@@ -1695,6 +1696,7 @@
     const workspace = root?.querySelector('.card-row-workspace');
     const bridge = optionsBridge();
     if (!root || !workspace || !bridge) return false;
+    if(workspace.querySelector('[data-shuffle-on-felt]'))return false;
     root.querySelector('.card-row-board')?.getAnimations?.().filter(animation=>animation.id==='relphi-deck-viewport').forEach(animation=>animation.cancel());
     bridge.reflowFreeCards?.();
     const snapshot = bridge.capture();
@@ -5527,8 +5529,216 @@
   }
 
   function isEmptyItem(item) { return !!item && !item.querySelector('[data-row-card]') && item.classList.contains('card-row-placeholder-item'); }
-  async function openShuffleStage(presentation){
-    return !!presentation && await pickFromDeck(null,null,{shuffleOnly:presentation})==='done';
+  // The deck shuffles on its own felt, with the camera locked overhead.
+  // Native Ledger owns the cut, reversals and permutation. This renderer
+  // only releases the resulting cards, bottom to top, in their audited order.
+  async function shuffleOnFelt(presentation){
+    if(!presentation)return false;
+    const root=panel(),workspace=root?.querySelector('.card-row-workspace');
+    const dock=workspace?.querySelector('.relphi-deck-control');
+    if(!workspace||!dock||presentation.count<2)return true;
+    const prefs=drawUIPrefs();
+    if(!prefs.animations||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return true;
+    layoutDeckSpace(root);
+    const back=dock.querySelector('#drawRandomRowCard img');
+    if(!back)return true;
+    try{await back.decode();}catch(_){return true;}
+    if(!dock.isConnected||dock.hidden||!back.naturalWidth)return true;
+    const felt=workspace.getBoundingClientRect(),face=back.getBoundingClientRect();
+    const W=workspace.clientWidth,H=workspace.clientHeight,w=face.width,h=face.height;
+    if(!w||!h)return true;
+    const x=face.left-felt.left-workspace.clientLeft+w/2,y=face.top-felt.top-workspace.clientTop+h/2;
+    const thickness=parseFloat(getComputedStyle(dock).getPropertyValue('--deck-thickness'))||3;
+    const n=presentation.count,horizontal=!!presentation.reversals,L=horizontal?h:w,B=horizontal?w:h;
+    const rotation=presentation.rotation||{offset:0,length:0};
+    const cardSide=source=>horizontal?(source>=rotation.offset&&source<rotation.offset+rotation.length?1:-1):(source<presentation.cut?-1:1);
+    // The Ledger stores top first; release from the bottom of each packet.
+    // Each succeeding card lands on top of the previous one, never through it.
+    const release=presentation.order.slice().reverse().map((source,i)=>({source,side:cardSide(source),i}));
+    const counts=[release.filter(c=>c.side===-1).length,release.filter(c=>c.side===1).length];
+    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+    if(!ctx)return true;
+    const dpr=Math.min(2,window.devicePixelRatio||1);
+    canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
+    canvas.style.width=W+'px';canvas.style.height=H+'px';
+    canvas.className='relphi-felt-riffle';canvas.dataset.shuffleOnFelt='true';canvas.setAttribute('aria-hidden','true');
+    canvas.dataset.anchorX=x.toFixed(3);canvas.dataset.anchorY=y.toFixed(3);
+    canvas.dataset.cardWidth=w.toFixed(3);canvas.dataset.cardHeight=h.toFixed(3);
+    canvas.dataset.orientation=horizontal?'horizontal':'vertical';
+    // Rasterize the selected back at its resting size. The second texture is
+    // the same full card rotated in-plane, not a different image or scale.
+    const texture=document.createElement('canvas');
+    texture.width=Math.ceil(L*dpr);texture.height=Math.ceil(B*dpr);
+    const tx=texture.getContext('2d');
+    tx.scale(texture.width/L,texture.height/B);
+    tx.translate(L/2,B/2);if(horizontal)tx.rotate(-Math.PI/2);
+    tx.drawImage(back,-w/2,-h/2,w,h);
+    const clamp=t=>Math.max(0,Math.min(1,t));
+    const ease=t=>{t=clamp(t);return t*t*(3-2*t);};
+    const lerp=(a,b,t)=>a+(b-a)*t;
+    const gap=3,splitOffset=L/2+gap/2;
+    // One physical card has one constant surface area; flex projects its
+    // arc length into the fixed overhead plane. Only the meeting edge bends.
+    // Height produces shade and a cast shadow, not a sideways shear.
+    function packet(cx,cy,angle,count){
+      if(!count)return;
+      const depth=thickness*count/n,c=Math.cos(angle),s=Math.sin(angle);
+      const corners=[[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]].map(([a,b])=>[a*c-b*s,a*s+b*c]);
+      ctx.save();ctx.translate(cx,cy);
+      // Stack thickness projects toward lower left in screen space even while
+      // the deck turns. The camera and light direction are fixed to the felt.
+      for(let i=0;i<4;i++){
+        const a=corners[i],b=corners[(i+1)%4],dx=b[0]-a[0],dy=b[1]-a[1];
+        if(-dy*depth-dx*depth<=0)continue;
+        ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.lineTo(b[0]-depth,b[1]+depth);ctx.lineTo(a[0]-depth,a[1]+depth);ctx.closePath();
+        ctx.fillStyle='#e5d8c5';ctx.fill();ctx.save();ctx.clip();
+        for(let d=1.7;d<depth;d+=2){
+          ctx.strokeStyle='#a39480';ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(a[0]-d,a[1]+d);ctx.lineTo(b[0]-d,b[1]+d);ctx.stroke();
+        }
+        ctx.restore();
+      }
+      ctx.rotate(angle);ctx.beginPath();ctx.roundRect(-w/2,-h/2,w,h,Math.min(5,w*.065));ctx.clip();
+      ctx.drawImage(back,-w/2,-h/2,w,h);ctx.restore();
+    }
+    const strips=16;
+    function bentCard(cx,cy,side,bend,bridge,rotated){
+      // Integrate cos(tangent) along the physical card. The inner half is
+      // lifted at release; the joined bridge forms one shallow shared arch.
+      // Width across the bending axis remains unchanged.
+      const points=[0],heights=[0],step=L/strips;
+      for(let j=0;j<strips;j++){
+        const u=(j+.5)/strips,inner=side<0?u:1-u;
+        const theta=bridge?bend*Math.cos(Math.PI*u):-side*bend*inner*inner;
+        points.push(points[j]+step*Math.cos(theta));
+        heights.push(heights[j]+step*Math.sin(theta));
+      }
+      const projected=points.at(-1),start=-projected/2;
+      ctx.save();ctx.translate(cx,cy);
+      const zRange=Math.max(...heights)-Math.min(...heights);
+      if(bend<.001){ctx.beginPath();ctx.roundRect(-L/2,-B/2,L,B,Math.min(5,w*.065));ctx.clip();if(rotated)ctx.rotate(Math.PI);ctx.drawImage(texture,-L/2,-B/2,L,B);ctx.restore();return;}
+      ctx.fillStyle='rgba(0,0,0,'+(0.10+Math.min(.12,zRange/L*.6))+')';
+      ctx.fillRect(start-1,-B/2+1,projected+2,B+2);
+      for(let j=0;j<strips;j++){
+        const a=points[j],b=points[j+1],source=rotated?strips-1-j:j;
+        ctx.save();
+        if(rotated){ctx.translate(start+b,B/2);ctx.rotate(Math.PI);}
+        else ctx.translate(start+a,-B/2);
+        ctx.drawImage(texture,source*texture.width/strips,0,texture.width/strips,texture.height,0,0,b-a+.35,B);
+        ctx.restore();
+        const slope=Math.abs(heights[j+1]-heights[j])/step;
+        if(slope>.01){ctx.fillStyle='rgba(40,27,20,'+(slope*.23)+')';ctx.fillRect(start+a,-B/2,b-a+.35,B);}
+      }
+      ctx.restore();
+    }
+    // All movements end at the exact same anchor and use constant w/h.
+    // A 180° packet turn is achieved by opposed quarter-turns; after the
+    // interleave the whole stack returns to portrait. No bow or table tilt.
+    const splitEnd=950,flexEnd=1350,riffleEnd=3100,bridgeEnd=4350,alignEnd=4900,restEnd=5300;
+    let speed=prefs.shuffleSpeed,elapsed=0,last=null;
+    const speedControl=document.createElement('label');speedControl.className='relphi-felt-shuffle-speed';
+    speedControl.innerHTML='<span>Speed</span><input type="range" class="relphi-range" aria-label="Shuffle speed" min="0.5" max="4" step="0.25"><output></output>';
+    const slider=speedControl.querySelector('input'),value=speedControl.querySelector('output');
+    const showSpeed=()=>{value.textContent=speed+'×';slider.setAttribute('aria-valuetext',speed+' times speed');};
+    slider.value=String(speed);showSpeed();
+    const advance=now=>{if(last!==null)elapsed=Math.min(restEnd,elapsed+Math.max(0,now-last)*speed);last=now;};
+    slider.oninput=()=>{advance(performance.now());speed=normalizeShuffleSpeed(Number(slider.value));showSpeed();};
+    slider.onchange=()=>writeDrawUIPrefs({...drawUIPrefs(),shuffleSpeed:speed});
+    speedControl.style.left=x+'px';speedControl.style.top=(face.bottom-felt.top-workspace.clientTop+thickness+3)+'px';
+    const actions=[...dock.querySelectorAll('button')];actions.forEach(b=>b.disabled=true);
+    const wasFocused=dock.contains(document.activeElement);
+    dock.dataset.shuffling='true';dock.setAttribute('aria-busy','true');
+    workspace.append(canvas,speedControl);
+    const duration=riffleEnd-flexEnd;
+    const releaseSpan=Math.max(1,n*.09);
+    const depthOf=c=>thickness*(1-c.i/Math.max(1,n-1));
+    function flexPacket(cx,cy,side,count,flex){
+      if(!count)return;
+      if(flex<.001){packet(cx,cy,horizontal?side*Math.PI/2:0,count);return;}
+      const depth=thickness*count/n,layers=Math.min(5,count);
+      for(let i=0;i<layers;i++){
+        const offset=depth*(1-(i+1)/layers);
+        bentCard(cx-offset,cy+offset,side,flex,false,side===1&&horizontal);
+      }
+    }
+    function render(t){
+      ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+      let phase,span=0,bend=0,roll=0,settled=0;
+      if(t<splitEnd){
+        phase='split';const q=ease(t/splitEnd);span=splitOffset*q;roll=horizontal?Math.PI/2*q:0;
+        if(q<.002)packet(x,y,0,n);
+        else{
+          packet(x-span,y,-roll,counts[0]);
+          packet(x+span,y,roll,counts[1]);
+        }
+      }else if(t<flexEnd){
+        phase='flex';span=splitOffset;bend=.56*ease((t-splitEnd)/(flexEnd-splitEnd));roll=horizontal?Math.PI/2:0;
+        for(const side of [-1,1]){
+          const count=counts[side<0?0:1];
+          flexPacket(x+side*span,y,side,count,bend);
+        }
+      }else if(t<riffleEnd){
+        phase='riffle';roll=horizontal?Math.PI/2:0;
+        const local=t-flexEnd,q=clamp(local/duration),p=(n-1+releaseSpan)*q;
+        span=lerp(splitOffset,L*.34,ease(q));
+        const left=release.filter(c=>c.i>=p&&c.side<0).length,right=release.filter(c=>c.i>=p&&c.side>0).length;
+        // Audible-looking edge releases, not a deck deforming as one sheet.
+        // Stagger exact release order and leave small visible corners.
+        for(const c of release){
+          const u=clamp((p-c.i)/releaseSpan);
+          if(!u)continue;
+          const insertion=L*(.32+.035*Math.sin(c.source*2.39996));
+          const cx=x+c.side*lerp(span,insertion,ease(u));
+          const offsetY=depthOf(c)*.23*ease(u);
+          const flex=.56*(1-ease(u));bend=Math.max(bend,flex);
+          bentCard(cx,y+offsetY,c.side,flex,false,c.side===1&&horizontal);
+        }
+        // Remaining packets are physically above the cards already released.
+        const tension=.56*(1-ease(Math.max(0,(q-.85)/.15)));
+        flexPacket(x-span,y,-1,left,tension);flexPacket(x+span,y,1,right,tension);
+        bend=Math.max(bend,tension);
+      }else if(t<bridgeEnd){
+        phase='bridge';roll=horizontal?Math.PI/2:0;
+        const q=clamp((t-riffleEnd)/(bridgeEnd-riffleEnd));
+        const raise=ease(Math.min(1,q/.23));
+        // The arch releases through the stack in audited order. The two
+        // outer ends approach, the meeting edges flatten and interlock.
+        for(const c of release){
+          const u=ease((q-.23-c.i/n*.36)/.41);
+          const cx=c.side*L*(.32+.035*Math.sin(c.source*2.39996))*(1-u)* (1-.10*raise);
+          const offsetY=depthOf(c)*lerp(.23,1,u);
+          const flex=.72*raise*(1-u);bend=Math.max(bend,flex);span=Math.max(span,Math.abs(cx));
+          bentCard(x+cx-depthOf(c)*u,y+offsetY,c.side,flex,true,c.side===1&&horizontal);
+        }
+      }else if(t<alignEnd){
+        phase='square';const q=ease((t-bridgeEnd)/(alignEnd-bridgeEnd));settled=q;
+        // Once flat, turn the single squared packet in-plane to the original
+        // resting orientation. The physical top is upright or reversed as
+        // audited; symmetrical backs give no indication of which.
+        roll=horizontal?Math.PI/2*(1-q):0;
+        packet(x,y,roll,n);
+      }else{
+        phase='rest';settled=1;packet(x,y,0,n);
+      }
+      canvas.dataset.shufflePhase=phase;canvas.dataset.shuffleTime=t.toFixed(2);
+      canvas.dataset.packetSeparation=(2*span).toFixed(3);canvas.dataset.bend=bend.toFixed(3);
+      canvas.dataset.roll=(roll*180/Math.PI).toFixed(2);canvas.dataset.settled=String(settled);
+    }
+    try{
+      render(0);
+      await new Promise(resolve=>{
+        const frame=now=>{
+          if(!canvas.isConnected||!dock.isConnected||workspace.clientWidth!==W||workspace.clientHeight!==H){resolve();return;}
+          advance(now);render(elapsed);
+          if(elapsed<restEnd)requestAnimationFrame(frame);else resolve();
+        };
+        requestAnimationFrame(frame);
+      });
+    }finally{
+      canvas.remove();speedControl.remove();delete dock.dataset.shuffling;dock.removeAttribute('aria-busy');
+      if(workspace.isConnected&&(workspace.clientWidth!==W||workspace.clientHeight!==H))syncDeckSpace(root);
+      if(wasFocused&&dock.isConnected)requestAnimationFrame(()=>dock.querySelector('#relphiShuffleDeck')?.focus({preventScroll:true}));
+    }
+    return true;
   }
   // Transfer concealed artwork from the actual deck or chosen fan positions.
   // One native commit produces all destinations before any simultaneous flights.
@@ -5562,40 +5772,41 @@
       return result;
     }finally{transfers.forEach(({node})=>node.remove());}
   }
-  async function pickFromDeck(commit, targetIndex,{shuffleOnly=null,selection='preferred',landingIndex=targetIndex}={}) {
+  async function pickFromDeck(commit, targetIndex,{selection='preferred',landingIndex=targetIndex}={}) {
     closeAttune();
     dismissReadingRecord();
     layoutDeckSpace(panel());
     const interaction=optionsBridge()?.interactionInput?.();
-    closeFocus({acknowledge:true,advanceSurface:false});
-    if(!shuffleOnly&&!optionsBridge()?.deckPrepared?.()&&selection!=='preferred')optionsBridge()?.acceptDeck?.();
-    if(!shuffleOnly&&!optionsBridge()?.deckPrepared?.()){
+    if(document.querySelector('.relphi-focus-reader'))closeFocus({acknowledge:true,advanceSurface:false});
+    if(!optionsBridge()?.deckPrepared?.()&&selection!=='preferred')optionsBridge()?.acceptDeck?.();
+    if(!optionsBridge()?.deckPrepared?.()){
       const choice=await new Promise(resolve=>{
         const stage=createFeltPrompt(panel(),'Prepare your deck','Shuffle or preserve the current order.','<button type="button" data-prepare="shuffle" class="primary">Shuffle</button><button type="button" data-prepare="use">Use as is</button><button type="button" data-prepare="cancel">Cancel</button>',{deckPreparation:true});
         if(!stage){resolve(null);return;}
         stage.querySelectorAll('[data-prepare]').forEach(button=>button.onclick=()=>{stage.remove();resolve(button.dataset.prepare);});stage.querySelector('[data-prepare="shuffle"]').focus();
       });
-      if(choice==='shuffle'){if(!await openShuffleStage(optionsBridge()?.shuffle?.(interaction)))return false;}
+      if(choice==='shuffle'){if(!await shuffleOnFelt(optionsBridge()?.shuffle?.(interaction)))return false;}
       else if(choice!=='use')return false;
       optionsBridge()?.acceptDeck?.();
     }
+    layoutDeckSpace(panel());
     const snap=currentSnapshot()||{},prefs=drawUIPrefs();
-    const top=!shuffleOnly&&(selection==='top'||snap.rowAllowRepeats||(selection==='preferred'&&!prefs.fan));
+    const top=(selection==='top'||snap.rowAllowRepeats||(selection==='preferred'&&!prefs.fan));
     const reduced=!prefs.animations||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if(top)return dealFromDeck([{img:panel()?.querySelector('.relphi-deck-control #drawRandomRowCard img')}],commit,0,interaction,'top',landingIndex,reduced);
-    const presentation=shuffleOnly||optionsBridge()?.fanPresentation?.(interaction,targetIndex);
-    const count=presentation?.count||0,limit=shuffleOnly?0:presentation?.limit||0;
-    if(!count||(!shuffleOnly&&!limit))return false;
-    const multi=!shuffleOnly;
+    const presentation=optionsBridge()?.fanPresentation?.(interaction,targetIndex);
+    const count=presentation?.count||0,limit=presentation?.limit||0;
+    if(!count||!limit)return false;
+    if(presentation.shuffled)await shuffleOnFelt(presentation);
+    const multi=true;
     const chosen=[];
     return new Promise(resolve=>{
       const dialog=document.createElement('section');
-      dialog.className='relphi-deck-fan-dialog';dialog.dataset.deckStage=shuffleOnly?'shuffle':'fan';
+      dialog.className='relphi-deck-fan-dialog';dialog.dataset.deckStage='fan';
       dialog.innerHTML='<h2 data-fan-title>Choose a card</h2><p data-fan-instruction>Select any face-down card from the fan.</p><div data-deck-fan></div><div class="relphi-fan-footer"><span aria-live="polite">'+count+' cards available</span><button type="button" data-fan-cancel>Cancel</button></div>';
       const fan=dialog.querySelector('[data-deck-fan]');
       const footer=dialog.querySelector('[data-fan-cancel]').parentElement;
-      const confirm=document.createElement('button');confirm.type='button';confirm.className='primary';confirm.textContent='Deal';confirm.disabled=true;confirm.hidden=!multi;if(!shuffleOnly)footer.append(confirm);
-      if(shuffleOnly){const done=footer.querySelector('[data-fan-cancel]');done.hidden=true;done.disabled=true;}
+      const confirm=document.createElement('button');confirm.type='button';confirm.className='primary';confirm.textContent='Deal';confirm.disabled=true;footer.append(confirm);
       const selectedLabel=footer.querySelector('[aria-live]');
       if(multi&&selection==='preferred'){
         const preference=document.createElement('label');preference.className='relphi-fan-preference';
@@ -5611,20 +5822,6 @@
         footer.insertBefore(preference,footer.querySelector('[data-fan-cancel]'));
       }
       const reduce=reduced;
-      let shuffleSpeed=prefs.shuffleSpeed;
-      let changePlaybackRate=null;
-      if(shuffleOnly||(!top&&presentation.shuffled)){
-        const speed=document.createElement('label');speed.className='relphi-shuffle-speed';
-        speed.innerHTML='<span>Speed</span><input class="relphi-range" type="range" aria-label="Shuffle speed" min="0.5" max="4" step="0.25"><output></output>';
-        const slider=speed.querySelector('input'),value=speed.querySelector('output');
-        const showSpeed=()=>{value.textContent=shuffleSpeed+'×';slider.setAttribute('aria-valuetext',shuffleSpeed+' times speed');};
-        slider.value=String(shuffleSpeed);showSpeed();
-        // Native range owns the thumb throughout a drag. Do not write its
-        // value back or serialize preferences on every pointer movement.
-        slider.oninput=()=>{const next=normalizeShuffleSpeed(Number(slider.value));if(next!==shuffleSpeed){changePlaybackRate?.(next);shuffleSpeed=next;}showSpeed();};
-        slider.onchange=()=>writeDrawUIPrefs({...drawUIPrefs(),shuffleSpeed});
-        footer.insertBefore(speed,footer.querySelector('[data-fan-cancel]'));
-      }
       const workspace=panel()?.querySelector('.card-row-workspace');
       if(!workspace){resolve(false);return;}
       workspace.append(dialog);
@@ -5668,7 +5865,7 @@
       const animate=async(el,frames,options)=>{try{await el.animate(frames,options).finished;}catch(_){}};
       const finish=result=>{if(finished)return;finished=true;dialog.remove();const settled=syncDeckSpace(panel(),true);syncCardConsultation();ensureBoardChrome(panel());Promise.resolve(settled).then(()=>resolve(result));};
       dialog.addEventListener('cancel',event=>{event.preventDefault();if(!dialog.dataset.picking)finish(null);});
-      dialog.querySelector('[data-fan-cancel]').onclick=()=>finish(shuffleOnly?'done':null);
+      dialog.querySelector('[data-fan-cancel]').onclick=()=>finish(null);
       for(let i=0;i<count;i++){
         const button=document.createElement('button');
         const t=count===1?0:i/(count-1)*2-1;
@@ -5683,17 +5880,16 @@
         const img=document.createElement('img');img.src=optionsBridge().cardBackPath();img.alt='';img.draggable=false;img.style.cssText='display:block;width:100%;height:100%;border-radius:4px;box-shadow:0 2px 5px #0006;pointer-events:none;transition:transform 100ms ease,filter 100ms ease';
         const marker=document.createElement('span');marker.hidden=true;marker.style.cssText='position:absolute;top:4px;left:4px;border-radius:50%;min-width:20px;padding:2px 4px;background:#f5d99b;color:#321d19;font-weight:bold;pointer-events:none';
         button.append(img,marker);fan.append(button);
-        button.style.transform=shuffleOnly||(!reduce&&count>1)?stack:final;
-        if(shuffleOnly){button.setAttribute('aria-hidden','true');button.tabIndex=-1;}
+        button.style.transform=(!reduce&&count>1)?stack:final;
         buttons.push({button,marker,final,outward,x,y,angle,rad,yaw,depth});
-        button.disabled=!!shuffleOnly||(!reduce&&count>1);
+        button.disabled=!!(!reduce&&count>1);
         button.onfocus=()=>highlight(i);
         button.onblur=()=>highlight(-1);
-        button.onclick=()=>{if(shuffleOnly||!ready||finished||dialog.dataset.picking)return;const at=chosen.indexOf(i);if(at>=0)chosen.splice(at,1);else if(chosen.length<limit)chosen.push(i);updateSelection();};
+        button.onclick=()=>{if(!ready||finished||dialog.dataset.picking)return;const at=chosen.indexOf(i);if(at>=0)chosen.splice(at,1);else if(chosen.length<limit)chosen.push(i);updateSelection();};
       }
       const selectionInstruction=()=>configuredPositionCount()?'Select up to '+limit+' cards for the next compatible positions, then Deal face down.':'Select up to '+limit+' cards, then Deal face down.';
       confirm.onclick=async()=>{
-        if(shuffleOnly||!ready||finished||!chosen.length||dialog.dataset.picking)return;
+        if(!ready||finished||!chosen.length||dialog.dataset.picking)return;
         dialog.dataset.picking='true';confirm.disabled=true;dialog.querySelector('[data-fan-cancel]').disabled=true;
         const picks=chosen.slice();
         const sources=picks.map((i,rank)=>({img:buttons[i].button.firstElementChild,angle:buttons[i].angle,rank}));
@@ -5702,260 +5898,18 @@
           result=await dealFromDeck(sources,(...args)=>{dialog.style.visibility='hidden';return commit(...args);},picks,interaction,'fan',landingIndex,reduce);
         }finally{finish(result);}
       };
-      if(multi){title.textContent='Choose cards';instruction.textContent=selectionInstruction();}if(!shuffleOnly)updateReferent();
-      const finishShuffleAnimation=()=>finish('done');
+      if(multi){title.textContent='Choose cards';instruction.textContent=selectionInstruction();}updateReferent();
       fan.style.touchAction='none';
-      fan.onpointermove=event=>{if(shuffleOnly||!ready||dialog.dataset.picking)return;highlight(indexAt(event.clientX,event.clientY));};
+      fan.onpointermove=event=>{if(!ready||dialog.dataset.picking)return;highlight(indexAt(event.clientX,event.clientY));};
       fan.onpointerleave=()=>{if(!gesture)highlight(-1);};
-      fan.onpointerdown=event=>{if(shuffleOnly||!ready||event.pointerType==='mouse'||dialog.dataset.picking)return;gesture=event.pointerId;fan.setPointerCapture(event.pointerId);highlight(indexAt(event.clientX,event.clientY));event.preventDefault();};
+      fan.onpointerdown=event=>{if(!ready||event.pointerType==='mouse'||dialog.dataset.picking)return;gesture=event.pointerId;fan.setPointerCapture(event.pointerId);highlight(indexAt(event.clientX,event.clientY));event.preventDefault();};
       fan.onpointerup=event=>{if(gesture!==event.pointerId)return;const index=indexAt(event.clientX,event.clientY);gesture=null;if(fan.hasPointerCapture(event.pointerId))fan.releasePointerCapture(event.pointerId);if(index>=0)buttons[index].button.click();else highlight(-1);};
       fan.onpointercancel=()=>{gesture=null;highlight(-1);};
       syncCardConsultation();
-      dialog.querySelector(shuffleOnly?'input[type=range]':'[data-fan-cancel]')?.focus();
+      dialog.querySelector('[data-fan-cancel]')?.focus();
       if(!reduce&&count>1&&buttons[0].button.animate){
         (async()=>{
           await fitMotion;if(finished)return;
-          if(presentation.shuffled){
-          title.textContent='Riffle shuffle';instruction.textContent='Dividing and interleaving the deck';
-          // The audited order remains authoritative. A single transient
-          // canvas presents those same face-down cards from split to rest.
-          // The same audited riffle bends across whichever edge meets the
-          // other packet. No reversals: portrait cards, long edges inward.
-          // Reversals: opposing quarter-turns, short edges inward.
-          const horizontal=presentation.reversals;
-          const riffleWidth=horizontal?cardW:cardH,riffleLength=horizontal?cardH:cardW;
-          const rasterRoll=horizontal?0:90;
-          const offset=Math.min(riffleLength*.52,Math.max(riffleLength*.25,(stageW-riffleLength)/2));
-          const split=buttons.map((entry,rank)=>{
-            const source=presentation.order[rank],sourceSide=source<presentation.cut?-1:1;
-            const rot=presentation.rotation,rotated=!!(rot&&source>=rot.offset&&source<rot.offset+rot.length);
-            // With reversals, position the turned packets with their upper short edges outward.
-            // Spatial placement is independent of their audited source order.
-            const side=horizontal?(rotated?1:-1):sourceSide;
-            return {entry,rank,side,sourceSide,source,rotated};
-          });
-          const back=buttons[0].button.firstElementChild;
-          try{await back.decode();}catch(_){}
-          if(finished)return;
-          const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
-          if(ctx&&back.naturalWidth){
-            const dpr=Math.min(2,window.devicePixelRatio||1,Math.sqrt(800000/Math.max(1,stageW*stageH)));
-            canvas.width=Math.max(1,Math.round(stageW*dpr));canvas.height=Math.max(1,Math.round(stageH*dpr));
-            canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
-            canvas.setAttribute('aria-hidden','true');canvas.dataset.flexibleShuffle='true';
-            // Cache the textured bends at modest raster resolution. The frame
-            // loop now blits each card once rather than writing 936 transforms
-            // and causing style/layout/paint work on every browser frame.
-            const segments=24,levels=40,peak=1.30,joinLevel=6,joined=peak*joinLevel/levels;
-            const pad=riffleLength*.32,spriteW=riffleWidth+2*pad,spriteH=riffleLength+2*pad;
-            const raster=Math.min(dpr,300/cardH),cache=new Map();
-            const clamp01=t=>Math.max(0,Math.min(1,t));
-            // Separate physical timing curves, all with zero endpoint velocity.
-            // Smootherstep also has zero endpoint acceleration, for the hands
-            // taking up and setting down the deck without a mechanical stop.
-            const deliberate=t=>{t=clamp01(t);return t*t*t*(10+t*(-15+6*t));};
-            const load=t=>{t=clamp01(t);return t*t*t*(4-3*t);};
-            // Stored tension releases quickly, then dissipates toward rest.
-            const spring=t=>{t=clamp01(t);return 1-Math.pow(1-t,4)*(1+4*t);};
-            const mix=(a,b,t)=>a+(b-a)*t;
-            const hand=card=>card.rotated?-1:1;
-            const angle=card=>horizontal?(card.rotated?90:-90):0;
-            const key=(kind,h,tip,level)=>kind+':'+h+':'+tip+':'+level;
-            // Rasterize the whole selected back once before slicing it. SVG
-            // source-rectangle behavior otherwise varies with intrinsic size.
-            const flatSurface=document.createElement('canvas');
-            flatSurface.width=Math.ceil(riffleWidth*raster);flatSurface.height=Math.ceil(riffleLength*raster);
-            const flatCtx=flatSurface.getContext('2d');flatCtx.scale(raster,raster);
-            flatCtx.beginPath();flatCtx.roundRect(0,0,riffleWidth,riffleLength,4);flatCtx.clip();
-            flatCtx.translate(riffleWidth/2,riffleLength/2);flatCtx.rotate(rasterRoll*Math.PI/180);
-            flatCtx.drawImage(back,-cardW/2,-cardH/2,cardW,cardH);
-            const sprite=(kind,h,tip,level)=>{
-              const id=key(kind,h,tip,level);
-              if(cache.has(id))return cache.get(id);
-              const surface=document.createElement('canvas');
-              surface.width=Math.ceil(spriteW*raster);surface.height=Math.ceil(spriteH*raster);
-              const g=surface.getContext('2d');g.scale(raster,raster);g.translate(pad,pad);
-              const q=level/levels;
-              // The inward edge rises during the riffle. At q=1
-              // the flex is exactly the shallow bow that starts the bridge.
-              const bend=kind==='riffle'?joined*deliberate(q):peak*q,k=2*bend;
-              const lift=kind==='riffle'?riffleLength*.23*Math.sin(Math.PI*q):0;
-              const width=1-.24*bend/peak;
-              const point=u=>{
-                const arc=k<.00001?0:riffleLength*.95*(Math.cos(k*u)-Math.cos(k*.5))/k;
-                const y=k<.00001?riffleLength*(u+.5):riffleLength*(.5+Math.sin(k*u)/k);
-                const inner=(1+tip*2*u)/2;
-                return [h*(arc+lift*inner*inner),y];
-              };
-              const step=riffleLength/segments,sourceStep=flatSurface.height/segments;
-              let a=point(-.5);
-              for(let j=0;j<segments;j++){
-                const b=point((j+1)/segments-.5),overlap=j===segments-1?0:.55;
-                g.save();g.transform(width,0,(b[0]-a[0])/step,(b[1]-a[1])/step,a[0]+riffleWidth*(1-width)/2,a[1]);
-                g.drawImage(flatSurface,0,j*sourceStep,flatSurface.width,sourceStep*(1+overlap/step),0,0,riffleWidth,step+overlap);
-                g.fillStyle='rgba(220,205,180,.55)';g.fillRect(0,0,.7,step+overlap);g.fillRect(riffleWidth-.7,0,.7,step+overlap);
-                g.restore();a=b;
-              }
-              cache.set(id,surface);return surface;
-            };
-            // Prepare the curvature samples before moving the cards, yielding
-            // between small batches so even mobile input remains responsive.
-            const jobs=[];
-            const variants=new Set(split.map(card=>hand(card)+':'+(-card.side*hand(card))));
-            for(const variant of variants){
-              const [h,tip]=variant.split(':').map(Number);
-              for(let i=1;i<levels;i++)jobs.push(['riffle',h,tip,i]);
-            }
-            for(const h of new Set(split.map(hand)))for(let i=1;i<=levels;i++)jobs.push(['bridge',h,0,i]);
-            await new Promise(resolve=>{
-              let i=0;const prepare=()=>{
-                const until=performance.now()+5;
-                do{if(finished||!dialog.isConnected){resolve();return;}sprite(...jobs[i++]);}while(i<jobs.length&&performance.now()<until);
-                if(i<jobs.length)requestAnimationFrame(prepare);else resolve();
-              };requestAnimationFrame(prepare);
-            });
-            if(finished)return;
-            fan.append(canvas);buttons.forEach(({button})=>{button.style.visibility='hidden';});
-            // Only visible representative layers need painting: most card
-            // surfaces are entirely occluded within each packet. Preserve the
-            // first/last ranks of each packet and their audited interleave.
-            const visible=new Set();
-            for(const side of [-1,1]){
-              const packet=split.filter(card=>card.side===side),n=Math.min(12,packet.length);
-              // Lower cards project farther out; the interleaved upper layers
-              // leave their corners visible rather than masking a whole packet.
-              packet.forEach((card,i)=>{
-                const p=i/Math.max(1,packet.length-1);
-                card.insertion=clamp01(p+.035*Math.sin(Math.PI*p)*Math.sin(i*2.39996));
-              });
-              for(let i=0;i<n;i++)visible.add(packet[Math.round(i*(packet.length-1)/Math.max(1,n-1))]);
-            }
-            const visibleCards=split.filter(card=>visible.has(card));
-            let centers=[];
-            const flat=(card,x,y,roll,pitch=1,depth=0)=>paint(card,x,y,roll,'bridge',0,pitch,depth);
-            function paint(card,x,y,roll,kind,amount,pitch=1,depth=0){
-              centers.push({side:card.side,x,y});
-              const h=hand(card),tip=-card.side*h;
-              let level=Math.round(Math.max(0,Math.min(1,amount))*levels);
-              if(kind==='riffle'&&level===levels){kind='bridge';level=joinLevel;}
-              ctx.save();ctx.translate(stageW/2+x,stageH/2+y+depth);ctx.scale(1,pitch);ctx.rotate((roll-rasterRoll)*Math.PI/180);
-              if(level===0){
-                ctx.drawImage(flatSurface,-riffleWidth/2,-riffleLength/2,riffleWidth,riffleLength);
-              }else{
-                const surface=cache.get(key(kind,h,kind==='riffle'?tip:0,level));
-                ctx.drawImage(surface,-riffleWidth/2-pad,-riffleLength/2-pad,spriteW,spriteH);
-              }
-              ctx.restore();
-            }
-            // With reversals, separation establishes the opposed orientations.
-            // Without reversals neither packet needs to turn at all.
-            const splitTime=780,flexTime=380,riffleSpan=1020,releaseTime=480;
-            const riffleStart=splitTime,riffleEnd=riffleStart+flexTime+riffleSpan+releaseTime;
-            const bridgeRise=800,bridgeSpan=720,bridgeRelease=780;
-            const bridgeEnd=riffleEnd+bridgeRise+bridgeSpan+bridgeRelease,settleTime=horizontal?820:0,settleEnd=bridgeEnd+settleTime;
-            const squareTime=550,squareEnd=settleEnd+squareTime,total=squareEnd+220;
-            const layer=card=>card.rank/Math.max(1,count-1);
-            const packetY=card=>-riffleLength*.055*(card.sourceSide<0?card.source/Math.max(1,presentation.cut-1):(card.source-presentation.cut)/Math.max(1,count-presentation.cut-1));
-            // Insertion varies from a small 10% overlap to at most half a
-            // card. Transverse staggering exposes more individual corners.
-            // This geometry is presentation only, never a new random draw.
-            const joinedX=card=>card.side*riffleLength*(1-mix(.10,.50,card.insertion))/2;
-            const joinedY=card=>riffleLength*(-.085*layer(card)+.024*Math.sin(card.rank*2.39996));
-            const residual=.24;
-            const finalTurn=-angle(split[count-1]); // the visible top finishes upright
-            // Square in the fixed overhead plane. No tipping, bounce or bow.
-            const gathered=(card,turn,loose)=>{
-              const rad=turn*Math.PI/180,dx=joinedX(card)*residual*loose,dy=joinedY(card)*residual*loose;
-              flat(card,dx*Math.cos(rad)-dy*Math.sin(rad),dx*Math.sin(rad)+dy*Math.cos(rad),angle(card)+turn);
-            };
-            let phase='';
-            const setPhase=name=>{
-              if(name===phase)return;phase=name;canvas.dataset.shufflePhase=name;
-              title.textContent=name==='bridge'||name==='cascade'?'Bridge':name==='settle'||name==='square'?'Squaring the deck':name==='rest'?'Deck squared':'Riffle shuffle';
-              instruction.textContent=name==='riffle'?'Flexing and releasing the inward edges':name==='bridge'?'Arching the interleaved deck':name==='cascade'?'Releasing the arch and gathering the cards':name==='settle'?'Turning the loosely gathered deck':name==='square'?'Aligning the cards flat on the felt':name==='rest'?'Returning to the deck':'Dividing and orienting the packets';
-            };
-            const render=t=>{
-              ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,stageW,stageH);
-              centers=[];
-              let phaseBend=0,phaseRoll=0,phasePitch=1,phaseContact=.5*cardH;
-              if(t<splitTime){
-                setPhase('split');const q=deliberate(t/splitTime);phaseRoll=angle(split[count-1])*q;
-                for(const card of visibleCards)flat(card,card.side*offset*q,packetY(card)*q,angle(card)*q);
-              }else if(t<riffleEnd){
-                setPhase('riffle');const local=t-riffleStart;phaseRoll=angle(split[count-1]);
-                for(const card of visibleCards){
-                  const pre=.5*load(local/flexTime);
-                  const released=spring((local-flexTime-layer(card)*riffleSpan)/releaseTime);
-                  const q=mix(pre,1,released);
-                  phaseBend=Math.max(phaseBend,q);
-                  paint(card,mix(card.side*offset,joinedX(card),released),mix(packetY(card),joinedY(card),released),angle(card),'riffle',q);
-                }
-              }else if(t<bridgeEnd){
-                const local=t-riffleEnd,rise=load(local/bridgeRise);
-                setPhase(local<bridgeRise?'bridge':'cascade');phaseRoll=angle(split[count-1]);
-                for(const card of visibleCards){
-                  const released=spring((local-bridgeRise-layer(card)*bridgeSpan)/bridgeRelease);
-                  const bend=mix(joined,peak,rise)*(1-released);
-                  phaseBend=Math.max(phaseBend,bend/peak);
-                  // The bridge corrects most of the insertion differences,
-                  // but does not prematurely square the pack.
-                  const remaining=mix(1,residual,released);
-                  paint(card,joinedX(card)*remaining,joinedY(card)*remaining,angle(card),'bridge',bend/peak);
-                }
-              }else if(t<settleEnd){
-                setPhase('settle');const q=deliberate((t-bridgeEnd)/settleTime),turn=finalTurn*q;
-                phaseRoll=angle(split[count-1])+turn;
-                for(const card of visibleCards)gathered(card,turn,1);
-              }else if(t<squareEnd){
-                setPhase('square');const q=deliberate((t-settleEnd)/squareTime);
-                for(const card of visibleCards)gathered(card,finalTurn,1-q);
-              }else{
-                setPhase('rest');
-                for(const card of visibleCards)gathered(card,finalTurn,0);
-              }
-              // Observe actual painted center geometry for browser acceptance;
-              // thickness is a visual projection, not loose card alignment.
-              const xs=centers.map(p=>p.x),ys=centers.map(p=>p.y);
-              canvas.dataset.shuffleSpread=(Math.hypot(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))/riffleLength).toFixed(4);
-              const left=centers.filter(p=>p.side<0).map(p=>p.x),right=centers.filter(p=>p.side>0).map(p=>p.x);
-              if(left.length&&right.length){
-                canvas.dataset.shuffleMinOverlap=(1-(Math.max(...right)-Math.min(...left))/riffleLength).toFixed(4);
-                canvas.dataset.shuffleMaxOverlap=(1-(Math.min(...right)-Math.max(...left))/riffleLength).toFixed(4);
-              }
-              canvas.dataset.shufflePitch=phasePitch.toFixed(4);
-              canvas.dataset.shuffleContact=(phaseContact/cardH).toFixed(4);
-              canvas.dataset.shuffleBend=phaseBend.toFixed(3);
-              canvas.dataset.shuffleRoll=phaseRoll.toFixed(2);
-              if(phase==='split'){
-                const q=deliberate(t/splitTime);
-                canvas.dataset.leftPacketRoll=(angle(split.find(card=>card.side<0))*q).toFixed(2);
-                canvas.dataset.rightPacketRoll=(angle(split.find(card=>card.side>0))*q).toFixed(2);
-              }
-            };
-            try{
-              render(0);
-              await new Promise(resolve=>{
-                let last=null,elapsed=0;
-                // Integrate the playback clock rather than multiplying total
-                // wall time, which would jump the pose when the slider moves.
-                const advance=now=>{if(last!==null){elapsed=Math.min(total,elapsed+Math.max(0,now-last)*shuffleSpeed);last=Math.max(last,now);}else last=now;};
-                changePlaybackRate=()=>{if(last!==null)advance(performance.now());};
-                const frame=now=>{
-                  if(finished||!dialog.isConnected){resolve();return;}
-                  advance(now);render(elapsed);
-                  canvas.dataset.shuffleTime=elapsed.toFixed(2);
-                  if(elapsed<total)requestAnimationFrame(frame);else resolve();
-                };requestAnimationFrame(frame);
-              });
-            }finally{
-              // Last painted top card is exactly the native upright stack.
-              buttons.forEach(({button})=>{button.style.transform=stack;button.style.visibility='';});
-              changePlaybackRate=null;canvas.remove();cache.clear();
-            }
-            if(finished)return;
-          }
-          }
-          if(shuffleOnly){buttons.forEach(({button})=>{button.getAnimations().forEach(a=>a.cancel());button.style.transform=stack;});finishShuffleAnimation();return;}
           title.textContent=multi?'Choose cards':'Choose a card';instruction.textContent=multi?selectionInstruction():'Select any face-down card from the fan.';updateReferent();
           await Promise.all(buttons.map(({button,final},i)=>{
             button.style.transform=final;
@@ -5963,7 +5917,7 @@
           }));
           if(!finished){ready=true;buttons.forEach(({button})=>{button.getAnimations().forEach(a=>a.cancel());button.style.transition='transform 140ms ease';button.disabled=false;});}
         })();
-      }else if(shuffleOnly){finishShuffleAnimation();}else{ready=true;buttons.forEach(({button})=>{button.disabled=false;});}
+      }else{ready=true;buttons.forEach(({button})=>{button.disabled=false;});}
     });
   }
   async function drawInto(item, suppliedIndex,selection='preferred') {

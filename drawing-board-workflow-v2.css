@@ -3705,10 +3705,6 @@ body:has(.relphi-attune-reader:not(.relphi-felt-prompt)),body:has(.relphi-focus-
 .relphi-fan-footer .relphi-fan-preference{display:inline-flex;align-items:center;gap:.35rem;font:700 .75rem Montserrat,Arial,sans-serif;color:inherit;white-space:nowrap;cursor:pointer}
 .relphi-fan-footer .relphi-fan-preference input{width:1rem;height:1rem;margin:0;accent-color:#a61712;cursor:pointer}
 .relphi-fan-footer .relphi-fan-preference input:focus-visible{outline:2px solid #fff3de;outline-offset:3px}
-.relphi-fan-footer .relphi-shuffle-speed{display:flex;align-items:center;gap:.38rem;min-width:0;max-width:100%;font:800 .75rem Montserrat,Arial,sans-serif;color:inherit}
-.relphi-fan-footer .relphi-shuffle-speed input{flex:none;width:clamp(4rem,19vw,9rem);min-width:0;margin:0;accent-color:#fff3de;cursor:pointer;touch-action:none}
-.relphi-fan-footer .relphi-shuffle-speed output{flex:0 0 5ch;width:5ch;text-align:right;font-variant-numeric:tabular-nums}
-.relphi-fan-footer .relphi-shuffle-speed input:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .relphi-fan-footer button:not([hidden]){min-height:2.25rem;padding:.4rem .68rem;border:1.25px solid #b9afa7;border-radius:8px;background:#fff;color:#312b27;font:850 .76rem Montserrat,Arial,sans-serif;cursor:pointer}
 .relphi-fan-footer button.primary{background:#a61712;border-color:#a61712;color:#fff}
 .relphi-fan-footer button:disabled{opacity:.45;cursor:default}
@@ -3791,6 +3787,15 @@ body:has(.relphi-attune-reader:not(.relphi-felt-prompt)),body:has(.relphi-focus-
   clip-path:polygon(var(--deck-thickness,18px) 0,100% 0,calc(100% - var(--deck-thickness,18px)*.7) 100%,0 100%);
   pointer-events:none;
 }
+/* The temporary renderer is transparent and never affects deck or board layout. */
+#shortListPanel .relphi-deck-control[data-shuffling]>button{visibility:hidden}
+#shortListPanel .relphi-felt-riffle{position:absolute;inset:0;z-index:1401;pointer-events:none;background:transparent}
+#shortListPanel .relphi-felt-shuffle-speed{
+  position:absolute;z-index:1402;transform:translateX(-50%);display:flex;align-items:center;
+  gap:.35rem;white-space:nowrap;color:#fff3de;font:700 .68rem system-ui,sans-serif;
+}
+#shortListPanel .relphi-felt-shuffle-speed input{width:76px;min-width:0;margin:0;accent-color:#fff3de;touch-action:none}
+#shortListPanel .relphi-felt-shuffle-speed output{min-width:3ch;font-variant-numeric:tabular-nums}
 #shortListPanel .relphi-deck-control>button:focus-visible{outline:3px solid #fff;outline-offset:-4px;filter:brightness(1.15)}
 #shortListPanel .relphi-deck-fan-dialog[data-deck-stage]{
   background:color-mix(in srgb,var(--row-table-bg,#7d1f28) 91%,black);

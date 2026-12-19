@@ -80,252 +80,130 @@ function verify(snapshot){
 }
 const browser=await chromium.launch();
 try{
-  // Full-motion acceptance uses the actual dedicated Drawing Board and
-  // observes every phase of its single canvas timeline at desktop/mobile.
+  // Inspect the real, transparent felt renderer, not a mock timeline.
+  // The standing deck, board nodes, transform, and card rectangles are
+  // captured before clicking Shuffle and must remain identical on every frame.
   for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
-    const page=await browser.newPage({viewport,hasTouch:viewport.width<700,reducedMotion:'no-preference'});
-    const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(45000);
-    try{
-      await page.goto(preview||base+'/drawing-board.html');
-      const shuffle=page.locator('#relphiShuffleDeck'),dialog=page.locator('.relphi-deck-fan-dialog');
-      await shuffle.waitFor();
-      assert.equal(await page.locator('body.relphi-dedicated-board').count(),1);
-      const settings=page.locator('#relphiBoardSettingsButton'),backChoice=page.getByLabel('Card Back',{exact:true});
-      await settings.click();await backChoice.waitFor();
-      assert.equal(await backChoice.inputValue(),'classic');
-      const design=await backChoice.evaluate(el=>{
-        const css=getComputedStyle(el),rect=el.getBoundingClientRect();
-        return {canonical:el.classList.contains('relphi-select')&&el.closest('label').classList.contains('relphi-field'),radius:parseFloat(css.borderTopLeftRadius),height:rect.height,width:rect.width};
-      });
-      assert.ok(design.canonical&&design.radius>=6&&design.height>=32&&design.width>=100,'Card Back uses the responsive Relphi select');
-      await backChoice.selectOption('emblem');
-      await page.locator('#relphiCancelFreeSettings').click();
-      await settings.click();assert.equal(await backChoice.inputValue(),'classic');
-      await backChoice.selectOption('emblem');
-      await page.locator('#relphiConfirmFreeSettings').click();
-      await page.reload();await shuffle.waitFor();
-      await settings.click();assert.equal(await backChoice.inputValue(),'emblem');
-      await page.locator('#relphiCancelFreeSettings').click();
-      // Arm the observer before the user action so hosted asset-loading and
-      // locator polling cannot skip the acceleration portion of the split.
-      await page.evaluate(({saveFrames})=>{
-        window.__relphiShuffleObservation=new Promise(resolve=>{
-          let canvas=null,details=null;
-          const frames=[],images={};
-          const tick=timestamp=>{
-            if(!canvas){
-              canvas=document.querySelector('[data-flexible-shuffle]');
-              if(!canvas){requestAnimationFrame(tick);return;}
-              const fan=canvas.parentElement,cards=[...fan.querySelectorAll('[data-fan-index]')];
-              const back=new URL(window.RelphiDrawingBoardOptionsBridge.cardBackPath(),document.baseURI).href;
-              details={count:cards.length,concealed:cards.every(card=>card.disabled&&getComputedStyle(card).visibility==='hidden'&&card.querySelector('img').src===back),blocked:fan.parentElement.querySelector('[data-fan-cancel]').disabled};
-            }
-            if(!canvas.isConnected){resolve({...details,frames,images});return;}
-            const f={timestamp,phase:canvas.dataset.shufflePhase,bend:Number(canvas.dataset.shuffleBend),roll:Number(canvas.dataset.shuffleRoll),left:Number(canvas.dataset.leftPacketRoll),right:Number(canvas.dataset.rightPacketRoll),elapsed:Number(canvas.dataset.shuffleTime),spread:Number(canvas.dataset.shuffleSpread),minOverlap:Number(canvas.dataset.shuffleMinOverlap),maxOverlap:Number(canvas.dataset.shuffleMaxOverlap),pitch:Number(canvas.dataset.shufflePitch),contact:Number(canvas.dataset.shuffleContact)};
-            frames.push(f);
-            if(saveFrames){
-              // Capture actual rendered canvas frames, not a synthetic model.
-              const names=[];
-              if(f.phase==='riffle'&&f.minOverlap>=.09&&f.maxOverlap>=.48&&!images.riffle)names.push('riffle');
-              if(f.phase==='bridge'&&f.bend>.86&&!images.bridge)names.push('bridge');
-              if(f.phase==='settle'&&Math.abs(f.roll)<5&&!images.loose)names.push('loose');
-              if(f.phase==='square'&&f.pitch===1&&f.spread<.02&&!images.square)names.push('square');
-              if(f.phase==='rest'&&f.pitch===1&&!images.rest)names.push('rest');
-              for(const name of names)images[name]=canvas.toDataURL('image/png');
-            }
-            requestAnimationFrame(tick);
-          };requestAnimationFrame(tick);
-        });
-      },{saveFrames:!!evidenceDir});
-      await shuffle.click();
-      const canvas=dialog.locator('[data-flexible-shuffle]');
-      const speed=dialog.getByRole('slider',{name:'Shuffle speed'});
-      await speed.waitFor();assert.equal(await speed.inputValue(),'2');
-      await canvas.waitFor();
-      const observation=await page.evaluate(()=>Promise.race([window.__relphiShuffleObservation,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Timed out observing the complete shuffle canvas timeline')),25000))]));
-      assert.equal(observation.count,78);assert.equal(observation.concealed,true);assert.equal(observation.blocked,true);
-      const frames=observation.frames;
-      const timed=frames.filter(f=>Number.isFinite(f.elapsed));
-      const measuredRate=(timed.at(-1).elapsed-timed[0].elapsed)/(timed.at(-1).timestamp-timed[0].timestamp);
-      assert.ok(Math.abs(measuredRate-2)<.15,'Default animation clock runs at twice the original speed: '+measuredRate);
-      assert.deepEqual([...new Set(frames.map(f=>f.phase))],['split','riffle','bridge','cascade','settle','square','rest']);
-      const splitting=frames.filter(f=>f.phase==='split');
-      const direction=Math.sign(splitting.at(-1).roll);
-      assert.ok(splitting.some(f=>Math.abs(f.roll)>20&&Math.abs(f.roll)<70),'Packet turns while moving apart');
-      assert.ok(splitting.every((f,i)=>!i||direction*(f.roll-splitting[i-1].roll)>=-.1),'One uninterrupted quarter-turn establishes orientation');
-      assert.ok(Math.abs(splitting.at(-1).roll)>75,'Split ends lengthwise before the riffle');
-      assert.ok(splitting.some(f=>f.left<-20&&f.right>20),'Both packets turn outward while separating');
-      assert.ok(splitting.at(-1).left<-75&&splitting.at(-1).right>75,'Opposed quarter-turns end lengthwise');
-      const riffle=frames.filter(f=>f.phase==='riffle'),bridge=frames.filter(f=>f.phase==='bridge'),cascade=frames.filter(f=>f.phase==='cascade'),settle=frames.filter(f=>f.phase==='settle'),square=frames.filter(f=>f.phase==='square'),rest=frames.filter(f=>f.phase==='rest');
-      assert.ok(riffle.some(f=>f.bend>.15&&f.bend<.8),'Riffle must flex before releasing');
-      assert.ok(riffle.every(f=>Math.abs(Math.abs(f.roll)-90)<.1),'Riffle remains lengthwise, from left to right');
-      assert.ok(bridge.some(f=>f.bend>.85),'Bridge reaches a pronounced arch');
-      assert.ok(cascade.some(f=>f.bend>.1&&f.bend<.7),'Arch progressively releases');
-      assert.ok(settle.some(f=>Math.abs(f.roll)>25&&Math.abs(f.roll)<65),'Final turn has intermediate frames');
-      assert.ok(Math.abs(settle.at(-1).roll)<10,'Deck turns upright before planar squaring');
-      const endRiffle=riffle.at(-1);
-      assert.ok(endRiffle.minOverlap>=.08&&endRiffle.minOverlap<=.13,'Smallest insertion is about a tenth of a card: '+endRiffle.minOverlap);
-      assert.ok(endRiffle.maxOverlap>=.47&&endRiffle.maxOverlap<=.501,'Largest insertion is no more than half a card: '+endRiffle.maxOverlap);
-      assert.ok(endRiffle.maxOverlap-endRiffle.minOverlap>.34,'Visible layers have variable insertion rather than a single overlap');
-      const loose=cascade.at(-1).spread;
-      assert.ok(loose>.15&&loose<.30&&loose<endRiffle.spread*.35,'Bridge partly aligns the deck, retaining loose corners: '+loose);
-      assert.ok(settle.every(f=>f.spread>.15),'Turning the gathered deck must not prematurely square it');
-      assert.ok(square.some(f=>f.spread>.02)&&square.at(-1).spread<.02,'Loose cards visibly converge to one stack');
-      assert.ok([...settle,...square,...rest].every(f=>f.pitch===1&&Math.abs(f.contact-.5)<.001),'No deck bow or tilt after the bridge');
-      assert.ok(rest.every(f=>f.spread<.001),'Deck rests flat and square');
-      if(evidenceDir){
-        const {writeFile}=await import('node:fs/promises');
-        await mkdir(evidenceDir,{recursive:true});
-        for(const name of ['riffle','bridge','loose','square','rest']){
-          assert.ok(observation.images[name],'Rendered evidence frame exists: '+name);
-          await writeFile(evidenceDir+'/'+viewport.width+'-'+name+'.png',Buffer.from(observation.images[name].split(',')[1],'base64'));
-        }
-      }
-      console.log('PASS variable insertion, partial bridge alignment, flat square and rest '+viewport.width+'px');
-      // Sample actual frame velocities: a linear turn would fail this test.
-      // Compare average speed over the central portion with the endpoints.
-      const easedTurn=(samples,label)=>{
-        const duration=samples.at(-1).timestamp-samples[0].timestamp;
-        const at=q=>samples.reduce((a,b)=>Math.abs(b.timestamp-samples[0].timestamp-q*duration)<Math.abs(a.timestamp-samples[0].timestamp-q*duration)?b:a);
-        const speed=(a,b)=>{const x=at(a),y=at(b);return Math.abs(y.roll-x.roll)/Math.max(1,y.timestamp-x.timestamp);};
-        const center=speed(.35,.65);
-        assert.ok(center>2*speed(0,.2)&&center>2*speed(.8,1),label+' accelerates and decelerates smoothly');
-      };
-      easedTurn(splitting,'Split');easedTurn(settle,'Final settling turn');
-      assert.ok(riffle.length>=12&&cascade.length>=12&&settle.length>=5,'Motion needs multiple presented frames per phase');
-      const gaps=frames.slice(1).map((f,i)=>f.timestamp-frames[i].timestamp).sort((a,b)=>a-b);
-      console.log('Full-motion '+viewport.width+'×'+viewport.height+': '+frames.length+' frames, median '+gaps[Math.floor(gaps.length/2)].toFixed(1)+'ms, p95 '+gaps[Math.floor(gaps.length*.95)].toFixed(1)+'ms');
-      await dialog.waitFor({state:'detached'});
-      await shuffle.waitFor({state:'visible'});
-      const before=await page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture());
-      verify(before);assert.equal(before.rowShuffleCount,1);
-      if(viewport.width<700)await shuffle.tap();else await shuffle.click();
-      await canvas.waitFor();assert.equal(await speed.inputValue(),'2');
-      await page.waitForFunction(()=>Number(document.querySelector('[data-flexible-shuffle]')?.dataset.shuffleTime)>100);
-      const clock=()=>canvas.evaluate(c=>({time:Number(c.dataset.shuffleTime),wall:performance.now()}));
-      const prior=await clock();
-      const rect=await speed.boundingBox();assert.ok(rect&&rect.width>=60);
-      const y=rect.y+rect.height/2, x=q=>rect.x+8+(rect.width-16)*q;
-      const isTouch=viewport.width<700;
-      const cdp=isTouch?await page.context().newCDPSession(page):null;
-      const touch=(type,px)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:px,y,id:1}]});
-      // Keep a single pointer down while crossing several slider stops.
-      if(isTouch)await touch('touchStart',x(1.5/3.5));else{await page.mouse.move(x(1.5/3.5),y);await page.mouse.down();}
-      const move=async q=>{if(isTouch)await touch('touchMove',x(q));else await page.mouse.move(x(q),y,{steps:3});return Number(await speed.inputValue());};
-      const low=await move(.02),middle=await move(.35),lower=await move(.14);
-      assert.ok(low<middle&&lower<middle,'A single continuous drag tracks each movement');
-      const afterDrag=await speed.boundingBox();
-      assert.ok(Math.abs(afterDrag.x-rect.x)<1&&Math.abs(afterDrag.width-rect.width)<1,'The slider track stays still while its value changes');
-      if(isTouch){await touch('touchEnd');await cdp.detach();}else await page.mouse.up();
-      assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('relphiDrawingBoardDrawUI')).shuffleSpeed),lower);
-      await speed.fill('1');
-      assert.equal(await speed.getAttribute('aria-valuetext'),'1 times speed');
-      const next=await clock();
-      assert.ok(next.time>=prior.time&&next.time-prior.time<=2*(next.wall-prior.wall)+100,'Speed change preserves the current pose');
-      const rate=await canvas.evaluate(c=>new Promise(resolve=>{const start=Number(c.dataset.shuffleTime),wall=performance.now();const tick=()=>{const elapsed=performance.now()-wall;if(elapsed>=200)resolve((Number(c.dataset.shuffleTime)-start)/elapsed);else requestAnimationFrame(tick);};requestAnimationFrame(tick);}));
-      assert.ok(Math.abs(rate-1)<.25,'Slider adjusts the running animation clock: '+rate);
-      await dialog.waitFor({state:'detached'});
-      const after=await page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture());
-      verify(after);assert.equal(after.rowShuffleCount,2);assert.equal(await dialog.count(),0);
-      await page.reload();await shuffle.waitFor();
-      const resume=page.locator('[data-sacred-reading-resume]');if(await resume.isVisible())await resume.click();
-      await shuffle.click();await speed.waitFor();assert.equal(await speed.inputValue(),'1');
-      await speed.fill('2');await dialog.waitFor({state:'detached'});
-      console.log('PASS default 2×, live speed adjustment, no clock jump, persistence '+viewport.width);
-      assert.deepEqual(errors,[]);
-      console.log('Continuous flexible riffle, bridge and settle verified at '+viewport.width+'×'+viewport.height);
-    }finally{await page.close();}
-  }
-  // Portrait mode is the same physical timeline on the other card axis.
-  // Set the preference through the real Settings UI, then tap the deck to
-  // repeat: neither the audited deck nor the renderer may rotate a packet.
-  for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
-    const mobile=viewport.width<700;
-    const page=await browser.newPage({viewport,hasTouch:mobile,reducedMotion:'no-preference'});
-    page.setDefaultTimeout(45000);
-    const errors=[];page.on('pageerror',e=>errors.push(e.message));
-    const act=locator=>mobile?locator.tap():locator.click();
-    const snap=()=>page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture());
-    try{
-      await page.goto(preview||base+'/drawing-board.html');
-      const shuffle=page.locator('#relphiShuffleDeck'),dialog=page.locator('.relphi-deck-fan-dialog');
-      await shuffle.waitFor();
-      await act(page.locator('#relphiBoardSettingsButton'));
-      const reversals=page.locator('#relphiFreeReversals');
-      assert.equal(await reversals.isChecked(),true);
-      await reversals.uncheck();
-      await act(page.locator('#relphiConfirmFreeSettings'));
-      assert.equal((await snap()).rowAllowReversals,false);
-      for(let round=1;round<=2;round++){
-        await page.evaluate(({saveFrames})=>{
-          window.__portraitObservation=new Promise(resolve=>{
-            let canvas=null,details=null;
-            const frames=[],images={};
-            const tick=()=>{
-              canvas ||= document.querySelector('[data-flexible-shuffle]');
-              if(!canvas){requestAnimationFrame(tick);return;}
-              if(!canvas.isConnected){resolve({frames,images,details});return;}
-              if(!details){
-                const cards=[...canvas.parentElement.querySelectorAll('[data-fan-index]')];
-                const back=new URL(window.RelphiDrawingBoardOptionsBridge.cardBackPath(),document.baseURI).href;
-                details={count:cards.length,concealed:cards.every(c=>c.disabled&&getComputedStyle(c).visibility==='hidden'&&c.querySelector('img').src===back)};
+    for(const reversals of [true,false]){
+      const mobile=viewport.width<700;
+      const page=await browser.newPage({viewport,hasTouch:mobile,isMobile:mobile,reducedMotion:'no-preference'});
+      page.setDefaultTimeout(35000);
+      const errors=[];page.on('pageerror',e=>errors.push(e.message));
+      const act=loc=>mobile?loc.tap():loc.click();
+      const snap=()=>page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture());
+      const deck=page.locator('.relphi-deck-control'),shuffle=page.locator('#relphiShuffleDeck'),top=page.locator('#drawRandomRowCard'),canvas=page.locator('[data-shuffle-on-felt]');
+      try{
+        await page.goto(preview||base+'/drawing-board.html');
+        await deck.waitFor();
+        await act(page.locator('#relphiBoardSettingsButton'));
+        const backs=page.getByLabel('Card Back',{exact:true});
+        await backs.selectOption('emblem');
+        await page.locator('#relphiFreeReversals').setChecked(reversals);
+        await act(page.locator('#relphiConfirmFreeSettings'));
+        await act(top);
+        await page.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.capture().shortList.length===1&&!document.querySelector('#drawRandomRowCard').disabled);
+        const before=await snap();
+        for(let round=1;round<=2;round++){
+          const initial=await page.evaluate(({saveFrames})=>{
+            const workspace=document.querySelector('.card-row-workspace'),board=workspace.querySelector('.card-row-board'),dock=workspace.querySelector('.relphi-deck-control'),face=dock.querySelector('#drawRandomRowCard img');
+            const cards=[...board.querySelectorAll('.card-row-item')],rect=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height];};
+            const geometry=()=>({board:getComputedStyle(board).transform,workspace:rect(workspace),face:rect(face),cards:cards.map(rect)});
+            const start=geometry(),state=window.RelphiDrawingBoardOptionsBridge.capture();
+            window.__feltObservation=new Promise(resolve=>{
+              let canvas=null,frames=[],images={},pixels={},failure=null;
+              const sample=(name,c)=>{
+                if(!saveFrames||images[name])return;
+                const {width,height}=c,data=c.getContext('2d').getImageData(0,0,width,height).data;
+                let x0=width,y0=height,x1=-1,y1=-1;
+                for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+                  if(data[(y*width+x)*4+3]<128)continue;
+                  x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);
+                }
+                const scale=width/workspace.clientWidth;
+                pixels[name]={x:x0/scale,y:y0/scale,w:(x1-x0+1)/scale,h:(y1-y0+1)/scale};
+                images[name]=c.toDataURL('image/png');
+              };
+              function tick(timestamp){
+                canvas ||= workspace.querySelector('[data-shuffle-on-felt]');
+                if(!canvas){requestAnimationFrame(tick);return;}
+                if(!canvas.isConnected){
+                  resolve({frames,images,pixels,failure,end:geometry(),originalNodes:workspace.isConnected&&board.isConnected&&dock.isConnected&&cards.every(c=>c.isConnected)});
+                  return;
+                }
+                const d=canvas.dataset,actual=geometry(),now=window.RelphiDrawingBoardOptionsBridge.capture();
+                if(JSON.stringify(actual)!==JSON.stringify(start))failure||={type:'geometry changed',start,actual};
+                if(now.rowZoom!==state.rowZoom||now.rowPanX!==state.rowPanX||now.rowPanY!==state.rowPanY)failure||={type:'camera changed'};
+                if(document.querySelector('.relphi-deck-fan-dialog,[data-deck-stage],.relphi-felt-prompt'))failure||={type:'new window'};
+                if(!cards.every(c=>c.isConnected)||!board.isConnected||!dock.isConnected)failure||={type:'native nodes replaced'};
+                if(![...dock.querySelectorAll('button')].every(b=>b.disabled))failure||={type:'deck controls active'};
+                if(canvas.parentElement!==workspace||getComputedStyle(canvas).backgroundColor!=='rgba(0, 0, 0, 0)')failure||={type:'not transparent on felt'};
+                const f={time:Number(d.shuffleTime),phase:d.shufflePhase,bend:Number(d.bend),roll:Number(d.roll),separation:Number(d.packetSeparation),width:Number(d.cardWidth),height:Number(d.cardHeight),x:Number(d.anchorX),y:Number(d.anchorY),orientation:d.orientation,timestamp};
+                frames.push(f);
+                if(f.phase==='split'&&f.time<100)sample('start',canvas);
+                if(f.phase==='split'&&f.time>850)sample('split',canvas);
+                if(f.phase==='riffle'&&f.time>1900)sample('riffle',canvas);
+                if(f.phase==='bridge'&&f.bend>.4)sample('bridge',canvas);
+                if(f.phase==='rest')sample('rest',canvas);
+                requestAnimationFrame(tick);
               }
-              const d=canvas.dataset;
-              const f={phase:d.shufflePhase,roll:Number(d.shuffleRoll),left:Number(d.leftPacketRoll),right:Number(d.rightPacketRoll),bend:Number(d.shuffleBend),min:Number(d.shuffleMinOverlap),max:Number(d.shuffleMaxOverlap),spread:Number(d.shuffleSpread),pitch:Number(d.shufflePitch)};
-              frames.push(f);
-              if(saveFrames&&f.phase==='split'&&!images.split&&f.spread>.98){
-                // Inspect actual opaque pixels in each half of the canvas.
-                // A false telemetry value cannot make landscape cards pass.
-                const {width:w,height:h}=canvas;
-                const pixels=canvas.getContext('2d').getImageData(0,0,w,h).data;
-                details.packetBounds=[0,1].map(side=>{
-                  let x0=w,y0=h,x1=-1,y1=-1;
-                  for(let y=0;y<h;y++)for(let x=Math.floor(side*w/2);x<Math.floor((side+1)*w/2);x++){
-                    if(pixels[(y*w+x)*4+3]<128)continue;
-                    x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);
-                  }
-                  return {w:x1-x0+1,h:y1-y0+1};
-                });
-                images.split=canvas.toDataURL('image/png');
-              }
-              if(saveFrames&&f.phase==='bridge'&&f.bend>.85&&!images.bridge)images.bridge=canvas.toDataURL('image/png');
               requestAnimationFrame(tick);
-            };requestAnimationFrame(tick);
-          });
-        },{saveFrames:!!evidenceDir});
-        await act(shuffle);
-        const observation=await page.evaluate(()=>Promise.race([window.__portraitObservation,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Portrait shuffle canvas timeout')),30000))]));
-        const {frames,details,images}=observation;
-        assert.equal(details.count,78);assert.equal(details.concealed,true);
-        assert.deepEqual([...new Set(frames.map(f=>f.phase))],['split','riffle','bridge','cascade','square','rest']);
-        assert.ok(frames.every(f=>Math.abs(f.roll)<.01),'Portrait cards never turn');
-        assert.ok(frames.filter(f=>f.phase==='split').every(f=>f.left===0&&f.right===0),'Both packets remain upright as they separate');
-        const rf=frames.filter(f=>f.phase==='riffle');
-        assert.ok(rf.some(f=>f.bend>.15&&f.bend<.8),'Portrait long edges visibly flex');
-        assert.ok(rf.at(-1).min>=.08&&rf.at(-1).min<=.13&&rf.at(-1).max>=.47&&rf.at(-1).max<=.501,'Insertion is relative to portrait card width, not height');
-        assert.ok(frames.some(f=>f.phase==='bridge'&&f.bend>.85));
-        assert.ok(frames.filter(f=>f.phase==='square'||f.phase==='rest').every(f=>f.pitch===1));
-        assert.ok(frames.filter(f=>f.phase==='rest').every(f=>f.spread<.001));
-        if(evidenceDir){
-          assert.ok(details.packetBounds?.every(b=>b.w>0&&b.h>b.w*1.3),'Actual painted packets are portrait: '+JSON.stringify(details.packetBounds));
-          const {writeFile}=await import('node:fs/promises');
-          await mkdir(evidenceDir,{recursive:true});
-          for(const name of ['split','bridge']){
-            assert.ok(images[name],'Rendered portrait evidence frame exists: '+name);
-            await writeFile(evidenceDir+'/'+viewport.width+'-portrait-'+round+'-'+name+'.png',Buffer.from(images[name].split(',')[1],'base64'));
+            });
+            return {start,face:[face.offsetWidth,face.offsetHeight],anchor:[start.face[0]-start.workspace[0]-workspace.clientLeft+start.face[2]/2,start.face[1]-start.workspace[1]-workspace.clientTop+start.face[3]/2]};
+          },{saveFrames:!!evidenceDir});
+          await act(shuffle);
+          await canvas.waitFor();
+          const speed=page.getByRole('slider',{name:'Shuffle speed'});
+          await speed.waitFor();
+          assert.equal(await speed.inputValue(),round===1?'2':'1');
+          if(round===1){
+            // Live changes preserve the accumulated clock, not restart motion.
+            const prior=await canvas.getAttribute('data-shuffle-time');
+            await speed.fill('1');
+            assert.ok(Number(await canvas.getAttribute('data-shuffle-time'))>=Number(prior));
+            assert.equal(await speed.getAttribute('aria-valuetext'),'1 times speed');
+            assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('relphiDrawingBoardDrawUI')).shuffleSpeed),1);
+          }else await speed.fill('2');
+          const result=await page.evaluate(()=>Promise.race([window.__feltObservation,new Promise((_,reject)=>setTimeout(()=>reject(Error('Missing completed felt shuffle')),20000))]));
+          assert.equal(result.failure,null,JSON.stringify(result.failure));
+          assert.equal(result.originalNodes,true);
+          assert.deepEqual(result.end,initial.start,'Exact starting geometry restored');
+          const {frames}=result;
+          assert.deepEqual([...new Set(frames.map(f=>f.phase))],['split','flex','riffle','bridge','square','rest']);
+          assert.ok(frames.every(f=>Math.abs(f.width-initial.face[0])<1&&Math.abs(f.height-initial.face[1])<1&&Math.abs(f.x-initial.anchor[0])<.01&&Math.abs(f.y-initial.anchor[1])<.01),'All frames use the resting deck dimensions and anchor');
+          assert.ok(frames.every(f=>f.orientation===(reversals?'horizontal':'vertical')));
+          if(reversals)assert.ok(frames.some(f=>f.phase==='riffle'&&Math.abs(f.roll-90)<.01));
+          else assert.ok(frames.every(f=>f.roll===0),'Vertical cards do not rotate');
+          assert.ok(frames.some(f=>f.phase==='riffle'&&f.bend>.15)&&frames.some(f=>f.phase==='bridge'&&f.bend>.4),'Individual release and shared arch visibly flex');
+          const last=frames.at(-1);
+          assert.equal(last.phase,'rest');assert.equal(last.roll,0);assert.equal(last.bend,0);assert.equal(last.separation,0);
+          if(evidenceDir){
+            const {pixels,images}=result;
+            for(const name of ['start','split','riffle','bridge','rest'])assert.ok(images[name],'Painted evidence frame '+name);
+            assert.ok(Math.abs(pixels.start.w-pixels.rest.w)<1&&Math.abs(pixels.start.h-pixels.rest.h)<1&&Math.abs(pixels.start.x-pixels.rest.x)<1&&Math.abs(pixels.start.y-pixels.rest.y)<1,'Actual pixels return to same footprint');
+            assert.ok(pixels.split.w>pixels.start.w*1.5,'Actual packets spread out at their resting scale');
+            for(const p of Object.values(pixels))assert.ok(p.x>=0&&p.y>=0&&p.x+p.w<=initial.start.workspace[2]+1&&p.y+p.h<=initial.start.workspace[3]+1,'Animation stays on felt');
+            const {writeFile}=await import('node:fs/promises');
+            await mkdir(evidenceDir,{recursive:true});
+            for(const [name,image] of Object.entries(images))await writeFile(evidenceDir+'/'+viewport.width+'-'+(reversals?'horizontal':'vertical')+'-'+round+'-'+name+'.png',Buffer.from(image.split(',')[1],'base64'));
           }
+          await page.waitForFunction(()=>!document.querySelector('#drawRandomRowCard').disabled);
+          assert.equal(await canvas.count(),0);
+          assert.equal(await deck.isVisible(),true);
+          const after=await snap();verify(after);
+          assert.deepEqual(after.shortList,before.shortList);
+          assert.deepEqual(after.rowCardFaceDown,before.rowCardFaceDown);
+          assert.equal(after.rowShuffleCount,round);
+          assert.equal(after.rowDrawAudit.events.at(-1).reversals,reversals);
+          assert.equal(after.rowDrawDeck.length,before.rowDrawDeck.length);
+          if(!reversals)assert.ok(after.rowDrawDeck.every(e=>!e.reversed));
+          console.log('PASS in-place '+(reversals?'horizontal':'vertical')+' riffle '+viewport.width+'px round '+round+' · unchanged camera, scale, native DOM and prior cards');
         }
-        await dialog.waitFor({state:'detached'});
-        const state=await snap();verify(state);
-        assert.equal(state.rowShuffleCount,round);
-        assert.equal(state.rowDrawAudit.events.at(-1).reversals,false);
-        assert.equal(state.rowDrawAudit.events.at(-1).rotation.length,0);
-        assert.ok(state.rowDrawDeck.every(card=>!card.reversed));
-      }
-      await dialog.waitFor({state:'detached'});
-      assert.deepEqual(errors,[]);
-      console.log('PASS portrait riffle and repeated riffle, upright cards, bridge, planar square, replay '+viewport.width+'px');
-    }finally{await page.close();}
+        await act(top);
+        await page.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.capture().shortList.length===2);
+        verify(await snap());
+        assert.deepEqual(errors,[]);
+      }finally{await page.close();}
+    }
   }
   if(!motionOnly){
   // Real picker preference: opting out never closes or changes the current fan.

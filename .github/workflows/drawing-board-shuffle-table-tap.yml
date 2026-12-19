@@ -1,4 +1,4 @@
-name: Drawing Board loose riffle and table tap
+name: Drawing Board seamless felt shuffle
 on:
   pull_request:
     paths:
@@ -23,7 +23,7 @@ jobs:
         run: |
           npm install --no-save playwright@1.55.0
           npx playwright install --with-deps chromium
-      - name: Verify actual full-motion shuffle, deck replay, and table contact
+      - name: Verify in-place shuffle, unchanged camera, deck replay, and rest
         env:
           PREVIEW_REF: ${{ github.event.pull_request.head.sha }}
           TARGET: ${{ matrix.target }}
