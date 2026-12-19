@@ -6,8 +6,8 @@ const errors=[];
 try{
 for(const width of [1280,390,320]){
  const context=await browser.newContext({viewport:{width,height:900},geolocation:{latitude:40.76,longitude:-111.89},permissions:['geolocation']});
- const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
- await page.goto(base+'tarot.html',{waitUntil:'domcontentloaded'});await page.locator('.book-index').waitFor();
+ const page=await context.newPage();page.on('pageerror',e=>{errors.push(e.message);console.error('PAGE ERROR',e.message)});
+ await page.goto(base+'tarot.html',{waitUntil:'domcontentloaded'});await page.locator('.book-index').waitFor({timeout:10000}).catch(async e=>{console.error(await page.evaluate(()=>({url:location.href,book:document.getElementById('bookCatalog')?.innerHTML,hasCatalog:!!window.RelphiSymbolCatalog})));throw e});
  assert.equal(await page.locator('.book-index a').count(),9);
  assert.equal(await page.evaluate(()=>RelphiSymbolCatalog.list('tarot').length),78);
  assert.equal(await page.evaluate(()=>RelphiSymbolCatalog.list('decan').length),36);

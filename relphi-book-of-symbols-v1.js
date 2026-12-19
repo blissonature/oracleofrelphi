@@ -1,6 +1,6 @@
 (function(){'use strict';function init(){
 const C=window.RelphiSymbolCatalog,root=document.getElementById('bookCatalog'),workspace=document.getElementById('bookTarotWorkspace');if(!root||!C)return;
-const e=C.escape,p=new URLSearchParams(location.search),id=p.get('entry'),q=p.get('q'),collection=p.get('collection'),n=C.get(id),legacy=p.has('card')||p.has('filter')||location.hash.length>1,showTarot=legacy||collection==='tarot';
+const e=C.escape,p=new URLSearchParams(location.search),id=p.get('entry'),q=p.get('q'),collection=p.get('collection'),n=C.get(id),legacy=p.has('card')||p.has('filter')||p.has('date')||/^#date[=:]/i.test(location.hash),showTarot=C.isTarotRoute();
 function link(label,params){return '<a href="'+e(C.bookHref(params))+'">'+e(label)+'</a>'}
 function glyph(n){const g=window.RelphiGlyphRegistry.get(n.glyph);return g?.asset?'<img src="'+e(g.asset)+'" alt="" width="28" height="28">':g?.fallback?'<span aria-hidden="true">'+e(g.fallback)+'</span>':''}
 function items(list){return '<ul class="book-symbol-list">'+list.map(n=>'<li><a href="'+e(C.href(n.id))+'">'+glyph(n)+e(n.name)+'</a>'+(n.group!=='tarot'&&n.summary?'<small>'+e(n.summary)+'</small>':'')+'</li>').join('')+'</ul>'}

@@ -11089,6 +11089,7 @@ ${notes || ''}`;
       initDrawingBoard();
       return;
     }
+    if (document.body.classList.contains('book-of-symbols-page') && !window.RelphiSymbolCatalog?.isTarotRoute()) return;
     bindEntryActions();
     const initialHash = window.location.hash;
     replaceHistory();
