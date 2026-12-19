@@ -4,7 +4,7 @@
 
   function appendScript(src, onload, onerror) {
     const base = src.split('?')[0];
-    const existing = document.querySelector('script[src^="' + base + '"],script[data-preview-source^="' + base + '"]');
+    const existing = document.querySelector('script[src^="' + base + '"],script[data-preview-source^="' + base + '"],script[data-preview-js^="' + base + '"]');
     if (existing) {
       if (onload) setTimeout(onload, 0);
       return existing;
@@ -73,9 +73,15 @@
     appendScript('relphi-copy-icon-convention-v1.js?v=3');
   }
 
+  let catalogPromise;
+  window.RelphiLoadSymbolCatalog=function(){
+    if(window.RelphiSymbolCatalog)return Promise.resolve(window.RelphiSymbolCatalog);
+    if(!catalogPromise)catalogPromise=(async()=>{for(const [src,key] of [["tarot-cards.js","RELPHI_TAROT_CARDS"],["relphi-symbolic-reference.js?v=3","RELPHI_SYMBOLIC_REFERENCE"],["relphi-locked-interpretations.js?v=207","RELPHI_LOCKED_INTERPRETATIONS"],["relphi-placement-vocab-v1.js?v=3","RelphiPlacementVocab"],["relphi-glyph-registry-v1.js?v=30","RelphiGlyphRegistry"],["sky-chart-harmonic-orb-v1.js","RelphiHarmonicOrb"],["relphi-tarot-search-v1.js","RelphiTarotSearch"],["relphi-symbol-catalog-v1.js","RelphiSymbolCatalog"]]){if(window[key])continue;await new Promise((resolve,reject)=>appendScript(src,()=>window[key]?resolve():reject(Error('Missing '+key)),reject));}return window.RelphiSymbolCatalog;})().catch(error=>{catalogPromise=null;throw error});
+    return catalogPromise;
+  };
   function initMenu() {
     if (window.RelphiInitMenu) return window.RelphiInitMenu();
-    appendScript('menu.js?v=7');
+    appendScript('menu.js?v=8');
   }
 
   function injectNav(html) {
@@ -91,7 +97,7 @@
   }
 
   function fallbackNav() {
-    injectNav('<div class="menu-container" id="menuContainer"><button class="logo-btn" id="menuButton" type="button" aria-label="Open navigation menu" aria-controls="dropdownMenu" aria-expanded="false"><img src="logo.png" alt="Oracle of Relphi logo"></button><nav class="dropdown-menu" id="dropdownMenu" aria-label="Main navigation"><a href="index.html">Home</a><a href="tarot.html">Tarot Ledger</a><a href="drawing-board.html">Drawing Board</a><a href="sky-chart.html">Sky Chart</a><a href="planetaryhours.html">Planetary Hours</a><a href="glyphs.html">Glyph Trainer</a><details class="nav-tool-group"><summary>Study</summary><a href="astrology-foundations.html">Astrology Foundations</a><a href="constellations.html">Constellation Trainer</a><a href="mythic-atlas.html">Mythic Atlas</a><a href="ancient-measures.html">Ancient Measures</a><a href="rainbow-brand.html">Rainbow Brand</a></details><a href="guide.html">Guide</a><a href="about.html">About</a><a href="services.html">Services</a><a href="forsacreduseonly.html">For Sacred Use Only</a><a href="https://ko-fi.com/oracleofrelphi" target="_blank" rel="noopener">Support</a></nav></div>');
+    injectNav("<style id=\"relphi-universal-search-style\">.relphi-nav-search{padding:.6rem .8rem}.relphi-nav-search label{display:block;font-size:.85rem;font-weight:700;margin-bottom:.25rem}.relphi-nav-search input{box-sizing:border-box;width:100%;min-height:40px;padding:.5rem .65rem;font:inherit;color:#111;background:#fff;border:1px solid #999;border-radius:.4rem}.relphi-nav-search p{margin:.25rem 0 0;font-size:.8rem}.relphi-nav-search p:empty{display:none}.architecture-menu [data-relphi-nav-links][hidden],.architecture-menu [data-relphi-nav-results][hidden]{display:none}.architecture-menu [data-relphi-nav-results] h3{font-size:.8rem;padding:.4rem .8rem;margin:.25rem 0}.architecture-menu [data-relphi-nav-results] a{white-space:normal;overflow-wrap:anywhere}.architecture-menu [data-relphi-nav-results]{max-height:55vh;overflow:auto}</style>\n<div class=\"menu-container anniversary-nav\" id=\"menuContainer\">\n  <button class=\"logo-btn\" aria-label=\"Open navigation menu\" aria-controls=\"dropdownMenu\" aria-expanded=\"false\" id=\"menuButton\" type=\"button\">\n    <img src=\"logo.png\" alt=\"Oracle of Relphi logo\" width=\"44\" height=\"44\"/>\n    <span class=\"nav-brand-text\">Oracle of <span>Relphi</span></span>\n    <span class=\"nav-edition-badge\">Anniversary</span>\n  </button>\n  <nav class=\"dropdown-menu architecture-menu\" id=\"dropdownMenu\" aria-label=\"Main navigation\">\n    <div class=\"relphi-nav-search\"><label for=\"relphiUniversalSearch\">Search Relphi</label><input id=\"relphiUniversalSearch\" type=\"search\" autocomplete=\"off\" placeholder=\"Symbols, concepts, tools…\"><p data-relphi-search-status role=\"status\"></p></div><div data-relphi-nav-results hidden></div><div data-relphi-nav-links>\n    <a class=\"nav-primary-link\" href=\"index.html\">Home</a>\n    <a class=\"nav-primary-link\" href=\"tools.html\">All Tools</a>\n    <details class=\"nav-tool-group\" open>\n      <summary>Instruments</summary>\n      <a href=\"tarot.html\"><span>The Book of Symbols</span><small>Browse · Search · Correspond</small></a>\n      <a href=\"drawing-board.html\"><span>Drawing Board</span><small>Draw · Arrange · Read</small></a>\n      <a href=\"sky-chart.html\"><span>Sky Chart</span><small>Build · Compare · Relate</small></a>\n      <a href=\"planetaryhours.html\"><span>Planetary Hours</span><small>Day · Hour · Moon</small></a>\n    </details>\n    <details class=\"nav-tool-group\">\n      <summary>Learn</summary>\n      <a href=\"glyphs.html\"><span>Glyph Trainer</span><small>Marks · Letters · Aspects</small></a>\n      <a href=\"astrology-foundations.html\"><span>Astrology Foundations</span><small>Planets · Signs · Houses</small></a>\n      <a href=\"constellations.html\"><span>Constellation Trainer</span><small>Sky patterns</small></a>\n      <a href=\"guide.html\"><span>Guide</span><small>Start here</small></a>\n    </details>\n    <details class=\"nav-tool-group\">\n      <summary>Reference</summary>\n      <a href=\"mythic-atlas.html\"><span>Mythic Atlas</span><small>Gods · Planets · Cards</small></a>\n      <a href=\"ancient-measures.html\"><span>Ancient Measures</span><small>Body · Horizon · Rope</small></a>\n      <a href=\"polygon-harmonics.html\"><span>Polygon Harmonics</span><small>Geometry · Musical intervals</small></a>\n      <a href=\"rainbow-brand.html\"><span>Rainbow Brand</span><small>Color spectrum</small></a>\n    </details>\n    <details class=\"nav-tool-group\">\n      <summary>Studio</summary>\n      <a href=\"about.html\"><span>About</span><small>Creator and purpose</small></a>\n      <a href=\"services.html\"><span>Services</span><small>Learning environments</small></a>\n      <a href=\"forsacreduseonly.html\"><span>For Sacred Use Only</span><small>Use agreement</small></a>\n      <a href=\"https://ko-fi.com/oracleofrelphi\" target=\"_blank\" rel=\"noopener\"><span>Support</span><small>Ko-fi</small></a>\n    </details>\n    </div>\n  </nav>\n</div>");
   }
 
   function showPreviewLoadFailure() {
@@ -255,7 +261,7 @@
     if (document.querySelector('.menu-container')) return initMenu();
     const revision=new URLSearchParams(location.search).get('ref');
     const boardPreview=/^\/drawing-board-preview\/(?:tarot|drawing-board)\.html$/.test(location.pathname)&&/^[0-9a-f]{40}$/i.test(revision||'');
-    const navSource=boardPreview?'https://raw.githubusercontent.com/blissonature/oracleofrelphi/'+revision+'/nav.html':'nav.html?v=15';
+    const navSource=boardPreview?'https://raw.githubusercontent.com/blissonature/oracleofrelphi/'+revision+'/nav.html':'nav.html?v=16';
     fetch(navSource).then(function (response) { if (!response.ok) throw new Error('Could not load nav.html'); return response.text(); }).then(injectNav).catch(fallbackNav);
   }
 
