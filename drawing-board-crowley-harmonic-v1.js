@@ -250,13 +250,11 @@
     const structuralKey=markup.replace(/(<textarea\b[^>]*>)[\s\S]*?(<\/textarea>)/g,'$1$2');
     if(focusRenderKeys.get(host)===structuralKey)return;
     focusRenderKeys.set(host,structuralKey);
-    const open=Array.from(host.querySelectorAll('details')).map(d=>d.open);
     const box=host.closest('#crowleyHarmonicGuide');
     const storyControls=box.querySelector('.crowley-story-controls'),pairControls=box.querySelector('.crowley-pair-controls');
     host.innerHTML=markup;
     host.querySelector('[data-crowley-story-controls]')?.append(storyControls);
     host.querySelector('[data-crowley-pair-controls]')?.append(pairControls);
-    host.querySelectorAll('details').forEach((d,i)=>{if(open[i])d.open=true;});
     const registry=window.RelphiGlyphRegistry,component=window.RelphiGlyphComponent;
     host.querySelectorAll('[data-crowley-aspect-glyph]').forEach(svg=>{
       const id=svg.dataset.crowleyAspectGlyph,entry=registry?.get?.(id)||registry?.resolve?.(id);
