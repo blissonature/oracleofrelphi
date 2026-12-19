@@ -89,7 +89,7 @@
     const ref=ledgerBridge()?.openingKeyCardReference?.(id);
     if(!ref)return '<span>—</span>';
     const decan=ref.decan?[ref.decanRuler,ref.sign,ref.range].filter(Boolean).join(' · '):'';
-    return '<figure class="crowley-focus-card" data-opening-card-id="'+escapeText(id)+'">'+(role?'<span class="crowley-card-role">'+escapeText(role)+'</span>':'')+'<img src="'+escapeText(ref.image)+'" alt="'+escapeText(ref.title)+'" loading="lazy"><figcaption><b>'+escapeText(ref.title)+'</b>'+'<details><summary>Referents</summary>'+(ref.referent&&ref.referent!==ref.title?'<small>'+escapeText(ref.referent)+'</small>':'')+(ref.themes.length?'<small>'+escapeText(ref.themes.join(' · '))+'</small>':'')+(decan?'<small>'+escapeText(decan)+'</small>':'')+'</details></figcaption></figure>';
+    return '<figure class="crowley-focus-card" data-opening-card-id="'+escapeText(id)+'">'+(role?'<span class="crowley-card-role">'+escapeText(role)+'</span>':'')+'<img src="'+escapeText(ref.image)+'" alt="'+escapeText(ref.title)+'" width="500" height="866" loading="lazy"><figcaption><b>'+escapeText(ref.title)+'</b>'+'<details><summary>Referents</summary>'+(ref.referent&&ref.referent!==ref.title?'<small>'+escapeText(ref.referent)+'</small>':'')+(ref.themes.length?'<small>'+escapeText(ref.themes.join(' · '))+'</small>':'')+(decan?'<small>'+escapeText(decan)+'</small>':'')+'</details></figcaption></figure>';
   }
 
   function storedSignificator(){
@@ -191,7 +191,7 @@
   function aspectId(aspect){return aspect.angle===30?'semi-sextile':aspect.name.toLowerCase();}
   function aspectColor(aspect){return window.RelphiSkyWheelSpec?.ASPECT_COLORS?.[aspectId(aspect)]||'currentColor';}
   function aspectDisclosure(aspect,kind,caption=''){
-    return '<details class="crowley-aspect-disclosure" style="--crowley-aspect:'+escapeText(aspectColor(aspect))+'"><summary><svg data-crowley-aspect-glyph="'+escapeText(aspectId(aspect))+'" viewBox="-18 -18 36 36" aria-hidden="true"></svg><span><b>'+escapeText(aspect.name)+'</b><small>'+escapeText(caption||aspect.angle+'° · H'+aspect.harmonic)+'</small></span></summary><p>'+escapeText(interpretiveRelation(aspect,kind))+'</p></details>';
+    return '<details class="crowley-aspect-disclosure" style="--crowley-aspect:'+escapeText(aspectColor(aspect))+'"><summary><svg data-crowley-aspect-glyph="'+escapeText(aspectId(aspect))+'" viewBox="-18 -18 36 36" aria-hidden="true"></svg><span><b>'+escapeText(aspect.angle===30?'Semisextile':aspect.name)+'</b><small>'+escapeText(caption||aspect.angle+'° · H'+aspect.harmonic)+'</small></span></summary><p>'+escapeText(interpretiveRelation(aspect,kind))+'</p></details>';
   }
   function pairVisual(leftId,rightId,radius){
     const pair=pairHarmonic(radius);
@@ -828,7 +828,7 @@
       .crowley-story-layout{grid-template-columns:minmax(0,1fr) minmax(3.4rem,.65fr) minmax(0,1fr)}
       .crowley-pair-layout{grid-template-columns:repeat(3,minmax(0,1fr))}
       .crowley-focus-card{display:grid;justify-items:center;align-content:start;gap:.3rem;margin:0;min-width:0;text-align:center}
-      .crowley-focus-card img{display:block;width:100%;max-width:7rem;aspect-ratio:500/866;object-fit:contain;border-radius:4px;background:#f5eee4}
+      .crowley-focus-card img{display:block;width:100%;max-width:7rem;height:auto;aspect-ratio:500/866;object-fit:contain;border-radius:4px;background:#f5eee4}
       .crowley-focus-card figcaption{display:grid;gap:.18rem;min-width:0;font-size:.76rem;overflow-wrap:anywhere}
       .crowley-focus-card small,.crowley-aspect-disclosure small{display:block;color:#655d56;font-size:.65rem}
       .crowley-focus-card summary,.crowley-aspect-disclosure summary{cursor:pointer;font-size:.67rem}
@@ -848,7 +848,7 @@
       .crowley-facedown-pile img{display:block;width:1.5rem;height:auto;aspect-ratio:500/866;border-radius:3px}
       .crowley-facedown-pile b,.crowley-facedown-pile small{font-size:.7rem}
       .crowley-focus-summary summary{cursor:pointer;font-weight:800}
-      @media(max-width:720px){#crowleyHarmonicGuide{padding:.6rem!important}.crowley-crafted-focus{padding:0}.crowley-focus-modes>article{padding:.6rem}.crowley-story-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.crowley-story-controls .relphi-field:not([hidden]){grid-column:1/-1}.crowley-story-controls .relphi-button,.crowley-pair-controls .relphi-button{min-height:2.75rem}.crowley-focus-card figcaption{font-size:.8rem}.crowley-focus-modes,.crowley-domain-results{grid-template-columns:minmax(0,1fr)}.crowley-failure-result{grid-template-columns:1fr 1fr}.crowley-significator-memory{align-items:center}.crowley-step-heading>span{font-size:.7rem}}
+      @media(max-width:720px){#crowleyHarmonicGuide{padding:.6rem!important}.crowley-crafted-focus{padding:0}.crowley-focus-modes>article{padding:.6rem}.crowley-story-layout{grid-template-columns:minmax(0,1fr) minmax(4.75rem,.8fr) minmax(0,1fr)}.crowley-story-layout .crowley-aspect-disclosure b{font-size:.68rem;overflow-wrap:normal}.crowley-story-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.crowley-story-controls .relphi-field:not([hidden]){grid-column:1/-1}.crowley-story-controls .relphi-button,.crowley-pair-controls .relphi-button{min-height:2.75rem}.crowley-focus-card figcaption{font-size:.8rem}.crowley-focus-modes,.crowley-domain-results{grid-template-columns:minmax(0,1fr)}.crowley-failure-result{grid-template-columns:1fr 1fr}.crowley-significator-memory{align-items:center}.crowley-step-heading>span{font-size:.7rem}}
     `;
     document.head.appendChild(s);
   }

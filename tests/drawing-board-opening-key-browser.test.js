@@ -109,6 +109,7 @@ const domains=['Yod','Heh','Vav','Heh-final'];
         assert.deepEqual((await board()).shortList,s.activePacket);
         assert.equal(s.anchor,s.significatorAnchor);
         await assertNarrativeOnly();
+        await page.waitForFunction(()=>Array.from(document.querySelectorAll('.crowley-focus-modes article:not([hidden]) figure img')).every(img=>img.complete&&img.naturalWidth>0&&img.getBoundingClientRect().height>0));
         const geometry=await page.evaluate(()=>{
           const rect=selector=>document.querySelector(selector).getBoundingClientRect();
           const guide=rect('#crowleyHarmonicGuide'),felt=rect('.card-row-workspace'),focus=rect('.crowley-focus-modes article:not([hidden]) .crowley-focus-heading'),cards=rect('.crowley-focus-modes article:not([hidden]) .crowley-story-layout'),art=rect('.crowley-focus-modes article:not([hidden]) .crowley-story-layout img'),actions=rect('#drawing-board-document-actions');
