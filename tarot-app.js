@@ -891,9 +891,9 @@
     const connectedSkyMark = connectedSkyMarkMarkup(card.card_id,connectedDecanHits(card));
     const layerSources = '';
     const layerTitle = String(options.layerTitle || normalizedTitle(card)).trim();
-    const rawLayerText = String(options.layerText || layerInterpretation(card)).trim();
+    const rawLayerText = options.artOnly?'':String(options.layerText || layerInterpretation(card)).trim();
     const layerText = stripLeadingCardTitle(rawLayerText, card, layerTitle);
-    const essenceText = String(options.essenceText || cardEssenceLabel(card)).trim();
+    const essenceText = options.artOnly?'':String(options.essenceText || cardEssenceLabel(card)).trim();
     const essenceClass = card.card_type === 'Major' && !options.essenceText ? ' or-card-essence--major' : '';
     const dragAttrs = context === 'short-list'
       ? ' draggable="true" data-row-card="' + escapeHtml(card.card_id) + '"'
@@ -919,7 +919,7 @@
       <img class="or-card-art relphi-surface-face" src="${escapeHtml(rwsImagePath(card))}" alt="${escapeHtml(rwsImageAlt(card))}" loading="lazy"${context === 'short-list' ? ` data-relphi-adaptive-art="true" data-relphi-art-card="${escapeHtml(card.card_id)}" data-relphi-full-src="${escapeHtml(rwsImagePath(card))}" data-relphi-art-tier="full"` : ''}>
       ${inlinePositionSticker}${houseNumberSticker}
       ${glyphTags ? `<div class="or-card-badges relphi-sticker-row">${glyphTags}</div>` : ''}${badge}${connectedSkyMark}${placementBubble}
-      <div class="or-card-layer relphi-info-layer"${context==='short-list'?' inert':''} data-id="${escapeHtml(card.card_id)}"><div class="or-layer-head relphi-info-static"><span class="or-card-title-banner card-title-link" role="button" tabindex="0" data-card-id="${escapeHtml(card.card_id)}">${layerTitleHtml}</span></div><div class="or-card-essence${essenceClass}">${escapeHtml(essenceText)}</div><div class="or-layer-scroll relphi-info-scroll"><span>${escapeHtml(nbHyphens(layerText))}</span>${layerSources}</div></div>${placementLayer}
+      ${options.artOnly?'':`<div class="or-card-layer relphi-info-layer"${context==='short-list'?' inert':''} data-id="${escapeHtml(card.card_id)}"><div class="or-layer-head relphi-info-static"><span class="or-card-title-banner card-title-link" role="button" tabindex="0" data-card-id="${escapeHtml(card.card_id)}">${layerTitleHtml}</span></div><div class="or-card-essence${essenceClass}">${escapeHtml(essenceText)}</div><div class="or-layer-scroll relphi-info-scroll"><span>${escapeHtml(nbHyphens(layerText))}</span>${layerSources}</div></div>`}${placementLayer}
     </article>`;
   }
   function cloneBoardValue(value, fallback = {}) {
@@ -3607,7 +3607,7 @@
     return gate;
   }
   function activateRowDescription(index){
-    if(!rowDescriptionsEnabled||rowDescriptionGate(index)?.phase==='turning')return false;
+    if(crowleyOpeningActive()||!rowDescriptionsEnabled||rowDescriptionGate(index)?.phase==='turning')return false;
     rowDescriptionGates.delete(index);
     return setRowDescriptionOpen(rowDescriptionCard(index),true);
   }
@@ -3683,14 +3683,16 @@
     if(rowCardIsFaceDown(index))return `<div class="card-row-item" data-row-index="${index}" style="${cardRowItemStyle(index)}">${panel}<div class="card-row-card-wrap"><button type="button" class="or-card tarot-card-surface relphi-surface relphi-surface--card card-row-card" data-row-card="" data-row-face-down="true" aria-label="Turn over card at position ${index+1}"><img class="or-card-art relphi-surface-face" src="${escapeHtml(rowCardBackPath())}" alt="" draggable="false"></button></div></div>`;
     const transformTarget = index === rowTransformTargetIndex(rowSlotCount());
     const transform = rowCardTransform(index);
-    const miniDescription = Number(transform?.scale) > 0 && Number(transform.scale) < COMPACT_CARD_DESCRIPTION_SCALE_THRESHOLD;
+    const artOnly=crowleyOpeningActive();
+    const miniDescription = !artOnly && Number(transform?.scale) > 0 && Number(transform.scale) < COMPACT_CARD_DESCRIPTION_SCALE_THRESHOLD;
     const reversed = rowCardIsReversed(index);
     let cardHtml = renderCardSurface(card, {
       context: 'short-list',
       selected,
       positionLabel: '',
       selectable: true,
-      layerText: rowCardInterpretation(card, index),
+      artOnly,
+      layerText: artOnly?'':rowCardInterpretation(card, index),
       layerTitle: `${title(card)}${reversed ? ' · Reversed' : ''}`,
       essenceText: miniDescription ? compactCardDescription(card,index) : ''
     });
@@ -4010,6 +4012,7 @@
       const index=Number(cardEl.closest('[data-row-index]')?.dataset.rowIndex);
       bindRowDescription(cardEl,index);
       cardEl.addEventListener('click', event => {
+        if(crowleyOpeningActive())return;
         if(cardEl.dataset.rowFaceDown==='true'){event.preventDefault();event.stopPropagation();const index=Number(cardEl.closest('[data-row-index]')?.dataset.rowIndex);if(window.RelphiDrawingBoardFlow?.turnCard)window.RelphiDrawingBoardFlow.turnCard(index,{keyboard:event.detail===0});else revealRowCard(index,{keyboard:event.detail===0});return;}
         if (event.target.closest('[data-filter], [data-row-transform-handle], [data-row-reverse]')) return;
         const rowItem = cardEl.closest('.card-row-item[data-row-index]');

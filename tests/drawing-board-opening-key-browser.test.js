@@ -1,5 +1,7 @@
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
+const {mkdir}=require('node:fs/promises');
+const evidence=process.env.RELPHI_OPENING_EVIDENCE;
 const ref=process.env.PREVIEW_REF;
 assert.match(ref||'',/^[0-9a-f]{40}$/i,'Run against an exact preview commit');
 const url=process.env.RELPHI_TEST_URL||'https://www.oracleofrelphi.com/drawing-board-preview/drawing-board.html?ref='+ref+'&standaloneDrawingBoard=1';
@@ -17,6 +19,14 @@ const domains=['Yod','Heh','Vav','Heh-final'];
       const session=()=>page.evaluate(()=>window.RelphiTarotLedgerBridge.openingKeySession());
       const board=()=>page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture());
       const waitPhase=async(phase,operation)=>page.waitForFunction(({phase,operation})=>{const s=window.RelphiTarotLedgerBridge?.openingKeySession?.();return s?.phase===phase&&(operation==null||s.operation===operation);},{phase,operation});
+      async function assertNarrativeOnly(){
+        const summary=page.locator('#drawing-board-reading-text');
+        assert.equal(await summary.isVisible(),false,'Generic Reading Summary must not appear for Opening of the Key');
+        assert.equal(await summary.locator('.relphi-reading-text-card').count(),0);
+        assert.equal(await page.locator('.card-row-board .or-card-layer').count(),0,'Packet artwork has no individual interpretation layers');
+        assert.equal(await page.locator('#relphiFocusConsult').isVisible(),false,'The ritual Guide owns consultation');
+        assert.equal(await page.locator('#crowleyCompletedOperations').isVisible(),false,'Final narrative summary is deferred');
+      }
       async function noExposure(){assert.equal((await board()).shortList.length,0,'No face-up cards before explicit reveal');assert.equal(await page.locator('.card-row-board [data-row-card]').count(),0);}
       async function launch(manual=false){
         await page.waitForFunction(()=>!!window.RelphiCrowleyHarmonicBridge);
@@ -83,6 +93,7 @@ const domains=['Yod','Heh','Vav','Heh-final'];
           assert.deepEqual(s.activePacket,prediction.packets[prediction.packetIndex]);
           assert.deepEqual((await board()).shortList,s.activePacket);
           assert.equal(s.anchor,s.activePacket.indexOf(s.significatorId));
+          await assertNarrativeOnly();
           await page.locator('#crowleyBeginStory').click();
           await waitPhase('reading',1);
         }else{
@@ -96,6 +107,17 @@ const domains=['Yod','Heh','Vav','Heh-final'];
         const s=await session();
         assert.deepEqual((await board()).shortList,s.activePacket);
         assert.equal(s.anchor,s.significatorAnchor);
+        await assertNarrativeOnly();
+        const geometry=await page.evaluate(()=>{
+          const rect=selector=>document.querySelector(selector).getBoundingClientRect();
+          const guide=rect('#crowleyHarmonicGuide'),felt=rect('.card-row-workspace'),focus=rect('.crowley-focus-modes article:not([hidden]) .crowley-focus-heading'),cards=rect('.crowley-focus-modes article:not([hidden]) .crowley-story-layout'),actions=rect('#drawing-board-document-actions');
+          return {guideTop:guide.top+scrollY,focusTop:focus.top+scrollY,focusBottom:focus.bottom+scrollY,cardsTop:cards.top+scrollY,guideLeft:guide.left,feltRight:felt.right,feltTop:felt.top,guideBottom:guide.bottom,actionsTop:actions.top,feltBottom:felt.bottom,innerHeight,overflow:document.documentElement.scrollWidth>innerWidth+1};
+        });
+        assert.ok(geometry.guideTop<geometry.innerHeight&&geometry.focusBottom<geometry.innerHeight&&geometry.cardsTop<geometry.innerHeight,'Guide, Story Focus, and card art begin above the fold: '+JSON.stringify(geometry));
+        assert.ok(viewport.width>850?geometry.guideLeft>=geometry.feltRight-2:geometry.feltTop>=geometry.guideBottom-2,'Guide beside felt on desktop and first on mobile');
+        assert.ok(geometry.actionsTop>=geometry.feltBottom-2,'Document tools follow the board');
+        assert.equal(geometry.overflow,false);
+        console.log('PASS narrative-first above-fold layout '+viewport.width+'px operation '+op+' '+JSON.stringify(geometry));
         const expectedCount=await page.evaluate(id=>window.RelphiTarotLedgerBridge.openingKeyCountForCard(id),s.significatorId);
         assert.equal(s.countValue,expectedCount);
         assert.equal(await page.locator('#crowleyMainLinesCorrect').isEnabled(),false);
@@ -111,6 +133,7 @@ const domains=['Yod','Heh','Vav','Heh-final'];
         assert.equal(await page.locator('#crowleyReadingReference,#crowleyHarmonicStatus').count(),0);
         assert.equal(await page.locator('.crowley-focus-modes').evaluate(n=>n.scrollWidth>n.clientWidth+1),false);
         assert.equal(await page.locator('.crowley-crafted-focus').getAttribute('data-narrative-stage'),'story');
+        if(evidence&&(op===1||op===4)){await mkdir(evidence,{recursive:true});await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:evidence+'/'+viewport.width+'-operation-'+op+'-story.png'});}
         assert.equal(await page.locator('#crowleyMainLinesCorrect').isVisible(),false);
         await story.locator('.crowley-aspect-disclosure summary').click();
         assert.equal(await story.locator('.crowley-aspect-disclosure').evaluate(n=>n.open),true);
@@ -137,6 +160,10 @@ const domains=['Yod','Heh','Vav','Heh-final'];
         }
         for(let i=0;i<=s.activePacket.length+2&&await page.locator('#crowleyRecordPair').isVisible();i++)await page.locator('#crowleyRecordPair').click();
         assert.equal(await page.locator('.crowley-crafted-focus').getAttribute('data-narrative-stage'),'review');
+        await assertNarrativeOnly();
+        assert.equal(await page.locator('.crowley-focus-summary').evaluate(n=>n.open),false,'Review is available without filling the stage');
+        assert.ok(await page.locator('.crowley-main-lines').isVisible());
+        if(evidence&&op===4){await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:evidence+'/'+viewport.width+'-operation-'+op+'-main-lines.png'});}
         assert.equal(await page.locator('.crowley-story-sequence [data-crowley-cycle-return]').count(),1);
         const storyIds=await page.locator('.crowley-story-sequence [data-opening-card-id]').evaluateAll(nodes=>nodes.map(n=>n.dataset.openingCardId));
         assert.equal(new Set(storyIds).size,storyIds.length);
@@ -263,16 +290,22 @@ const domains=['Yod','Heh','Vav','Heh-final'];
         const felt=document.querySelector('.card-row-workspace').getBoundingClientRect();
         const guide=document.querySelector('#crowleyHarmonicGuide').getBoundingClientRect();
         const cards=[...document.querySelectorAll('.card-row-board > .card-row-item')].map(n=>n.getBoundingClientRect());
-        return {fitted:cards.every(r=>r.left>=felt.left-2&&r.right<=felt.right+2&&r.top>=felt.top-2&&r.bottom<=felt.bottom+2),beside:guide.left>=felt.right-2,below:guide.top>=felt.bottom-2};
+        return {fitted:cards.every(r=>r.left>=felt.left-2&&r.right<=felt.right+2&&r.top>=felt.top-2&&r.bottom<=felt.bottom+2),beside:guide.left>=felt.right-2,above:felt.top>=guide.bottom-2};
       });
       assert.ok(layout.fitted,'All 37 cards fit within the felt');
-      assert.ok(viewport.width>850?layout.beside:layout.below,'Readable consultation must not occlude any of the ring');
+      assert.ok(viewport.width>850?layout.beside:layout.above,'Readable consultation must not occlude any of the ring');
       await readPacket(4);
       console.log('Operation IV verified at '+viewport.width+'px');
       await dealStack(5,true);
       await readPacket(5);
       const complete=await session();
       assert.equal(complete.completedOperations.length,5);
+      assert.equal(await page.locator('#crowleyCompletedOperations').isVisible(),true);
+      assert.equal(await page.locator('#crowleyCompletedOperations .crowley-completed-main-lines').count(),5);
+      assert.equal(await page.locator('#crowleyCompletedOperations .crowley-completed-main-lines>p').allTextContents().then(x=>x.every(v=>v==='My central account')),true);
+      assert.equal(await page.locator('#drawing-board-reading-text').isVisible(),false);
+      assert.equal(await page.locator('.card-row-board .or-card-layer').count(),0);
+      if(evidence){await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:evidence+'/'+viewport.width+'-completed-summary.png',fullPage:true});}
       console.log('All five operations verified at '+viewport.width+'px');
       assert.equal(await page.locator('#crowleyMechanics').isVisible(),false);
       await page.locator('#relphiConcludeReading').click();

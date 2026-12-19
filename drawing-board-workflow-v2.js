@@ -1830,7 +1830,6 @@
   function installReadingTextArea(root) {
     const workspace=root.querySelector('.card-row-workspace');
     if (!workspace) return;
-    const entries=(ledgerBridge()?.drawingBoardReadingEntries?.() || []).map(entry=>({...entry,thumbnail:ledgerBridge()?.summaryArt?.(entry.index)||''}));
     let section=root.querySelector('#drawing-board-reading-text');
     const documentActions=root.querySelector('#drawing-board-document-actions');
     const anchor=documentActions||workspace;
@@ -1842,6 +1841,10 @@
     } else if (section.previousElementSibling !== anchor) {
       anchor.insertAdjacentElement('afterend',section);
     }
+    // Opening of the Key owns its narrative and final summary in the Guide.
+    // Never populate the generic card-by-card document for that method.
+    if(openingKeyActive()){section.hidden=true;section.replaceChildren();return;}
+    const entries=(ledgerBridge()?.drawingBoardReadingEntries?.() || []).map(entry=>({...entry,thumbnail:ledgerBridge()?.summaryArt?.(entry.index)||''}));
     section.hidden=!entries.length;
     section.innerHTML=`<header>
       <div><strong>Reading Summary</strong><span>Question, card, correspondence, Sky Connector hits, and Relphi interpretation.</span></div>
@@ -5400,7 +5403,7 @@
     if(!root)return;
     if(!revealedCardAt(selectedReadingIndex,root))selectedReadingIndex=-1;
     const consult=root.querySelector('#relphiFocusConsult');
-    if(consult)consult.disabled=!Number.isInteger(consultationTarget(root))||configuringCrafted()||!!document.querySelector('.relphi-attune-reader,.relphi-deck-fan-dialog');
+    if(consult){consult.hidden=openingKeyActive();consult.disabled=openingKeyActive()||!Number.isInteger(consultationTarget(root))||configuringCrafted()||!!document.querySelector('.relphi-attune-reader,.relphi-deck-fan-dialog');}
   }
   function selectReadingCard(index){
     selectedReadingIndex=selectedReadingIndex===index?-1:index;
@@ -5416,7 +5419,7 @@
   }
   function openFocus(index) {
     const root=panel(); const card=revealedCardAt(index,root);
-    if (!root || !card || !ledgerBridge()) return false;
+    if (!root || !card || !ledgerBridge() || openingKeyActive()) return false;
     const existingReader=document.querySelector('.relphi-focus-reader');
     focusIndex=index;
     selectedReadingIndex=index;syncCardConsultation(root);
@@ -6139,6 +6142,7 @@
       if (Number.isInteger(index)) {
         if (item.querySelector('[data-row-card]')) {
           event.preventDefault(); event.stopImmediatePropagation();
+          if(openingKeyActive())return;
           if(revealedCardAt(index,root))optionsBridge()?.activateDescription?.(index);
           selectReadingCard(index);
           return;

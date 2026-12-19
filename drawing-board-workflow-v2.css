@@ -26,13 +26,15 @@
 #shortListPanel .drawing-board-board-mode:has(>#crowleyHarmonicGuide[data-opening-phase="reading"])>#crowleyHarmonicGuide{
   grid-column:2;order:2;align-self:start;max-height:var(--relphi-felt-height);overflow:auto;overscroll-behavior:contain;margin:0;
 }
+#shortListPanel .drawing-board-board-mode:has(>#crowleyHarmonicGuide[data-opening-phase="reading"])>:is(#drawing-board-document-actions,#drawing-board-reading-text){order:3}
 @media(max-width:850px){
   #shortListPanel .drawing-board-board-mode:has(>#crowleyHarmonicGuide[data-opening-phase="reading"]){
     grid-template-columns:minmax(0,1fr);--relphi-felt-height:clamp(17rem,96vw,37rem);
   }
   #shortListPanel .drawing-board-board-mode:has(>#crowleyHarmonicGuide[data-opening-phase="reading"])>#crowleyHarmonicGuide{
-    grid-column:1;max-height:none;overflow:visible;
+    grid-column:1;order:1;max-height:none;overflow:visible;
   }
+  #shortListPanel .drawing-board-board-mode:has(>#crowleyHarmonicGuide[data-opening-phase="reading"])>.card-row-workspace{order:2}
 }
 #shortListPanel.relphi-referents-mode .drawing-board-board-mode{display:none!important}
 #shortListPanel .relphi-global-board-actions{position:relative!important;z-index:1900!important;display:flex!important;align-items:center!important;gap:.45rem!important;flex-wrap:wrap!important;width:calc(100% - 1rem)!important;margin:.5rem .5rem .35rem!important;pointer-events:auto!important;touch-action:manipulation!important}
