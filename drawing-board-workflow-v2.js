@@ -5540,11 +5540,11 @@
     const prefs=drawUIPrefs();
     if(!prefs.animations||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return true;
     layoutDeckSpace(root);
-    const back=dock.querySelector('#drawRandomRowCard img');
+    const surface=dock.querySelector('#drawRandomRowCard'),back=surface?.querySelector('img');
     if(!back)return true;
     try{await back.decode();}catch(_){return true;}
     if(!dock.isConnected||dock.hidden||!back.naturalWidth)return true;
-    const felt=workspace.getBoundingClientRect(),face=back.getBoundingClientRect();
+    const felt=workspace.getBoundingClientRect(),face=surface.getBoundingClientRect();
     const W=workspace.clientWidth,H=workspace.clientHeight,w=face.width,h=face.height;
     if(!w||!h)return true;
     const x=face.left-felt.left-workspace.clientLeft+w/2,y=face.top-felt.top-workspace.clientTop+h/2;

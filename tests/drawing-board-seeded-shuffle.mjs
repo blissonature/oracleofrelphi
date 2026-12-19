@@ -105,7 +105,7 @@ try{
         const before=await snap();
         for(let round=1;round<=2;round++){
           const initial=await page.evaluate(({saveFrames})=>{
-            const workspace=document.querySelector('.card-row-workspace'),board=workspace.querySelector('.card-row-board'),dock=workspace.querySelector('.relphi-deck-control'),face=dock.querySelector('#drawRandomRowCard img');
+            const workspace=document.querySelector('.card-row-workspace'),board=workspace.querySelector('.card-row-board'),dock=workspace.querySelector('.relphi-deck-control'),face=dock.querySelector('#drawRandomRowCard');
             const cards=[...board.querySelectorAll('.card-row-item')],rect=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height];};
             const geometry=()=>({board:getComputedStyle(board).transform,workspace:rect(workspace),face:rect(face),cards:cards.map(rect)});
             const start=geometry(),state=window.RelphiDrawingBoardOptionsBridge.capture();
