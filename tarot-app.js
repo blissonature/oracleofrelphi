@@ -1,4 +1,5 @@
 (function () {
+  const {longitudeToPlacement,zodiacSignedDelta,astronomyBodyForName,astronomyLongitude,calculatedMotionForBody,localSiderealDegrees,trueObliquityDegrees,ascendantLongitude,midheavenLongitude,wholeSignHouseNumber,normalizeSkyHouseSystem,skyHouseSystemLabel,forwardArc,interpZodiac,computedHouseCusps,houseFromCusps,resolveReadingSkyHouses,assignCalculatedHouses,calculateSkyWithAstronomy,calculateReadingSky,intlTimeZoneOffsetMs,dateFromLocalDateTimeInZone,localDateTimeValueInZone,localDateTimeInputValue} = window.RelphiSkyCalculation;
   const cards = Array.isArray(window.RELPHI_TAROT_CARDS) ? window.RELPHI_TAROT_CARDS : [];
 
 
@@ -8640,7 +8641,6 @@
   }
 
   const SKY_CALC_BODIES = ['Sun','Moon','Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune','Pluto'];
-  const {longitudeToPlacement,zodiacSignedDelta,astronomyBodyForName,astronomyLongitude,calculatedMotionForBody,localSiderealDegrees,trueObliquityDegrees,ascendantLongitude,midheavenLongitude,wholeSignHouseNumber,normalizeSkyHouseSystem,skyHouseSystemLabel,forwardArc,interpZodiac,computedHouseCusps,houseFromCusps,resolveReadingSkyHouses,assignCalculatedHouses,calculateSkyWithAstronomy,calculateReadingSky,intlTimeZoneOffsetMs,dateFromLocalDateTimeInZone,localDateTimeValueInZone,localDateTimeInputValue} = window.RelphiSkyCalculation;
   function skyCalcStatus(message, isError=false) {
     const el = $('skyCalcStatus');
     if (el) { el.textContent = message; el.classList.toggle('is-error', !!isError); }
