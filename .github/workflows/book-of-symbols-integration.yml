@@ -1,0 +1,29 @@
+name: Book of Symbols integration
+on:
+  push:
+    branches: [book-of-symbols-integration-20261219]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax checks
+        run: |
+          for f in relphi-tarot-search-v1.js relphi-symbol-catalog-v1.js relphi-book-of-symbols-v1.js relphi-sky-connector-v1.js relphi-sky-calculation-v1.js menu.js navloader.js tarot-app.js; do node --check "$f"; done
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Test desktop and mobile workflows
+        run: |
+          python3 -m http.server 8765 >/tmp/relphi-http.log 2>&1 &
+          node tests/book-of-symbols-integration.mjs
+      - name: Verify commit-specific hosted preview
+        run: node tests/book-of-symbols-hosted-preview.mjs

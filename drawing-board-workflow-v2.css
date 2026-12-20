@@ -3805,3 +3805,5 @@ body:has(.relphi-attune-reader:not(.relphi-felt-prompt)),body:has(.relphi-focus-
 }
 #shortListPanel .relphi-deck-fan-dialog[data-deck-stage] h2{font-size:.95rem;margin-bottom:.15rem}
 #shortListPanel .relphi-deck-fan-dialog[data-deck-stage] p{font-size:.72rem;margin-bottom:.3rem}
+
+.relphi-dedicated-board .relphi-sky-connector{flex-wrap:wrap;align-items:flex-start;max-width:100%;min-width:0}.relphi-dedicated-board .connector-summary{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center}.relphi-dedicated-board .connector-picker{max-width:100%;min-width:0}.relphi-dedicated-board .connector-picker input{max-width:100%;box-sizing:border-box}.relphi-dedicated-board .connector-picker button{white-space:normal;max-width:100%}.relphi-dedicated-board .connector-picker [data-sky-options]{display:flex;flex-wrap:wrap;gap:.3rem}.relphi-dedicated-board .connector-picker fieldset{min-width:0}

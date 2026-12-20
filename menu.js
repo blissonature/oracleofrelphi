@@ -76,6 +76,29 @@
     }
   });
 
+  let searchEpoch=0;
+  document.addEventListener('input',async function(event){
+    const input=event.target.closest('#relphiUniversalSearch');if(!input)return;
+    const epoch=++searchEpoch, menu=input.closest('nav'),links=menu.querySelector('[data-relphi-nav-links]'),results=menu.querySelector('[data-relphi-nav-results]'),status=menu.querySelector('[data-relphi-search-status]'),q=input.value.trim();
+    links.hidden=!!q;results.hidden=!q;results.replaceChildren();status.textContent=q?'Searching…':'';if(!q)return;
+    function group(label,items){
+      if(!items.length)return;
+      const head=document.createElement('h3');head.textContent=label;results.append(head);
+      for(const item of items){const a=document.createElement('a');a.href=item.href;a.target='_blank';a.rel='noopener';a.textContent=item.name;a.setAttribute('aria-label',item.name+' (opens in a new tab)');results.append(a)}
+    }
+    const terms=q.toLowerCase().split(/\s+/);
+    const tools=[...links.querySelectorAll('a')].filter(a=>terms.every(t=>a.textContent.toLowerCase().includes(t))).map(a=>({href:a.href,name:a.querySelector('span')?.textContent||a.textContent.trim()}));
+    group('Tools and learning',tools);
+    if(/^(now|here\s*(?:&|and)\s*now)$/i.test(q))group('Current moment',[{href:'sky-chart.html',name:'Sky Chart · Here & Now'},{href:'planetaryhours.html',name:'Planetary Hours · Now'}]);
+    try{
+      const C=await window.RelphiLoadSymbolCatalog();if(epoch!==searchEpoch)return;
+      const found=C.search(q);
+      for(const g of C.grouped(found))group(g.label,g.items.slice(0,6).map(n=>({name:n.name,href:C.href(n.id)})));
+      if(found.length)group('Browse all matches',[{href:C.bookHref({q}),name:'The Book of Symbols · '+found.length+' matches'}]);
+      const hits=window.RelphiSkyConnector?.evidence(q)||[];group('Sky Connector',hits.slice(0,6).map(h=>({name:h.name,href:C.bookHref({q})})));
+      status.textContent=results.childElementCount?'Results open in a new tab.':'No matches.';
+    }catch(error){if(epoch!==searchEpoch)return;status.textContent='Symbol catalog unavailable. Try again.';console.error(error)}
+  });
   window.RelphiInitMenu = initRelphiMenu;
 
   if (document.readyState === 'loading') {
