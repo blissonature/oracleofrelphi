@@ -39,7 +39,7 @@
     const current=levels[token.dataset.progressiveStage];
     const stage=remembered.has(key)?remembered.get(key):(Number.isInteger(current)?current:0);
     token.dataset.progressiveRevealContract='cumulative';
-    setStage(token,stage,false);
+    if(token.dataset.relationshipDisplayDefault===undefined)setStage(token,stage,false);
 
     token.querySelectorAll(':scope > .sky-progressive-level').forEach(button=>{
       const level=button.dataset.progressiveLevel;

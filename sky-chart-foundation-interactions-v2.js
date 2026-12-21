@@ -622,7 +622,13 @@
     if(rulerPreview||hoverState&&(lockedState||rowLockedState))return;
     updateLearnCore(lockedState);
     if(wheelOnlyExternal)return;
-    ['A','B'].forEach(slot=>{const panel=document.getElementById(slot==='A'?'skyFoundationA':'skyFoundationB');if(!panel)return;panel.classList.toggle('has-ledger-isolation',!!filterState);panel.querySelectorAll('.sky-foundation-row[data-placement]').forEach(row=>{row.classList.toggle('is-kept',!!filterState&&filterKeep.placements.has(`${slot}:${row.dataset.placement}`));row.classList.toggle('is-selected',!!lockedState&&matchesNode(row,lockedState));row.classList.toggle('is-hovered',!!hoverState&&!lockedState&&matchesNode(row,hoverState))})});
+    ['A','B'].forEach(slot=>{const panel=document.getElementById(slot==='A'?'skyFoundationA':'skyFoundationB');if(!panel)return;panel.classList.toggle('has-ledger-isolation',!!filterState);panel.querySelectorAll('.sky-foundation-row[data-placement]').forEach(row=>{row.classList.toggle('is-kept',!!filterState&&filterKeep.placements.has(`${slot}:${row.dataset.placement}`));const selected=!!lockedState&&matchesNode(row,lockedState);
+      row.classList.toggle('is-selected',selected);
+      if(row.placementDetail&&row.getAttribute('aria-expanded')!==String(selected)){
+        row.setAttribute('aria-expanded',String(selected));
+        if(selected)row.insertAdjacentHTML('afterend',row.placementDetail());
+        else if(row.nextElementSibling?.matches('.sky-placement-expanded'))row.nextElementSibling.remove();
+      }row.classList.toggle('is-hovered',!!hoverState&&!lockedState&&matchesNode(row,hoverState))})});
     // A clicked/tapped wheel selection temporarily narrows the Relationships
     // scroll window. Hover is preview-only; never hide tiles while hovering.
     // Preserve source eligibility and DOM rows; clearing the lock restores them.
@@ -944,6 +950,13 @@
     rowLockedState=null;rowHoverState=null;
     const next=specFrom(node);
     if(!next||next.kind==='aspect'&&!next.value)return;
+    const configurations=window.RelphiAspectConfigurations;
+    if(next.kind==='aspect'&&configurations?.selectFromWheel(node)){
+      lockedState=null;selectionOrigin=null;hoverState=null;
+      clearWheelTargets();window.RelphiInlineRelationship?.collapse?.();applyState();
+      return;
+    }
+    if(next.kind!=='aspect')configurations?.clearWheelSelection();
     if(next?.kind==='aspect'&&window.RelphiSkyStartupMode?.readMode?.()==='learn')next.learnAnchor=learnSignForState(lockedState);
     if(next.kind!=='aspect'&&same(lockedState,next)){lockedState=null;selectionOrigin=null}
     else{lockedState=next;selectionOrigin=originFromNode(node,next);if(next.kind==='sign'||next.kind==='house')playCoreTone(next)}
