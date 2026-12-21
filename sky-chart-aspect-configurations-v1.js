@@ -368,6 +368,37 @@ function configurationHoverPointer(event){
   const type=String(event?.pointerType||'');
   return !type||type==='mouse';
 }
+function configurationParticipant(item,record,compactRow=false){
+  const participant=document.createElement('span');
+  participant.className='sky-configuration-match-participant';
+  participant.dataset.sky=item.sky;
+  if(record){participant.dataset.sign=String(record.sign);if(record.house)participant.dataset.house=String(record.house)}
+  const signRail=document.createElement('span');
+  signRail.className='sky-configuration-match-rail sky-configuration-match-rail-sign';
+  signRail.style.background=resultSignColor(record?.sign);
+  const glyph=document.createElement('span');
+  glyph.className='sky-configuration-match-glyph';
+  glyph.dataset.canonicalPlacement=item.id;
+  glyph.dataset.sky=item.sky;
+  glyph.setAttribute('aria-label',item.sky==='S'?placementWord(item.id)+' · House '+record?.house:'Sky '+item.sky+' '+placementWord(item.id));
+  const houseRail=document.createElement('span');
+  houseRail.className='sky-configuration-match-rail sky-configuration-match-rail-house';
+  houseRail.style.background=resultHouseColor(record?.house);
+  participant.append(signRail);
+  if(compactRow&&item.sky==='S'){
+    const identity=document.createElement('span');identity.className='sky-configuration-sign-identity';identity.append(glyph);
+    const display=window.RelphiSkyRelationshipDisplay?.getState?.()||{glyphs:true,names:false};
+    // A configuration constituent must retain a sign identity. Unlike
+    // Relationships, this compact row has no referents-only label.
+    glyph.hidden=display.glyphs===false&&display.names===true;
+    const name=document.createElement('span');name.className='sky-configuration-sign-name';name.textContent=placementWord(item.id);name.hidden=!display.names;
+    identity.append(name);participant.append(identity);
+    const house=window.RelphiHouseMedallion.create(record.house);
+    if(house)participant.append(house);
+  }else participant.append(glyph);
+  participant.append(houseRail);
+  return participant;
+}
 function configurationMatchRow(pattern,index){
   const button=document.createElement('button');
   button.type='button';
@@ -378,34 +409,7 @@ function configurationMatchRow(pattern,index){
   placements.className='sky-configuration-match-placements';
   pattern.vertices.forEach(key=>{
     const item=vertexLabel(key),record=resultVertexRecord(key);
-    const participant=document.createElement('span');
-    participant.className='sky-configuration-match-participant';
-    participant.dataset.sky=item.sky;
-    if(record){participant.dataset.sign=String(record.sign);if(record.house)participant.dataset.house=String(record.house)}
-    const signRail=document.createElement('span');
-    signRail.className='sky-configuration-match-rail sky-configuration-match-rail-sign';
-    signRail.style.background=resultSignColor(record?.sign);
-    const glyph=document.createElement('span');
-    glyph.className='sky-configuration-match-glyph';
-    glyph.dataset.canonicalPlacement=item.id;
-    glyph.dataset.sky=item.sky;
-    glyph.setAttribute('aria-label',item.sky==='S'?placementWord(item.id)+' · House '+record.house:'Sky '+item.sky+' '+placementWord(item.id));
-    const houseRail=document.createElement('span');
-    houseRail.className='sky-configuration-match-rail sky-configuration-match-rail-house';
-    houseRail.style.background=resultHouseColor(record?.house);
-    participant.append(signRail);
-    if(item.sky==='S'){
-      const identity=document.createElement('span');identity.className='sky-configuration-sign-identity';identity.append(glyph);
-      const display=window.RelphiSkyRelationshipDisplay?.getState?.()||{glyphs:true,names:false};
-      // A configuration constituent must retain a sign identity. Unlike
-      // Relationships, this compact row has no referents-only label.
-      glyph.hidden=display.glyphs===false&&display.names===true;
-      const name=document.createElement('span');name.className='sky-configuration-sign-name';name.textContent=placementWord(item.id);name.hidden=!display.names;
-      identity.append(name);participant.append(identity);
-      const house=window.RelphiHouseMedallion.create(record.house);
-      if(house)participant.append(house);
-    }else participant.append(glyph);
-    participant.append(houseRail);
+    const participant=configurationParticipant(item,record,true);
     placements.appendChild(participant);
   });
 
@@ -465,10 +469,10 @@ function renderSelectedConfiguration(tile,pattern){
       b.type='button';b.className='sky-progressive-level sky-progressive-'+level;
       b.dataset.progressiveLevel=level;
       if(level==='glyph'){
-        const host=document.createElement('span');
-        host.className='sky-configuration-match-glyph';
-        Object.assign(host.dataset,{canonicalPlacement:r.id,sky:r.sky});
-        b.setAttribute('aria-label',name);b.append(host);
+        const participant=configurationParticipant(r,r);
+        const context=[name,CONFIG_SIGN_NAMES[r.sign],r.house?'House '+r.house:''].filter(Boolean);
+        b.setAttribute('aria-label',context.join(', '));
+        b.append(participant);
       }else b.textContent=level==='name'?name:(r.sky==='S'?window.RelphiSkyVocab?.describeFocus?.('sign',r.sign)?.description||name:r.meaning);
       token.append(b);
     }
@@ -527,11 +531,13 @@ function openConfiguration(tile,group){
       tileCopy.dataset.bound='true';
       tileCopy.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();copySelectedConfiguration(tile,tileCopy)});
     }
-    const matches=document.createElement('div');matches.className='sky-configuration-match-stack';
+    if(group.matches.length>1){
+      const matches=document.createElement('div');matches.className='sky-configuration-match-stack';
   
-    const list=document.createElement('div');list.className='sky-configuration-match-list';
-    group.matches.forEach((match,index)=>list.appendChild(configurationMatchRow(match,index)));
-    if(group.matches.length>1){matches.append(list);detail.appendChild(matches);}
+      const list=document.createElement('div');list.className='sky-configuration-match-list';
+      group.matches.forEach((match,index)=>list.appendChild(configurationMatchRow(match,index)));
+      matches.append(list);detail.appendChild(matches);
+    }
     tile.appendChild(detail);
   }
   detail.hidden=false;
@@ -540,7 +546,7 @@ function openConfiguration(tile,group){
     tileCopy.dataset.bound='true';
     tileCopy.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();copySelectedConfiguration(tile,tileCopy)});
   }
-  paintConfigurationMatchGlyphs(detail);
+  paintConfigurationMatchGlyphs(detail.querySelector('.sky-configuration-match-list'));
   const firstRow=detail.querySelector('.sky-configuration-match-row[data-configuration-match="'+CSS.escape(pattern.key)+'"]')||detail.querySelector('.sky-configuration-match-row');
   selectConfigurationMatch(tile,pattern,firstRow);
 }

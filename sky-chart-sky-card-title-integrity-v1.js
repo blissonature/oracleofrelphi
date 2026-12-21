@@ -164,7 +164,16 @@
   function start(){
     run();
     const root=document.getElementById('skyFoundationRoot')||document.body;
-    new MutationObserver(schedule).observe(root,{childList:true,subtree:true});
+    new MutationObserver(records=>{
+      const inputs='.sky-foundation-heading,.sky-where-when-editor';
+      for(const record of records){
+        if(record.target.closest?.('.sky-foundation-heading')||
+           [...record.addedNodes,...record.removedNodes].some(node=>node.matches?.(inputs)||node.querySelector?.(inputs))){
+          schedule();
+          break;
+        }
+      }
+    }).observe(root,{childList:true,subtree:true});
     window.addEventListener('storage',event=>{if(!event.key||Object.values(KEYS).includes(event.key)||event.key==='relphiSkyLibraryV1')schedule()});
     ['relphi:sky-foundation-ready','relphi:sky-name-updated','relphi:saved-sky-library-changed','relphi:saved-sky-active-changed','relphi:sky-live-origin-changed','relphi:sky-b-restored','relphi:sky-session-recovered','relphi:sky-where-when-edit-state-changed','relphi:sky-where-when-committed'].forEach(name=>window.addEventListener(name,schedule));
   }
