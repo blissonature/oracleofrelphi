@@ -680,10 +680,12 @@
 
 /* Configuration hierarchy + first-open explanation. */
 .sky-configuration-result-detail{
-  grid-template-columns:minmax(128px,164px) minmax(0,1fr)!important;
-  grid-template-areas:"visual explanation" "instance instance"!important;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-areas:"visual" "constituents" "explanation" "instance";
   align-items:start!important;
 }
+.sky-configuration-constituents{grid-area:constituents;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-width:0}
+.sky-configuration-constituents .sky-progressive-token{max-width:100%;overflow-wrap:anywhere}
 .sky-configuration-result-explanation{
   grid-area:explanation;
   display:grid;
@@ -741,10 +743,7 @@
   grid-area:instance!important;
 }
 @media(max-width:420px){
-  .sky-configuration-result-detail{
-    grid-template-columns:1fr!important;
-    grid-template-areas:"visual" "explanation" "instance"!important;
-  }
+
 }
 
 
@@ -886,7 +885,7 @@
 
 /* Canonical glyphs in selectable Configuration match rows. */
 .sky-configuration-match-placements{
-  display:flex;
+  display:flex;flex-wrap:wrap;
   align-items:center;
   gap:5px;
   min-width:0;

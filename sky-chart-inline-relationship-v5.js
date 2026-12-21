@@ -50,6 +50,7 @@ function card(rec){
   }
   const v=norm(rec.value),s=Math.floor(v/30),d=Math.floor(v-s*30),[id,title]=DECANS[s][Math.min(2,Math.floor(d/10))];return{id,title,image:`assets/tarot/rws-export/${id}.webp`};
 }
+window.RelphiSkyDecanCards=Object.freeze({fromLongitude:value=>card({value}),href:tarotHref});
 function warmCardArt(src){const key=String(src||'');if(!key)return Promise.resolve();const existing=cardArtWarmups.get(key);if(existing)return existing.ready;const image=new Image();image.decoding='async';let settle;const loaded=new Promise(resolve=>{settle=resolve});image.addEventListener('load',settle,{once:true});image.addEventListener('error',settle,{once:true});image.src=key;const ready=typeof image.decode==='function'?image.decode().catch(()=>loaded):loaded;cardArtWarmups.set(key,{image,ready});return ready}
 function warmCurrentCardArt(){const paths=new Set();['A','B'].forEach(slot=>{for(const[,x]of source(read(KEYS[slot]))){if(!x||typeof x!=='object'||Array.isArray(x))continue;const v=lon(x);if(Number.isFinite(v))paths.add(card({value:v}).image)}});paths.forEach(warmCardArt)}
 function point(v,r=48){const a=(norm(v)-180)*Math.PI/180;return{x:60+r*Math.cos(a),y:60+r*Math.sin(a)}}
