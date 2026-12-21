@@ -2923,8 +2923,9 @@ body.relphi-attune-open{overflow:hidden!important}
   align-self:start!important;
 }
 
-.relphi-clarifier-modal{position:fixed!important;inset:0!important;z-index:100050!important;display:grid!important;place-items:center!important;padding:1rem!important;background:rgba(20,15,12,.58)!important;backdrop-filter:blur(6px)!important}
-.relphi-clarifier-card{position:relative!important;display:grid!important;gap:.68rem!important;width:min(34rem,calc(100vw - 2rem))!important;padding:1rem 1rem 1.05rem!important;border:1px solid #d8cec5!important;border-radius:16px!important;background:#fffdf8!important;box-shadow:0 22px 60px rgba(0,0,0,.28)!important;color:#171412!important}
+dialog.relphi-clarifier-card::backdrop{background:rgba(20,15,12,.45)}
+.relphi-clarifier-card form{display:grid;gap:.8rem}
+.relphi-clarifier-card{box-sizing:border-box;gap:.68rem!important;width:min(34rem,calc(100vw - 2rem))!important;padding:1rem 1rem 1.05rem!important;border:1px solid #d8cec5!important;border-radius:16px!important;background:#fffdf8!important;box-shadow:0 22px 60px rgba(0,0,0,.28)!important;color:#171412!important}
 .relphi-clarifier-card>.eyebrow{margin:0!important;color:#8a7462!important;font-size:.64rem!important;font-weight:900!important;letter-spacing:.09em!important;text-transform:uppercase!important}
 .relphi-clarifier-card h2{margin:0!important;font-size:1.28rem!important;line-height:1.15!important}
 .relphi-clarifier-card p{margin:0!important;color:#655d56!important;font-size:.82rem!important;line-height:1.45!important}
@@ -3791,7 +3792,7 @@ body:has(.relphi-attune-reader:not(.relphi-felt-prompt)),body:has(.relphi-focus-
 }
 /* The temporary renderer is transparent and never affects deck or board layout. */
 #shortListPanel .relphi-deck-control[data-shuffling]>button{visibility:hidden}
-#shortListPanel .relphi-felt-riffle{position:absolute;inset:0;z-index:1401;pointer-events:none;background:transparent}
+#shortListPanel .relphi-deck-control>.relphi-felt-riffle{position:absolute;z-index:1401;pointer-events:none;background:transparent}
 #shortListPanel .relphi-felt-shuffle-speed{
   position:absolute;z-index:1402;transform:translateX(-50%);display:flex;align-items:center;
   gap:.35rem;white-space:nowrap;color:#fff3de;font:700 .68rem system-ui,sans-serif;
