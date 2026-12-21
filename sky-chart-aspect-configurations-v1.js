@@ -87,7 +87,18 @@ let openConfigurationTile=null;
 
 function resultNorm(value){return((Number(value)%360)+360)%360}
 function resultSource(payload){const source=[payload?.placements,payload?.positions,payload?.points,payload?.bodies].find(value=>value&&typeof value==='object')||payload||{};return Array.isArray(source)?source.map((item,index)=>[String(item?.name||item?.id||index),item]):Object.entries(source)}
-function resultRead(slot){try{return JSON.parse(window.RelphiSkyWorkingStorage.getItem(RESULT_KEYS[slot])||'null')}catch(_){return null}}
+// Keep only the most recent parsed payload per sky. Always read the current storage value.
+const resultPayloads=new Map();
+function resultRead(slot){
+  try{
+    const raw=window.RelphiSkyWorkingStorage.getItem(RESULT_KEYS[slot])||'null';
+    const previous=resultPayloads.get(slot);
+    if(previous?.raw===raw)return previous.value;
+    const value=JSON.parse(raw);
+    resultPayloads.set(slot,{raw,value});
+    return value;
+  }catch(_){return null}
+}
 function resultLongitude(item){if(Number.isFinite(Number(item?.longitude)))return resultNorm(item.longitude);const signs=['aries','taurus','gemini','cancer','leo','virgo','libra','scorpio','sagittarius','capricorn','aquarius','pisces'],sign=signs.indexOf(String(item?.sign||item?.zodiac||'').trim().toLowerCase());return sign<0?NaN:resultNorm(sign*30+Number(item?.degree||item?.degrees||0)+Number(item?.minute||item?.minutes||0)/60+Number(item?.second||item?.seconds||0)/3600)}
 function resultCanonical(key,item){const registry=window.RelphiGlyphRegistry;for(const candidate of[item?.glyphId,item?.id,item?.name,item?.label,item?.body,item?.planet,item?.point,key]){if(!candidate)continue;const raw=String(candidate).trim(),alias=RESULT_ALIASES[raw.toLowerCase()]||raw,entry=registry?.resolve?.(alias)||registry?.get?.(alias);if(entry)return entry.id}return''}
 function resultHouseFor(sky,id,item){
