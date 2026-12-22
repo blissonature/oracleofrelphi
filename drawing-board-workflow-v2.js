@@ -1462,13 +1462,25 @@
     if(!root||!readingActive()||activeDraw)return false;
     const snap=currentSnapshot()||{};
     if(openingKeyActive()||!snap.rowDrawAudit)return finishSacredReading(root);
-    const saved=safeLocalJson('relphiGatherChoice',null);
+    const deck=snap.rowDrawDeck,initial=snap.rowDrawAudit.initialDeck;
+    const intact=!snap.shortList?.some(Boolean)&&Array.isArray(initial)&&Array.isArray(deck)&&deck.length===initial.length&&initial.every(id=>deck.some(entry=>entry.cardId===id));
+    if(intact&&deck.every((entry,i)=>entry.cardId===initial[i]&&!entry.reversed))return finishSacredReading(root);
+    const saved=intact?null:safeLocalJson('relphiGatherChoice',null);
     if(!forceMenu&&['top','bottom','original'].includes(saved))return finishSacredReading(root,saved);
     const existing=root.querySelector('#relphiGatherCards');
     if(existing){closeConcludeMenu(existing);return false;}
     const menu=document.createElement('div');menu.id='relphiGatherCards';menu.className='relphi-conclude-flyout';menu.setAttribute('aria-label','Conclude options');
-    menu.innerHTML='<label><input type="checkbox" data-gather-remember> Remember my choice</label><button type="button" data-gather="top">Return to top</button><button type="button" data-gather="bottom">Return to bottom</button><button type="button" data-gather="cut">Let me cut</button><button type="button" data-gather="original">Original order</button><div data-cut-controls hidden><label>Cut after <output></output><input type="range" aria-label="Cut position" min="0" max="'+snap.rowDrawDeck.length+'" value="'+Math.floor(snap.rowDrawDeck.length/2)+'"></label><button type="button" data-confirm-cut>Conclude</button></div>';
+    menu.innerHTML=intact?'<button type="button" data-gather="bottom">Keep shuffled deck</button><button type="button" data-gather="original">Reset to sequential order</button>':'<label><input type="checkbox" data-gather-remember> Remember my choice</label><button type="button" data-gather="top">Return to top</button><button type="button" data-gather="bottom">Return to bottom</button><button type="button" data-gather="cut">Let me cut</button><button type="button" data-gather="original">Original order</button><div data-cut-controls hidden><label>Cut after <output></output><input type="range" aria-label="Cut position" min="0" max="'+snap.rowDrawDeck.length+'" value="'+Math.floor(snap.rowDrawDeck.length/2)+'"></label><button type="button" data-confirm-cut>Conclude</button></div>';
     const split=root.querySelector('.relphi-conclude-split');if(!split)return false;split.append(menu);split.querySelector('[data-conclude-menu]')?.setAttribute('aria-expanded','true');
+    menu.addEventListener('keydown',event=>{if(event.key==='Escape'){closeConcludeMenu(menu);split.querySelector('[data-conclude-menu]')?.focus();}});
+    if(intact){
+      menu.querySelectorAll('[data-gather]').forEach(button=>button.onclick=()=>{
+        closeConcludeMenu(menu);
+        finishSacredReading(root,button.dataset.gather);
+      });
+      menu.querySelector('[data-gather]').focus();
+      return true;
+    }
     const remember=menu.querySelector('[data-gather-remember]');remember.checked=!!saved;
     remember.onchange=()=>{if(!remember.checked)try{localStorage.removeItem('relphiGatherChoice');}catch(_){}};
     const execute=(choice,cut=0)=>{try{if(remember.checked)localStorage.setItem('relphiGatherChoice',JSON.stringify(choice));else localStorage.removeItem('relphiGatherChoice');}catch(_){}closeConcludeMenu(menu);finishSacredReading(root,choice,cut);};
@@ -1477,7 +1489,6 @@
     menu.querySelector('[data-confirm-cut]').onclick=()=>execute('cut',Number(range.value));
     if(saved==='cut'&&!forceMenu){cut.hidden=false;range.focus();}
     else menu.querySelector('[data-gather]').focus();
-    menu.addEventListener('keydown',event=>{if(event.key==='Escape'){closeConcludeMenu(menu);split.querySelector('[data-conclude-menu]')?.focus();}});
     return true;
   }
 
