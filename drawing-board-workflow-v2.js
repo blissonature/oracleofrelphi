@@ -735,13 +735,17 @@
     };
   }
 
+  function resetDrawSettings(){
+    const prefs=safeLocalJson('relphiFreeDrawPreferences',{})||{};
+    return {rowDrawScope:prefs.pack||'full',rowSelectedTags:Array.isArray(prefs.keywordTags)?prefs.keywordTags:[],rowTagMatchMode:prefs.keywordMatchMode==='all'?'all':'any',rowAllowRepeats:!!prefs.repeats,rowAllowReversals:prefs.reversals!==false};
+  }
   function freeSettingsAreDefault(draft=freeSettingsDraftFromState()) {
-    return String(draft.pack||'full')==='full' &&
-      !(draft.keywordTags||[]).length &&
-      draft.keywordMatchMode!=='all' &&
-      draft.stickers===false &&
-      draft.reversals!==false &&
-      !draft.repeats;
+    const defaults=resetDrawSettings();
+    return draft.pack===defaults.rowDrawScope &&
+      JSON.stringify(draft.keywordTags)===JSON.stringify(defaults.rowSelectedTags) &&
+      draft.keywordMatchMode===defaults.rowTagMatchMode &&
+      !draft.stickers && draft.reversals===defaults.rowAllowReversals &&
+      draft.repeats===defaults.rowAllowRepeats;
   }
 
   function transformLocks() {
@@ -3546,7 +3550,7 @@
       rowEnvelopeLayout:{},rowCardTransforms:{},rowLayoutSpacingAccepted:false,rowPositionMeta:[],rowActiveLayout:null,rowLayoutLocked:false,rowLayoutDesignMode:false,rowCardReversals:{},rowCardManual:[],rowCardFaceDown:[],
       rowDrawScope:conclude?(previous.rowDrawScope||'full'):'full',rowTagQuery:conclude?(previous.rowTagQuery||''):'',rowSelectedTags:conclude?(previous.rowSelectedTags||[]):[],rowTagMatchMode:conclude?(previous.rowTagMatchMode||'any'):'any',rowAllowRepeats:conclude&&!!previous.rowAllowRepeats,rowAllowReversals:!conclude||previous.rowAllowReversals!==false,
       rowZoom:1,rowPanX:0,rowPanY:0,rowTransformTarget:0,rowShuffled:false,rowShuffleCount:0,rowDeckPrepared:false,rowEnvelopeArt:{},customCardArt:{},cardRowBoardOpen:true};
-    if(!conclude){const prefs=safeLocalJson('relphiFreeDrawPreferences',{})||{};Object.assign(next,{rowDrawScope:prefs.pack||'full',rowSelectedTags:prefs.keywordTags||[],rowTagMatchMode:prefs.keywordMatchMode||'any',rowAllowRepeats:!!prefs.repeats,rowAllowReversals:prefs.reversals!==false});const background=boardBackgroundDefault();Object.assign(next,{rowEnvelopeColor:'#f3f0ea',rowEnvelopeImage:'',rowTableColor:String(background.color||'#7d1f28'),rowTableImage:background.mode==='image'?String(background.image||''):'',rowSnapEnabled:true,rowSnapGrid:'one-eighth',rowRotationSnapEnabled:true,rowRotationSnapDegrees:15});}
+    if(!conclude){Object.assign(next,resetDrawSettings());const background=boardBackgroundDefault();Object.assign(next,{rowEnvelopeColor:'#f3f0ea',rowEnvelopeImage:'',rowTableColor:String(background.color||'#7d1f28'),rowTableImage:background.mode==='image'?String(background.image||''):'',rowSnapEnabled:true,rowSnapGrid:'one-eighth',rowRotationSnapEnabled:true,rowRotationSnapDegrees:15});}
     boardOpen=true;root.hidden=false;root.removeAttribute('hidden');writeStickerVisibility(false);
     if(!bridge.restore(next,{clearHistory:true}))return false;
     setBoardMode(root,'board');
@@ -6129,7 +6133,7 @@
     if (resetBoardTrigger && root?.contains(resetBoardTrigger)) {
       event.preventDefault();
       event.stopImmediatePropagation();
-      resetBoardGlobal(root);
+      if(!resetBoardTrigger.disabled&&boardCanReset(root))resetBoardGlobal(root);
       return;
     }
     const openConclude=root?.querySelector('#relphiGatherCards');if(openConclude&&!event.target.closest?.('.relphi-conclude-split'))closeConcludeMenu(openConclude);

@@ -1231,6 +1231,7 @@ body.relphi-attune-open{overflow:hidden!important}
   font-weight:850!important;
 }
 #shortListPanel #relphiResetBoard:disabled{
+  cursor:default;
   border-color:#d4ccc5!important;
   color:#958b84!important;
   opacity:.5!important;
@@ -1455,11 +1456,7 @@ body.relphi-attune-open{overflow:hidden!important}
 
 
 /* Reset Board is a command-bar action, immediately before Clear. */
-#shortListPanel .relphi-board-command-left>#relphiResetBoard{
-  border-color:rgba(184,23,18,.48)!important;
-  background:#fff!important;
-  color:#a61712!important;
-}
+
 
 /* Reversals and repeats are secondary draw controls. */
 #shortListPanel .relphi-draw-advanced,
