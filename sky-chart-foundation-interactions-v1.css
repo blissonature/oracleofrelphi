@@ -71,8 +71,8 @@
 
 .sky-foundation-wheel:not(.has-isolation) .sky-foundation-interactive.is-hovered,
 .sky-foundation-wheel .sky-foundation-interactive.is-selected,
-.sky-foundation-row.is-hovered,
-.sky-foundation-row.is-selected {
+.sky-foundation-row.is-hovered:not([aria-expanded="true"]),
+.sky-foundation-row.is-selected:not([aria-expanded="true"]) {
   filter:drop-shadow(0 0 6px rgba(20,17,14,.38));
 }
 
