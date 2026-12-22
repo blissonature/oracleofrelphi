@@ -645,6 +645,7 @@ document.addEventListener('click',event=>{
   if(quick){event.preventDefault();const slot=quick.dataset.skyOneclickExternal;
     const old=window.RelphiSkyWorkingStorage.getItem(SLOT_KEYS[slot]);
     let occupied=false;try{const prior=JSON.parse(old||'null');occupied=!!Object.keys(prior?.placements||prior?.positions||{}).length}catch(_){}
+    window.RelphiSkyCardShell.openDrawer(slot,'where');
     if(!formFor(slot))openEditor(slot,false);
     void hereAndNow(slot).then(success=>{if(success&&occupied)window.RelphiSkySlotControls?.offerUndo?.(slot,old,'Sky '+slot+' updated to Here and Now')});
     return;
