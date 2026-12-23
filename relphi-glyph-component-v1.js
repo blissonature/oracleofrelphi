@@ -240,7 +240,11 @@
     const art = svg('g');
     Array.from(source.children).forEach(child => art.appendChild(document.importNode(child, true)));
     const scale = 0.64 * Math.max(0.1, Number(radius) || 19) / 19;
-    art.setAttribute('transform', `matrix(${scale} 0 0 ${scale} ${-50 * scale} ${-50 * scale})`);
+    // Align the source frame, preserving optical offsets and intentional whitespace.
+    const frame = source.viewBox.baseVal;
+    const cx = frame.x + frame.width / 2;
+    const cy = frame.y + frame.height / 2;
+    art.setAttribute('transform', `matrix(${scale} 0 0 ${scale} ${-cx * scale} ${-cy * scale})`);
     art.dataset.staticMaster = 'true';
     parent.appendChild(art);
     recolor(art, color);

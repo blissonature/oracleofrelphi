@@ -138,6 +138,26 @@
     setLearnCoordinate(kind,kind==='latitude'?Math.max(-limit,Math.min(limit,Number(next.toFixed(2)))):Number(((next%360+360)%360).toFixed(2))%360);
     syncLearnLab(core,field);
   }
+  function renderLearnQualities(row,ctx,shared){
+    const ruler=document.createElement('strong'),traits=document.createElement('span');
+    ruler.className='sky-core-ruler-name';
+    ruler.append(shared.glyphHost(ctx.ruler,'sky-core-ruler-mark'),ctx.ruler);
+    traits.className='sky-core-traits';
+    const polarity=ctx.polarity==='masculine'?'yang':'yin';
+    for(const id of [ctx.modality,ctx.element,polarity]){
+      const label=window.RelphiGlyphRegistry.get(id).name;
+      const trait=document.createElement('span');
+      trait.title=id===polarity?label+' ('+ctx.polarity+')':label;
+      trait.setAttribute('role','img');
+      trait.setAttribute('aria-label',trait.title);
+      const glyph=shared.glyphHost(id,'sky-core-trait-mark');
+      glyph.dataset.inscribed='true';
+      trait.append(glyph);
+      traits.append(trait);
+    }
+    row.replaceChildren(ruler,traits);
+    shared.hydrateHouseGlyphs(row);
+  }
   function updateLearnCore(state){
     const mount=document.getElementById('skyFoundationWheelMount');if(!mount)return;
     let core=document.getElementById('skyFoundationLearnCore');
@@ -228,7 +248,7 @@
     core.dataset.coreSign=String(index);core.dataset.coreHouse=String(ctx.house);
     const shared=window.RelphiSkyCardHitsStructure;
     if(!selectedTile){title.innerHTML=(shared?.glyphHost(SIGN_NAMES[index].toLowerCase()).outerHTML||'')+' '+ctx.name+' in House '+(shared?.houseMedallionMarkup(ctx.house)||ctx.house);shared?.hydrateHouseGlyphs(title);shared?.hydrateHouseMedallions(title)}
-    core.querySelector('[data-core-qualities]').textContent=ctx.ruler+' · '+ctx.structure+' · '+ctx.polarity;
+    renderLearnQualities(core.querySelector('[data-core-qualities]'),ctx,shared);
     core.querySelector('[data-core-description]').textContent=ctx.description;
     const link=core.querySelector('[data-core-card]');link.hidden=!ctx.card;
     if(ctx.card){link.dataset.inlineLedger=ctx.card.id;link.href='tarot.html?card='+encodeURIComponent(ctx.card.id);link.querySelector('img').src=ctx.card.image;link.querySelector('img').alt=ctx.card.title;link.querySelector('span').textContent=ctx.card.title}
