@@ -169,7 +169,7 @@ function ensureObserver(){
 function whereWhenEditing(){return document.documentElement.dataset.skyWhereWhenEditing==='true'}
 function apply(){
   queued=false;if(whereWhenEditing())return;ensureObserver();
-  const rows=[...document.querySelectorAll('.sky-foundation-relationship-row')];
+  const rows=[...document.querySelectorAll('.sky-foundation-relationship-row:not([data-configuration-aspect])')];
   rows.forEach(annotateRow);
   annotateLines(rows);
   updateCount(rows);

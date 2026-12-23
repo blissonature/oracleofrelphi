@@ -464,27 +464,13 @@ function renderSelectedConfiguration(tile,pattern){
   if(interpretation)interpretation.textContent=interpretationText(pattern);
   const participants=detail.querySelector('.sky-configuration-constituents');
   participants.replaceChildren();
-  for(const key of pattern.vertices){
-    const r=configurationRecord(key),name=r.name||placementWord(r.id);
-    const token=document.createElement('span');
-    token.className='sky-progressive-token';token.dataset.progressiveRevealContract='cumulative';
-    token.dataset.progressiveField='configuration-'+pattern.key+'-'+key;
-    for(const level of ['glyph','name','meaning']){
-      const b=document.createElement('button');
-      b.type='button';b.className='sky-progressive-level sky-progressive-'+level;
-      b.dataset.progressiveLevel=level;
-      if(level==='glyph'){
-        const participant=configurationParticipant(r,r);
-        const context=[name,CONFIG_SIGN_NAMES[r.sign],r.house?'House '+r.house:''].filter(Boolean);
-        b.setAttribute('aria-label',context.join(', '));
-        b.append(participant);
-      }else b.textContent=level==='name'?name:(r.sky==='S'?window.RelphiSkyVocab?.describeFocus?.('sign',r.sign)?.description||name:r.meaning);
-      token.append(b);
-    }
-    participants.append(token);
+  for(const edge of pattern.edges){
+    if(!edge.row)continue;
+    const row=window.RelphiRelationshipTileLayout.createEmbedded(edge.row);
+    participants.append(row);
+    window.RelphiRelationshipTileLayout.paintEmbedded(row);
   }
   window.RelphiSkyRelationshipDisplay?.apply(participants,true);
-  paintConfigurationMatchGlyphs(participants);
   const oldNested=explanation?.querySelector('.sky-configuration-nested');
   oldNested?.remove();
   if(explanation&&pattern.nested?.length){
@@ -749,7 +735,7 @@ function collectLearnGraph(){
 }
 function collectGraph(){
   if(learnMode())return collectLearnGraph();
-  const windowValue=harmonicWindow(),rows=[...document.querySelectorAll('.sky-foundation-relationship-row[data-aspect]')].filter(row=>eligibleRow(row,windowValue));
+  const windowValue=harmonicWindow(),rows=[...document.querySelectorAll('#skyFoundationRelationshipList .sky-foundation-relationship-row[data-aspect]')].filter(row=>eligibleRow(row,windowValue));
   const nodes=new Map(),edges=new Map();
   for(const row of rows){
     const left=endpoint(row,'left'),right=endpoint(row,'right');if(!left.key||!right.key||left.key===right.key)continue;

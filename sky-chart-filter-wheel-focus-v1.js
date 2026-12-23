@@ -60,7 +60,7 @@
   }
 
   function eligibleRows(){
-    return Array.from(document.querySelectorAll('.sky-foundation-relationship-row[data-relation-index]'))
+    return Array.from(document.querySelectorAll('.sky-foundation-relationship-row:not([data-configuration-aspect])[data-relation-index]'))
       .filter(row=>!row.classList.contains('sky-foundation-single-sky-cross-hidden'))
       .filter(scopeEligible)
       // Axis eligibility is part of the candidate set, not an isolation request.
