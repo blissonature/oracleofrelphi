@@ -379,11 +379,11 @@
 }
 .sky-configuration-result-detail{
   display:grid;
-  grid-template-columns:minmax(128px,164px) minmax(0,1fr);
-  grid-template-areas:"visual reveal" "visual instance";
-  column-gap:14px;
-  row-gap:10px;
-  align-items:center;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-areas:"visual" "constituents" "explanation";
+  gap:10px;
+  min-width:0;
+  align-items:start;
   padding:11px 12px 13px;
   border-top:1px solid rgba(31,27,24,.1);
   background:#fffdf8;
@@ -393,6 +393,8 @@
   grid-area:visual;
   display:grid;
   place-items:center;
+  padding-inline:36px;
+  min-width:0;
 }
 .sky-configuration-mini-wheel{
   width:min(150px,100%);
@@ -462,19 +464,12 @@
 @media(max-width:620px){
   .sky-configuration-results-grid{grid-template-columns:1fr!important}
   .sky-configuration-result-tile.is-expanded{grid-column:auto}
-  .sky-configuration-result-detail{
-    grid-template-columns:118px minmax(0,1fr);
-    column-gap:10px;
-    padding:10px;
-  }
+  .sky-configuration-result-detail{padding:10px}
   .sky-configuration-result-summary{min-height:46px;padding:8px 9px}
 }
 @media(max-width:420px){
-  .sky-configuration-result-detail{
-    grid-template-columns:1fr;
-    grid-template-areas:"visual" "reveal" "instance";
-  }
-  .sky-configuration-mini-wheel{width:136px}
+
+  .sky-configuration-mini-wheel{width:min(136px,100%)}
   .sky-configuration-result-reveal{text-align:left}
 }
 
@@ -672,13 +667,30 @@
 
 
 /* Configuration hierarchy + first-open explanation. */
-.sky-configuration-result-detail{
-  grid-template-columns:minmax(0,1fr);
-  grid-template-areas:"visual" "constituents" "explanation" "instance";
-  align-items:start!important;
+.sky-configuration-constituents{
+  grid-area:constituents;display:flex;flex-wrap:wrap;justify-content:center;
+  gap:4px;min-width:0;
 }
-.sky-configuration-constituents{grid-area:constituents;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-width:0}
-.sky-configuration-constituents .sky-progressive-token{max-width:100%;overflow-wrap:anywhere}
+.sky-configuration-constituents .sky-progressive-token[data-progressive-reveal-contract="cumulative"]{
+  display:grid;align-items:center;min-width:0;max-width:100%;overflow-wrap:anywhere;
+}
+.sky-configuration-constituents .sky-progressive-token:has(:is(.sky-progressive-name,.sky-progressive-meaning):not([hidden])){
+  flex:1 0 100%;box-sizing:border-box;padding:7px 4px;row-gap:3px;
+  grid-template-columns:minmax(0,1fr);
+}
+.sky-configuration-constituents .sky-progressive-token:has(.sky-progressive-glyph:not([hidden])):has(:is(.sky-progressive-name,.sky-progressive-meaning):not([hidden])){
+  grid-template-columns:52px minmax(0,1fr);column-gap:10px;
+}
+.sky-configuration-constituents .sky-progressive-glyph{grid-row:1 / span 2;width:52px;justify-content:center}
+.sky-configuration-constituents .sky-progressive-name,
+.sky-configuration-constituents .sky-progressive-meaning{
+  justify-self:start;max-width:100%;min-width:0;text-align:left;overflow-wrap:anywhere;
+  padding:0;border:0;background:transparent;border-radius:3px;
+}
+.sky-configuration-constituents .sky-progressive-name{font-weight:750;align-self:end}
+.sky-configuration-constituents .sky-progressive-meaning{font-weight:450;line-height:1.4;align-self:start}
+.sky-configuration-constituents .sky-progressive-level:hover{background:#f5f0e9}
+.sky-configuration-constituents .sky-progressive-token:has(.sky-progressive-meaning:not([hidden])) + .sky-progressive-token:has(.sky-progressive-meaning:not([hidden])){border-top:1px solid rgba(31,27,24,.1)}
 .sky-configuration-result-explanation{
   grid-area:explanation;
   display:grid;
@@ -702,7 +714,7 @@
   color:#6f655d;
 }
 .sky-configuration-result-interpretation>span{
-  font:750 .68rem/1.4 system-ui,sans-serif;
+  font:500 .7rem/1.45 system-ui,sans-serif;
 }
 .sky-configuration-result-interpretation{
   background:#f3f6f0;
@@ -928,16 +940,11 @@
 
 
 /* Contextual copy control lives inside the expanded Configuration tile. */
-.sky-configuration-result-detail{
-  position:relative;
-  padding-top:42px!important;
-}
 .sky-configuration-tile-copy{
+  grid-area:visual;
+  place-self:start end;
+  z-index:1;
   appearance:none;
-  position:absolute;
-  top:10px;
-  right:10px;
-  z-index:4;
   min-height:28px;
   padding:0 10px;
   border:1px solid rgba(31,27,24,.16);
@@ -954,17 +961,7 @@
   background:#fffdfa;
   outline:none;
 }
-@media(max-width:620px){
-  .sky-configuration-result-detail{
-    width:100%!important;
-    box-sizing:border-box;
-    padding-top:42px!important;
-  }
-  .sky-configuration-tile-copy{
-    top:8px;
-    right:8px;
-  }
-}
+
 
 
 @media(max-width:620px){
