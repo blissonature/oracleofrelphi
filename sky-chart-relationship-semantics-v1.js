@@ -21,7 +21,6 @@ let observedList=null;
 let syncingFilter=false;
 let hoverFilterActive=false;
 const autoSelected=new Set();
-const explicitNodeFilters=new Set();
 
 const canonical=value=>String(value||'').trim().toLowerCase();
 const pairKey=(a,b)=>[canonical(a),canonical(b)].sort().join('|');
@@ -40,7 +39,6 @@ function rowHasAngle(row){return ANGLES.has(canonical(row.dataset.leftPlacement)
 function placementLogic(){return window.RelphiSkyPlacementLogic||null}
 function placementLogicActive(){try{return(placementLogic()?.rules?.()||[]).length>0}catch(_){return false}}
 function placementLogicVetoed(slot,id){try{return placementLogic()?.endpointVetoed?.(slot,canonical(id))===true}catch(_){return false}}
-function placementLogicPositive(slot,id){try{return placementLogic()?.endpointPositive?.(slot,canonical(id))===true}catch(_){return false}}
 function placementInput(slot,id){return document.querySelector(`[data-placement-option="${canonical(id)}"][data-slot="${slot}"]`)}
 function filterSelected(slot,id){
   if(placementLogic())return!placementLogicVetoed(slot,id);
@@ -56,14 +54,10 @@ function angleFilterMatchesRow(row){
   const slots=endpointSlots(row),left=canonical(row.dataset.leftPlacement),right=canonical(row.dataset.rightPlacement);
   return(ANGLES.has(left)&&filterSelected(slots.left,left))||(ANGLES.has(right)&&filterSelected(slots.right,right));
 }
-function nodeFilterMatchesRow(row){
-  const slots=endpointSlots(row),left=canonical(row.dataset.leftPlacement),right=canonical(row.dataset.rightPlacement);
-  return(NODES.has(left)&&(placementLogicPositive(slots.left,left)||explicitNodeFilters.has(selectionKey(slots.left,left))))||
-    (NODES.has(right)&&(placementLogicPositive(slots.right,right)||explicitNodeFilters.has(selectionKey(slots.right,right))));
-}
 function semanticVisible(row){
   const meta=constitutiveMeta(row);
-  if(meta)return interactionMatchesRow(row)||(meta.type==='angle'?angleFilterMatchesRow(row):nodeFilterMatchesRow(row));
+  // The Aspects matrix owns fixed-pair eligibility for both rows and lines.
+  if(meta)return true;
   if(rowHasAngle(row))return interactionMatchesRow(row)||angleFilterMatchesRow(row);
   return true;
 }
@@ -71,7 +65,7 @@ function ensureBadge(row,meta){
   let badge=row.querySelector(':scope > .sky-chart-structure-badge');
   if(!meta){badge?.remove();return}
   if(!badge){badge=document.createElement('span');badge.className='sky-chart-structure-badge';badge.setAttribute('aria-hidden','true');row.appendChild(badge)}
-  badge.textContent=meta.name;
+  if(badge.textContent!==meta.name)badge.textContent=meta.name;
   row.dataset.axisName=meta.name;
 }
 function missingPlacementEndpoints(row){
@@ -83,7 +77,7 @@ function reconcilePlacementFilter(row,meta){
   // Explicit OR / AND / NOT placement logic is authoritative. Structural-axis
   // semantics may annotate a surviving row, but may not resurrect one rejected by logic.
   if(placementLogicActive())return;
-  if(meta&&semanticVisible(row)){row.classList.remove('sky-chart-multiselect-hidden');return}
+  if(meta)return;
   if(!interactionMatchesRow(row))return;
   const missing=missingPlacementEndpoints(row);
   // Intentional axis focus may open another quiet chart angle only when no explicit
@@ -104,9 +98,7 @@ function annotateRow(row){
   row.classList.toggle('sky-chart-semantic-hidden',!semanticVisible(row));
   reconcilePlacementFilter(row,meta);
 }
-function relationshipKey(node){
-  return [canonical(node?.dataset?.leftPlacement),canonical(node?.dataset?.rightPlacement),canonical(node?.dataset?.aspect)].join('|');
-}
+function relationshipKey(node){return window.RelphiHarmonicOrb.relationshipIdentity(node)}
 function annotateLines(rows){
   const byIndex=new Map(),byKey=new Map();
   rows.forEach(row=>{
@@ -118,12 +110,10 @@ function annotateLines(rows){
   const lines=[...document.querySelectorAll('[data-layer="aspects"] [data-left-placement][data-right-placement]')];
   lines.forEach(line=>{
     const row=byIndex.get(String(line.dataset.relationIndex||''))||byKey.get(relationshipKey(line));
-    if(!row){line.classList.remove('sky-chart-semantic-hidden','sky-chart-constitutive-line');delete line.dataset.relationshipKind;return}
+    if(!row){line.classList.remove('sky-chart-semantic-hidden');delete line.dataset.relationshipKind;return}
     const kind=row.dataset.relationshipKind;
     line.dataset.relationshipKind=kind;
-    // The constitutive axis is already drawn as chart structure; do not duplicate it as an aspect chord.
-    line.classList.toggle('sky-chart-constitutive-line',kind==='constitutive');
-    line.classList.toggle('sky-chart-semantic-hidden',kind!=='constitutive'&&!semanticVisible(row));
+    line.classList.toggle('sky-chart-semantic-hidden',!semanticVisible(row));
     line.classList.toggle('sky-chart-multiselect-hidden',row.classList.contains('sky-chart-multiselect-hidden'));
   });
 }
@@ -241,15 +231,13 @@ document.addEventListener('change',event=>{
   if(syncingFilter)return;
   const input=event.target.closest('[data-placement-choice]');
   if(!input)return;
-  const scope=canonical(input.dataset.placementScope),target=canonical(input.dataset.placementTarget),choice=canonical(input.dataset.placementChoice);
+  const scope=canonical(input.dataset.placementScope),target=canonical(input.dataset.placementTarget);
   if(scope==='group'&&target==='chart-angles'){
     // A direct filter gesture takes ownership from any temporary wheel/card selection.
     autoSelected.clear();interactionIntent=null;schedule();return;
   }
   if(scope==='placement'&&STRUCTURAL_IDS.has(target)){
-    const slots=choice==='all'?(document.documentElement.dataset.skyBPresent==='false'?['A']:['A','B']):[choice.toUpperCase()];
     autoSelected.clear();interactionIntent=null;
-    if(NODES.has(target))slots.forEach(slot=>{const key=selectionKey(slot,target);input.checked?explicitNodeFilters.add(key):explicitNodeFilters.delete(key)});
     schedule();
   }
 });
