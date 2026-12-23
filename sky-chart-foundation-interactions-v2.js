@@ -611,7 +611,7 @@
         node.classList.toggle('is-kept',isKept);
         if(type==='aspect')node.setAttribute('tabindex',aspectInteractive(node)?'0':'-1');
         node.classList.toggle('is-aspect-endpoint',(isRowDriven||aspectFocus)&&isKept&&(type==='placement'||type==='leader'));
-        node.classList.toggle('is-selected',!!lockedState&&matchesNode(node,lockedState)||(!filterState&&!!rowLockedState&&rowMarksNode(node,rowLockedState)));
+        node.classList.toggle('is-selected',!!lockedState&&matchesNode(node,lockedState)||(!!rowLockedState&&rowMarksNode(node,rowLockedState)));
         node.classList.toggle('is-hovered',!!hoverState&&matchesNode(node,hoverState)||(!filterState&&!rowLockedState&&!!rowHoverState&&rowMarksNode(node,rowHoverState)));
       });
     }
@@ -781,8 +781,11 @@
   function getSelectionOrigin(){return selectionOrigin?{...selectionOrigin}:null}
   function selectRelationshipRow(row){
     const next=rowWheelState(row);if(!next)return false;
-    lockedState=null;hoverState=null;rowHoverState=null;rowLockedState=next;wheelOnlyExternal=false;
-    selectionOrigin={source:'Relationships',kind:'aspect',sky:null,value:next.key};
+    // A relationship drills into the selected placement without resetting its list.
+    if(lockedState?.kind==='placement'&&!rowMatchesState(row,lockedState))return false;
+    if(lockedState?.kind!=='placement')lockedState=null;
+    hoverState=null;rowHoverState=null;rowLockedState=next;wheelOnlyExternal=false;
+    if(!lockedState)selectionOrigin={source:'Relationships',kind:'aspect',sky:null,value:next.key};
     clearWheelTargets();applyState();return true;
   }
   function clearRelationshipRow(row){
@@ -790,7 +793,7 @@
     const matchingWheel=lockedState?.kind==='aspect'&&lockedState.value===next.key;
     if(!matchingWheel&&!sameRowState(rowLockedState,next))return;
     if(matchingWheel)lockedState=null;
-    rowLockedState=null;rowHoverState=null;hoverState=null;selectionOrigin=null;clearWheelTargets();applyState();
+    rowLockedState=null;rowHoverState=null;hoverState=null;if(!lockedState)selectionOrigin=null;clearWheelTargets();applyState();
   }
 
   // The mobile pointer uses the same hit-testing, selection and isolation owner
