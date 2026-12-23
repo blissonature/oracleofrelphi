@@ -171,7 +171,7 @@
       modes.className='sky-mode-icons';
       modes.setAttribute('aria-label','Sky Chart mode');
       const iconBase=location.href.split('#')[0];
-      const options=[['learn','Learn','relphi-sky-learn'],['single','Explore a moment — choose a date, time, and place','relphi-sky-single'],['comparison','Comparison','relphi-sky-comparison']];
+      const options=[['learn','Learn','relphi-sky-learn'],['single','Explore a moment by date, time, and place','relphi-sky-single'],['comparison','Comparison','relphi-sky-comparison']];
       for(const [mode,label,id] of options){
         const button=document.createElement('button');button.type='button';button.dataset.skyExperience=mode;button.setAttribute('aria-label',label);button.title=label;
         const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox',mode==='comparison'?'0 0 34 24':'0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
