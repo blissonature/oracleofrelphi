@@ -60,7 +60,7 @@ function retrogradeAtInstant(record,payload){
   return ((after-before+540)%360)-180 < -1e-5;
 }
 function retrogradeMark(){
-  const asset=window.RelphiGlyphRegistry?.get?.('retrograde')?.asset;if(!asset)return 'Rx';return '<img class="sky-rx-master" src="'+asset+'" alt="Retrograde" width="21" height="21" decoding="async">';
+  const assetPath=window.RelphiGlyphRegistry?.get?.('retrograde')?.asset;if(!assetPath)return 'Rx';const ref=new URLSearchParams(location.search).get('ref')||'';const exact=/(^|\/)sky-chart-preview\/sky-chart\.html$/.test(location.pathname)&&/^[0-9a-f]{40}$/i.test(ref);const asset=exact?'https://raw.githubusercontent.com/blissonature/oracleofrelphi/'+ref+'/'+assetPath:new URL(assetPath,document.baseURI).href;return '<img class="sky-rx-master" src="'+asset+'" alt="Retrograde" width="21" height="21" decoding="async">';
 }
 window.RelphiSkyRetrogradeMark=retrogradeMark;
 function recordRetrograde(record,payload){
