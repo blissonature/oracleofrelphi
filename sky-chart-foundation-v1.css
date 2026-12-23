@@ -170,7 +170,7 @@ body.sky-chart-page.sky-foundation-active #chartPanel > :not(#skyFoundationRoot)
 .sky-foundation-leader { fill:none; stroke-width:1.45; stroke-linecap:round; vector-effect:non-scaling-stroke; }
 .sky-foundation-aspect,
 .sky-chart-configuration-line { stroke-width:2.1px; stroke-linecap:round; vector-effect:non-scaling-stroke; }
-.sky-foundation-aspect { opacity:.62; }
+.sky-foundation-aspect { opacity:1; }
 
 /* Zodiac signs use the canonical glyph artwork uninscribed and unadorned.
    The canonical silhouette remains solid opaque black: no stroke, halo,
@@ -220,9 +220,7 @@ body.sky-chart-page.sky-foundation-active #chartPanel > :not(#skyFoundationRoot)
   #skyComparisonSwap{grid-area:swap;justify-self:center;transform:none;margin:0;width:32px;height:32px}
   #skyComparisonSwap svg{transform:rotate(90deg)}
   #skyFoundationWheelMount { min-height:300px; padding:4px; }
-  #skyFoundationWheelMount .sky-foundation-aspect {
-    opacity:.52;
-  }
+
   #skyFoundationWheelMount .sky-foundation-house-number {
     font-size:24px;
     font-weight:800;
