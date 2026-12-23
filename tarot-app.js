@@ -2597,7 +2597,7 @@
   function rowFanBatchLimit(targetIndex,scope){
     const available=rowDrawLimit(scope);
     if(!available||state.rowAllowRepeats)return available;
-    if(!state.rowActiveLayout&&!state.shortListPositionLabels.length)return available;
+    if(!state.rowActiveLayout&&(!state.shortListPositionLabels.length||state.rowSacredMethod==='free'))return available;
     if(!['bespoke','templates'].includes(state.rowSacredMethod)||targetIndex!==state.shortList.length)return Math.min(1,available);
     const layout=state.rowActiveLayout?.id||'';
     if(['relphi-recursion-13','relphi-recursion-22'].includes(layout))return Math.min(1,available);
@@ -2643,7 +2643,7 @@
     queueDrawingBoardSave();
     return result;
   }
-  function drawRandomRowCard(chosenIndex,interaction=rowInteractionInput(),selectionMethod='top',{targetIndex=state.shortList.length,faceDown=false}={}){
+  function drawRandomRowCard(chosenIndex,interaction=rowInteractionInput(),selectionMethod='top',{targetIndex=state.shortList.length,faceDown=false,question=""}={}){
     if(crowleyOpeningActive()||window.RelphiDrawingBoardFlow?.canDraw?.()===false||state.rowLayoutDesignMode)return false;
     if(window.RelphiDrawingBoardFlow&&!state.rowDeckPrepared)return false;
     const index=state.shortList.length,scope=positionDrawScope(targetIndex);
@@ -2656,6 +2656,7 @@
     const selected=indices.map(i=>source[i]);
     const orientations=selected.map(e=>!!e.reversed&&!!state.rowAllowReversals);
     pushBoardUndo();
+    if(question)state.shortListPositionLabels[index]=question;
     state.rowDrawAudit.events.push({type:'draw',interaction,selectionMethod,scope,faceDown:!!faceDown,eligible:source.map(e=>e.cardId),indices,ids:selected.map(e=>e.cardId),orientations,repeats:!!state.rowAllowRepeats,reversals:!!state.rowAllowReversals});
     if(!state.rowAllowRepeats){
       const ids=new Set(selected.map(e=>e.cardId));
@@ -2771,7 +2772,7 @@
     return Math.max(CARD_ROW_ENVELOPE_W, width - 48);
   }
   function isUnstructuredFreeRow() {
-    return !state.rowActiveLayout && !(state.shortListPositionLabels||[]).some(Boolean) &&
+    return !state.rowActiveLayout && (state.rowSacredMethod==='free'||!(state.shortListPositionLabels||[]).some(Boolean)) &&
       !(state.shortListPositionCardIds||[]).some(Boolean) && !(state.rowPositionMeta||[]).length &&
       (!state.rowSacredMethod || state.rowSacredMethod==='free');
   }

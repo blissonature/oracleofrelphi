@@ -1184,7 +1184,7 @@ body.relphi-attune-open{overflow:hidden!important}
   padding:0!important;
 }
 #shortListPanel .drawing-board-top-actions.relphi-board-command-actions>.relphi-board-action-group>.relphi-free-draw-method{box-sizing:border-box;height:var(--relphi-chrome-control-size);min-height:var(--relphi-chrome-control-size);max-width:100%;border:1px solid var(--relphi-board-line);border-radius:8px;background:#fff;color:var(--relphi-board-ink);font:inherit;font-size:.72rem;padding:.25rem .45rem}
-#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>.relphi-board-action-group>#drawRandomRowCard{
+#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>.relphi-board-action-group>:is(#drawRandomRowCard,#relphiDrawTop){
   border-color:#b81712!important;
   background:var(--relphi-board-red)!important;
   color:#fff!important;
@@ -1231,6 +1231,7 @@ body.relphi-attune-open{overflow:hidden!important}
   font-weight:850!important;
 }
 #shortListPanel #relphiResetBoard:disabled{
+  cursor:default;
   border-color:#d4ccc5!important;
   color:#958b84!important;
   opacity:.5!important;
@@ -1455,11 +1456,7 @@ body.relphi-attune-open{overflow:hidden!important}
 
 
 /* Reset Board is a command-bar action, immediately before Clear. */
-#shortListPanel .relphi-board-command-left>#relphiResetBoard{
-  border-color:rgba(184,23,18,.48)!important;
-  background:#fff!important;
-  color:#a61712!important;
-}
+
 
 /* Reversals and repeats are secondary draw controls. */
 #shortListPanel .relphi-draw-advanced,
@@ -2923,8 +2920,9 @@ body.relphi-attune-open{overflow:hidden!important}
   align-self:start!important;
 }
 
-.relphi-clarifier-modal{position:fixed!important;inset:0!important;z-index:100050!important;display:grid!important;place-items:center!important;padding:1rem!important;background:rgba(20,15,12,.58)!important;backdrop-filter:blur(6px)!important}
-.relphi-clarifier-card{position:relative!important;display:grid!important;gap:.68rem!important;width:min(34rem,calc(100vw - 2rem))!important;padding:1rem 1rem 1.05rem!important;border:1px solid #d8cec5!important;border-radius:16px!important;background:#fffdf8!important;box-shadow:0 22px 60px rgba(0,0,0,.28)!important;color:#171412!important}
+dialog.relphi-clarifier-card::backdrop{background:rgba(20,15,12,.45)}
+.relphi-clarifier-card form{display:grid;gap:.8rem}
+.relphi-clarifier-card{box-sizing:border-box;gap:.68rem!important;width:min(34rem,calc(100vw - 2rem))!important;padding:1rem 1rem 1.05rem!important;border:1px solid #d8cec5!important;border-radius:16px!important;background:#fffdf8!important;box-shadow:0 22px 60px rgba(0,0,0,.28)!important;color:#171412!important}
 .relphi-clarifier-card>.eyebrow{margin:0!important;color:#8a7462!important;font-size:.64rem!important;font-weight:900!important;letter-spacing:.09em!important;text-transform:uppercase!important}
 .relphi-clarifier-card h2{margin:0!important;font-size:1.28rem!important;line-height:1.15!important}
 .relphi-clarifier-card p{margin:0!important;color:#655d56!important;font-size:.82rem!important;line-height:1.45!important}
@@ -3791,7 +3789,7 @@ body:has(.relphi-attune-reader:not(.relphi-felt-prompt)),body:has(.relphi-focus-
 }
 /* The temporary renderer is transparent and never affects deck or board layout. */
 #shortListPanel .relphi-deck-control[data-shuffling]>button{visibility:hidden}
-#shortListPanel .relphi-felt-riffle{position:absolute;inset:0;z-index:1401;pointer-events:none;background:transparent}
+#shortListPanel .relphi-deck-control>.relphi-felt-riffle{position:absolute;z-index:1401;pointer-events:none;background:transparent}
 #shortListPanel .relphi-felt-shuffle-speed{
   position:absolute;z-index:1402;transform:translateX(-50%);display:flex;align-items:center;
   gap:.35rem;white-space:nowrap;color:#fff3de;font:700 .68rem system-ui,sans-serif;
