@@ -7,6 +7,8 @@ function category(entry){
  const asset=String(entry.asset||'');
  if(asset.includes('/planet-glyphs/')) return 'planet';
  if(asset.includes('/zodiac-glyphs/')) return 'sign';
+ if(asset.includes('/modality-glyphs/')) return 'modality';
+ if(asset.includes('/polarity-glyphs/')) return 'polarity';
  if(asset.includes('/element-glyphs/')) return 'element';
  if(asset.includes('/aspect-glyphs/')) return 'aspect';
  if(entry.fitMode==='hebrew-letter') return 'hebrew';
@@ -15,7 +17,7 @@ function category(entry){
  if(['north-node','south-node','part-of-fortune','chiron'].includes(entry.id)) return 'point';
  return 'other';
 }
-function labelFor(kind){return({planet:'Planet or planetary point',sign:'Zodiac sign',element:'Element',aspect:'Aspect',angle:'Angle or calculated position',point:'Calculated or symbolic point',hebrew:'Hebrew letter',greek:'Greek letter',other:'Glyph'})[kind]||'Glyph';}
+function labelFor(kind){return({planet:'Planet or planetary point',sign:'Zodiac sign',modality:'Modality',polarity:'Polarity',element:'Element',aspect:'Aspect',angle:'Angle or calculated position',point:'Calculated or symbolic point',hebrew:'Hebrew letter',greek:'Greek letter',other:'Glyph'})[kind]||'Glyph';}
 function makeSvg(entry){
  const svg=document.createElementNS(NS,'svg');
  svg.setAttribute('viewBox','-19 -19 38 38');
