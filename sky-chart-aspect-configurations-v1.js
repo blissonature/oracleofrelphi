@@ -1043,7 +1043,7 @@ function setSelection(scope,type,checked){
 function refresh(){queued=false;if(applying)return;applying=true;try{
   const result=detect(true);patterns=result.patterns;renderConfigurationSection();renderResultsPanel();
   window.RelphiAspectConfigurations=Object.freeze({
-    types:TYPES,patterns:patterns.slice(),harmonicWindow:result.graph.windowValue,refresh:schedule,participates,
+    types:TYPES,patterns:patterns.slice(),harmonicWindow:result.graph.windowValue,refresh:schedule,participates, inevitable:()=>inevitableEnabled,
     selectedPatterns:()=>selectedPatternsForVisibility().slice(),matrix:()=>configurationMatrix(),scopeForPattern:patternScope,signTypes:()=>[...configurationState.signs]
   });
   renderOverlay();if(learnMode()&&openConfigurationTile?.__configurationSelectedPattern)highlightPattern(openConfigurationTile.__configurationSelectedPattern);window.dispatchEvent(new CustomEvent('relphi:sky-configurations-detected',{detail:{patterns:patterns.slice(),harmonicWindow:result.graph.windowValue}}))
@@ -1052,7 +1052,7 @@ function schedule(){if(queued)return;queued=true;requestAnimationFrame(refresh)}
 function setInevitable(enabled){
   inevitableEnabled=enabled;
   try{window.RelphiSkyWorkingStorage.setItem(INEVITABLE_STORAGE_KEY,String(enabled))}catch(_){}
-  renderConfigurationSection();renderOverlay();renderResultsPanel();
+  renderConfigurationSection();document.querySelectorAll('[data-configuration-inevitable]').forEach(input=>{input.checked=enabled});renderOverlay();renderResultsPanel();
   window.dispatchEvent(new CustomEvent('relphi:sky-configuration-inevitable-changed',{detail:{enabled}}));
 }
 function handleChange(event){const inevitable=event.target.closest?.('[data-configuration-inevitable]');if(inevitable){event.stopPropagation();setInevitable(inevitable.checked);return}const input=event.target.closest?.('[data-configuration-scope][data-configuration-type]');if(!input)return;event.stopPropagation();setSelection(input.dataset.configurationScope,input.dataset.configurationType,input.checked)}
