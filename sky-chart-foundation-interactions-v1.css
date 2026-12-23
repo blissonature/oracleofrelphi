@@ -65,12 +65,11 @@
 .sky-foundation-wheel:not(.has-isolation) .sky-foundation-aspect:hover,
 .sky-foundation-wheel:not(.has-isolation) .sky-foundation-aspect:focus-visible {
   opacity:1;
-  stroke-width:4.4;
-  filter:drop-shadow(0 0 2px rgba(255,255,255,.96)) drop-shadow(0 0 5px rgba(85,98,116,.52));
+  
 }
 
-.sky-foundation-wheel:not(.has-isolation) .sky-foundation-interactive.is-hovered,
-.sky-foundation-wheel .sky-foundation-interactive.is-selected,
+.sky-foundation-wheel:not(.has-isolation) .sky-foundation-interactive:not(.sky-foundation-aspect).is-hovered,
+.sky-foundation-wheel .sky-foundation-interactive:not(.sky-foundation-aspect).is-selected,
 .sky-foundation-row.is-hovered:not([aria-expanded="true"]),
 .sky-foundation-row.is-selected:not([aria-expanded="true"]) {
   filter:drop-shadow(0 0 6px rgba(20,17,14,.38));
@@ -85,9 +84,7 @@
 }
 
 .sky-foundation-wheel .sky-foundation-aspect {pointer-events:stroke}
-.sky-foundation-wheel.has-isolation .sky-foundation-aspect.is-kept {
-  stroke-width:4.2;
-}
+
 
 .sky-foundation-wheel.has-isolation .sky-foundation-house-sector.is-selected,
 .sky-foundation-wheel.has-isolation .sky-foundation-sign-sector.is-selected {
