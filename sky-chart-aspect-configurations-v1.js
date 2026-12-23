@@ -1015,8 +1015,6 @@ function highlightPeers(row){
   const related=patternsForNode(row);if(!related.length){clearPeerHighlight();return}
   const keys=new Set();related.forEach(pattern=>pattern.edges.forEach(edge=>keys.add(edgeNodeKey(edge))));
   clearPeerHighlight();
-  document.querySelectorAll('.sky-foundation-relationship-row').forEach(candidate=>{if(keys.has(relationNodeKey(candidate)))candidate.classList.add('is-configuration-peer')});
-  row.classList.add('is-configuration-hover-source');
   const layer=document.querySelector('[data-layer="configurations"]');layer?.classList.add('is-peer-hover');
   layer?.querySelectorAll('.sky-chart-configuration-line').forEach(line=>line.classList.toggle('is-configuration-peer-line',keys.has(String(line.dataset.configurationKey||''))));
 }
@@ -1048,12 +1046,7 @@ function start(){
     clearPeerHighlight();
     requestAnimationFrame(()=>{clearPatternHighlight();clearPeerHighlight()});
   });
-  document.addEventListener('pointerover',event=>{const row=event.target.closest?.('.sky-foundation-relationship-row');if(row&&row!==event.relatedTarget?.closest?.('.sky-foundation-relationship-row')){highlightPeers(row)}});
-  document.addEventListener('pointerout',event=>{const row=event.target.closest?.('.sky-foundation-relationship-row');if(!row||row.contains(event.relatedTarget))return;clearPeerHighlight()});
-  document.addEventListener('focusin',event=>{const row=event.target.closest?.('.sky-foundation-relationship-row');if(row)highlightPeers(row)});
-  document.addEventListener('focusout',event=>{const row=event.target.closest?.('.sky-foundation-relationship-row');if(!row||row.contains(event.relatedTarget))return;clearPeerHighlight()});
-  window.addEventListener('blur',clearPeerHighlight);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearPeerHighlight()});
+  window.addEventListener('relphi:relationship-row-hover',event=>{const row=event.detail?.row;if(row)highlightPeers(row);else clearPeerHighlight()});
   ['relphi:sky-inevitable-changed','relphi:sky-aspect-filter-rendered','relphi:sky-foundation-ready','relphi:sky-intrasky-relationships-ready','relphi:sky-intrasky-b-relationships-ready','relphi:sky-harmonic-window-visibility-changed','relphi:sky-orb-limit-changed','relphi:sky-b-removed','relphi:sky-b-restored','relphi:saved-sky-loaded'].forEach(name=>window.addEventListener(name,schedule));
   new MutationObserver(records=>{
     const relevant=records.some(record=>{
