@@ -641,7 +641,13 @@ html[data-sky-last-mode="learn"][data-sky-where-when-editing-slots="A"] #skyFoun
 #skyFoundationLearnCore .sky-core-house-card .sky-learn-core-identity>div{display:contents}
 #skyFoundationLearnCore .sky-core-house-card [data-core-qualities]{margin:0 0 8px}
 #skyFoundationLearnCore .sky-core-house-card [data-core-description]{margin:0}
-.sky-learn-core-identity [data-core-qualities]{font-size:.82rem;color:#645c53}
+.sky-learn-core-identity [data-core-qualities]{display:flex;flex-direction:column;align-items:flex-start;gap:6px;color:#28231f}
+.sky-core-ruler-name,.sky-core-traits{display:inline-flex;align-items:center;gap:5px}
+.sky-core-ruler-name{font-size:1.12rem;line-height:1.2}
+.sky-core-traits>span,.sky-core-trait-mark,.sky-core-ruler-mark{display:block}
+.sky-core-trait-mark{width:30px;height:30px}
+.sky-core-ruler-mark{width:36px;height:36px}
+.sky-core-trait-mark svg,.sky-core-ruler-mark svg{display:block;width:100%;height:100%}
 .sky-learn-core-identity a{display:grid;gap:4px;text-align:center;font-size:.72rem;color:inherit}
 .sky-learn-core-identity img{width:100%;height:auto;border-radius:5px}
 .sky-learn-pair-reading{grid-column:1/-1;padding:4px 0;line-height:1.5;text-align:left}
