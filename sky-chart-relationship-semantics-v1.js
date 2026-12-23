@@ -61,13 +61,6 @@ function semanticVisible(row){
   if(rowHasAngle(row))return interactionMatchesRow(row)||angleFilterMatchesRow(row);
   return true;
 }
-function ensureBadge(row,meta){
-  let badge=row.querySelector(':scope > .sky-chart-structure-badge');
-  if(!meta){badge?.remove();return}
-  if(!badge){badge=document.createElement('span');badge.className='sky-chart-structure-badge';badge.setAttribute('aria-hidden','true');row.appendChild(badge)}
-  if(badge.textContent!==meta.name)badge.textContent=meta.name;
-  row.dataset.axisName=meta.name;
-}
 function missingPlacementEndpoints(row){
   const slots=endpointSlots(row),endpoints=[{slot:slots.left,id:canonical(row.dataset.leftPlacement)},{slot:slots.right,id:canonical(row.dataset.rightPlacement)}];
   return endpoints.filter(endpoint=>!filterSelected(endpoint.slot,endpoint.id));
@@ -88,10 +81,9 @@ function annotateRow(row){
   const meta=constitutiveMeta(row);
   row.dataset.relationshipKind=meta?'constitutive':rowHasAngle(row)?'axis-contingent':'contingent';
   if(meta){
-    ensureBadge(row,meta);
+    row.dataset.axisName=meta.name;
     row.setAttribute('aria-description',`${meta.name}. This exact relationship constitutes an axis rather than arising contingently.`);
   }else{
-    ensureBadge(row,null);
     row.removeAttribute('aria-description');
     delete row.dataset.axisName;
   }
