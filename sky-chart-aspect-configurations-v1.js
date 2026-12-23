@@ -413,15 +413,20 @@ function configurationMatchRow(pattern,index){
     placements.appendChild(participant);
   });
 
-  const meta=document.createElement('span');
-  meta.className='sky-configuration-match-meta';
-  const scope=document.createElement('span');
-  scope.textContent=patternScopeLabel(pattern);
-  const exact=document.createElement('span');
-  exact.textContent=signPattern(pattern)?'':Number.isFinite(pattern.maxPhase)?pattern.maxPhase.toFixed(2)+'°':'';
-  meta.append(scope,exact);
-  button.append(placements,meta);
-  button.setAttribute('aria-label','Match '+(index+1)+': '+configurationMatchLabel(pattern)+', '+patternScopeLabel(pattern)+(exact.textContent?', '+exact.textContent:''));
+  button.append(placements);
+  const bySign=signPattern(pattern);
+  const exactText=!bySign&&Number.isFinite(pattern.maxPhase)?pattern.maxPhase.toFixed(2)+'°':'';
+  if(!bySign){
+    const meta=document.createElement('span');
+    meta.className='sky-configuration-match-meta';
+    const scope=document.createElement('span');
+    scope.textContent=patternScopeLabel(pattern);
+    const exact=document.createElement('span');
+    exact.textContent=exactText;
+    meta.append(scope,exact);
+    button.append(meta);
+  }
+  button.setAttribute('aria-label','Match '+(index+1)+': '+configurationMatchLabel(pattern)+', '+patternScopeLabel(pattern)+(exactText?', '+exactText:''));
 
   button.addEventListener('click',event=>{
     event.preventDefault();event.stopPropagation();
