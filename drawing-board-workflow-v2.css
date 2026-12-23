@@ -1184,7 +1184,7 @@ body.relphi-attune-open{overflow:hidden!important}
   padding:0!important;
 }
 #shortListPanel .drawing-board-top-actions.relphi-board-command-actions>.relphi-board-action-group>.relphi-free-draw-method{box-sizing:border-box;height:var(--relphi-chrome-control-size);min-height:var(--relphi-chrome-control-size);max-width:100%;border:1px solid var(--relphi-board-line);border-radius:8px;background:#fff;color:var(--relphi-board-ink);font:inherit;font-size:.72rem;padding:.25rem .45rem}
-#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>.relphi-board-action-group>#drawRandomRowCard{
+#shortListPanel .drawing-board-top-actions.relphi-board-command-actions>.relphi-board-action-group>:is(#drawRandomRowCard,#relphiDrawTop){
   border-color:#b81712!important;
   background:var(--relphi-board-red)!important;
   color:#fff!important;

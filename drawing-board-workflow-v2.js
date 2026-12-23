@@ -1024,7 +1024,7 @@
     const title=bar.querySelector('.relphi-board-command-title strong');
     if(title)title.textContent=READING_METHOD_TITLES[activeMethod]||'Drawing Board';
     if(draw)draw.hidden=configuringCrafted()||openingKeyActive();
-    installDeckControl(root,draw,shuffle,freeMode);
+    installDeckControl(root,draw,shuffle,freeMode,drawActions);
     drawActions.hidden=[...drawActions.children].every(node=>node.hidden);
     if(clear){clear.hidden=!readingActive()||configuringCrafted();clear.disabled=!readingActive()||activeDraw===true;}
     if(undo)undo.hidden=!freeMode||configuringCrafted();
@@ -1643,18 +1643,26 @@
   }
   // The deck is a screen-space instrument on the felt, not a second board.
   // One rectangle allocator feeds both the existing board fit and the deck stage.
-  function installDeckControl(root,draw,shuffle,freeMode){
+  function installDeckControl(root,draw,shuffle,freeMode,drawActions){
     const workspace=root.querySelector('.card-row-workspace');
     if(!workspace||!draw)return;
     let dock=workspace.querySelector('.relphi-deck-control');
     const digital=!configuringCrafted()&&!openingKeyActive()&&!(freeMode&&freeDrawMethod==='physical');
+    let command=drawActions.querySelector('#relphiDrawTop');
     if(!digital){
+      command?.remove();
       dock?.remove();draw.textContent='Draw';draw.title='Draw a card';draw.setAttribute('aria-label','Draw a card');return;
     }
     if(!dock){
       dock=document.createElement('section');dock.className='relphi-deck-control';dock.setAttribute('aria-label','Deck');
       const fan=document.createElement('button');fan.type='button';fan.id='relphiFanDeck';fan.textContent='Fan';fan.title='Fan the deck';fan.setAttribute('aria-label','Fan the deck');fan.onclick=()=>drawNextLogical(panel(),'fan');
       dock.append(fan);workspace.append(dock);
+    }
+    if(!command){
+      command=document.createElement('button');
+      command.type='button';command.id='relphiDrawTop';command.textContent='Draw';
+      command.onclick=()=>drawNextLogical(panel(),'top');
+      drawActions.append(command);
     }
     if(!draw.querySelector('img')){draw.replaceChildren();const img=document.createElement('img');img.alt='';img.draggable=false;draw.append(img);}
     const back=optionsBridge()?.cardBackPath?.();
@@ -1669,6 +1677,8 @@
     if(clarify){draw.title='Draw a clarifier';draw.setAttribute('aria-label',draw.title);}
     draw.disabled=!canDraw()||activeDraw===true||!available||(complete&&!clarify);
     draw.setAttribute('aria-disabled',String(draw.disabled));
+    command.title=draw.title;
+    command.disabled=draw.disabled;
     dock.querySelector('#relphiFanDeck').disabled=complete||draw.disabled||!!(meta.allowRepeats??snapshot.rowAllowRepeats);
     const remaining=snapshot.rowDrawAudit?(snapshot.rowDrawDeck?.length||0):Math.max(1,78-currentCardCount(root));
     dock.style.setProperty('--deck-thickness',Math.max(3,Math.min(18,remaining/78*18))+'px');
@@ -4237,7 +4247,7 @@
     reader.dataset.attuneOrientation=cardSource==='physical'?'':'upright';
     reader.setAttribute('role','dialog');
     if(!onFelt)reader.setAttribute('aria-modal','true');
-    reader.setAttribute('aria-label','Attune to the Referent');
+    reader.setAttribute('aria-label','Attune');
     const scopeLabel=SURFACE_PACK_LABELS[Object.keys(SURFACE_PACK_BY_KIND).find(key=>SURFACE_PACK_BY_KIND[key]===scope)] || (scope==='full'?'Full Pack':scope || 'Full Pack');
     const packLine='Assigned pack · '+escapeHtml(scopeLabel)+(keywordTags.length?' · '+escapeHtml(keywordTags.join(keywordMode==='all'?' + ':' / ')):'')+(questionCardCount>1?' · Card '+(questionCardIndex+1)+' of '+questionCardCount:'')+(linkedCard?' · shares Question '+(linkedIndex+1)+' card':'');
 
@@ -4257,7 +4267,7 @@
       actionMarkup='<div class="relphi-fan-footer"><button type="button" class="primary" data-attune-random>Draw Card</button><button type="button" class="relphi-attune-close">Cancel</button></div>';
     }
 
-    reader.innerHTML='<div class="relphi-attune-shell">'+(onFelt?'':'<button type="button" class="relphi-attune-close" aria-label="Close">×</button>')+'<span class="eyebrow">Attune to the Referent</span><h2>'+escapeHtml(freeManual?'Record the card you drew':positionLabel(index,root))+'</h2>'+(polarity?'<p class="relphi-attune-pack" data-polarity-round="'+(polarity.round+1)+'">'+escapeHtml(polarityHeading(polarity))+' · '+escapeHtml(polarity.pair.map(i=>positionLabel(i,root)).join(' ↔ '))+'</p>':'')+'<p class="relphi-attune-pack">'+packLine+'</p><p class="relphi-attune-note">Stay with the referent on its own first. Notice what it already means to you before you reveal a card.</p>'+actionMarkup+searchMarkup+'</div>';
+    reader.innerHTML='<div class="relphi-attune-shell">'+(onFelt?'':'<button type="button" class="relphi-attune-close" aria-label="Close">×</button>')+'<span class="eyebrow">Attune</span><h2>'+escapeHtml(freeManual?'Record the card you drew':positionLabel(index,root))+'</h2>'+(polarity?'<p class="relphi-attune-pack" data-polarity-round="'+(polarity.round+1)+'">'+escapeHtml(polarityHeading(polarity))+' · '+escapeHtml(polarity.pair.map(i=>positionLabel(i,root)).join(' ↔ '))+'</p>':'')+'<p class="relphi-attune-pack">'+packLine+'</p><p class="relphi-attune-note">Pause with what this card represents or answers. Notice what it already means to you.</p>'+actionMarkup+searchMarkup+'</div>';
 
     reader.querySelector('.relphi-attune-close')?.addEventListener('click',closeAttune);
 
@@ -5985,11 +5995,11 @@
     const snap=currentSnapshot()||{},meta=snap.rowPositionMeta?.[index]||snap.rowActiveLayout?.positions?.[index]||{};
     if(polarityRound(index)&&nextUndrawnNativeIndex(root)!==index)return false;
     if(!craftedReadingActive()&&freeDrawMethod==='physical')return openAttune(index,true,selection);
-    if((selection==='preferred'&&craftedReadingActive())||surfaceReadingSession||recursionActive()||meta.cardSource==='physical'||String(meta.linkTo??'')!=='')return openAttune(index,false,selection);
+    if((selection!=='fan'&&craftedReadingActive())||surfaceReadingSession||recursionActive()||meta.cardSource==='physical'||String(meta.linkTo??'')!=='')return openAttune(index,false,selection);
     return drawInto(focusItem(index,root),index,selection);
   }
   async function drawNextLogical(root=panel(),selection='preferred') {
-    if (!root || !canDraw() || activeDraw || openingKeyActive()) return;
+    if (!root || !canDraw() || activeDraw || openingKeyActive() || attuneIndex>=0 || root.querySelector('.relphi-deck-fan-dialog,.relphi-felt-prompt')) return;
     if (recursionActive()) {
       const session=ensureRecursionSession();
       const next=recursionNextCardIndex(session?.level||1);
@@ -6230,7 +6240,7 @@
       const dialog=document.createElement('dialog');
       dialog.className='relphi-clarifier-card';
       dialog.setAttribute('aria-labelledby','drawQuestionHeading');
-      dialog.innerHTML='<form method="dialog"><h2 id="drawQuestionHeading">Add a question</h2><label>Question (optional)<textarea autofocus rows="3"></textarea></label><p>Enter what this card represents or answers. A name, topic or intention works too.</p><label><input type="checkbox" checked> Ask again next time</label><div class="relphi-clarifier-actions"><button type="button" class="relphi-button">Cancel</button><button value="draw" class="relphi-button relphi-button--primary">Draw card</button></div></form>';
+      dialog.innerHTML='<form method="dialog"><h2 id="drawQuestionHeading">Attune</h2><label>Question (optional)<textarea autofocus rows="3"></textarea></label><p>Enter what this card represents or answers. A name, topic or intention works too.</p><label><input type="checkbox" checked> Ask again next time</label><div class="relphi-clarifier-actions"><button type="button" class="relphi-button">Cancel</button><button value="draw" class="relphi-button relphi-button--primary">Draw card</button></div></form>';
       dialog.querySelector('button').onclick=()=>dialog.close();
       dialog.onclose=()=>{
         const draw=dialog.returnValue==='draw';
