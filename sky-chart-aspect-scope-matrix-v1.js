@@ -46,10 +46,10 @@ let learnStepMode=false;
 let degreePreferenceExplicit=false;
 let inevitable=false;
 const polarPairs=new Set(['asc|dsc','ic|mc','north-node|south-node','anti-vertex|vertex']);
-function allows(node){
-  if(inevitable||relationshipMode(node)==='A-B')return true;
-  return !polarPairs.has([node.dataset.leftPlacement,node.dataset.rightPlacement].sort().join('|'));
+function fixedOpposition(node){
+  return relationshipMode(node)!=='A-B'&&normalize(node?.dataset?.aspect)==='opposition'&&polarPairs.has([node.dataset.leftPlacement,node.dataset.rightPlacement].sort().join('|'));
 }
+function allows(node){return !fixedOpposition(node)||inevitable;}
 window.RelphiSkyAspectEligibility=Object.freeze({allows});
 (function loadPersistedState(){try{const saved=JSON.parse(window.RelphiSkyWorkingStorage.getItem(STORAGE_KEY)||'null');if(!saved||typeof saved!=='object')return;if(Array.isArray(saved.learn))state.learn=new Set(saved.learn.filter(id=>LEARN_IDS.includes(id)));inevitable=saved.inevitable===true;learnStepMode=saved.learnStep===true;if(learnStepMode)state.learn=new Set([LEARN_IDS.find(id=>state.learn.has(id))||LEARN_IDS[0]]);degreePreferenceExplicit=saved.degreePreferenceExplicit===true||(saved.degreePreferenceExplicit===undefined&&SCOPES.some(scope=>Array.isArray(saved[scope.id])&&saved[scope.id].length>0));if(degreePreferenceExplicit)SCOPES.forEach(scope=>{if(Array.isArray(saved[scope.id]))state[scope.id]=new Set(saved[scope.id].filter(id=>IDS.includes(id)))})}catch(_){}})();
 let queued=false;
@@ -202,7 +202,7 @@ function updateCount(){
     if(count)count.textContent=`${shown}/${rows.length}`;if(empty)empty.hidden=shown!==0;
   });
 }
-function visible(node){if(!learn()&&!allows(node))return false;if(learn()&&(node?.dataset?.learnRelationship==='true'||node?.dataset?.learnRelation==='true'))return state.learn.has(normalize(node.dataset.aspect));const mode=relationshipMode(node);if(!activeScopes().includes(mode)||!state[mode]?.size)return false;const aspect=normalize(node?.dataset?.aspect||'');if(node?.dataset?.bySignOnly==='true')return false;if(!aspect)return true;const anySelected=activeScopes().some(scope=>state[scope]?.size>0);if(!anySelected)return false;if(window.RelphiAspectConfigurations?.participates?.(node))return true;return!!state[mode]?.has(aspect)}
+function visible(node){if(!learn()&&!allows(node))return false;if(learn()&&(node?.dataset?.learnRelationship==='true'||node?.dataset?.learnRelation==='true'))return state.learn.has(normalize(node.dataset.aspect));const mode=relationshipMode(node);if(!activeScopes().includes(mode))return false;if(!learn()&&fixedOpposition(node))return inevitable;if(!state[mode]?.size)return false;const aspect=normalize(node?.dataset?.aspect||'');if(node?.dataset?.bySignOnly==='true')return false;if(!aspect)return true;const anySelected=activeScopes().some(scope=>state[scope]?.size>0);if(!anySelected)return false;if(window.RelphiAspectConfigurations?.participates?.(node))return true;return!!state[mode]?.has(aspect)}
 let lastAnnouncedMatrix='';
 function applyMatrix({announce=true}={}){
   applying=true;
@@ -211,7 +211,7 @@ function applyMatrix({announce=true}={}){
   const matrix=Object.fromEntries(SCOPES.map(scope=>[scope.id,IDS.filter(id=>state[scope.id].has(id))]));
   try{window.RelphiSkyWorkingStorage.setItem(STORAGE_KEY,JSON.stringify({...matrix,learn:[...state.learn],learnStep:learnStepMode,inevitable,degreePreferenceExplicit}))}catch(_){}
   const active=new Set(activeScopes());
-  const scopes=SCOPES.filter(scope=>active.has(scope.id)&&state[scope.id].size>0).map(scope=>scope.id);
+  const scopes=SCOPES.filter(scope=>active.has(scope.id)&&(state[scope.id].size>0||(inevitable&&scope.id!=='A-B'))).map(scope=>scope.id);
   const selected=IDS.filter(id=>SCOPES.some(scope=>active.has(scope.id)&&state[scope.id].has(id)));
   document.documentElement.dataset.skyAspectMatrix='ready';
   document.documentElement.dataset.skyAspectMultiselect='ready';
