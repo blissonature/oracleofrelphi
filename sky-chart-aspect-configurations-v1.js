@@ -650,11 +650,7 @@ function inevitableMoreButton(hiddenCount){
   button.setAttribute('aria-label','Show '+hiddenCount+' more configuration'+(hiddenCount===1?'':'s')+' by enabling Inevitable configurations');
   button.addEventListener('click',event=>{
     event.preventDefault();event.stopPropagation();
-    inevitableEnabled=true;
-    try{window.RelphiSkyWorkingStorage.setItem(INEVITABLE_STORAGE_KEY,'true')}catch(_){}
-    document.querySelectorAll('[data-configuration-inevitable]').forEach(input=>{input.checked=true});
-    renderConfigurationSection();renderOverlay();renderResultsPanel();
-    window.dispatchEvent(new CustomEvent('relphi:sky-configuration-inevitable-changed',{detail:{enabled:true}}));
+    setInevitable(true);
   });
   return button;
 }
@@ -732,7 +728,7 @@ function collectGraph(){
   const nodes=new Map(),edges=new Map();
   for(const row of rows){
     const left=endpoint(row,'left'),right=endpoint(row,'right');if(!left.key||!right.key||left.key===right.key)continue;
-    nodes.set(left.key,left);nodes.set(right.key,right);
+    nodes.set(left.key,{...left,...resultVertexRecord(left.key)});nodes.set(right.key,{...right,...resultVertexRecord(right.key)});
     const key=edgeKey(left.key,right.key),aspect=String(row.dataset.aspect||'');if(!aspect)continue;
     let byAspect=edges.get(key);if(!byAspect){byAspect=new Map();edges.set(key,byAspect)}
     const current=byAspect.get(aspect),phase=phaseError(row);if(!current||phase<current.phase)byAspect.set(aspect,{row,aspect,phase,left:left.key,right:right.key});
@@ -952,7 +948,7 @@ function patternRequiresInevitable(pattern){return!!pattern?.edges?.some(edge=>e
 function selectedPatternsByConfiguration(){return patterns.filter(pattern=>configurationState[patternScope(pattern)]?.has(pattern.type))}
 function selectedPatternsForVisibility(){return selectedPatternsByConfiguration().filter(pattern=>inevitableEnabled||!patternRequiresInevitable(pattern))}
 function hiddenInevitablePatterns(){return inevitableEnabled?[]:selectedPatternsByConfiguration().filter(pattern=>patternRequiresInevitable(pattern))}
-function selectedRelationshipKeys(){const keys=new Set();selectedPatternsForVisibility().forEach(pattern=>pattern.edges.forEach(edge=>{const edgeScope=patternScope(pattern)==='signs'?'signs':relationshipMode(edge?.row);if(configurationState[edgeScope]?.has(pattern.type))keys.add(edgeNodeKey(edge))}));return keys}
+function selectedRelationshipKeys(){const keys=new Set();selectedPatternsForVisibility().forEach(pattern=>pattern.edges.forEach(edge=>{keys.add(edgeNodeKey(edge))}));return keys}
 function participates(node){const key=relationNodeKey(node);return!!key&&selectedRelationshipKeys().has(key)}
 function patternsForNode(node){const key=relationNodeKey(node);return key?selectedPatternsForVisibility().filter(pattern=>pattern.edges.some(edge=>edgeNodeKey(edge)===key)):[]}
 function markParticipants(){
@@ -1053,7 +1049,13 @@ function refresh(){queued=false;if(applying)return;applying=true;try{
   renderOverlay();if(learnMode()&&openConfigurationTile?.__configurationSelectedPattern)highlightPattern(openConfigurationTile.__configurationSelectedPattern);window.dispatchEvent(new CustomEvent('relphi:sky-configurations-detected',{detail:{patterns:patterns.slice(),harmonicWindow:result.graph.windowValue}}))
 }finally{applying=false}}
 function schedule(){if(queued)return;queued=true;requestAnimationFrame(refresh)}
-function handleChange(event){const inevitable=event.target.closest?.('[data-configuration-inevitable]');if(inevitable){event.stopPropagation();inevitableEnabled=inevitable.checked;try{window.RelphiSkyWorkingStorage.setItem(INEVITABLE_STORAGE_KEY,String(inevitableEnabled))}catch(_){}schedule();return}const input=event.target.closest?.('[data-configuration-scope][data-configuration-type]');if(!input)return;event.stopPropagation();setSelection(input.dataset.configurationScope,input.dataset.configurationType,input.checked)}
+function setInevitable(enabled){
+  inevitableEnabled=enabled;
+  try{window.RelphiSkyWorkingStorage.setItem(INEVITABLE_STORAGE_KEY,String(enabled))}catch(_){}
+  renderConfigurationSection();renderOverlay();renderResultsPanel();
+  window.dispatchEvent(new CustomEvent('relphi:sky-configuration-inevitable-changed',{detail:{enabled}}));
+}
+function handleChange(event){const inevitable=event.target.closest?.('[data-configuration-inevitable]');if(inevitable){event.stopPropagation();setInevitable(inevitable.checked);return}const input=event.target.closest?.('[data-configuration-scope][data-configuration-type]');if(!input)return;event.stopPropagation();setSelection(input.dataset.configurationScope,input.dataset.configurationType,input.checked)}
 function start(){
   document.addEventListener('change',handleChange,true);
   window.addEventListener('relphi:sky-results-view-changed',event=>{if(event.detail?.view==='relationships'){clearPatternHighlight();clearPeerHighlight()}});
