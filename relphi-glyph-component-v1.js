@@ -48,13 +48,43 @@
     });
   }
 
+  function glyphSources(path) {
+    const original = path + '?v=24';
+    const ref = new URLSearchParams(location.search).get('ref');
+    if (!location.pathname.endsWith('/sky-chart-preview/sky-chart.html') ||
+        !/^[0-9a-f]{40}$/i.test(ref || '')) return [original];
+    const base = 'https://raw.githubusercontent.com/blissonature/oracleofrelphi/' + ref + '/';
+    const sources = [base + path];
+    // Only fall back to the preview's own revision-pinned asset base.
+    if (document.baseURI.includes('@' + ref + '/')) sources.push(original);
+    return sources;
+  }
+
+  async function readMaster(path) {
+    let failure;
+    for (const url of glyphSources(path)) {
+      try {
+        const response = await fetch(url, typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? {signal: AbortSignal.timeout(12000)} : {});
+        if (!response.ok) throw new Error('Glyph ' + path + ' returned ' + response.status);
+        const source = new DOMParser().parseFromString(await response.text(), 'image/svg+xml').documentElement;
+        if (source.localName !== 'svg' || source.namespaceURI !== NS ||
+            source.querySelector('parsererror') || !source.childElementCount)
+          throw new Error('Invalid glyph SVG: ' + path);
+        return source;
+      } catch (error) { failure = error; }
+    }
+    throw failure;
+  }
+
   async function loadAsset(path) {
-    if (cache.has(path)) return cache.get(path).cloneNode(true);
-    const response = await fetch(path + '?v=24');
-    if (!response.ok) throw new Error('Could not load glyph asset: ' + path);
-    const source = new DOMParser().parseFromString(await response.text(), 'image/svg+xml').documentElement;
-    cache.set(path, source);
-    return source.cloneNode(true);
+    // Share in-flight work across the wheel, lists and cards. Each owner colors its own clone.
+    if (!cache.has(path)) {
+      cache.set(path, readMaster(path).catch(error => {
+        cache.delete(path);
+        throw error;
+      }));
+    }
+    return (await cache.get(path)).cloneNode(true);
   }
 
   function numericStrokeWidth(node) {

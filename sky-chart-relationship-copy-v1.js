@@ -68,8 +68,8 @@
     button.type='button';
     button.className='sky-relationship-copy-button';
     button.textContent='Copy';
-    button.setAttribute('aria-label','Copy visible relationships grouped by sky scope with active filter context');
-    button.title='Copy visible relationships';
+    button.setAttribute('aria-label','Copy visible aspects grouped by sky scope with active filter context');
+    button.title='Copy visible aspects';
     actions.insertBefore(button,actions.querySelector('#skyChartRelationshipsExport')||null);
     button.addEventListener('click',async event=>{
       event.preventDefault();event.stopPropagation();
@@ -159,7 +159,7 @@
       return lines.length?`${window.RelphiSkyStartupMode.scopeTitle(group.title)}\n${lines.join('\n')}`:'';
     }).filter(Boolean);
     if(!sections.length)return'';
-    const context=copyContext(),heading=context?`Relationships — ${context}`:'Relationships';
+    const context=copyContext(),heading=context?`Aspects · ${context}`:'Aspects';
     return `${heading}\n\n${sections.join('\n\n')}`;
   }
 

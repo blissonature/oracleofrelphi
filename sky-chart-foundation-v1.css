@@ -168,7 +168,9 @@ body.sky-chart-page.sky-foundation-active #chartPanel > :not(#skyFoundationRoot)
 .sky-foundation-tick { stroke:rgba(30,27,24,.48); stroke-width:1; vector-effect:non-scaling-stroke; }
 .sky-foundation-tick-major { stroke:rgba(30,27,24,.82); stroke-width:1.7; }
 .sky-foundation-leader { fill:none; stroke-width:1.45; stroke-linecap:round; vector-effect:non-scaling-stroke; }
-.sky-foundation-aspect { stroke-width:2.1; stroke-linecap:round; opacity:.62; vector-effect:non-scaling-stroke; }
+.sky-foundation-aspect,
+.sky-chart-configuration-line { stroke-width:2.1px; stroke-linecap:round; vector-effect:non-scaling-stroke; }
+.sky-foundation-aspect { opacity:.62; }
 
 /* Zodiac signs use the canonical glyph artwork uninscribed and unadorned.
    The canonical silhouette remains solid opaque black: no stroke, halo,
@@ -218,10 +220,7 @@ body.sky-chart-page.sky-foundation-active #chartPanel > :not(#skyFoundationRoot)
   #skyComparisonSwap{grid-area:swap;justify-self:center;transform:none;margin:0;width:32px;height:32px}
   #skyComparisonSwap svg{transform:rotate(90deg)}
   #skyFoundationWheelMount { min-height:300px; padding:4px; }
-  #skyFoundationWheelMount .sky-foundation-aspect {
-    stroke-width:1.05;
-    opacity:.52;
-  }
+
   #skyFoundationWheelMount .sky-foundation-house-number {
     font-size:24px;
     font-weight:800;
@@ -231,7 +230,7 @@ body.sky-chart-page.sky-foundation-active #chartPanel > :not(#skyFoundationRoot)
 /* Keep retrograde state attached to its placement name in the Sky Card ledger. */
 .sky-foundation-row-name .sky-placement-rx{display:inline-flex;width:1.8em;height:1.8em;margin-left:-.24em;vertical-align:-.59em;color:inherit;flex:none}.sky-foundation-row-name .sky-rx-master{display:block;width:100%;height:100%;overflow:visible;fill:currentColor;font-family:Montserrat,system-ui,sans-serif}
 
-.sky-placement-expanded{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);align-items:start;gap:8px;min-width:0;margin:0 5px 9px;padding:10px 8px 12px 17px;border:2px solid #342b24;border-radius:9px;background-color:#fff0d8;background-image:linear-gradient(to bottom,var(--placement-sign-rail,#d8cfc3) 0 100%),linear-gradient(to bottom,var(--placement-house-rail,#d8cfc3) 0 100%);background-size:3px 100%,3px 100%;background-position:5px 0,10px 0;background-repeat:no-repeat;box-shadow:0 2px 5px rgba(42,32,24,.1)}
+.sky-placement-expanded{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);align-items:start;gap:8px;min-width:0;margin:0 5px 9px;padding:10px 8px 12px 17px;border:2px solid #342b24;border-radius:9px;background-color:#fff0d8;background-image:linear-gradient(to bottom,var(--placement-sign-rail,transparent) 0 100%),linear-gradient(to bottom,var(--placement-house-rail,transparent) 0 100%);background-size:3px 100%,3px 100%;background-position:5px 0,10px 0;background-repeat:no-repeat;box-shadow:0 2px 5px rgba(42,32,24,.1)}
 .sky-placement-referents{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;min-width:0;align-items:stretch}
 .sky-placement-referent{display:flex;flex-direction:column;align-items:start;justify-content:flex-start;min-width:0;gap:3px;padding:6px 7px;border:0;border-radius:8px;background:rgba(255,255,255,.42);text-align:left}
 .sky-placement-referent small{color:#65564b;text-transform:uppercase;letter-spacing:.02em;font:850 .57rem/1.1 system-ui,sans-serif}

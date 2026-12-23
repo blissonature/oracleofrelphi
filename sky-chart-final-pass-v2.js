@@ -171,7 +171,7 @@
       modes.className='sky-mode-icons';
       modes.setAttribute('aria-label','Sky Chart mode');
       const iconBase=location.href.split('#')[0];
-      const options=[['learn','Learn','relphi-sky-learn'],['single','Standalone Intrasky','relphi-sky-single'],['comparison','Comparison','relphi-sky-comparison']];
+      const options=[['learn','Learn','relphi-sky-learn'],['single','Explore a moment by place and time','relphi-sky-single'],['comparison','Comparison','relphi-sky-comparison']];
       for(const [mode,label,id] of options){
         const button=document.createElement('button');button.type='button';button.dataset.skyExperience=mode;button.setAttribute('aria-label',label);button.title=label;
         const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox',mode==='comparison'?'0 0 34 24':'0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
@@ -191,8 +191,8 @@
           document.querySelector('#skyFoundationLearnCore [data-core-explore]')?.click();
           return;
         }
-        if(chosen==='comparison'&&startup.hasStoredSkyA()&&window.RelphiSkySlotControls?.addSkyB?.())return;
-        const mode=startup.writeMode(chosen==='comparison'&&!startup.hasStoredSkyA()?'single':chosen);
+        if(chosen==='comparison'&&(!startup.hasStoredSkyA()||window.RelphiSkySlotControls?.addSkyB?.()))return;
+        const mode=startup.writeMode(chosen);
         window.dispatchEvent(new CustomEvent('relphi:sky-experience-changed',{detail:{mode}}));
       });
     }
@@ -201,7 +201,11 @@
     modes?.querySelectorAll('[data-sky-experience]').forEach(button=>{
       const target=button.dataset.skyExperience;
       button.setAttribute('aria-pressed',String(target===currentMode));
-      button.title=target==='comparison'&&!hasA?'Comparison — build or load the first sky':button.getAttribute('aria-label');
+      if(target==='comparison'){
+        button.disabled=!hasA;
+        button.setAttribute('aria-label',hasA?'Comparison':'Comparison — create or load a sky first');
+      }
+      button.title=button.getAttribute('aria-label');
     });
     if (bar && (bar.parentElement !== focusPanel || bar.nextElementSibling !== focusHeading)) focusPanel.insertBefore(bar,focusHeading);
     const focusOwner=comparison;
