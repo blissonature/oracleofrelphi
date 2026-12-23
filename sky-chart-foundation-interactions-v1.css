@@ -112,10 +112,25 @@
 }
 
 #skyFoundationResults{display:grid;grid-template-rows:auto minmax(0,1fr);min-width:0;min-height:0;border:1px solid rgba(31,27,24,.18);border-radius:16px;background:#fffdf8}
-.sky-results-tabs{display:flex;gap:4px;padding:6px;min-width:0;border-bottom:1px solid rgba(31,27,24,.11)}
-.sky-results-tabs button{flex:1 1 0;min-width:0;padding:8px 4px;border:1px solid #d5cbc0;border-radius:8px;background:#fff;color:#332e2a;font:750 .74rem/1.2 system-ui,sans-serif;cursor:pointer}
-.sky-results-tabs button[aria-selected="true"]{background:#332e2a;color:#fff;border-color:#332e2a}
-.sky-results-tabs button:focus-visible{outline:2px solid #c9211e;outline-offset:2px}
+/* Shared Sky Card and results tabs. */
+.sky-card-hits-structure-tabs,.sky-results-tabs{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;
+  box-sizing:border-box;min-width:0;width:min(360px,100%);padding:3px;
+  border:1px solid rgba(31,27,24,.12);border-radius:999px;background:#f5f0e9;
+}
+.sky-results-tabs{justify-self:center;margin:6px 0;width:calc(100% - 12px)}
+:is(.sky-card-hits-structure-tab,[data-result-tab]){
+  appearance:none;min-height:34px;min-width:0;padding:5px 4px;border:0;
+  border-radius:999px;background:transparent;color:#5d554e;cursor:pointer;
+  font:850 .68rem/1 system-ui,sans-serif;overflow-wrap:anywhere;
+}
+:is(.sky-card-hits-structure-tab,[data-result-tab])[aria-selected="true"]{
+  background:#fff;color:#211d19;box-shadow:0 1px 3px rgba(31,27,24,.12);
+}
+@media (hover:hover){
+  :is(.sky-card-hits-structure-tab,[data-result-tab])[aria-selected="false"]:hover{background:#fffaf4;color:#211d19}
+}
+:is(.sky-card-hits-structure-tab,[data-result-tab]):focus-visible{outline:2px solid #c9211e;outline-offset:1px}
 #skyFoundationResults[data-result-view="relationships"] > #skyFoundationConfigurations,#skyFoundationResults[data-result-view="configurations"] > #skyFoundationRelationships{display:none}
 #skyFoundationResults > #skyFoundationConfigurations{min-width:0;min-height:0;overflow:auto}
 .sky-configuration-empty{margin:0;padding:8px;color:#625b55;font:650 .78rem/1.4 system-ui,sans-serif}
