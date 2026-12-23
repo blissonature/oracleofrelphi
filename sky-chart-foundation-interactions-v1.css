@@ -544,7 +544,7 @@ html[data-sky-last-mode="comparison"] #skyFoundationFocus > .sky-chart-filter-ba
 [data-core-house-geometry] .sky-harmonic-stepper>input{font-size:.8rem;font-variant-numeric:tabular-nums}
 @media(max-width:620px){[data-core-house-geometry] .sky-harmonic-stepper{--sky-filter-height:44px;grid-template-columns:minmax(0,1fr) 26px}}
 [data-core-house-geometry] select{width:100%;min-width:0;font:inherit;padding:6px;border:1px solid #d5cbc0;border-radius:6px;background:white;color:inherit}
-[data-core-house-geometry] input[type=range]{width:100%;min-width:0;margin:0;accent-color:#332e2a;height:24px}
+[data-core-house-geometry] input[type=range]{width:100%;min-width:0;margin:0;accent-color:#c9211e;height:24px}
 [data-core-house-geometry] p{margin:0;font-size:inherit;line-height:inherit}
 [data-core-house-geometry] [data-learn-error]{color:#a31515}
 .sky-foundation-wheel [data-learn-angle]{cursor:grab;touch-action:none;pointer-events:all}

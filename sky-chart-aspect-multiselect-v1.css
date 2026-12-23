@@ -39,11 +39,11 @@
 .sky-chart-aspect-list-choices .sky-chart-aspect-matrix-choice>span{display:none}
 .sky-chart-aspect-matrix-choice input[type="checkbox"]{justify-self:center}
 .sky-chart-aspect-matrix-choice input[type="checkbox"]:disabled{opacity:.32;cursor:default}
-.sky-chart-aspect-filter input[type="checkbox"],.sky-chart-aspect-filter-popover input[type="checkbox"]{appearance:none!important;-webkit-appearance:none!important;position:relative;width:15px;height:15px;min-width:15px;margin:0;border:1px solid #211d19!important;border-radius:3px;background:#fff!important;color:#111!important;cursor:pointer;accent-color:transparent!important}
-.sky-chart-aspect-filter input[type="checkbox"]::after,.sky-chart-aspect-filter-popover input[type="checkbox"]::after{content:"";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#111;font:900 13px/13px Arial,sans-serif}
-.sky-chart-aspect-filter input[type="checkbox"]:checked::after,.sky-chart-aspect-filter-popover input[type="checkbox"]:checked::after{content:"✓"}
-.sky-chart-aspect-filter input[type="checkbox"]:indeterminate::after,.sky-chart-aspect-filter-popover input[type="checkbox"]:indeterminate::after{content:"−";font-size:14px}
-.sky-chart-aspect-filter input[type="checkbox"]:focus-visible,.sky-chart-aspect-filter-popover input[type="checkbox"]:focus-visible{outline:2px solid #625a52;outline-offset:2px}
+:is(.sky-chart-aspect-filter,.sky-chart-aspect-filter-popover,.sky-chart-configuration-section) input[type="checkbox"]{appearance:none!important;-webkit-appearance:none!important;position:relative;width:15px;height:15px;min-width:15px;margin:0;border:1px solid #211d19!important;border-radius:3px;background:#fff!important;color:#111!important;cursor:pointer;accent-color:transparent!important}
+:is(.sky-chart-aspect-filter,.sky-chart-aspect-filter-popover,.sky-chart-configuration-section) input[type="checkbox"]::after{content:"";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#111;font:900 13px/13px Arial,sans-serif}
+:is(.sky-chart-aspect-filter,.sky-chart-aspect-filter-popover,.sky-chart-configuration-section) input[type="checkbox"]:checked::after{content:"✓"}
+:is(.sky-chart-aspect-filter,.sky-chart-aspect-filter-popover,.sky-chart-configuration-section) input[type="checkbox"]:indeterminate::after{content:"−";font-size:14px}
+:is(.sky-chart-aspect-filter,.sky-chart-aspect-filter-popover,.sky-chart-configuration-section) input[type="checkbox"]:focus-visible{outline:2px solid #625a52;outline-offset:2px}
 .sky-chart-aspect-multiselect-hidden{display:none!important}
 .sky-chart-filter-house-system select,[data-house-system-filter]{appearance:none!important;-webkit-appearance:none!important;padding-right:32px!important;background-color:#fff!important;background-image:var(--sky-chart-filter-chevron)!important;background-repeat:no-repeat!important;background-position:right 10px center!important;background-size:15px 15px!important}
 .sky-foundation-ledger-angle-heading{padding:8px 12px 6px;border-top:1px solid rgba(31,27,24,.14);border-bottom:1px solid rgba(31,27,24,.08);background:#f1ece4;color:#4a433d;font:900 .62rem/1 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase}
