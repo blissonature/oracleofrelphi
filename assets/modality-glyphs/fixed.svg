@@ -1,3 +1,3 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Fixed">
-  <path d="M44 35V65M56 35V65M35 44H65M35 56H65" fill="none" stroke="#111111" stroke-width="3.671875" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M36 36H64V64H36ZM50 36V64M36 50H64" fill="none" stroke="#111111" stroke-width="3.671875" stroke-linejoin="round" stroke-linecap="round"/>
 </svg>
