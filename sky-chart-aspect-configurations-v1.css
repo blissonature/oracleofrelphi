@@ -58,7 +58,7 @@
 .sky-chart-configuration-title-choices>span:nth-child(2){color:#a21b18;background:rgba(201,33,30,.035)}
 .sky-chart-configuration-title-choices>span:nth-child(3){color:#1f55b4;background:rgba(36,98,208,.04)}
 .sky-chart-configuration-title-choices>span:nth-child(4){color:#654a87;background:rgba(101,74,135,.04)}
-.sky-chart-configuration-inevitable{
+.sky-aspect-inevitable{
   display:flex;
   align-items:center;
   gap:7px;
@@ -70,7 +70,7 @@
   cursor:pointer;
   font:750 .67rem/1.15 system-ui,sans-serif;
 }
-.sky-chart-configuration-inevitable input{margin:0}
+.sky-aspect-inevitable input{margin:0}
 .sky-chart-configuration-list{display:block}
 .sky-chart-configuration-choice{
   min-height:34px;
@@ -996,29 +996,7 @@
 }
 
 
-/* Boundary reminder: mirrors the Relationships Harmonic Window "show more" affordance. */
-.sky-configuration-inevitable-show-more{
-  appearance:none;
-  grid-column:1/-1;
-  width:100%;
-  box-sizing:border-box;
-  margin:0;
-  padding:9px 11px;
-  border:1px dashed rgba(31,27,24,.22);
-  border-radius:9px;
-  background:#fbf8f3;
-  color:#5f5750;
-  text-align:center;
-  cursor:pointer;
-  font:800 .66rem/1.25 system-ui,sans-serif;
-}
-.sky-configuration-inevitable-show-more:hover,
-.sky-configuration-inevitable-show-more:focus-visible{
-  outline:none;
-  border-color:rgba(31,27,24,.38);
-  background:#f6f0e8;
-  color:#29231e;
-}
+
 
 /* Learn uses the same result tiles and overlay, but the twelve signs are not
    fabricated Sky A/B placements. The full 66-line wheel stays quiet until focus. */
