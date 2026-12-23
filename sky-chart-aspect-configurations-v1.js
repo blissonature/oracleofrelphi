@@ -122,11 +122,7 @@ function resultVertexRecord(key){
   for(const [sourceKey,item] of resultSource(resultRead(sky))){if(!item||typeof item!=='object'||Array.isArray(item))continue;const canonical=resultCanonical(sourceKey,item);if(canonical!==id)continue;const value=resultLongitude(item);if(Number.isFinite(value)){const sign=Math.floor(resultNorm(value)/30),house=resultHouseFor(sky,id,item);return{sky,id,value,sign,house,label:placementLabel(id)}}}
   return null;
 }
-function resultSignColor(index){
-  const palette=window.RelphiSkyWheelSpec?.COLORS;
-  const fallback=['#e53935','#f06b32','#f39a2e','#f5be3d','#f1dc43','#a9cf46','#43a85b','#2ca69b','#3285c7','#5961c8','#8c4fb4','#bd438e'];
-  const n=Math.trunc(Number(index));return n>=0&&n<12?(Array.isArray(palette)&&palette.length>=12?palette[n]:fallback[n]):'#777';
-}
+function resultSignColor(index){return window.RelphiRelationshipGlyphTemplates.signColor(index)}
 function resultHouseColor(house){
   const colors=window.RelphiHouseMedallion?.colors;
   const n=Math.trunc(Number(house));return n>=1&&n<=12&&Array.isArray(colors)&&colors.length>=12?colors[n-1]:'#777';
