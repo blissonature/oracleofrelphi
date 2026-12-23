@@ -144,6 +144,9 @@ function renderPopover(){
       if(aspect){const row=matrixRow(aspect.id,aspect.label,false,aspect.angle);list.appendChild(row)}
     });
   });
+  const inevitable=document.createElement('label');inevitable.className='sky-chart-configuration-inevitable';
+  const input=document.createElement('input');input.type='checkbox';input.dataset.configurationInevitable='true';input.setAttribute('aria-label','Inevitable');input.checked=window.RelphiAspectConfigurations?.inevitable?.()===true;
+  inevitable.append(input,document.createTextNode('Inevitable'));list.append(inevitable);
   body.replaceChildren(list);
   window.dispatchEvent(new Event('relphi:sky-aspect-filter-rendered'));
 }
@@ -166,6 +169,7 @@ function renderClosedSummary(owner){
   }else summary.replaceChildren(choice('all','all','All aspects in all relationship scopes',true),...scopes.map(scope=>choice(scope.id,'all',`All aspects in ${scope.label}`,true)));
 }
 function updateInputs(){
+  const inevitable=popover()?.querySelector('[data-configuration-inevitable]');if(inevitable)inevitable.checked=window.RelphiAspectConfigurations?.inevitable?.()===true;
   const toggle=popover()?.querySelector('[data-learn-aspect-step-toggle]');if(toggle)toggle.checked=learnStepMode;
   const label=control()?.querySelector('[data-learn-aspect-step-label]');if(label){const current=ASPECTS.find(a=>state.learn.has(a.id)&&LEARN_IDS.includes(a.id));label.textContent=current?current.label+' · '+current.angle+'°':'';}
   document.querySelectorAll('[data-sky-by-sign]').forEach(input=>{
