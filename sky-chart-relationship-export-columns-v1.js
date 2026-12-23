@@ -121,7 +121,7 @@ function context(s){
   return[String(p.location||''),d].filter(Boolean).join(' · ');
 }
 const safe=v=>String(v).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,48)||'sky';
-const fileName=()=>`${safe(name('A'))}${present('B')?'-vs-'+safe(name('B')):''}-relationships-${new Date().toISOString().slice(0,16).replace(/[-:T]/g,'')}.png`;
+const fileName=()=>`${safe(name('A'))}${present('B')?'-vs-'+safe(name('B')):''}-aspects-${new Date().toISOString().slice(0,16).replace(/[-:T]/g,'')}.png`;
 
 function slot(row,side){
   const explicit=String(row.dataset[side+'Sky']||'').toUpperCase();
@@ -334,7 +334,7 @@ async function waitImgs(root){
 async function build(){
   install();
   const rows=visibleRows();
-  if(!rows.length)throw Error('No relationships match the current filters.');
+  if(!rows.length)throw Error('No aspects match the current filters.');
   const cols=Math.ceil(rows.length/ROWS);
   const width=PAD*2+cols*W+(cols-1)*GAP;
   const host=document.createElement('div'),sheet=document.createElement('div');
@@ -342,7 +342,7 @@ async function build(){
   document.body.appendChild(host);
   sheet.className='rex-sheet';
   sheet.style.width=width+'px';
-  sheet.innerHTML=`<div class="rex-title"><h1>${esc(name('A'))}${present('B')?' ↔ '+esc(name('B')):''} — Relationships</h1><p>Current relationship export · selected display · timing · Tarot correspondences · isolated aspect geometry</p></div><div class="rex-context"><span><b>${esc(name('A'))}</b>${context('A')?' · '+esc(context('A')):''}</span>${present('B')?`<span><b>${esc(name('B'))}</b>${context('B')?' · '+esc(context('B')):''}</span>`:''}</div><div class="rex-head"><strong>Relationships</strong><em>${esc(rows.length+' shown')}</em></div>`;
+  sheet.innerHTML=`<div class="rex-title"><h1>${esc(name('A'))}${present('B')?' ↔ '+esc(name('B')):''} · Aspects</h1><p>Current aspect export · selected display · timing · Tarot correspondences · isolated aspect geometry</p></div><div class="rex-context"><span><b>${esc(name('A'))}</b>${context('A')?' · '+esc(context('A')):''}</span>${present('B')?`<span><b>${esc(name('B'))}</b>${context('B')?' · '+esc(context('B')):''}</span>`:''}</div><div class="rex-head"><strong>Aspects</strong><em>${esc(rows.length+' shown')}</em></div>`;
   const filter=summary();
   if(filter){
     const n=document.createElement('div');
@@ -409,7 +409,7 @@ async function run(button){
   }
   busy=true;
   button.disabled=true;
-  status('Preparing compact Relationships PNG…');
+  status('Preparing compact Aspects PNG…');
   let built;
   try{
     built=await build();
