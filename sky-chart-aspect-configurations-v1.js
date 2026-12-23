@@ -1043,7 +1043,7 @@ function start(){
   document.addEventListener('change',handleChange,true);
   window.addEventListener('relphi:sky-results-view-changed',event=>{if(event.detail?.view==='relationships'){clearPatternHighlight();clearPeerHighlight()}});
   window.addEventListener('relphi:sky-experience-changed',schedule);
-  window.addEventListener('relphi:relationship-display-changed',()=>{if(learnMode())renderResultsPanel()});
+  // Display changes are applied in place by the shared relationship display owner.
   window.addEventListener('relphi:sky-filter-wheel-focus-changed',receiveConfigurationFocus);
   window.addEventListener('relphi:sky-foundation-filter-changed',receiveConfigurationWheelFilter);
   window.addEventListener('relphi:sky-foundation-clear-selection',()=>{
@@ -1061,6 +1061,8 @@ function start(){
   ['relphi:sky-inevitable-changed','relphi:sky-aspect-filter-rendered','relphi:sky-foundation-ready','relphi:sky-intrasky-relationships-ready','relphi:sky-intrasky-b-relationships-ready','relphi:sky-harmonic-window-visibility-changed','relphi:sky-orb-limit-changed','relphi:sky-b-removed','relphi:sky-b-restored','relphi:saved-sky-loaded'].forEach(name=>window.addEventListener(name,schedule));
   new MutationObserver(records=>{
     const relevant=records.some(record=>{
+      // Embedded tiles are projections, not graph inputs. Never rebuild on their mutations.
+      if(!record.target.closest?.('#skyFoundationRelationshipList'))return false;
       if(record.type==='attributes')return record.target instanceof Element&&record.target.matches('.sky-foundation-relationship-row');
       if(record.type!=='childList')return false;
       return [...record.addedNodes,...record.removedNodes].some(node=>node instanceof Element&&(node.matches?.('.sky-foundation-relationship-row')||node.querySelector?.('.sky-foundation-relationship-row')));
