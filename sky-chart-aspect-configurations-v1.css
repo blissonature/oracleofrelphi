@@ -241,7 +241,7 @@
 .sky-foundation-relationship-row.is-configuration-result-peer{
   position:relative;
   z-index:2;
-  box-shadow:inset 0 0 0 2px rgba(31,27,24,.34),0 2px 8px rgba(31,27,24,.07);
+  border:var(--sky-core-tile-border,1px solid rgba(31,27,24,.15));
 }
 .sky-chart-configuration-overlay.is-result-focus .sky-chart-configuration-line{opacity:.12}
 .sky-chart-configuration-overlay.is-result-focus .sky-chart-configuration-line.is-configuration-result-line{
