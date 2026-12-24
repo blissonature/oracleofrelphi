@@ -5,7 +5,7 @@ const browser=await chromium.launch();
 const url=process.env.RELPHI_TEST_URL||'http://127.0.0.1:8000/sky-chart.html';
 const duration=Number(process.env.RELPHI_IDLE_MS||5000);
 const signs=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
-const raw={Sun:195,Moon:118.42,Mercury:267.1,Venus:169.88,Mars:167.87,Jupiter:146.8,Saturn:235.57,Uranus:254.85,Neptune:271.02,Pluto:213.88,Ascendant:168.38,Descendant:348.38,Midheaven:76.28,IC:256.28,Chiron:26.3,'North Node':40.3,'South Node':220.3,Lilith:44.23,'Part of Fortune':244.97,Vertex:330.33};
+const raw={Sun:0,Moon:60,Mercury:267.1,Venus:210,Mars:167.87,Jupiter:146.8,Saturn:235.57,Uranus:254.85,Neptune:271.02,Pluto:213.88,Ascendant:168.38,Descendant:348.38,Midheaven:76.28,IC:256.28,Chiron:26.3,'North Node':40.3,'South Node':220.3,Lilith:44.23,'Part of Fortune':244.97,Vertex:330.33};
 const cusps=Array.from({length:12},(_,i)=>(168.38+i*30)%360);
 const sky={name:'Static test sky',houseSystem:'equal-house',houseCusps:cusps,calcProfile:{houseCusps:cusps,houseSystem:'equal-house'},placements:Object.fromEntries(Object.entries(raw).map(([name,longitude])=>[name,{name,longitude,sign:signs[Math.floor(longitude/30)],degree:Math.floor(longitude%30),minute:Math.floor(longitude%1*60),second:0}]))};
 try{
@@ -30,15 +30,20 @@ try{
   await page.waitForFunction(()=>document.querySelector('#skyFoundationRoot')?.getAttribute('aria-busy')==='false'&&document.querySelector('#skyFoundationWheelMount svg'),{timeout:30000});
   const session=await page.context().newCDPSession(page);await session.send('Performance.enable');
   const metric=async()=>Object.fromEntries((await session.send('Performance.getMetrics')).metrics.map(x=>[x.name,x.value]));
-  const sample=async(label)=>{
+  const sample=async(label,ms=duration)=>{
    await page.waitForTimeout(3500);
    await page.evaluate(()=>window.__idleProfile.reset());
    const before=await metric();
-   await page.waitForTimeout(duration);
+   await page.waitForTimeout(ms);
    const after=await metric();
    const data=await page.evaluate(()=>window.__idleProfile.report());
    const top=Object.fromEntries(Object.entries(data).map(([key,values])=>[key,Object.entries(values).sort((a,b)=>b[1]-a[1]).slice(0,18)]));
-   console.log('IDLE_PROFILE',JSON.stringify({mode,width,label,duration,taskSeconds:after.TaskDuration-before.TaskDuration,scriptSeconds:after.ScriptDuration-before.ScriptDuration,layoutCount:after.LayoutCount-before.LayoutCount,top,errors}));
+   console.log('IDLE_PROFILE',JSON.stringify({mode,width,label,duration:ms,taskSeconds:after.TaskDuration-before.TaskDuration,scriptSeconds:after.ScriptDuration-before.ScriptDuration,layoutCount:after.LayoutCount-before.LayoutCount,top,errors}));
+   const rafs=Object.values(data.raf).reduce((sum,n)=>sum+n,0);
+   assert.ok(rafs<=2,`${mode} ${label}: static chart still schedules ${rafs} animation callbacks`);
+   assert.ok(after.LayoutCount-before.LayoutCount<=2,`${mode} ${label}: repeated idle layout`);
+   assert.ok(after.TaskDuration-before.TaskDuration<ms/1000*.05,`${mode} ${label}: idle main-thread work exceeds 5%`);
+   assert.deepEqual(errors,[],'No uncaught application errors');
   };
   await sample('startup');
   const rows=page.locator('.sky-foundation-relationship-row:visible');
@@ -50,9 +55,17 @@ try{
    if(!(await selector.evaluate(n=>n.open)))await selector.locator('summary').click();
    const master=panel.locator('[data-configuration-row="all"] [data-configuration-scope="all"]');
    await master.check();
-   const summary=panel.locator('.sky-configuration-result-summary').first();
+   const yod=panel.locator('[data-configuration-type="yod"].sky-configuration-result-tile');
+   await yod.waitFor({state:'visible'});
+   await page.locator('#skyResultsRelationshipsTab').click();
+   const nonMajor=await page.locator('#skyFoundationRelationshipList>.sky-foundation-relationship-row:visible').evaluateAll(rows=>rows.filter(row=>!['conjunction','opposition','trine','square','sextile'].includes(row.dataset.aspect)).map(row=>row.dataset.aspect));
+   assert.deepEqual(nonMajor,[],'Major-only Focus must exclude all minor and harmonic native Aspects even with every configuration selected');
+   await page.locator('#skyResultsConfigurationsTab').click();
+   const summary=yod.locator('.sky-configuration-result-summary');
    await summary.click({timeout:15000});
-   const embedded=panel.locator('[data-configuration-aspect]').first();
+   const minorConstituents=yod.locator('[data-configuration-aspect][data-aspect="quincunx"]:visible');
+   assert.equal(await minorConstituents.count(),2,'Yod still shows both constituent quincunxes');
+   const embedded=minorConstituents.first();
    await embedded.click();
    const strip=embedded.locator('.inline-rel-progressive-strip');
    await strip.waitFor({state:'visible'});
@@ -66,7 +79,7 @@ try{
    assert.equal(geometry.containerName,'relphi-relationships');
    assert.ok(geometry.shown>=7,'All seven tokens visible');
    if(geometry.width<=560)assert.ok(geometry.stacked&&!geometry.overflow,'Embedded progressive strip must stack without overflow');
-   await sample('configuration constituent expanded');
+   await sample('configuration constituent expanded',width===390?60000:duration);
   }
   await page.close();
  }

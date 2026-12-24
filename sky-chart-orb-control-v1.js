@@ -86,8 +86,9 @@
     let hiddenByHarmonicWindow=0;
     rows.forEach(row=>{
       const phase=phaseFromRow(row),hiddenByOrb=row.dataset.bySignOnly==='true'||!Number.isFinite(phase)||phase>limit,hiddenByWheel=wheelIndexes&&!wheelIndexes.has(String(row.dataset.relationIndex));
-      const hiddenByOther=row.classList.contains('sky-chart-filter-hidden')||row.classList.contains('sky-chart-multiselect-hidden')||row.classList.contains('sky-chart-house-multiselect-hidden')||row.classList.contains('sky-chart-aspect-multiselect-hidden')||row.classList.contains('sky-chart-sign-filter-hidden')||row.classList.contains('sky-foundation-single-sky-cross-hidden');
-      if(hiddenByOrb&&!hiddenByWheel&&!hiddenByOther)hiddenByHarmonicWindow+=1;
+      const hiddenByOther=row.classList.contains('sky-chart-filter-hidden')||row.classList.contains('sky-chart-multiselect-hidden')||row.classList.contains('sky-chart-house-multiselect-hidden')||row.classList.contains('sky-chart-sign-filter-hidden')||row.classList.contains('sky-foundation-single-sky-cross-hidden');
+      const aspectHidden=row.classList.contains('sky-chart-aspect-multiselect-hidden');
+      if(hiddenByOrb&&!hiddenByWheel&&!hiddenByOther&&!aspectHidden)hiddenByHarmonicWindow+=1;
       // A wheel focus dims nonmatching aspect lines. It must never hide them:
       // users need to be able to tap a different line to replace the focus.
       // Selection/hover must not make the SVG layer disappear. A line's
@@ -96,7 +97,9 @@
       const lineEligible=!hiddenByOrb&&!hiddenByOther;
       if(lineEligible)lineVisibleKeys.add(identity(row));
       // Wheel focus must not hide relationship tiles; it only highlights one.
-      const visible=lineEligible;
+      // The matrix can allow a configuration's wheel geometry without adding its
+      // excluded aspect types to the native Aspects list.
+      const visible=lineEligible&&!aspectHidden;
       row.classList.toggle('sky-chart-orb-hidden',hiddenByOrb);if(row.hidden!==!visible)row.hidden=!visible;
       // Focused rows are CSS-hidden, too; do not expose them to screen readers.
       const temporarilyExcluded=row.classList.contains('is-wheel-selection-excluded');
@@ -117,7 +120,7 @@
       // Use canonical endpoint identity as fallback. A focus click must not
       // turn the entire aspect layer off merely because no row key matched.
       const counterpart=key?rowsByIndex.get(key):null;
-      const eligible=counterpart?lineVisibleKeys.has(key):
+      const eligible=counterpart?lineVisibleKeys.has(key)&&!line.classList.contains('sky-chart-aspect-multiselect-hidden'):
         !['sky-chart-filter-hidden','sky-chart-multiselect-hidden','sky-chart-house-multiselect-hidden',
           'sky-chart-aspect-multiselect-hidden','sky-chart-sign-filter-hidden','sky-foundation-single-sky-cross-hidden']
           .some(name=>line.classList.contains(name)) &&

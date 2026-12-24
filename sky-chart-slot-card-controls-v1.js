@@ -93,7 +93,7 @@
       });
       heading.appendChild(remove);
     }
-    if(remove)remove.hidden=!present;
+    if(remove&&remove.hidden===present)remove.hidden=!present;
   }
 
   function dismissUndo(){
@@ -287,7 +287,8 @@
       });
       heading.appendChild(close);
     }
-    close.hidden=document.documentElement.dataset.skyLastMode==='learn';
+    const hidden=document.documentElement.dataset.skyLastMode==='learn';
+    if(close.hidden!==hidden)close.hidden=hidden;
   }
   function syncSwap(){
     const button=document.getElementById('skyComparisonSwap');if(!button)return;

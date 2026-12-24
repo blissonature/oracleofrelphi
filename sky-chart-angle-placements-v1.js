@@ -168,8 +168,7 @@
           if (!angle) {if(row.style.order!=='0')row.style.order='0';return;}
           found = true;
           const position = ANGLES.findIndex(entry => entry.id === angle.id);
-          const order=String(1001+position);
-          if(row.style.order!==order)row.style.order=order;
+          if(row.style.order!==String(1001 + position)) row.style.order = String(1001 + position);
           row.dataset.placement = angle.id;
           row.dataset.anglePlacement = angle.id;
           row.dataset.canonicalLedgerIdentity = angle.id;
