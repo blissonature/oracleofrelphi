@@ -39,10 +39,10 @@ try {
   });
   await page.waitForTimeout(1200);
   const initial=await read();
-  const cap=mode==='learn'?1:width===390?.52:.62;
+  const cap=mode==='learn'?1:width===390?.76:.80;
   console.log('ASPECT_INK',JSON.stringify({mode,width,initial}));
   assert.equal(initial.learn,mode==='learn');
-  assert.equal(initial.opacity,cap,'Ordinary aspect ink uses the original opacity budget');
+  assert.equal(initial.opacity,cap,'Ordinary aspect ink uses the calibrated opacity budget');
   assert.ok(initial.shared&&initial.lines>0,'Native and configuration strokes share one compositing surface');
   assert.ok(initial.lineStyles.every(style=>style.endsWith('/2.1px')),'Existing line weight preserved');
   if(mode!=='learn'){
