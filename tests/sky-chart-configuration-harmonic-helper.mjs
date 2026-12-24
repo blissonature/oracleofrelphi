@@ -59,7 +59,7 @@ try{
     if(!remaining.length){assert.equal(await helper.isVisible(),false);break;}
     const next=Math.max(Math.floor(before.current)+1,Math.ceil(Math.min(...remaining.map(p=>p.phase))-1e-8));
     assert.ok(await helper.isVisible(),'Reveal helper visible for remaining matches');
-    assert.equal(await helper.evaluate(n=>getComputedStyle(n).borderTopStyle),'dashed');
+    assert.ok(await helper.evaluate(n=>getComputedStyle(n).borderTopStyle===(n.matches(':hover,:focus-visible')?'solid':'dashed')),'Helper border follows its shared resting and interactive styles');
     assert.equal(await helper.textContent(),remaining.length+' more beyond '+Number(before.current.toFixed(2))+'° · Increase to '+next+'°');
     if(width===390){
       const bounds=await helper.boundingBox();assert.ok(bounds.x>=0&&bounds.x+bounds.width<=width+1,'Helper fits mobile viewport');
