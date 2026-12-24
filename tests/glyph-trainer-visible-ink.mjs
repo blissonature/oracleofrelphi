@@ -14,6 +14,9 @@ try{
    },selector,{timeout:45000});
    const failures=await page.locator(selector).evaluateAll(svgs=>svgs.flatMap(svg=>{
     const art=svg.querySelector('.relphi-canonical-glyph');
+    const surround=getComputedStyle(svg.parentElement);
+    if(surround.backgroundColor!=='rgba(0, 0, 0, 0)'||surround.borderRadius!=='0px'||parseFloat(surround.borderTopWidth)>0)
+     return [{identity:svg.getAttribute('aria-label'),surround:'Unexpected outer frame'}];
     const bubble=svg.querySelector('.relphi-glyph-bubble>circle');
     const bg=getComputedStyle(bubble).fill;
     const nodes=art.matches('text')?[art]:[...art.querySelectorAll('path,circle,ellipse,rect,polygon,polyline,line,text')];
