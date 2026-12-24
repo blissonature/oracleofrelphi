@@ -159,37 +159,6 @@
       core.querySelector('.sky-core-tabs').after(core.querySelector('[data-core-where]'));
       const lab=core.querySelector('[data-core-house-geometry]'),system=lab.querySelector('[data-learn-system]');
       for(const [value,label] of Object.entries(window.RelphiHouseSystems.systems)){const option=document.createElement('option');option.value=value;option.textContent=label;system.appendChild(option)}
-      // Range pointer interaction has one owner. Native keyboard input still
-      // uses the input event below; native pointer defaults are suppressed.
-      const rangeSelector='input[type="range"]';
-      function scrubRange(range,event){
-        const rect=range.getBoundingClientRect(),inset=8;
-        const fraction=Math.max(0,Math.min(1,(event.clientX-rect.left-inset)/Math.max(1,rect.width-2*inset)));
-        const min=Number(range.min),max=Number(range.max),step=Number(range.step);
-        const value=Math.max(min,Math.min(max,min+Math.round((max-min)*fraction/step)*step));
-        const previous=range.value;range.value=String(value);
-        if(range.value!==previous)range.dispatchEvent(new Event('input',{bubbles:true}));
-      }
-      lab.addEventListener('pointerdown',event=>{
-        const range=event.target.closest(rangeSelector);
-        if(!range||!event.isPrimary||event.button!==0)return;
-        event.preventDefault();
-        range.focus({preventScroll:true});
-        range.setPointerCapture(event.pointerId);
-        scrubRange(range,event);
-      });
-      lab.addEventListener('pointermove',event=>{
-        const range=event.target.closest(rangeSelector);
-        if(!range?.hasPointerCapture(event.pointerId))return;
-        if(event.pointerType==='mouse'&&!(event.buttons&1)){range.releasePointerCapture(event.pointerId);return}
-        scrubRange(range,event);
-      });
-      lab.addEventListener('pointerup',event=>{
-        const range=event.target.closest(rangeSelector);
-        if(!range?.hasPointerCapture(event.pointerId))return;
-        scrubRange(range,event);
-        range.releasePointerCapture(event.pointerId);
-      });
       lab.addEventListener('input',event=>{
         const target=event.target,startup=window.RelphiSkyStartupMode;
         if(target.matches('[data-learn-relationship-mode]'))startup.setLearnRelationshipMode(target.value);
