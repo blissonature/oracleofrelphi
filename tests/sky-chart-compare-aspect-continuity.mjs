@@ -17,6 +17,15 @@ try{
   const ready=async mode=>page.waitForFunction(mode=>window.RelphiSkyStartupMode.readMode()===mode&&document.querySelector('#skyFoundationRoot')?.getAttribute('aria-busy')==='false',mode);
   const a=page.locator('#skyFoundationA'),b=page.locator('#skyFoundationB'),editorB=b.locator('.sky-where-when-editor');
   const invite=a.locator('[data-card-compare-moment]');
+  const showInvite=async()=>{
+    if(!(await invite.isVisible())){
+      const whereTab=a.locator('[data-sky-drawer-tab="where"]');
+      if(await whereTab.getAttribute('aria-expanded')!=='true')await act(whereTab);
+      const cancel=a.locator('[data-ww-action="cancel"]');
+      if(await cancel.isVisible())await act(cancel);
+    }
+    await invite.waitFor({state:'visible'});
+  };
   const menu=page.locator('#skyChartAspectPopover'),toggle=page.locator('[data-aspect-filter-toggle]');
   const cell=(scope,type)=>menu.locator(`[data-aspect-matrix-scope="${scope}"][data-aspect-matrix-aspect="${type}"]`);
   const master=cell('all','all'),inevitable=menu.locator('[data-aspect-inevitable]');
@@ -29,10 +38,10 @@ try{
   const settled=async()=>page.waitForTimeout(700);
   const hidden=async stage=>{await settled();const actual=await read();console.log(width,stage,JSON.stringify(actual));assert.ok(actual.total>0&&actual.fixed>0,'Non-vacuous wheel geometry and fixed oppositions');assert.equal(actual.shown,0,stage+' must have zero visible lines');};
   await ready('learn');
-  await act(page.locator('[data-core-explore]'));
+  await act(page.locator('button[data-sky-experience="single"]'));
   await a.locator('[data-sky-quick-search]').fill('Fixture Natal');
   await act(a.locator('[data-quick-sky="fixture-a"]'));
-  await ready('single');await invite.waitFor({state:'visible'});
+  await ready('single');await showInvite();
   await settled();assert.ok((await read()).shown>0,'Initially renders aspects');
   await act(toggle);await menu.waitFor({state:'visible'});
   await master.check();await master.uncheck();
@@ -51,8 +60,8 @@ try{
   await master.check();await settled();assert.ok((await read()).shown>0);assert.equal((await read()).fixedShown,0);
   await master.uncheck();await hidden('Compare/B editor/all off again');
   await act(toggle);
-  await act(page.locator('[data-sky-experience="learn"]'));await ready('learn');await editorB.waitFor({state:'detached'});
-  await act(page.locator('[data-sky-experience="single"]'));await ready('single');await invite.waitFor({state:'visible'});await hidden('Cancel B');
+  await act(page.locator('button[data-sky-experience="learn"]'));await ready('learn');await editorB.waitFor({state:'detached'});
+  await act(page.locator('button[data-sky-experience="single"]'));await ready('single');await showInvite();await hidden('Cancel B');
   await act(invite);await ready('comparison');await editorB.waitFor({state:'visible'});await hidden('Reopen B');
   await b.locator('[data-sky-quick-search]').fill('Fixture Transit');await act(b.locator('[data-quick-sky="fixture-b"]'));
   await editorB.waitFor({state:'detached'});await page.waitForFunction(()=>window.RelphiSkyStartupMode.hasStoredSkyB()&&document.querySelector('#skyFoundationRoot')?.getAttribute('aria-busy')==='false');
