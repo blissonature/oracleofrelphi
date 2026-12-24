@@ -19,10 +19,11 @@ try{
       if(command==='copy'){window.__compareCopiedText=document.querySelector('textarea[aria-hidden="true"]')?.value||'';return true;}
       return original(command,...args);
     };
-    window.htmlToImage={toBlob:async node=>{
-      window.__compareExportText=[...node.querySelectorAll('.rex-title,.rex-context,.rex-summary,.rex-concepts strong,.rex-card small')].map(n=>n.textContent).join(' ');
-      return new Blob(['png'],{type:'image/png'});
-    }};
+    // Observe the assembled export DOM without substituting the image renderer.
+    new MutationObserver(()=>{
+      const node=document.querySelector('.rex-sheet');
+      if(node)window.__compareExportText=[...node.querySelectorAll('.rex-title,.rex-context,.rex-summary,.rex-concepts strong,.rex-card small')].map(n=>n.textContent).join(' ');
+    }).observe(document,{childList:true,subtree:true});
   });
   await page.goto(process.env.RELPHI_TEST_URL||'http://127.0.0.1:8000/sky-chart.html',{waitUntil:'domcontentloaded'});
   const act=async l=>mobile?l.tap():l.click();
@@ -70,7 +71,8 @@ try{
     const download=page.waitForEvent('download',{timeout:30000});
     await act(page.locator('#skyChartRelationshipsExport'));await download;
     const png=await page.evaluate(()=>window.__compareExportText);
-    assert.ok(png?.includes('Aspects'));
+    console.log(width,'PNG composition',compare,String(png||'').slice(0,400));
+    assert.ok(png?.includes('Aspects'),'Assembled PNG composition captured');
     if(compare)assert.match(png,/Sky [AB]'s/);else assert.doesNotMatch(png,/Sky [AB]|A↔A/);
   };
   const hidden=async stage=>{await settled();const actual=await read();console.log(width,stage,JSON.stringify(actual));assert.ok(actual.total>0&&actual.fixed>0,'Non-vacuous wheel geometry and fixed oppositions');assert.equal(actual.shown,0,stage+' must have zero visible lines');};
