@@ -5,7 +5,7 @@ const SIGNS=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio',
 const placement=(name,longitude)=>{const value=((longitude%360)+360)%360,sign=Math.floor(value/30),within=value-sign*30,degree=Math.floor(within),minute=Math.floor((within-degree)*60);return{name,longitude:value,sign:SIGNS[sign],degree,minute,second:0}};
 function sample(name,offset,profile){
   const asc=(168.38+offset)%360,cusps=Array.from({length:12},(_,index)=>(asc+index*30)%360);
-  const raw={Sun:195,Moon:118.42,Mercury:206.17,Venus:169.88,Mars:167.87,Jupiter:307.15,Saturn:235.57,Uranus:254.85,Neptune:271.02,Pluto:213.88,Ascendant:168.38,Midheaven:76.28};
+  const raw={Sun:0,Moon:60,Mercury:267.1,Venus:210,Mars:167.87,Jupiter:146.8,Saturn:235.57,Uranus:254.85,Neptune:271.02,Pluto:213.88,Ascendant:168.38,Descendant:348.38,Midheaven:76.28,IC:256.28,Chiron:26.3,"North Node":40.3,"South Node":220.3,Lilith:44.23,"Part of Fortune":244.97,Vertex:330.33};
   return{name,houseSystem:'equal-house',houseCusps:cusps,calcProfile:{...profile,houseCusps:cusps,houseSystem:'equal-house'},placements:Object.fromEntries(Object.entries(raw).map(([key,value])=>[key,placement(key,value+offset)]))};
 }
 const skyA=sample('Alpha sky',0,{dateTime:'1985-10-08T04:37',instant:'1985-10-08T08:37:00.000Z',location:'Malden, Massachusetts, United States',locationQuery:'Malden, MA',timeZone:'America/New_York',latitude:42.4251,longitude:-71.0662});
@@ -51,6 +51,7 @@ try {
    if(!(await selector.evaluate(n=>n.open)))await selector.locator('summary').click();
    const all=selector.locator('[data-configuration-row="all"] [data-configuration-scope="all"]');
    await all.check();
+   await wheel.locator('[data-layer="configurations"] .sky-chart-configuration-line').first().waitFor({state:"attached",timeout:15000});
    await page.waitForTimeout(900);
    const config=await read();
    console.log('CONFIGURATION_INK',JSON.stringify({mode,width,config}));
