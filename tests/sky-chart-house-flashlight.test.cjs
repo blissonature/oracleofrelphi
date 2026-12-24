@@ -37,7 +37,7 @@ test('flashlight derives cusps from the rendered sectors and uses the authoritat
  assert.match(source,/'data-house-cusp-start':String\(norm\(start\)\)/);
  assert.match(source,/'data-house-cusp-end':String\(norm\(end\)\)/);
  assert.match(controller,/data-house-cusp-start/);
- assert.match(controller,/relphi:sky-foundation-filter-changed/);
+ assert.match(controller,/relphi:sky-wheel-focus-projected/);
  assert.match(controller,/relphi:sky-foundation-ready/);
  assert.doesNotMatch(controller,/addEventListener\('pointer(?:over|out)'/);
  assert.match(controller,/setFocus\(event.detail\?\.state\)/);
