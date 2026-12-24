@@ -153,11 +153,11 @@
     scopes.setAttribute('role', 'group');
     scopes.setAttribute('aria-label', 'Relationship scopes');
     SCOPES.forEach(scope => scopes.appendChild(scopeCheckbox(scope)));
-    if(window.RelphiSkyStartupMode.compareMode())body.appendChild(scopes);
+    if(window.RelphiSkyStartupMode.hasComparisonSky())body.appendChild(scopes);
 
     const list = document.createElement('div');
     list.className = 'sky-chart-aspect-list';
-    list.dataset.aspectList = 'combined';list.dataset.compare=String(window.RelphiSkyStartupMode.compareMode());
+    list.dataset.aspectList = 'combined';list.dataset.compare=String(window.RelphiSkyStartupMode.hasComparisonSky());
 
     const header = document.createElement('div');
     header.className = 'sky-chart-aspect-list-header';

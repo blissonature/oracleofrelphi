@@ -32,7 +32,7 @@
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot',"'":'&#39;'}[c]));
   function read(slot){try{return JSON.parse(window.RelphiSkyWorkingStorage.getItem(slot==='A'?'relphiSkyChartA':'relphiSkyChartB')||'null')}catch(_){return null}}
   function safeName(value,fallback){return String(value||fallback).trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,48)||fallback}
-  function rawSkyName(slot){const value=read(slot)||{},m=value.metadata&&typeof value.metadata==='object'?value.metadata:{};return m.savedSkyName||value.name||value.displayName||value.skyName||value.title||`Sky ${slot}`}
+  function rawSkyName(slot){const value=read(slot)||{},m=value.metadata&&typeof value.metadata==='object'?value.metadata:{};return m.savedSkyName||value.name||value.displayName||value.skyName||value.title||window.RelphiSkyStartupMode.slotLabel(slot)}
   function resolvedSkyName(slot){
     const value=read(slot);
     try{const name=window.RelphiSkyCardTitle?.nameFor?.(slot,value);if(String(name||'').trim())return String(name).trim()}catch(_){}
@@ -139,7 +139,7 @@
     if(!origin)return'';
     const label=cleanLabel(origin.label||origin.value);
     if(!label)return'';
-    const sky=window.RelphiSkyStartupMode.compareMode()&&['A','B'].includes(origin.sky)?'Sky '+origin.sky:'';
+    const sky=window.RelphiSkyStartupMode.hasComparisonSky()&&['A','B'].includes(origin.sky)?'Sky '+origin.sky:'';
     return 'Selected: '+[sky,label].filter(Boolean).join(' · ');
   }
   function wheelContextSummary(){

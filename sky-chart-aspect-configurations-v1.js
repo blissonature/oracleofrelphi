@@ -131,7 +131,7 @@ function resultPoint(value,radius=47){const angle=(resultNorm(value)-180)*Math.P
 function placementLabel(id){return PLACEMENT_SYMBOLS[id]||window.RelphiGlyphRegistry?.get?.(id)?.fallback||String(id||'').replace(/-/g,' ')}
 function placementWord(id){const entry=window.RelphiGlyphRegistry?.get?.(id)||window.RelphiGlyphRegistry?.resolve?.(id);return entry?.name||String(id||'').replace(/-/g,' ').replace(/\b\w/g,letter=>letter.toUpperCase())}
 function vertexLabel(key){const [sky,id]=String(key||'').split(':');return{sky,id,label:placementLabel(id)}}
-function patternScopeLabel(pattern){const scope=patternScope(pattern);return scope==='signs'?(learnAngleMode()?'By angle':'By sign'):SCOPES.find(item=>item.id===scope)?.label||scope}
+function patternScopeLabel(pattern){const scope=patternScope(pattern);return scope==='signs'?(learnAngleMode()?'By angle':'By sign'):window.RelphiSkyStartupMode.scopeTitle(SCOPES.find(item=>item.id===scope)?.label||scope)}
 function structureText(pattern){return CONFIG_STRUCTURE[pattern.type]||'a compound aspect pattern'}
 function configurationFunction(key){
   const item=vertexLabel(key),meaning=CONFIG_PLACEMENT_MEANING[item.id]||'this function';
@@ -148,7 +148,7 @@ function configurationRoleDescription(key){
   const signs=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
   const sign=record&&Number.isInteger(record.sign)?signs[record.sign]:null;
   const house=record?.house;
-  return 'Sky '+info.sky+' '+placementWord(info.id)+(sign?' in '+sign:'')+(house?' (house '+house+')':'')+' ('+info.meaning+')';
+  return window.RelphiSkyStartupMode.placementPrefix(info.sky)+placementWord(info.id)+(sign?' in '+sign:'')+(house?' (house '+house+')':'')+' ('+info.meaning+')';
 }
 function configurationEdgePairs(pattern,aspect){
   return pattern.edges.filter(edge=>edge.aspect===aspect).map(edge=>[edge.left,edge.right]);
@@ -599,11 +599,11 @@ let configurationCopyTimer=0,configurationExportBusy=false,configurationExportLi
 function configurationVertexText(key){
   const record=resultVertexRecord(key),item=vertexLabel(key);
   if(learnVertex(key)&&record)return (learnAngleMode()?record.name+' · ':'')+CONFIG_SIGN_NAMES[record.sign]+' · H'+record.house;
-  if(!record)return 'Sky '+item.sky+' '+item.label;
+  if(!record)return window.RelphiSkyStartupMode.placementPrefix(item.sky)+item.label;
   const signNames=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
   const sign=Math.floor(resultNorm(record.value)/30),within=resultNorm(record.value)-sign*30,degree=Math.floor(within),minute=Math.floor((within-degree)*60+1e-7);
   const house=Number(record.house),houseText=Number.isFinite(house)&&house>=1&&house<=12?' · H'+Math.trunc(house):'';
-  return 'Sky '+item.sky+' '+item.label+' '+degree+'°'+String(minute).padStart(2,'0')+'′ '+signNames[sign]+houseText;
+  return window.RelphiSkyStartupMode.placementPrefix(item.sky)+item.label+' '+degree+'°'+String(minute).padStart(2,'0')+'′ '+signNames[sign]+houseText;
 }
 function serializeConfigurationPattern(pattern){
   const type=TYPE_MAP.get(pattern.type)?.label||pattern.type;
@@ -749,7 +749,7 @@ let patterns=[], inevitablePatterns=[], ceilingPatterns=null;
 let queued=false;
 let applying=false;
 function harmonicWindow(){const model=window.RelphiHarmonicOrb;const value=Number(model?.getWindow?.()??model?.defaultWindow??6);return Number.isFinite(value)?value:6}
-function bActive(){const html=document.documentElement;return html.dataset.skyBEditing==='true'||html.dataset.skyBPresent==='true'}
+function bActive(){return window.RelphiSkyStartupMode.hasComparisonSky()}
 function relationshipMode(row){const raw=String(row?.dataset?.relationshipMode||'').toUpperCase();if(raw==='A-A'||raw==='B-B'||raw==='A-B')return raw;if(raw==='B-A')return'A-B';const l=String(row?.dataset?.leftSky||'').toUpperCase(),r=String(row?.dataset?.rightSky||'').toUpperCase();if(l&&r)return l===r?`${l}-${r}`:'A-B';return'A-B'}
 function activeScopes(){return bActive()?SCOPES.map(scope=>scope.id):['A-A']}
 function activeMode(mode){return activeScopes().includes(mode)}

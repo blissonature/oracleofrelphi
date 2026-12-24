@@ -20,8 +20,7 @@
 
   function bActive() {
     try { window.RelphiSkyStartupMode?.syncRoot?.(); } catch (_) {}
-    const html = document.documentElement;
-    return window.RelphiSkyStartupMode.compareMode();
+    return window.RelphiSkyStartupMode.hasComparisonSky();
   }
   function activeSlots() { return learn()?['learn']:bActive() ? SLOTS : ['A']; }
   function activeKinds() { return learn()?['all']:bActive() ? ['all','a','b'] : ['all']; }

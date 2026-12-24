@@ -65,7 +65,7 @@ function normalize(value){
 function bActive(){
   try{window.RelphiSkyStartupMode?.syncRoot?.()}catch(_){}
   // The Compare invitation can open an empty B editor before a second sky exists.
-  return window.RelphiSkyStartupMode.compareMode()&&window.RelphiSkyStartupMode.hasStoredSkyB();
+  return window.RelphiSkyStartupMode.hasComparisonSky();
 }
 function activeScopes(){return bActive()?SCOPES.map(scope=>scope.id):['A-A']}
 function control(){return document.querySelector('[data-aspect-filter="combined"]')}
@@ -203,12 +203,13 @@ function updateCount(){
     if(count)count.textContent=`${shown}/${rows.length}`;if(empty)empty.hidden=shown!==0;
   });
 }
-function visible(node){if(!learn()&&!allows(node))return false;if(learn()&&(node?.dataset?.learnRelationship==='true'||node?.dataset?.learnRelation==='true'))return state.learn.has(normalize(node.dataset.aspect));const mode=relationshipMode(node);if(!activeScopes().includes(mode))return false;if(!learn()&&fixedOpposition(node))return inevitable;if(!state[mode]?.size)return false;const aspect=normalize(node?.dataset?.aspect||'');if(node?.dataset?.bySignOnly==='true')return false;if(!aspect)return true;const anySelected=activeScopes().some(scope=>state[scope]?.size>0);if(!anySelected)return false;if(node.matches('[data-layer="aspects"]>.sky-foundation-aspect')&&window.RelphiAspectConfigurations?.participates?.(node))return true;return!!state[mode]?.has(aspect)}
+function visible(node,scopes){if(!learn()&&!allows(node))return false;if(learn()&&(node?.dataset?.learnRelationship==='true'||node?.dataset?.learnRelation==='true'))return state.learn.has(normalize(node.dataset.aspect));const mode=relationshipMode(node);if(!scopes.includes(mode))return false;if(!learn()&&fixedOpposition(node))return inevitable;if(!state[mode]?.size)return false;const aspect=normalize(node?.dataset?.aspect||'');if(node?.dataset?.bySignOnly==='true')return false;if(!aspect)return true;const anySelected=scopes.some(scope=>state[scope]?.size>0);if(!anySelected)return false;if(node.matches('[data-layer="aspects"]>.sky-foundation-aspect')&&window.RelphiAspectConfigurations?.participates?.(node))return true;return!!state[mode]?.has(aspect)}
 let lastAnnouncedMatrix='';
 function applyMatrix({announce=true}={}){
   applying=true;
+  const activeScopesForRender=activeScopes();
   // Native Aspects tiles obey the matrix; embedded Configuration constituents belong to their configuration.
-  document.querySelectorAll('#skyFoundationRelationshipList>.sky-foundation-relationship-row,[data-layer="aspects"]>.sky-foundation-aspect').forEach(node=>node.classList.toggle('sky-chart-aspect-multiselect-hidden',!visible(node)));
+  document.querySelectorAll('#skyFoundationRelationshipList>.sky-foundation-relationship-row,[data-layer="aspects"]>.sky-foundation-aspect').forEach(node=>node.classList.toggle('sky-chart-aspect-multiselect-hidden',!visible(node,activeScopesForRender)));
   renderClosedSummary(control());updateInputs();
   const matrix=Object.fromEntries(SCOPES.map(scope=>[scope.id,IDS.filter(id=>state[scope.id].has(id))]));
   try{window.RelphiSkyWorkingStorage.setItem(STORAGE_KEY,JSON.stringify({...matrix,learn:[...state.learn],learnStep:learnStepMode,inevitable,degreePreferenceExplicit}))}catch(_){}

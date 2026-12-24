@@ -140,8 +140,17 @@ function writeMode(mode){
 function hasStoredSkyA(){return hasStoredSky('relphiSkyChartA')}
 function usesSignAspects(){return readMode()==='learn'||(!hasStoredSkyA()&&!(compareMode()&&hasStoredSkyB()))}
 function hasStoredSkyB(){return hasStoredSky(SKY_B_KEY)}
+// Cache only a derived result keyed by the exact authoritative storage string.
+const storedPresence=new Map();
 function hasStoredSky(key){
   const raw=rawGet(key);
+  const prior=storedPresence.get(key);
+  if(prior?.raw===raw)return prior.present;
+  const present=validStoredSky(raw);
+  storedPresence.set(key,{raw,present});
+  return present;
+}
+function validStoredSky(raw){
   if(!raw)return false;
   try{
     const value=JSON.parse(raw);
@@ -223,9 +232,12 @@ function read(key){
   return rawGet(key);
 }
 function compareMode(){return readMode()==='comparison'}
-function slotLabel(slot){return compareMode()?'Sky '+slot:'Sky'}
-function scopeTitle(title){return compareMode()?title:'Intrasky'}
-window.RelphiSkyStartupMode=Object.freeze({compareMode,slotLabel,scopeTitle,read,readMode,usesSignAspects,writeMode,syncRoot,hasStoredSkyA,hasStoredSkyB,recoverTransientState,readLearnAscendant,setLearnAscendant,readLearnGeometry,readLearnHouse,setLearnGeometry,readLearnRelationshipMode,setLearnRelationshipMode,readLearnAngleRecords,readLearnAngleRelationships,learnLatitudeLimit:LEARN_LATITUDE_LIMIT,learnPrecision:LEARN_PRECISION,readLearnError:()=>learnGeometryError});
+// Mode permits the B builder; only committed placements permit comparison identities.
+function hasComparisonSky(){return compareMode()&&hasStoredSkyB()}
+function slotLabel(slot){return hasComparisonSky()?'Sky '+slot:'Sky'}
+function scopeTitle(title){return hasComparisonSky()?title:'Intrasky'}
+function placementPrefix(slot,possessive=false){return hasComparisonSky()?'Sky '+slot+(possessive?"'s ":' '):''}
+window.RelphiSkyStartupMode=Object.freeze({compareMode,hasComparisonSky,slotLabel,scopeTitle,placementPrefix,read,readMode,usesSignAspects,writeMode,syncRoot,hasStoredSkyA,hasStoredSkyB,recoverTransientState,readLearnAscendant,setLearnAscendant,readLearnGeometry,readLearnHouse,setLearnGeometry,readLearnRelationshipMode,setLearnRelationshipMode,readLearnAngleRecords,readLearnAngleRelationships,learnLatitudeLimit:LEARN_LATITUDE_LIMIT,learnPrecision:LEARN_PRECISION,readLearnError:()=>learnGeometryError});
 
 // Fail closed into the ordinary single-sky view before the body can paint.
 syncRoot();
