@@ -101,7 +101,8 @@
     for(const kind of ['ascendant','midheaven','latitude']){
       const latitude=kind==='latitude',value=latitude?model.latitude:((Math.round(model[kind]*100)%36000+36000)%36000)/100;
       const slider=lab.querySelector(latitude?'[data-learn-latitude]':'[data-learn-angle-slider="'+kind+'"]'),field=lab.querySelector('[data-learn-number="'+kind+'"]');
-      slider.value=String(value);
+      // Native range owns its drag. Do not reset its value on every geometry projection.
+      if(Number(slider.value)!==value)slider.value=String(value);
       if(document.activeElement!==field||forceField===field)field.value=value.toFixed(2);
       field.setAttribute('aria-valuenow',value.toFixed(2));
       const sign=Math.floor(value/30)%12,degree=value%30;
@@ -999,7 +1000,9 @@
     const core=document.getElementById('skyFoundationLearnCore');if(core)syncLearnLab(core);
   }
   function beginTouch(event){
-    const handle=event.target.closest?.('[data-learn-angle]');
+    // A new physical press cannot inherit a previous wheel drag.
+    if(angleGesture?.id===event.pointerId)angleGesture=null;
+    const handle=event.target.closest?.('#skyFoundationWheelMount [data-learn-angle]');
     if(handle&&window.RelphiSkyStartupMode.readMode()==='learn'){
       angleGesture={id:event.pointerId,kind:handle.dataset.learnAngle};
       handle.closest('svg')?.setPointerCapture?.(event.pointerId);
@@ -1012,7 +1015,10 @@
     hoverState=null;rowHoverState=null;
   }
   function moveTouch(event){
-    if(angleGesture?.id===event.pointerId){moveLearnAngle(event);event.stopImmediatePropagation();return}
+    if(angleGesture?.id===event.pointerId){
+      if(event.pointerType==='mouse'&&!(event.buttons&1)){angleGesture=null;return}
+      moveLearnAngle(event);event.stopImmediatePropagation();return
+    }
     if(!touchGesture||touchGesture.id!==event.pointerId)return;
     if(Math.hypot(event.clientX-touchGesture.x,event.clientY-touchGesture.y)>10)touchGesture.moved=true;
   }
