@@ -33,7 +33,7 @@
   }
 
   function isSkyChartContext() {
-    return /(^|\/)sky-chart\.html$/.test(location.pathname) && !isTarotPreviewDocument();
+    return !document.querySelector('.glyph-page') && /(^|\/)sky-chart\.html$/.test(location.pathname) && !isTarotPreviewDocument();
   }
 
   function isPlanetaryHoursContext() {
