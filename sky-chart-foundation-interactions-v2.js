@@ -159,6 +159,13 @@
       core.querySelector('.sky-core-tabs').after(core.querySelector('[data-core-where]'));
       const lab=core.querySelector('[data-core-house-geometry]'),system=lab.querySelector('[data-learn-system]');
       for(const [value,label] of Object.entries(window.RelphiHouseSystems.systems)){const option=document.createElement('option');option.value=value;option.textContent=label;system.appendChild(option)}
+      // Preserve native range behavior, but explicitly retain the pointer on
+      // the range element rather than its browser-internal thumb.
+      lab.addEventListener('pointerdown',event=>{
+        const range=event.target.closest('input[type="range"]');
+        if(!range||!event.isPrimary||event.button!==0)return;
+        range.setPointerCapture(event.pointerId);
+      });
       lab.addEventListener('input',event=>{
         const target=event.target,startup=window.RelphiSkyStartupMode;
         if(target.matches('[data-learn-relationship-mode]'))startup.setLearnRelationshipMode(target.value);
