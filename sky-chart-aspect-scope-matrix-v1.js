@@ -64,8 +64,8 @@ function normalize(value){
 }
 function bActive(){
   try{window.RelphiSkyStartupMode?.syncRoot?.()}catch(_){}
-  const html=document.documentElement;
-  return window.RelphiSkyStartupMode.compareMode();
+  // The Compare invitation can open an empty B editor before a second sky exists.
+  return window.RelphiSkyStartupMode.compareMode()&&window.RelphiSkyStartupMode.hasStoredSkyB();
 }
 function activeScopes(){return bActive()?SCOPES.map(scope=>scope.id):['A-A']}
 function control(){return document.querySelector('[data-aspect-filter="combined"]')}
@@ -271,9 +271,9 @@ function handleChange(event){
   if(!learn())degreePreferenceExplicit=true;
   setCells(input.dataset.aspectMatrixScope,input.dataset.aspectMatrixAspect,input.checked);applyMatrix();
 }
-function whereWhenEditing(){return document.documentElement.dataset.skyWhereWhenEditing==='true'}
-function refresh(){queued=false;if(whereWhenEditing()&&!learn())return;const scopeSignature=learn()?'learn':bActive()?'A+B':'A',scopeChanged=scopeSignature!==lastScopeSignature;lastScopeSignature=scopeSignature;if(!ensureUI()){applyMatrix({announce:false});return}if(scopeChanged)renderPopover();renderClosedSummary(control());updateInputs();applyMatrix({announce:false});positionPopover()}
-function schedule(){if(queued||applying||(whereWhenEditing()&&!learn()))return;queued=true;requestAnimationFrame(refresh)}
+// Editor transactions guard sky data, not the visibility of freshly rendered native aspects.
+function refresh(){queued=false;const scopeSignature=learn()?'learn':bActive()?'A+B':'A',scopeChanged=scopeSignature!==lastScopeSignature;lastScopeSignature=scopeSignature;if(!ensureUI()){applyMatrix({announce:false});return}if(scopeChanged)renderPopover();renderClosedSummary(control());updateInputs();applyMatrix({announce:false});positionPopover()}
+function schedule(){if(queued||applying)return;queued=true;requestAnimationFrame(refresh)}
 function handleLegacyAspectPass(event){
   if(event.detail?.matrix)return;
   schedule();

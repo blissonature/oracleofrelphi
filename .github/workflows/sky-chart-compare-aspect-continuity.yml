@@ -1,0 +1,25 @@
+name: Sky Chart Compare aspect continuity
+on:
+  pull_request:
+    paths:
+      - tests/sky-chart-compare-aspect-continuity.mjs
+      - .github/workflows/sky-chart-compare-aspect-continuity.yml
+      - sky-chart*.js
+      - sky-chart*.css
+      - sky-chart.html
+permissions:
+  contents: read
+jobs:
+  compare-aspects:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - run: npm install --no-save playwright@1.55.0 suncalc@1.9.0 luxon@3
+      - run: npx playwright install --with-deps chromium
+      - name: Verify aspect selections across Compare invitation and sky commit
+        run: |
+          python3 -m http.server 8000 >/tmp/sky-compare.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/sky-chart.html >/dev/null && break; sleep 1; done
+          node tests/sky-chart-compare-aspect-continuity.mjs
