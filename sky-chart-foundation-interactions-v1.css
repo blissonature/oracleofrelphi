@@ -601,6 +601,7 @@ html[data-sky-last-mode="learn"] #skyFoundationResults{grid-area:relations;min-w
 #skyFoundationLearnCore{grid-area:core;padding:0 10px 10px;color:#332e2a;border-top:4px solid var(--sky-a)}
 html:not([data-sky-last-mode="learn"]) #skyFoundationLearnCore,#skyFoundationLearnCore [hidden]{display:none}
 #skyFoundationLearnCore .sky-core-tabs{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:8px}
+#skyFoundationLearnCore .sky-core-zodiac-tabs{margin:0 auto 8px;justify-self:center;flex:none}
 #skyFoundationLearnCore [data-core-structure]{padding:0;gap:8px;margin-bottom:12px}
 #skyFoundationLearnCore .sky-core-house-tiles{gap:5px;padding:0}
 #skyFoundationLearnCore .sky-core-house-card{position:relative;min-width:0;padding-left:7px;box-sizing:border-box;border:var(--sky-core-tile-border,1px solid rgba(31,27,24,.15));border-radius:8px;background:#fff;overflow:hidden}
