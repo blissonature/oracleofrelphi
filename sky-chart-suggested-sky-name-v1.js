@@ -17,22 +17,23 @@ function place(value){
  return raw.split(',').map(s=>s.trim()).filter(Boolean).slice(0,2).join(', ');
 }
 function clock(raw){
- const m=String(raw||'').match(/^\d{4}-\d{2}-\d{2}T(\d{2}):(\d{2})/);
+ const m=String(raw||'').match(/^\d{4}-\d{2}-\d{2}T(\d{2}):(\d{2})(?::(\d{2}))?/);
  if(!m)return'';
  const h=Number(m[1]);
- return(h%12||12)+':'+m[2]+' '+(h<12?'AM':'PM');
+ return(h%12||12)+':'+m[2]+(m[3]!==undefined?':'+m[3]:'')+' '+(h<12?'AM':'PM');
 }
 function format(value){
  if(!value)return'';
  const p=value.calcProfile||{},unknown=p.timeUnknown===true||value.timeUnknown===true;
  const raw=String(p.dateTime||value.dateTime||'').trim(),zone=String(p.timeZone||value.timeZone||'').trim();
  let time=unknown?'Time unknown':clock(raw),day=datePart(raw);
- if((!day||(!time&&!unknown))&&(p.instant||value.instant)&&window.luxon?.DateTime){
+ const exact=window.RelphiSkyCoordinatePrecision?.timePrecision(value)==='second';
+ if((!day||(!time&&!unknown)||(exact&&!/T\d\d:\d\d:\d\d/.test(raw)))&&(p.instant||value.instant)&&window.luxon?.DateTime){
   let date=window.luxon.DateTime.fromISO(String(p.instant||value.instant),{setZone:true});
   if(date.isValid&&zone)date=date.setZone(zone);
   if(date.isValid){
    day=day||date.toFormat('M/d/yyyy');
-   if(!time&&!unknown)time=date.toFormat('h:mm a');
+   if((!time||exact)&&!unknown)time=date.toFormat(exact?'h:mm:ss a':'h:mm a');
   }
  }
  const suggestion=[[time,day].filter(Boolean).join(' '),place(value)].filter(Boolean).join(' · ');

@@ -5115,7 +5115,7 @@
         (source?.association?'<p class="relphi-reading-text-association">'+escapeHtml(source.association)+'</p>':'')+
         '<section class="interpretation-card--priority"><h3>Relphi-derived '+(reversed?'reversed ':'')+'interpretation</h3><p>'+escapeHtml(source?.interpretation||'')+'</p></section>'+
         (source?.skyHits?.length?'<section><h3>Sky Connector</h3>'+source.skyHits.map(hit=>'<p>'+escapeHtml(hit.placement)+(hit.referents?.length?' · '+escapeHtml(hit.referents.join(' · ')):'')+'</p>').join('')+'</section>':'')+
-        '<a class="relphi-focus-ledger-link" href="'+escapeHtml(target.href)+'" target="_blank" rel="noopener">Full card entry in Tarot Ledger ↗</a></div>';
+        '<a class="relphi-focus-ledger-link" href="'+escapeHtml(target.href)+'" target="_blank" rel="noopener">Full card entry in The Book of Symbols ↗</a></div>';
       addFocusSurfaceContext(entry,index,cardId);
       entry.scrollTop=0;
     }

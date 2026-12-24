@@ -33,7 +33,7 @@ const recordCache=new WeakMap(),profileDateCache=new WeakMap(),liveOriginCache=n
 const norm=value=>((Number(value)%360)+360)%360;
 const wrap=value=>((Number(value)+540)%360)-180;
 function read(slot){
-  const raw=localStorage.getItem(KEYS[slot])||'null',cache=readCache[slot]||{raw:null,value:null};
+  const raw=window.RelphiSkyWorkingStorage.getItem(KEYS[slot])||'null',cache=readCache[slot]||{raw:null,value:null};
   if(cache.raw===raw)return cache.value;
   let value=null;try{value=JSON.parse(raw)}catch(_){}
   cache.raw=raw;cache.value=value;readCache[slot]=cache;return value;
@@ -249,9 +249,17 @@ function calculate(row,token){
   renderTimeline(row,model,timeline)
 }
 function clearCollapsed(){document.querySelectorAll('#skyFoundationRelationshipList .sky-foundation-relationship-row:not(.is-inline-expanded)').forEach(removeMeta)}
-function decorate(){clearCollapsed();const row=document.querySelector('#skyFoundationRelationshipList .sky-foundation-relationship-row.is-inline-expanded');if(!row)return;const model=modelFor(row);if(model.kind==='static'){removeMeta(row);return}const meta=metaNode(row);if(!meta){requestAnimationFrame(decorate);return}const liveSignature=['A','B'].map(slot=>`${slot}:${liveOrigin(slot)}:${profileDate(slot)?.toISOString()||''}`).join('|'),signature=[row.dataset.relationIndex,row.dataset.aspect,row.dataset.leftPlacement,row.dataset.rightPlacement,document.querySelector('[data-harmonic-window-input]')?.value||'',liveSignature].join('|');if(meta.dataset.transitSignature===signature&&(meta.dataset.transitReady==='true'||meta.dataset.transitKind==='loading'))return;meta.dataset.transitSignature=signature;meta.dataset.transitReady='false';meta.dataset.transitKind='loading';meta.replaceChildren(rowMarkup('Timing','Calculating…'));const token=++generation,run=()=>calculate(row,token);if('requestIdleCallback'in window)requestIdleCallback(run,{timeout:90});else setTimeout(run,20)}
-function schedule(){requestAnimationFrame(()=>requestAnimationFrame(decorate))}
-function relevantMutation(record){if(record.type==='attributes'&&record.attributeName==='class'&&record.target?.classList?.contains('sky-foundation-relationship-row'))return true;if(record.type!=='childList')return false;return Array.from(record.addedNodes||[]).some(node=>node.nodeType===1&&(node.matches?.('.sky-foundation-relationship-row,.inline-rel-detail,.inline-rel-progressive-strip')||node.querySelector?.('.inline-rel-detail,.inline-rel-progressive-strip')))}
+function decorate(){clearCollapsed();const row=document.querySelector('#skyFoundationRelationshipList .sky-foundation-relationship-row.is-inline-expanded');if(!row||!timingSlot(row))return;const model=modelFor(row);if(model.kind==='static'){removeMeta(row);return}const meta=metaNode(row);if(!meta)return;const liveSignature=['A','B'].map(slot=>`${slot}:${liveOrigin(slot)}:${profileDate(slot)?.toISOString()||''}`).join('|'),signature=[row.dataset.relationIndex,row.dataset.aspect,row.dataset.leftPlacement,row.dataset.rightPlacement,document.querySelector('[data-harmonic-window-input]')?.value||'',liveSignature].join('|');if(meta.dataset.transitSignature===signature&&(meta.dataset.transitReady==='true'||meta.dataset.transitKind==='loading'))return;meta.dataset.transitSignature=signature;meta.dataset.transitReady='false';meta.dataset.transitKind='loading';meta.replaceChildren(rowMarkup('Timing','Calculating…'));const token=++generation,run=()=>calculate(row,token);if('requestIdleCallback'in window)requestIdleCallback(run,{timeout:90});else setTimeout(run,20)}
+let timingQueued=false;
+function schedule(){
+  if(timingQueued)return;
+  timingQueued=true;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    timingQueued=false;
+    decorate();
+  }));
+}
+function relevantMutation(record){if(record.type==='attributes'&&record.attributeName==='class'&&record.target?.classList?.contains('sky-foundation-relationship-row'))return true;if(record.type!=='childList')return false;return Array.from(record.addedNodes||[]).some(node=>node.nodeType===1&&(node.matches?.('.sky-foundation-relationship-row,.inline-rel-detail,.inline-rel-progressive-strip,[data-inline-relationship-timing]')||node.querySelector?.('.inline-rel-detail,.inline-rel-progressive-strip,[data-inline-relationship-timing]')))}
 function attach(){const list=document.getElementById('skyFoundationRelationshipList');if(!list||list===observedList)return;observer?.disconnect();observedList=list;observer=new MutationObserver(records=>{if(records.some(relevantMutation))schedule()});observer.observe(list,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});schedule()}
 function installStyles(){if(document.getElementById('skyRelationshipTransitMetaV4Styles'))return;document.getElementById('skyRelationshipTransitMetaV3Styles')?.remove();const style=document.createElement('style');style.id='skyRelationshipTransitMetaV4Styles';style.textContent=`
 .inline-rel-timing-slot>.inline-rel-transit-window{display:grid!important;width:100%!important;box-sizing:border-box!important;gap:2px!important;margin:1px 0 0!important;padding:4px 1px 0!important;border-top:1px solid rgba(53,47,42,.13)!important;background:none!important;color:#655d56!important;font:750 .48rem/1.2 system-ui,sans-serif!important;font-variant-numeric:tabular-nums!important;text-align:left!important;white-space:normal!important;pointer-events:none!important}

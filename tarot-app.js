@@ -1,4 +1,5 @@
 (function () {
+  const {longitudeToPlacement,zodiacSignedDelta,astronomyBodyForName,astronomyLongitude,calculatedMotionForBody,localSiderealDegrees,trueObliquityDegrees,ascendantLongitude,midheavenLongitude,wholeSignHouseNumber,normalizeSkyHouseSystem,skyHouseSystemLabel,forwardArc,interpZodiac,computedHouseCusps,houseFromCusps,resolveReadingSkyHouses,assignCalculatedHouses,calculateSkyWithAstronomy,calculateReadingSky,intlTimeZoneOffsetMs,dateFromLocalDateTimeInZone,localDateTimeValueInZone,localDateTimeInputValue} = window.RelphiSkyCalculation;
   const cards = Array.isArray(window.RELPHI_TAROT_CARDS) ? window.RELPHI_TAROT_CARDS : [];
 
 
@@ -309,7 +310,7 @@
   }
 
   const state = {
-    mode: 'idle', query: '', selected: null, currentSpread: [], currentSpreadKey: '', chart: {}, currentSky: {}, lastDateField: null, activeCelticCard: null, revealGuideActive: false, revealGuideEnabled: true, crossedLayout: true, positionStickers: true, transitFilters: { aspect:['conjunction','opposition','trine','square','sextile'], house:'all', sign:'all', placement:'all', orb:'3' }, cardFilters: [], shortList: [], shortListUndo: [], shortListRedo: [], shortListSelection: [], shortListSelectMode: false, shortListPositionLabels: [], shortListPositionCardIds: [], rowDrawScope: 'full', rowTagQuery: '', rowSelectedTags: [], rowTagMatchMode: 'any', rowAllowRepeats: false, rowAllowReversals: true, rowDrawDeck: [], rowDrawDeckSignature: '', rowCardReversals: {}, shortListName: '', shortListNotes: '', rowZoom: 1, rowPanX: 0, rowPanY: 0, rowSnapEnabled: true, rowSnapGrid: 'one-eighth', rowRotationSnapEnabled: true, rowRotationSnapDegrees: 15, rowShuffled: false, rowShuffleCount: 0, resultScale: 'medium', resultZoom: 1, resultLayout: 'auto', resultGlyphsVisible: false, rowEnvelopeLayout: {}, rowCardTransforms: {}, rowTransformTarget: 0, rowEnvelopeColor: '#f3f0ea', rowEnvelopeImage: '', rowEnvelopeArt: {}, rowTableColor: '#7d1f28', rowTableImage: '', rowCustomArtTarget: '', customCardArt: {}, rowActiveLayout: null, rowPositionMeta: [], rowLayoutDesignMode: false, rowLayoutLocked: false, rowCenterOpen: false, chartName: '', chartNotes: '', currentSkyName: '', currentSkyNotes: '', skyChartMode: 'single', skyBuilderUiMode: 'wizard', skyCreatorTarget: 'chart', skyCreatorDrawerAutoClosed: false, skyEntrySource: { chart:'', currentSky:'' }, skyEntryMethod: { chart:'', currentSky:'' }, skyEntryPendingSource: { chart:'', currentSky:'' }, skyLibrarySelection: { chart:'', currentSky:'' }, relationshipFilterOpenMenu:'', cardRowBoardOpen: true, cardRowSettingsOpen: false
+    mode: 'idle', query: '', linkedCardId: null, selected: null, currentSpread: [], currentSpreadKey: '', chart: {}, currentSky: {}, lastDateField: null, activeCelticCard: null, revealGuideActive: false, revealGuideEnabled: true, crossedLayout: true, positionStickers: true, transitFilters: { aspect:['conjunction','opposition','trine','square','sextile'], house:'all', sign:'all', placement:'all', orb:'3' }, cardFilters: [], shortList: [], shortListUndo: [], shortListRedo: [], shortListSelection: [], shortListSelectMode: false, shortListPositionLabels: [], shortListPositionCardIds: [], rowDrawScope: 'full', rowTagQuery: '', rowSelectedTags: [], rowTagMatchMode: 'any', rowAllowRepeats: false, rowAllowReversals: true, rowDrawDeck: [], rowDrawDeckSignature: '', rowCardReversals: {}, shortListName: '', shortListNotes: '', rowZoom: 1, rowPanX: 0, rowPanY: 0, rowSnapEnabled: true, rowSnapGrid: 'one-eighth', rowRotationSnapEnabled: true, rowRotationSnapDegrees: 15, rowShuffled: false, rowShuffleCount: 0, resultScale: 'medium', resultZoom: 1, resultLayout: 'auto', resultGlyphsVisible: false, rowEnvelopeLayout: {}, rowCardTransforms: {}, rowTransformTarget: 0, rowEnvelopeColor: '#f3f0ea', rowEnvelopeImage: '', rowEnvelopeArt: {}, rowTableColor: '#7d1f28', rowTableImage: '', rowCustomArtTarget: '', customCardArt: {}, rowActiveLayout: null, rowPositionMeta: [], rowLayoutDesignMode: false, rowLayoutLocked: false, rowCenterOpen: false, chartName: '', chartNotes: '', currentSkyName: '', currentSkyNotes: '', skyChartMode: 'single', skyBuilderUiMode: 'wizard', skyCreatorTarget: 'chart', skyCreatorDrawerAutoClosed: false, skyEntrySource: { chart:'', currentSky:'' }, skyEntryMethod: { chart:'', currentSky:'' }, skyEntryPendingSource: { chart:'', currentSky:'' }, skyLibrarySelection: { chart:'', currentSky:'' }, relationshipFilterOpenMenu:'', cardRowBoardOpen: true, cardRowSettingsOpen: false
   };
 
   function escapeHtml(value) {
@@ -796,23 +797,7 @@
     }
     return elementGlyph || title(card);
   }
-  function cardSearchTokens(card) {
-    const n = rankNumber(card), roman = rankRoman(card);
-    const rwsName = card?.systems?.golden_dawn_rws?.display_name || card?.name || '';
-    const thothName = card?.systems?.thoth?.display_name || card?.name || '';
-    const aliases = [normalizedTitle(card), rwsName, thothName, titleNoThe(rwsName), titleNoThe(thothName), card?.name, card?.systems?.thoth?.title, card?.systems?.golden_dawn_rws?.title];
-    if (n != null) aliases.push(String(n), roman, roman?.toLowerCase());
-    if (card?.rank) aliases.push(card.rank); const courtCode = courtRankCode(card); if (courtCode) aliases.push(courtCode, courtCode.toLowerCase());
-    const suitLetter = { Wands:'W', Cups:'C', Swords:'S', Pentacles:'P' }[card?.suit] || '';
-    const suitAltLetter = card?.suit === 'Pentacles' ? 'D' : '';
-    const rn = rankNumber(card);
-    const rankShort = card?.card_type === 'Ace' ? 'A' : (card?.card_type === 'Pip' ? String(rn) : courtCode);
-    if (rankShort && suitLetter) aliases.push(rankShort + suitLetter, suitLetter + rankShort, (rankShort + suitLetter).toLowerCase(), (suitLetter + rankShort).toLowerCase());
-    if (rankShort && suitAltLetter) aliases.push(rankShort + suitAltLetter, suitAltLetter + rankShort, (rankShort + suitAltLetter).toLowerCase(), (suitAltLetter + rankShort).toLowerCase());
-    if (card?.card_type === 'Ace') aliases.push('one', '1', 'I');
-    if (card?.suit === 'Pentacles') aliases.push('Disks', 'Pentacles/Disks');
-    return aliases.filter(Boolean).join(' ');
-  }
+  function cardSearchTokens(card){return window.RelphiTarotSearch.tokens(card);}
   function cardInfoLine(card) {
     const a = card?.astrology || {};
     return [card?.card_type, suitDisplay(card), card?.element, a.planet, a.sign, a.decan, card?.systems?.thoth?.title].filter(Boolean).join(' · ');
@@ -1208,7 +1193,9 @@
     drawingBoardRestoring = false;
     drawingBoardPersistenceReady = true;
     if (drawingBoardHasContent(snapshot)) {
-      setTimeout(openRestoredDrawingBoard, 0);
+      // Restore the saved contents, but a deep-linked Ledger entry is the
+      // explicit arrival destination, not the Drawing Board.
+      if (!state.linkedCardId) setTimeout(openRestoredDrawingBoard, 0);
       queueDrawingBoardSave();
       return true;
     }
@@ -1238,7 +1225,7 @@
       if (document.visibilityState === 'hidden') flushDrawingBoardSave();
     });
   }
-  installDrawingBoardPersistence();
+  if (isDedicatedDrawingBoardPage()) installDrawingBoardPersistence();
 
   function pushBoardUndo() {
     state.shortListUndo.push(boardSnapshot());
@@ -1452,7 +1439,7 @@
     if (card?.card_type !== 'Pip') return [];
     return connectedDecanHits(card,activations).map(hit=>{
         const minutes=Math.floor((hit.degree%1)*60+1e-8);
-        const placement=hit.planet+' · '+hit.sign+' '+Math.floor(hit.degree)+'°'+String(minutes).padStart(2,'0')+'′'+(hit.house?' · H'+hit.house:'');
+        const placement=(hit.skyName?hit.skyName+' · ':'')+hit.planet+' · '+hit.sign+' '+Math.floor(hit.degree)+'°'+String(minutes).padStart(2,'0')+'′'+(hit.house?' · H'+hit.house:'');
         const referents=[window.RelphiPlacementVocab.phrase(hit.planet,hit.sign,hit.house)];
         return {placement,referents};
       });
@@ -4175,133 +4162,7 @@
     try { return statementForCard(card) || ''; }
     catch (error) { return ''; }
   }
-  function cardTypeBucket(card) {
-    if (card.card_type === 'Major') return 0;
-    if (card.card_type === 'Ace') return 1;
-    if (card.card_type === 'Pip') return 2;
-    if (card.card_type === 'Court') return 3;
-    return 4;
-  }
-  function searchDisplayOrder(card) {
-    return cardTypeBucket(card) * 1000 + displayOrder(card);
-  }
-  function exactTitleScore(card, q) {
-    const values = [title(card), card.name, card.systems?.golden_dawn_rws?.display_name, card.systems?.thoth?.display_name, titleNoThe(title(card)), titleNoThe(card.name), titleNoThe(card.systems?.golden_dawn_rws?.display_name || ''), titleNoThe(card.systems?.thoth?.display_name || '')].filter(Boolean).map(normalizeSearch);
-    return values.includes(q) ? 10000 : 0;
-  }
-  function exactFormulaScore(card, q) {
-    return normalizeSearch(card.elemental_formula || '') === q ? 9500 : 0;
-  }
-  function moonClusterScore(card, q) {
-    if (q !== 'moon') return 0;
-    const t = normalizeSearch(title(card));
-    if (t === 'the moon' || t === 'moon') return 9000;
-    if (t.includes('high priestess')) return 8900;
-    if (t.includes('chariot')) return 8800;
-    return searchCorpus(card).includes('moon') ? 5000 - searchDisplayOrder(card) : 0;
-  }
-  function resultScore(card, q, terms) {
-    const haystack = searchCorpus(card) + ' ' + normalizeSearch(cardSearchTokens(card));
-    if (!terms.every(term => haystack.includes(term))) return -1;
-    let score = 1000;
-    score += exactTitleScore(card, q);
-    score += exactFormulaScore(card, q);
-    score += moonClusterScore(card, q);
-    if (normalizeSearch(card.astrology?.planet || '') === q) score += 4200;
-    if (normalizeSearch(card.astrology?.sign || '') === q) score += 3600;
-    if (normalizeSearch(card.suit || '') === q || normalizeSearch(card.thoth_suit || '') === q) score += 1800;
-    score -= searchDisplayOrder(card) / 10;
-    return score;
-  }
-  function searchCorpus(card) {
-    return normalizeSearch([
-      title(card), card.name, card.card_id, card.card_type, card.arcana, card.suit, card.thoth_suit, card.rank, card.rws_rank,
-      card.element, card.rank_element, card.elemental_formula, card.polarity, (card.tags || []).join(' '),
-      JSON.stringify(card.astrology || {}), JSON.stringify(card.hebrew || {}), JSON.stringify(card.systems || {}),
-      safeSearchStatement(card)
-    ].filter(Boolean).join(' '));
-  }
-  function typedRankNumber(query) {
-    const cleaned = String(query || '').trim().toLowerCase();
-    const wordMap = { one: 1, ace: 1, aces: 1, two: 2, twos: 2, three: 3, threes: 3, four: 4, fours: 4, five: 5, fives: 5, six: 6, sixes: 6, seven: 7, sevens: 7, eight: 8, eights: 8, nine: 9, nines: 9, ten: 10, tens: 10 };
-    if (/^(10|[1-9])$/.test(cleaned)) return Number(cleaned);
-    const romanValue = ROMAN_TO_NUMBER[String(query || '').trim().toUpperCase()];
-    if (romanValue) return romanValue;
-    return wordMap[cleaned] || null;
-  }
-  function exactShorthandResults(raw) {
-    const found = resolveCardToken(raw);
-    return found ? [found] : [];
-  }
-  function courtRanksForCode(code) {
-    return COURT_CODE_RANKS[code] ? code : null;
-  }
-  function suitFromLetter(letter) {
-    return { W:'Wands', C:'Cups', S:'Swords', D:'Pentacles', P:'Pentacles' }[String(letter || '').toUpperCase()] || '';
-  }
-  function cardMatchesSuit(card, suit) {
-    return card.suit === suit || (suit === 'Pentacles' && card.thoth_suit === 'Disks');
-  }
-  function resolveCardToken(raw) {
-    const original = String(raw || '').trim();
-    const q = original.toUpperCase().replace(/\s+/g, '');
-    if (!q) return null;
-    const suitMap = { W:'Wands', C:'Cups', S:'Swords', D:'Pentacles', P:'Pentacles' };
-    const rankMap = { A:'Ace', '2':'Two', '3':'Three', '4':'Four', '5':'Five', '6':'Six', '7':'Seven', '8':'Eight', '9':'Nine', '10':'Ten' };
-    const courtRanks = courtRanksForCode(q);
-    if (courtRanks) return null;
-    let m = q.match(/^(C[1-4])([WCSDP])$/);
-    if (m) {
-      const ranks = courtRanksForCode(m[1]); const suit = suitMap[m[2]];
-      return cards.find(card => card.card_type === 'Court' && courtRankCode(card) === m[1] && cardMatchesSuit(card, suit)) || null;
-    }
-    m = q.match(/^([WCSDP])(C[1-4])$/);
-    if (m) {
-      const suit = suitMap[m[1]]; const ranks = courtRanksForCode(m[2]);
-      return cards.find(card => card.card_type === 'Court' && courtRankCode(card) === m[2] && cardMatchesSuit(card, suit)) || null;
-    }
-    m = q.match(/^(10|[2-9]|A)([WCSDP])$/);
-    if (m) return cards.find(card => rankKey(card) === rankMap[m[1]] && cardMatchesSuit(card, suitMap[m[2]])) || null;
-    m = q.match(/^([WCSDP])(10|[2-9]|A)$/);
-    if (m) return cards.find(card => rankKey(card) === rankMap[m[2]] && cardMatchesSuit(card, suitMap[m[1]])) || null;
-    m = q.match(/^Q([WCSDP])$/);
-    if (m) return cards.find(card => card.card_type === 'Court' && (card.rank || card.rws_rank) === 'Queen' && cardMatchesSuit(card, suitMap[m[1]])) || null;
-    m = q.match(/^K([WCSDP])$/);
-    if (m) return cards.find(card => card.card_type === 'Court' && courtRankCode(card) === 'C4' && cardMatchesSuit(card, suitMap[m[1]])) || null;
-    const normalized = normalizeSearch(original);
-    return cards.find(card => normalizeSearch(title(card)) === normalized || normalizeSearch(card.name) === normalized || normalizeSearch(card.systems?.thoth?.display_name) === normalized || normalizeSearch(titleNoThe(card.systems?.golden_dawn_rws?.display_name || '')) === normalized || normalizeSearch(titleNoThe(card.systems?.thoth?.display_name || '')) === normalized) || null;
-  }
-  function orderedCardTokenResults(raw) {
-    const text = String(raw || '').trim();
-    if (!/[\s,;]+/.test(text)) return [];
-    const tokens = text.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean);
-    if (tokens.length < 2) return [];
-    const resolved = tokens.map(resolveCardToken);
-    if (resolved.some(card => !card)) return [];
-    const seen = new Set();
-    return resolved.filter(card => { if (seen.has(card.card_id)) return false; seen.add(card.card_id); return true; });
-  }
-  function searchResults() {
-    const raw = state.query.trim().replace(/^\//, '');
-    const query = normalizeSearch(raw);
-    if (!query) return [];
-    const ordered = orderedCardTokenResults(raw);
-    if (ordered.length) return ordered;
-    const courtCode = courtRanksForCode(String(raw || '').trim().toUpperCase().replace(/\s+/g, ''));
-    if (courtCode) return sortCardsForDisplay(cards.filter(card => card.card_type === 'Court' && courtRankCode(card) === courtCode));
-    const exact = exactShorthandResults(raw);
-    const terms = query.split(/\s+/).filter(Boolean);
-    const rank = typedRankNumber(raw);
-    if (rank != null) {
-      return sortCardsForDisplay(cards.filter(card => rankNumber(card) === rank));
-    }
-    if (query.length === 1) return [];
-    const scored = cards.map(card => ({ card, score: resultScore(card, query, terms) })).filter(item => item.score >= 0);
-    if (exact.length) {
-      exact.forEach(card => { const found = scored.find(item => item.card.card_id === card.card_id); if (found) found.score += 12000; else scored.push({ card, score: 12000 }); });
-    }
-    return scored.sort((a,b) => b.score - a.score || searchDisplayOrder(a.card) - searchDisplayOrder(b.card) || title(a.card).localeCompare(title(b.card))).map(item => item.card);
-  }
+  function searchResults(){return window.RelphiTarotSearch.search(state.query,{statement:safeSearchStatement,sort:sortCardsForDisplay});}
   function displayOrder(card) {
     const suitOrder = { Wands: 100, Cups: 120, Swords: 140, Pentacles: 160 };
     if (card.card_type === 'Major') return rankNumber(card) ?? 0;
@@ -4336,19 +4197,26 @@
   function isDedicatedDrawingBoardPage() { return document.body?.classList?.contains('relphi-dedicated-board'); }
   function isDedicatedSkyChartPage() { return document.body?.classList?.contains('sky-chart-page'); }
   function historySnapshot() {
-    return { relphiTarot: true, mode:isDedicatedSkyChartPage() ? 'chart' : state.mode, query:state.query };
+    return { relphiTarot: true, mode:isDedicatedSkyChartPage() ? 'chart' : state.mode, query:state.query, linkedCardId:state.linkedCardId||null };
+  }
+  // The preview document has a cross-origin asset <base>. History must use
+  // the actual document URL, not a path resolved against that asset origin.
+  function historyUrl(hash) {
+    const url = new URL(location.href);
+    url.hash = hash;
+    return url.href;
   }
   function pushHistory() {
     if (state.suppressHistory) return;
     const snapshot = historySnapshot();
     const hash = snapshot.mode === 'idle' ? 'tarot' : 'tarot-' + snapshot.mode + (snapshot.query ? '-' + slug(snapshot.query) : '');
-    if (isDedicatedSkyChartPage()) history.replaceState(snapshot, '', new URL(location.pathname + location.search + '#' + hash,location.origin).href);
-    else history.pushState(snapshot, '', new URL(location.pathname + location.search + '#' + hash,location.origin).href);
+    if (isDedicatedSkyChartPage()) history.replaceState(snapshot, '', historyUrl(hash));
+    else history.pushState(snapshot, '', historyUrl(hash));
   }
   function replaceHistory() {
     const snapshot = historySnapshot();
     const hash = snapshot.mode === 'idle' ? 'tarot' : `tarot-${snapshot.mode}`;
-    history.replaceState(snapshot, '', new URL(location.pathname + location.search + '#' + hash,location.origin).href);
+    history.replaceState(snapshot, '', historyUrl(hash));
   }
   function showPanel(id) {
     ['browsePanel','visibilityPanel','spreadPanel','datePanel','chartPanel','currentSkyPanel'].forEach(panel => setVisible(panel, false));
@@ -5155,6 +5023,7 @@
           ${lockedInterpretationComparisonHtml(card)}
           ${zodiacRangeGraphicHtml(card)}
           ${skyConnectorDetailHtml(card)}
+          ${window.RelphiSymbolCatalog?.relatedMarkup('tarot:'+card.card_id)||''}
           ${signList(card.astrology?.sign).length === 1 && SIGN_DATA[card.astrology?.sign] ? `<p class="generated-note">${escapeHtml(dignityLine(card.astrology.sign))}</p>` : ''}
           ${card.card_type === 'Pip' ? `<section class="ruler-interaction"><p class="eyebrow">Ruler interaction</p><p>${escapeHtml(decanRulerInteraction(card))}</p></section>` : ''}
           ${card.card_type === 'Court' ? `<section class="ruler-interaction"><p class="eyebrow">Formula interaction</p><p>${escapeHtml(courtRulerInteraction(card))}</p></section>` : ''}
@@ -5201,7 +5070,7 @@
   }
   const bindRenderedCardEntry = bindCardEntry;
   window.RelphiTarotLedgerBridge = Object.freeze({
-    renderCardEntry(cardId, eyebrow = 'Tarot Ledger entry') {
+    renderCardEntry(cardId, eyebrow = 'Book of Symbols entry') {
       const card = cardById(String(cardId || ''));
       return card ? cardDetailHtml(card, eyebrow) : '';
     },
@@ -5417,10 +5286,12 @@
 
 
   function showAll() {
+    state.linkedCardId = null;
     state.mode = 'all'; state.query = ''; state.cardFilters = []; $('oracleCommand').value = ''; showPanel('browsePanel'); setVisible('visibilityPanel', false); renderBrowse(); pushHistory();
   }
   function clearToIdle() {
     collapseCardRow();
+    state.linkedCardId = null;
     state.mode = 'idle'; state.query = ''; state.selected = null; state.cardFilters = []; $('oracleCommand').value = ''; showPanel(null); updateSummary([]); hideCommandMenu(); pushHistory();
   }
   function dateInputValueFromDate(date) {
@@ -5484,6 +5355,7 @@
 
   function runSearch(raw, saveHistory = true, preserveFilters = false) {
     const value = (raw ?? $('oracleCommand').value).trim();
+    state.linkedCardId = null;
     if (!value) { clearToIdle(); return; }
     if (value.startsWith('/')) { handleSlash(value); return; }
     if (openSkyChartFromPastedSearch(value)) return;
@@ -5492,6 +5364,7 @@
     state.mode = 'search'; state.query = value; showPanel('browsePanel'); setVisible('visibilityPanel', false); hideCommandMenu(); renderBrowse(); renderBespokeChoice(value); if (saveHistory) pushHistory();
   }
   function clearSearchKeywordsKeepFilters() {
+    state.linkedCardId = null;
     state.query = '';
     if ($('oracleCommand')) $('oracleCommand').value = '';
     updateClearKeywordButtons();
@@ -8782,286 +8655,6 @@
   }
 
   const SKY_CALC_BODIES = ['Sun','Moon','Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune','Pluto'];
-  function longitudeToPlacement(longitude, minuteStyle = 'nearest') {
-    const lon = normDeg(longitude);
-    const signIndex = Math.floor(lon / 30);
-    const sign = SIGNS[signIndex] || 'Aries';
-    const within = lon - signIndex * 30;
-    let degree = Math.floor(within);
-    const rawMinute = (within - degree) * 60;
-    // Planet tables in the user's canonical chart show completed arcminutes
-    // rather than rounding a partial minute upward. Angles keep nearest-minute
-    // labels because their displayed value is coordinate-sensitive.
-    let minute = minuteStyle === 'completed'
-      ? Math.floor(rawMinute + 1e-9)
-      : Math.round(rawMinute);
-    if (minute >= 60) { minute = 0; degree += 1; }
-    if (degree >= 30) { degree = 0; }
-    return { sign, degree, minute, longitude: Number(lon.toFixed(6)) };
-  }
-  function zodiacSignedDelta(fromLongitude, toLongitude) {
-    return ((normDeg(toLongitude) - normDeg(fromLongitude) + 540) % 360) - 180;
-  }
-  function astronomyBodyForName(body) {
-    const A = window.Astronomy;
-    return A?.Body?.[body] || body;
-  }
-  function astronomyLongitude(body, date) {
-    const A = window.Astronomy;
-    if (!A) throw new Error('Astronomy Engine is not loaded.');
-    const astroBody = astronomyBodyForName(body);
-    if (body === 'Moon' && typeof A.EclipticGeoMoon === 'function') return normDeg(A.EclipticGeoMoon(date).lon);
-    // Use apparent geocentric ecliptic longitude for every planet.
-    // Astronomy.EclipticLongitude is heliocentric for planets and is not suitable for natal/transit chart placement.
-    const vec = A.GeoVector(astroBody, date, true);
-    return normDeg(A.Ecliptic(vec).elon);
-  }
-  function calculatedMotionForBody(body, date) {
-    const sampleHours = body === 'Moon' ? 6 : 24;
-    const before = new Date(date.getTime() - sampleHours * 60 * 60 * 1000);
-    const after = new Date(date.getTime() + sampleHours * 60 * 60 * 1000);
-    const lonBefore = astronomyLongitude(body, before);
-    const lonAfter = astronomyLongitude(body, after);
-    const delta = zodiacSignedDelta(lonBefore, lonAfter);
-    const speed = delta / ((sampleHours * 2) / 24);
-    const stationThreshold = body === 'Moon' ? 0.05 : 0.03;
-    return {
-      retrograde: speed < -stationThreshold,
-      station: Math.abs(speed) <= stationThreshold,
-      motionSpeedDegPerDay: Number(speed.toFixed(4)),
-      motionSource: 'Astronomy Engine',
-      sampleHours
-    };
-  }
-  function localSiderealDegrees(date, longitude) {
-    const A = window.Astronomy;
-    if (!A || typeof A.SiderealTime !== 'function') throw new Error('Astronomy Engine sidereal time is not available.');
-    return normDeg(A.SiderealTime(date) * 15 + Number(longitude || 0));
-  }
-  function trueObliquityDegrees(date) {
-    const A = window.Astronomy;
-    if (!A || typeof A.e_tilt !== 'function') throw new Error('Astronomy Engine obliquity data is not available.');
-    return Number(A.e_tilt(date).tobl);
-  }
-  function ascendantLongitude(date, latitude, longitude) {
-    const theta = localSiderealDegrees(date, longitude) * Math.PI / 180;
-    const phi = Number(latitude) * Math.PI / 180;
-    const eps = trueObliquityDegrees(date) * Math.PI / 180;
-    return normDeg(Math.atan2(-Math.cos(theta), Math.sin(theta) * Math.cos(eps) + Math.tan(phi) * Math.sin(eps)) * 180 / Math.PI + 180);
-  }
-  function midheavenLongitude(date, longitude) {
-    const theta = localSiderealDegrees(date, longitude) * Math.PI / 180;
-    const eps = trueObliquityDegrees(date) * Math.PI / 180;
-    return normDeg(Math.atan2(Math.sin(theta), Math.cos(theta) * Math.cos(eps)) * 180 / Math.PI);
-  }
-  function wholeSignHouseNumber(risingSign, sign) {
-    if (!risingSign || !sign) return null;
-    const risingIndex = SIGNS.indexOf(risingSign);
-    const signIndex = SIGNS.indexOf(sign);
-    if (risingIndex < 0 || signIndex < 0) return null;
-    return ((signIndex - risingIndex + 12) % 12) + 1;
-  }
-  function normalizeSkyHouseSystem(system) {
-    if (window.RelphiHouseSystems?.normalizeSystem) return window.RelphiHouseSystems.normalizeSystem(system);
-    const s = String(system || 'whole-sign').trim().toLowerCase().replace(/\s+/g, '-');
-    if (/^whole/.test(s)) return 'whole-sign';
-    if (/^equal/.test(s)) return 'equal-house';
-    if (/porphyry/.test(s)) return 'porphyry';
-    if (/placidus/.test(s)) return 'placidus';
-    if (/alc?habitius|alcabitius/.test(s)) return 'alcabitius';
-    if (/regio/.test(s)) return 'regiomontanus';
-    if (/campanus/.test(s)) return 'campanus';
-    if (/koch/.test(s)) return 'koch';
-    return 'whole-sign';
-  }
-  function skyHouseSystemLabel(system) {
-    const key = normalizeSkyHouseSystem(system);
-    return window.RelphiHouseSystems?.label ? window.RelphiHouseSystems.label(key) : ({ 'whole-sign':'Whole Sign', 'equal-house':'Equal House', porphyry:'Porphyry', placidus:'Placidus', alcabitius:'Alcabitius', regiomontanus:'Regiomontanus', campanus:'Campanus', koch:'Koch' })[key] || 'Whole Sign';
-  }
-  function forwardArc(from, to) { return (normDeg(to) - normDeg(from) + 360) % 360; }
-  function interpZodiac(from, to, fraction) { return normDeg(normDeg(from) + forwardArc(from, to) * fraction); }
-  function computedHouseCusps(placements, houseSystem = 'whole-sign') {
-    const rising = placements?.Rising;
-    const mc = placements?.MC;
-    const asc = Number(rising?.longitude);
-    const mcLon = Number(mc?.longitude);
-    const system = normalizeSkyHouseSystem(houseSystem);
-    if (!Number.isFinite(asc)) return [];
-    if (window.RelphiHouseSystems?.calculateCusps) {
-      const ctx = placements?._houseContext || {};
-      const result = window.RelphiHouseSystems.calculateCusps({
-        system,
-        ascendant: asc,
-        midheaven: mcLon,
-        latitude: ctx.latitude,
-        longitude: ctx.longitude,
-        siderealDegrees: ctx.siderealDegrees,
-        obliquityDegrees: ctx.obliquityDegrees
-      });
-      placements._houseCalculation = result;
-      return result.cusps || [];
-    }
-    if (system === 'whole-sign') {
-      const start = Math.max(0, SIGNS.indexOf(rising?.sign || 'Aries')) * 30;
-      return Array.from({ length:12 }, (_, i) => normDeg(start + i * 30));
-    }
-    if (system === 'equal-house' || !Number.isFinite(mcLon)) return Array.from({ length:12 }, (_, i) => normDeg(asc + i * 30));
-    const dsc = normDeg(asc + 180);
-    const ic = normDeg(mcLon + 180);
-    return [
-      asc,
-      interpZodiac(asc, ic, 1/3),
-      interpZodiac(asc, ic, 2/3),
-      ic,
-      interpZodiac(ic, dsc, 1/3),
-      interpZodiac(ic, dsc, 2/3),
-      dsc,
-      interpZodiac(dsc, mcLon, 1/3),
-      interpZodiac(dsc, mcLon, 2/3),
-      mcLon,
-      interpZodiac(mcLon, asc, 1/3),
-      interpZodiac(mcLon, asc, 2/3)
-    ].map(normDeg);
-  }
-  function houseFromCusps(longitude, cusps) {
-    const lon = normDeg(longitude);
-    for (let i = 0; i < cusps.length; i++) {
-      const start = normDeg(cusps[i]);
-      const end = normDeg(cusps[(i + 1) % cusps.length]);
-      const span = forwardArc(start, end) || 30;
-      const offset = forwardArc(start, lon);
-      if (offset < span) return i + 1;
-    }
-    return null;
-  }
-  // Resolve a copy of a Saved Sky using the reading's selected system.
-  // Never mutate or overwrite the source sky or silently substitute another method.
-  function resolveReadingSkyHouses(record,system='whole-sign'){
-    if(!record)throw new Error('Connect a saved sky first.');
-    system=normalizeSkyHouseSystem(system);
-    const raw=record.placements||record.positions||record.points||record.bodies||{};
-    const p=Array.isArray(raw)?Object.fromEntries(raw.map((item,i)=>[String(item?.name||item?.label||item?.body||item?.point||i),cloneBoardValue(item,{})])):cloneBoardValue(raw,{});
-    const lookup=names=>Object.entries(p).find(([key,item])=>names.includes(String(key).toLowerCase())||names.includes(String(item?.name||item?.label||item?.body||'').toLowerCase()))?.[1];
-    const longitude=(item,signOnly=false)=>{
-      if(item?.longitude!=null&&item.longitude!==''&&Number.isFinite(Number(item.longitude)))return normDeg(Number(item.longitude));
-      const sign=SIGNS.findIndex(s=>s.toLowerCase()===String(item?.sign||item?.zodiac||'').toLowerCase());
-      if(sign<0||(!signOnly&&item?.degree==null&&item?.degrees==null))return NaN;
-      return normDeg(sign*30+Number(item.degree??item.degrees??0)+Number(item.minute??item.minutes??0)/60);
-    };
-    const rising=lookup(['ascendant','asc','rising','ascendant sign','ascendantsign']),mc=lookup(['mc','midheaven','medium coeli']);
-    const asc=longitude(rising,system==='whole-sign'),mid=longitude(mc);
-    if(!Number.isFinite(asc))throw new Error('This house system requires a valid Ascendant.');
-    if(!['whole-sign','equal-house'].includes(system)&&!Number.isFinite(mid))throw new Error('This house system requires a valid Midheaven.');
-    const ctx={...(p._houseContext||{})},profile=record.calcProfile||record.metadata?.calcProfile||record.metadata||{};
-    if(!Number.isFinite(ctx.siderealDegrees)||!Number.isFinite(ctx.obliquityDegrees)||!Number.isFinite(ctx.latitude)){
-      const lat=Number(profile.latitude),lon=Number(profile.longitude);
-      const dt=ctx.dateISO?new Date(ctx.dateISO):profile.dateTime?dateFromLocalDateTimeInZone(profile.dateTime,profile.timeZone):null;
-      if(dt&&Number.isFinite(dt.getTime())&&Number.isFinite(lat)&&Number.isFinite(lon)&&window.Astronomy){
-        Object.assign(ctx,{dateISO:dt.toISOString(),latitude:lat,longitude:lon,siderealDegrees:localSiderealDegrees(dt,lon),obliquityDegrees:trueObliquityDegrees(dt)});
-      }
-    }
-    const calculation=window.RelphiHouseSystems.calculateCusps({system,ascendant:asc,midheaven:Number.isFinite(mid)?mid:asc,latitude:ctx.latitude,siderealDegrees:ctx.siderealDegrees,obliquityDegrees:ctx.obliquityDegrees});
-    for(const [key,item] of Object.entries(p)){
-      if(key.startsWith('_')||!item||typeof item!=='object'||Array.isArray(item))continue;
-      const lon=longitude(item,system==='whole-sign');
-      if(Number.isFinite(lon))p[key]={...item,...longitudeToPlacement(lon,'completed'),house:houseFromCusps(lon,calculation.cusps),houseSystem:calculation.label};
-      else {delete item.house;delete item.houseNumber;}
-    }
-    p._houseCusps=calculation.cusps.map((lon,i)=>({house:i+1,...longitudeToPlacement(lon)}));
-    p._houseSystem=calculation.label;p._houseContext=ctx;p._houseCalculation=calculation;
-    return {...record,placements:p,houseSystem:system};
-  }
-  function assignCalculatedHouses(placements, houseSystem = 'whole-sign') {
-    const system = normalizeSkyHouseSystem(houseSystem);
-    const cusps = computedHouseCusps(placements, system);
-    const risingSign = placements?.Rising?.sign;
-    Object.entries(placements || {}).forEach(([body, placement]) => {
-      if (!placement?.sign) return;
-      if (system === 'whole-sign') placement.house = body === 'Rising' ? 1 : wholeSignHouseNumber(risingSign, placement.sign);
-      else placement.house = houseFromCusps(placement.longitude, cusps);
-      placement.houseSystem = skyHouseSystemLabel(system);
-    });
-    placements._houseCusps = cusps.map((longitude, index) => ({ house:index + 1, ...longitudeToPlacement(longitude) }));
-    placements._houseSystem = skyHouseSystemLabel(system);
-    return placements;
-  }
-  function intlTimeZoneOffsetMs(date, timeZone) {
-    if (!timeZone || !Intl?.DateTimeFormat) return 0;
-    const formatter = new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      hour12:false,
-      year:'numeric', month:'2-digit', day:'2-digit',
-      hour:'2-digit', minute:'2-digit', second:'2-digit'
-    });
-    const parts = Object.fromEntries(formatter.formatToParts(date).filter(part => part.type !== 'literal').map(part => [part.type, part.value]));
-    let hour = Number(parts.hour || 0);
-    if (hour === 24) hour = 0;
-    const asUtc = Date.UTC(Number(parts.year), Number(parts.month)-1, Number(parts.day), hour, Number(parts.minute || 0), Number(parts.second || 0));
-    return asUtc - date.getTime();
-  }
-  function dateFromLocalDateTimeInZone(value, timeZone='') {
-    const raw = String(value || '').trim();
-    if (!raw) return new Date();
-    if (!timeZone) return new Date(raw);
-    const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
-    if (!match) return new Date(raw);
-    const [, y, mo, d, h, mi] = match.map(Number);
-    let utcGuess = new Date(Date.UTC(y, mo-1, d, h, mi, 0));
-    for (let i=0; i<3; i++) utcGuess = new Date(Date.UTC(y, mo-1, d, h, mi, 0) - intlTimeZoneOffsetMs(utcGuess, timeZone));
-    return utcGuess;
-  }
-  function localDateTimeValueInZone(date = new Date(), timeZone='') {
-    if (!timeZone || !Intl?.DateTimeFormat) return localDateTimeInputValue(date);
-    const formatter = new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      hour12:false,
-      year:'numeric', month:'2-digit', day:'2-digit',
-      hour:'2-digit', minute:'2-digit'
-    });
-    const parts = Object.fromEntries(formatter.formatToParts(date).filter(part => part.type !== 'literal').map(part => [part.type, part.value]));
-    const hour = parts.hour === '24' ? '00' : parts.hour;
-    return `${parts.year}-${parts.month}-${parts.day}T${hour}:${parts.minute}`;
-  }
-  function calculateSkyWithAstronomy(date, latitude, longitude, houseSystem = 'whole-sign') {
-    if (!(date instanceof Date) || Number.isNaN(date.getTime())) throw new Error('Choose a valid date and time.');
-    if (!window.Astronomy) throw new Error('Astronomy Engine is not available.');
-    if (String(latitude || '').trim() === '') throw new Error('Enter a latitude, or search/use your location first.');
-    if (String(longitude || '').trim() === '') throw new Error('Enter a longitude, or search/use your location first.');
-    const lat = Number(latitude), lonObs = Number(longitude);
-    if (!Number.isFinite(lat) || lat < -90 || lat > 90) throw new Error('Enter a valid latitude between minus 90 and 90.');
-    if (!Number.isFinite(lonObs) || lonObs < -180 || lonObs > 180) throw new Error('Enter a valid longitude between minus 180 and 180.');
-    const placements = SKY_CALC_BODIES.reduce((acc, body) => {
-      const lon = astronomyLongitude(body, date);
-      const placement = longitudeToPlacement(lon, 'completed');
-      const motion = calculatedMotionForBody(body, date);
-      acc[body] = { ...placement, retrograde: !!motion.retrograde, station: !!motion.station, motionSpeedDegPerDay: motion.motionSpeedDegPerDay, motionSource: motion.motionSource, calculatedAt: date.toISOString() };
-      return acc;
-    }, {});
-    const rising = longitudeToPlacement(ascendantLongitude(date, lat, lonObs));
-    const mc = longitudeToPlacement(midheavenLongitude(date, lonObs));
-    placements.Rising = { ...rising, house: 1, calculatedAt: date.toISOString(), angleSource: 'Astronomy Engine' };
-    placements.MC = { ...mc, calculatedAt: date.toISOString(), angleSource: 'Astronomy Engine' };
-    placements._houseContext = {
-      dateISO: date.toISOString(),
-      latitude: lat,
-      longitude: lonObs,
-      siderealDegrees: localSiderealDegrees(date, lonObs),
-      obliquityDegrees: trueObliquityDegrees(date)
-    };
-    return assignCalculatedHouses(placements, houseSystem);
-  }
-  // Reading-only sky calculation: no DOM form, Sky Chart slot, or library
-  // mutation. Use the same astronomy and house owners as Sky Chart.
-  function calculateReadingSky({date=new Date(),latitude,longitude,timeZone='',location='',houseSystem='whole-sign',name='Here & Now'}={}) {
-    if(latitude==null||longitude==null||String(latitude).trim()===''||String(longitude).trim()==='')throw new Error('Set Where and When before using Here & Now.');
-    const system=normalizeSkyHouseSystem(houseSystem);
-    const placements=calculateSkyWithAstronomy(date,String(latitude),String(longitude),system);
-    return {name,placements,calcProfile:{dateTime:localDateTimeValueInZone(date,timeZone),dateISO:date.toISOString(),latitude:String(latitude),longitude:String(longitude),timeZone,location,name,houseSystem:system,source:'here-and-now'}};
-  }
-  function localDateTimeInputValue(date = new Date()) {
-    const pad = value => String(value).padStart(2, '0');
-    return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-  }
   function skyCalcStatus(message, isError=false) {
     const el = $('skyCalcStatus');
     if (el) { el.textContent = message; el.classList.toggle('is-error', !!isError); }
@@ -11030,6 +10623,7 @@ ${notes || ''}`;
 
   function applyHistory(snapshot) {
     state.suppressHistory = true;
+    state.linkedCardId = snapshot?.linkedCardId || null;
     const mode = snapshot?.mode || 'idle';
     if (mode === 'all') { state.mode = 'all'; state.query = ''; $('oracleCommand').value = ''; showPanel('browsePanel'); setVisible('visibilityPanel', false); renderBrowse(); }
     else if (mode === 'connectedDecans') { showConnectedDecans(false); }
@@ -11047,7 +10641,7 @@ ${notes || ''}`;
     if (!isDedicatedSkyChartPage()) return false;
     applyHistory({ relphiTarot:true, mode:'chart', query:'' });
     const snapshot = historySnapshot();
-    history.replaceState(snapshot, '', new URL(location.pathname + location.search + '#tarot-chart',location.origin).href);
+    history.replaceState(snapshot, '', historyUrl('tarot-chart'));
     return true;
   }
 
@@ -11231,9 +10825,13 @@ ${notes || ''}`;
       initDrawingBoard();
       return;
     }
+    if (document.body.classList.contains('book-of-symbols-page') && !window.RelphiSymbolCatalog?.isTarotRoute()) return;
     bindEntryActions();
     const initialHash = window.location.hash;
-    replaceHistory();
+    const arrivalCard = !isDedicatedSkyChartPage() && cardById(new URLSearchParams(location.search).get('card'));
+    // Initialize a deep link in the same history entry after its exact card
+    // has been selected; there is no intermediate empty Ledger history state.
+    if (!arrivalCard) replaceHistory();
     window.addEventListener('popstate', (event) => {
       if (isDedicatedSkyChartPage()) { restoreDedicatedSkyChartView(); return; }
       if (event.state?.relphiTarot) applyHistory(event.state);
@@ -11295,7 +10893,24 @@ ${notes || ''}`;
     const landingLedger = $('landingShowLedger'); if (landingLedger) landingLedger.addEventListener('click', event => { event.preventDefault(); collapseCardRow(); setVisible('shortListPanel', false); state.mode = 'all'; state.query = ''; state.cardFilters = []; state.selected = null; renderBrowse(); showPanel('browsePanel'); $('browsePanel')?.scrollIntoView({ behavior:'smooth', block:'start' }); });
     updateClearKeywordButtons();
     if (isDedicatedSkyChartPage()) requestAnimationFrame(restoreDedicatedSkyChartView);
-    else if (!openDateFromHash(initialHash)) { const params=new URLSearchParams(location.search);const cardId=params.get('card');const filter=params.get('filter');if(cardId&&cardById(cardId)&&!isDedicatedDrawingBoardPage())openFullEntryById(cardId);else if(filter)applyChipFilter(filter);else updateSummary([]); }
+    else {
+      if (arrivalCard) {
+        state.linkedCardId = arrivalCard.card_id;
+        state.selected = arrivalCard;
+        state.cardFilters = [];
+        state.mode = 'search';
+        state.query = arrivalCard.name;
+        $('oracleCommand').value = state.query;
+        collapseCardRow();
+        setVisible('shortListPanel', false);
+        showPanel('browsePanel');
+        renderBrowse();
+        replaceHistory();
+      } else if (!openDateFromHash(initialHash)) {
+        const filter=new URLSearchParams(location.search).get("filter");
+        if(filter)applyChipFilter(filter);else updateSummary([]);
+      }
+    }
   }
   document.addEventListener('DOMContentLoaded', init);
 })();

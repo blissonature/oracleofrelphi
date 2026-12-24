@@ -24,7 +24,8 @@ function sample(name,shift){
 
 const browser=await chromium.launch({headless:true});
 try{
-  const context=await browser.newContext({viewport:{width:1280,height:960},timezoneId:'America/Denver'});
+  for(const viewport of [{width:1280,height:960},{width:390,height:844}]){
+  const context=await browser.newContext({viewport,timezoneId:'America/Denver'});
   const page=await context.newPage(),errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   await page.route('https://unpkg.com/suncalc@1.9.0/suncalc.js',route=>
@@ -45,13 +46,23 @@ try{
       value:{write:async items=>{if(!items.length)throw new Error('No image to copy');window.__copySuccessCount++}}});
     // Export a tiny valid fixture PNG; this test covers clipboard UI lifecycle,
     // not PNG pixels or export image rendering fidelity.
-    window.htmlToImage={toPng:async()=> 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4////fwAJ+wP+B6zszwAAAABJRU5ErkJggg=='};
+    window.htmlToImage={toPng:async(stage)=> {
+      window.__exportFingerprintGeometry=[...stage.querySelectorAll('.sky-export-fingerprint')].map(card=>{
+        const bounds=card.getBoundingClientRect();
+        const pieces=[...card.querySelectorAll('.sky-export-fingerprint-piece')].map(piece=>{
+          const child=piece.firstElementChild,box=child?.getBoundingClientRect(),cell=piece.getBoundingClientRect();
+          return {kind:piece.dataset.fingerprintPart,exists:!!child,contained:!!box&&box.left>=cell.left-1&&box.right<=cell.right+1&&box.top>=cell.top-1&&box.bottom<=cell.bottom+1&&box.top>=bounds.top&&box.bottom<=bounds.bottom,height:box?.height};
+        });return {slot:card.dataset.sky,pieces};
+      });
+      return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4////fwAJ+wP+B6zszwAAAABJRU5ErkJggg==';
+    }};
   },{a:sample('Marisa',0),b:sample('Comparison',29.27)});
 
   await page.goto('http://127.0.0.1:4173/sky-chart.html',{waitUntil:'domcontentloaded'});
   await page.waitForSelector('#skyFoundationRoot[aria-busy="false"]',{timeout:30000});
   await page.waitForSelector('#skyChartWheelCopy',{timeout:30000});
   await page.waitForSelector('#skyFoundationWheelMount > svg.sky-foundation-wheel',{timeout:30000});
+  await page.waitForFunction(()=>['A','B'].every(slot=>window.RelphiSkyCardShell?.get?.(slot)?.whereFingerprint?.querySelector('.sky-where-fingerprint-heptagram')),null,{timeout:30000});
   await page.clock.install();
   const status=page.locator('#skyChartExportStatus');
   const button=page.locator('#skyChartWheelCopy');
@@ -65,6 +76,9 @@ try{
   };
 
   await copy();
+  const geometry=await page.evaluate(()=>window.__exportFingerprintGeometry);
+  assert.deepEqual(geometry.map(c=>c.slot),['A','B']);
+  for(const card of geometry){assert.equal(card.pieces.length,3);const where=card.pieces.find(p=>p.kind==='where');assert.ok(where?.exists&&where.contained&&Math.abs(where.height-52)<1,`${viewport.width}: detached Where and When fingerprint ${JSON.stringify(card)}`);}
   assert.equal(await page.evaluate(()=>window.__copySuccessCount),1,'Copy must succeed before a confirmation appears.');
   await page.clock.runFor(2900);
   assert.equal(await status.textContent(),success,'Confirmation should remain visible before three seconds.');
@@ -80,5 +94,7 @@ try{
   assert.equal(await status.textContent(),'','Most recent confirmation must dismiss three seconds after its own copy.');
   assert.equal(await page.evaluate(()=>window.__copySuccessCount),3,'Three successful clipboard writes expected.');
   assert.deepEqual(errors,[],'Copy and dismissal must not create browser page errors.');
-  console.log('PASS: wheel copy confirmation clears after three seconds; repeated copies restart the timer.');
+  console.log('PASS: wheel copy fingerprint containment and confirmation lifecycle',viewport.width);
+  await context.close();
+  }
 }finally{await browser.close()}

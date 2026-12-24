@@ -11,11 +11,10 @@ function installStyles(){
   if(document.getElementById('skyQuickCopyV5Styles'))return;
   const style=document.createElement('style');style.id='skyQuickCopyV5Styles';
   style.textContent=`
-    .sky-quick-copy-button{appearance:none;border:1px solid rgba(31,27,24,.18);border-radius:999px;background:#fff;color:#241f1b;padding:.38rem .62rem;font:850 .62rem/1 system-ui,sans-serif;white-space:nowrap;cursor:pointer}
+    .sky-quick-copy-button{appearance:none;border:1px solid rgba(31,27,24,.18);border-radius:50%;background:#fff;color:#2d2824;padding:0;font:850 .62rem/1 system-ui,sans-serif;white-space:nowrap;cursor:pointer}
     .sky-quick-copy-button:hover,.sky-quick-copy-button:focus-visible{background:#f4efe8;border-color:rgba(31,27,24,.38);outline:none}
     .sky-quick-copy-button[data-copy-state="done"]{border-color:color-mix(in srgb,var(--slot-color,#555) 42%,rgba(31,27,24,.18));background:color-mix(in srgb,var(--slot-color,#555) 8%,#fff);color:var(--slot-color,#555)}
     .sky-card-hit-detail-copy .sky-card-hit-copy-one{justify-self:start;margin-top:.18rem}
-    @media(max-width:620px){.sky-quick-copy-button{padding:.36rem .56rem;font-size:.6rem}}
   `;document.head.appendChild(style);
 }
 function slotFor(node){return node?.closest('#skyFoundationA')?'A':node?.closest('#skyFoundationB')?'B':''}

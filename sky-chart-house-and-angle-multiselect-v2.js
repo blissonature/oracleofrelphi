@@ -117,7 +117,7 @@
       input.dataset.houseAngleTarget = target;
       input.dataset.houseAngleChoice = choice;
     }
-    input.setAttribute('aria-label', `${rowLabel}: ${choice === 'all' ? 'All skies' : `Sky ${choice.toUpperCase()}`}`);
+    input.setAttribute('aria-label', `${rowLabel}: ${!window.RelphiSkyStartupMode.compareMode()?'Show':choice === 'all' ? 'All skies' : `Sky ${choice.toUpperCase()}`}`);
 
     const text = document.createElement('span');
     text.textContent = choice === 'all' ? 'All' : choice.toUpperCase();
@@ -139,7 +139,7 @@
     choices.className = 'sky-chart-house-list-choices';
     choices.setAttribute('role', 'group');
     choices.setAttribute('aria-label', labelText);
-    ['all', 'a', 'b'].forEach(choice => choices.appendChild(choiceControl(scope, target, choice, labelText)));
+    (window.RelphiSkyStartupMode.compareMode()?['all','a','b']:['all']).forEach(choice => choices.appendChild(choiceControl(scope, target, choice, labelText)));
     item.append(label, choices);
     return item;
   }
@@ -151,12 +151,12 @@
 
     const list = document.createElement('div');
     list.className = 'sky-chart-house-list';
-    list.dataset.houseList = 'combined';
+    list.dataset.houseList = 'combined';list.dataset.compare=String(window.RelphiSkyStartupMode.compareMode());
     list.dataset.angleSupport = 'true';
 
     const header = document.createElement('div');
     header.className = 'sky-chart-house-list-header';
-    header.innerHTML = '<strong>House / angle</strong><span>All</span><span>A</span><span>B</span>';
+    header.innerHTML = window.RelphiSkyStartupMode.compareMode()?'<strong>House / angle</strong><span>All</span><span>A</span><span>B</span>':'<strong>House / angle</strong><span>Show</span>';
     list.appendChild(header);
     list.appendChild(listItem('all', 'all', 'All houses + angles', 'master'));
     HOUSES.forEach(house => list.appendChild(listItem('house', house, `House ${house}`, 'house')));
@@ -287,7 +287,7 @@
       else bar.appendChild(combined);
     }
     bar.dataset.multiselectHouseFilters = 'true';
-    if (!popover()?.querySelector('[data-house-list]')) renderControl();
+    const list=popover()?.querySelector('[data-house-list]');if(!list||list.dataset.compare!==String(window.RelphiSkyStartupMode.compareMode()))renderControl();
     return true;
   }
 

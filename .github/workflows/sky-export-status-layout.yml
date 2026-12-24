@@ -1,0 +1,25 @@
+name: Sky export layout acceptance
+on:
+  push:
+    branches: [fix/sky-export-status-layout-20261209]
+  workflow_dispatch:
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --check sky-chart-export-v2.js
+          npm install --no-save playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - run: |
+          mkdir -p test-results
+          node tests/sky-export-status-layout.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: export-layout
+          path: test-results/

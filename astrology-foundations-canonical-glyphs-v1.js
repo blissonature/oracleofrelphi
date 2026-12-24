@@ -42,7 +42,7 @@
     (root || document).querySelectorAll(selector).forEach(node => {
       const id = planetId(node);
       if (!id || node.dataset.canonicalGlyphId === id) return;
-      const classes = Array.from(node.classList).join(' ');
+      const classes = Array.from(node.classList).concat(node.closest('.flip-front') ? ['foundation-tile-glyph'] : []).join(' ');
       node.replaceWith(canonicalSvg(id, classes, false));
     });
   }
@@ -54,7 +54,7 @@
       if (!SIGNS.includes(id)) return;
       const old = tile.querySelector('.front-glyph');
       if (!old || old.dataset.canonicalGlyphId === id) return;
-      const classes = Array.from(old.classList).join(' ');
+      const classes = Array.from(old.classList).concat('foundation-tile-glyph').join(' ');
       old.replaceWith(canonicalSvg(id, classes, false));
     });
   }

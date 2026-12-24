@@ -10,8 +10,12 @@
   letter-spacing:.065em;
   text-transform:uppercase;
 }
+.sky-configuration-selector{margin:8px 10px 0;min-width:0}
+.sky-configuration-selector[hidden]{display:none}
+.sky-configuration-selector>summary{cursor:pointer;list-style-position:inside;padding:7px 9px;border:1px solid rgba(31,27,24,.17);border-radius:9px;background:#f4efe8;color:#332e2a;font:800 .69rem/1.2 system-ui,sans-serif}
+.sky-configuration-selector>summary:focus-visible{outline:2px solid #c9211e;outline-offset:2px}
 .sky-chart-configuration-section{
-  margin-top:8px;
+  margin-top:5px;
   border:1px solid rgba(31,27,24,.17);
   border-radius:9px;
   overflow:hidden;
@@ -20,7 +24,7 @@
 .sky-chart-configuration-title,
 .sky-chart-configuration-choice{
   display:grid;
-  grid-template-columns:minmax(0,1fr) 148px;
+  grid-template-columns:minmax(0,1fr) calc(var(--configuration-scope-count,1) * var(--configuration-check-width,37px));
   align-items:center;
 }
 .sky-chart-configuration-title{
@@ -37,7 +41,7 @@
 .sky-chart-configuration-title-choices,
 .sky-chart-configuration-choices{
   display:grid;
-  grid-template-columns:repeat(4,37px);
+  grid-template-columns:repeat(var(--configuration-scope-count,1),var(--configuration-check-width,37px));
   align-self:stretch;
   border-left:1px solid rgba(31,27,24,.1);
 }
@@ -54,7 +58,7 @@
 .sky-chart-configuration-title-choices>span:nth-child(2){color:#a21b18;background:rgba(201,33,30,.035)}
 .sky-chart-configuration-title-choices>span:nth-child(3){color:#1f55b4;background:rgba(36,98,208,.04)}
 .sky-chart-configuration-title-choices>span:nth-child(4){color:#654a87;background:rgba(101,74,135,.04)}
-.sky-chart-configuration-inevitable{
+.sky-aspect-inevitable{
   display:flex;
   align-items:center;
   gap:7px;
@@ -66,7 +70,7 @@
   cursor:pointer;
   font:750 .67rem/1.15 system-ui,sans-serif;
 }
-.sky-chart-configuration-inevitable input{margin:0}
+.sky-aspect-inevitable input{margin:0}
 .sky-chart-configuration-list{display:block}
 .sky-chart-configuration-choice{
   min-height:34px;
@@ -80,7 +84,8 @@
   padding:7px 10px;
   overflow:hidden;
   text-overflow:ellipsis;
-  white-space:nowrap;
+  white-space:normal;
+  overflow-wrap:anywhere;
   color:#29231e;
   text-align:left;
   justify-self:stretch;
@@ -90,52 +95,17 @@
 .sky-chart-configuration-choices .sky-chart-aspect-matrix-choice>span{display:none}
 .sky-chart-configuration-overlay{pointer-events:none}
 .sky-chart-configuration-line{
-  stroke-width:4.25;
   stroke-linecap:round;
   opacity:.96;
-  filter:drop-shadow(0 0 1.25px #fffdf8);
   pointer-events:none;
-}
-.sky-foundation-relationship-row.is-configuration-peer{
-  position:relative;
-  z-index:1;
-  box-shadow:inset 0 0 0 2px rgba(31,27,24,.22);
-  background:#f8f4ed;
-}
-.sky-foundation-relationship-row.is-configuration-hover-source{
-  box-shadow:inset 0 0 0 2px rgba(31,27,24,.5),0 3px 10px rgba(31,27,24,.09);
-  background:#fffdf8;
 }
 .sky-chart-configuration-overlay.is-peer-hover .sky-chart-configuration-line{opacity:.16}
 .sky-chart-configuration-overlay.is-peer-hover .sky-chart-configuration-line.is-configuration-peer-line{
   opacity:1;
-  stroke-width:6.5;
-  filter:drop-shadow(0 0 2px #fffdf8);
+  
 }
-@media(max-width:410px){
-  .sky-chart-configuration-title,.sky-chart-configuration-choice{grid-template-columns:minmax(0,1fr) 136px}
-  .sky-chart-configuration-title-choices,.sky-chart-configuration-choices{grid-template-columns:repeat(4,34px)}
-  .sky-chart-configuration-title-choices>span{font-size:.52rem}
-}
-html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-configuration-title,
-html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-configuration-choice{
-  grid-template-columns:minmax(0,1fr) 74px;
-}
-html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-configuration-title-choices,
-html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-configuration-choices{
-  grid-template-columns:repeat(2,37px);
-}
-@media(max-width:620px){
-  html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-configuration-title,
-  html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-configuration-choice{
-    grid-template-columns:minmax(0,1fr) 68px;
-  }
-  html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-configuration-title-choices,
-  html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-configuration-choices{
-    grid-template-columns:repeat(2,34px);
-  }
-}
-
+.sky-chart-configuration-section[data-configuration-scope-count="4"]{--configuration-scope-count:4}
+@media(max-width:410px){.sky-chart-configuration-section{--configuration-check-width:34px}.sky-chart-configuration-title-choices>span{font-size:.52rem}}
 
 /* Detected configuration results: sits between the wheel and Relationships. */
 .sky-configuration-results-panel{
@@ -261,13 +231,12 @@ html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-con
 .sky-foundation-relationship-row.is-configuration-result-peer{
   position:relative;
   z-index:2;
-  box-shadow:inset 0 0 0 2px rgba(31,27,24,.34),0 2px 8px rgba(31,27,24,.07);
+  border:var(--sky-core-tile-border,1px solid rgba(31,27,24,.15));
 }
 .sky-chart-configuration-overlay.is-result-focus .sky-chart-configuration-line{opacity:.12}
 .sky-chart-configuration-overlay.is-result-focus .sky-chart-configuration-line.is-configuration-result-line{
   opacity:1;
-  stroke-width:6.25;
-  filter:drop-shadow(0 0 2px #fffdf8);
+  
 }
 @media(max-width:620px){
   .sky-configuration-results-panel{margin:14px 0 12px;padding:10px;border-radius:13px}
@@ -400,11 +369,11 @@ html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-con
 }
 .sky-configuration-result-detail{
   display:grid;
-  grid-template-columns:minmax(128px,164px) minmax(0,1fr);
-  grid-template-areas:"visual reveal" "visual instance";
-  column-gap:14px;
-  row-gap:10px;
-  align-items:center;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-areas:"visual" "constituents" "explanation";
+  gap:10px;
+  min-width:0;
+  align-items:start;
   padding:11px 12px 13px;
   border-top:1px solid rgba(31,27,24,.1);
   background:#fffdf8;
@@ -414,6 +383,8 @@ html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-con
   grid-area:visual;
   display:grid;
   place-items:center;
+  padding-inline:36px;
+  min-width:0;
 }
 .sky-configuration-mini-wheel{
   width:min(150px,100%);
@@ -483,19 +454,12 @@ html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-con
 @media(max-width:620px){
   .sky-configuration-results-grid{grid-template-columns:1fr!important}
   .sky-configuration-result-tile.is-expanded{grid-column:auto}
-  .sky-configuration-result-detail{
-    grid-template-columns:118px minmax(0,1fr);
-    column-gap:10px;
-    padding:10px;
-  }
+  .sky-configuration-result-detail{padding:10px}
   .sky-configuration-result-summary{min-height:46px;padding:8px 9px}
 }
 @media(max-width:420px){
-  .sky-configuration-result-detail{
-    grid-template-columns:1fr;
-    grid-template-areas:"visual" "reveal" "instance";
-  }
-  .sky-configuration-mini-wheel{width:136px}
+
+  .sky-configuration-mini-wheel{width:min(136px,100%)}
   .sky-configuration-result-reveal{text-align:left}
 }
 
@@ -595,7 +559,7 @@ html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-con
 #skyFoundationWheelMount>.sky-foundation-wheel.has-configuration-result-focus:not(.has-isolation) .sky-foundation-sign-sector,
 #skyFoundationWheelMount>.sky-foundation-wheel.has-configuration-result-focus:not(.has-isolation) .sky-foundation-sign-glyph{
   opacity:.08;
-  transition:opacity .07s ease-out,filter .07s ease-out,stroke-width .07s ease-out;
+  transition:opacity .07s ease-out,filter .07s ease-out;
 }
 #skyFoundationWheelMount>.sky-foundation-wheel.has-configuration-result-focus:not(.has-isolation) [data-layer="leaders"] [data-sky][data-placement]{
   opacity:0;
@@ -603,10 +567,7 @@ html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-con
 #skyFoundationWheelMount>.sky-foundation-wheel.has-configuration-result-focus:not(.has-isolation) .is-configuration-result-kept{
   opacity:1!important;
 }
-#skyFoundationWheelMount>.sky-foundation-wheel.has-configuration-result-focus:not(.has-isolation) [data-layer="aspects"] .sky-foundation-aspect.is-configuration-result-kept{
-  stroke-width:4.2;
-  filter:drop-shadow(0 0 1.5px rgba(255,255,255,.94));
-}
+
 #skyFoundationWheelMount>.sky-foundation-wheel.has-configuration-result-focus:not(.has-isolation) [data-layer="placements"] [data-sky][data-placement].is-configuration-result-kept{
   filter:brightness(1.04) saturate(1.08);
 }
@@ -696,18 +657,36 @@ html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-con
 
 
 /* Configuration hierarchy + first-open explanation. */
-.sky-configuration-result-detail{
-  grid-template-columns:minmax(128px,164px) minmax(0,1fr)!important;
-  grid-template-areas:"visual explanation" "instance instance"!important;
-  align-items:start!important;
+.sky-configuration-constituents{
+  grid-area:constituents;display:flex;flex-wrap:wrap;justify-content:center;
+  gap:4px;min-width:0;
 }
+.sky-configuration-constituents .sky-progressive-token[data-progressive-reveal-contract="cumulative"]{
+  display:grid;align-items:center;min-width:0;max-width:100%;overflow-wrap:anywhere;
+}
+.sky-configuration-constituents .sky-progressive-token:has(:is(.sky-progressive-name,.sky-progressive-meaning):not([hidden])){
+  flex:1 0 100%;box-sizing:border-box;padding:7px 4px;row-gap:3px;
+  grid-template-columns:minmax(0,1fr);
+}
+.sky-configuration-constituents .sky-progressive-token:has(.sky-progressive-glyph:not([hidden])):has(:is(.sky-progressive-name,.sky-progressive-meaning):not([hidden])){
+  grid-template-columns:52px minmax(0,1fr);column-gap:10px;
+}
+.sky-configuration-constituents .sky-progressive-glyph{grid-row:1 / span 2;width:52px;justify-content:center}
+.sky-configuration-constituents .sky-progressive-name,
+.sky-configuration-constituents .sky-progressive-meaning{
+  justify-self:start;max-width:100%;min-width:0;text-align:left;overflow-wrap:anywhere;
+  padding:0;border:0;background:transparent;border-radius:3px;
+}
+.sky-configuration-constituents .sky-progressive-name{font-weight:750;align-self:end}
+.sky-configuration-constituents .sky-progressive-meaning{font-weight:450;line-height:1.4;align-self:start}
+.sky-configuration-constituents .sky-progressive-level:hover{background:#f5f0e9}
+.sky-configuration-constituents .sky-progressive-token:has(.sky-progressive-meaning:not([hidden])) + .sky-progressive-token:has(.sky-progressive-meaning:not([hidden])){border-top:1px solid rgba(31,27,24,.1)}
 .sky-configuration-result-explanation{
   grid-area:explanation;
   display:grid;
   gap:9px;
   min-width:0;
 }
-.sky-configuration-result-structure,
 .sky-configuration-result-interpretation,
 .sky-configuration-nested{
   display:grid;
@@ -717,7 +696,6 @@ html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-con
   background:#f7f3ed;
   color:#332e2a;
 }
-.sky-configuration-result-structure>strong,
 .sky-configuration-result-interpretation>strong,
 .sky-configuration-nested>strong{
   font:900 .58rem/1 system-ui,sans-serif;
@@ -725,9 +703,8 @@ html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-con
   text-transform:uppercase;
   color:#6f655d;
 }
-.sky-configuration-result-structure>span,
 .sky-configuration-result-interpretation>span{
-  font:750 .68rem/1.4 system-ui,sans-serif;
+  font:500 .7rem/1.45 system-ui,sans-serif;
 }
 .sky-configuration-result-interpretation{
   background:#f3f6f0;
@@ -761,10 +738,7 @@ html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-con
   grid-area:instance!important;
 }
 @media(max-width:420px){
-  .sky-configuration-result-detail{
-    grid-template-columns:1fr!important;
-    grid-template-areas:"visual" "explanation" "instance"!important;
-  }
+
 }
 
 
@@ -906,7 +880,7 @@ html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-con
 
 /* Canonical glyphs in selectable Configuration match rows. */
 .sky-configuration-match-placements{
-  display:flex;
+  display:flex;flex-wrap:wrap;
   align-items:center;
   gap:5px;
   min-width:0;
@@ -956,16 +930,11 @@ html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-con
 
 
 /* Contextual copy control lives inside the expanded Configuration tile. */
-.sky-configuration-result-detail{
-  position:relative;
-  padding-top:42px!important;
-}
 .sky-configuration-tile-copy{
+  grid-area:visual;
+  place-self:start end;
+  z-index:1;
   appearance:none;
-  position:absolute;
-  top:10px;
-  right:10px;
-  z-index:4;
   min-height:28px;
   padding:0 10px;
   border:1px solid rgba(31,27,24,.16);
@@ -982,17 +951,7 @@ html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-con
   background:#fffdfa;
   outline:none;
 }
-@media(max-width:620px){
-  .sky-configuration-result-detail{
-    width:100%!important;
-    box-sizing:border-box;
-    padding-top:42px!important;
-  }
-  .sky-configuration-tile-copy{
-    top:8px;
-    right:8px;
-  }
-}
+
 
 
 @media(max-width:620px){
@@ -1017,26 +976,40 @@ html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-con
 }
 
 
-/* Boundary reminder: mirrors the Relationships Harmonic Window "show more" affordance. */
-.sky-configuration-inevitable-show-more{
-  appearance:none;
-  grid-column:1/-1;
-  width:100%;
-  box-sizing:border-box;
-  margin:0;
-  padding:9px 11px;
-  border:1px dashed rgba(31,27,24,.22);
-  border-radius:9px;
-  background:#fbf8f3;
-  color:#5f5750;
-  text-align:center;
-  cursor:pointer;
-  font:800 .66rem/1.25 system-ui,sans-serif;
+
+
+/* Learn uses the same result tiles and overlay, but the twelve signs are not
+   fabricated Sky A/B placements. The full 66-line wheel stays quiet until focus. */
+[data-layer="configurations"][data-configuration-mode="signs"]>.sky-chart-configuration-line:not(.is-configuration-result-line){display:none}
+/* The panel heading already identifies sign mode. Share the full row evenly. */
+.sky-configuration-results-panel[data-configuration-mode="signs"] .sky-configuration-match-row{
+  grid-template-columns:minmax(0,1fr);
 }
-.sky-configuration-inevitable-show-more:hover,
-.sky-configuration-inevitable-show-more:focus-visible{
-  outline:none;
-  border-color:rgba(31,27,24,.38);
-  background:#f6f0e8;
-  color:#29231e;
+.sky-configuration-results-panel[data-configuration-mode="signs"] .sky-configuration-match-placements{
+  flex-wrap:nowrap;
+  justify-content:center;
+  gap:min(5px,1.5%);
 }
+.sky-configuration-results-panel[data-configuration-mode="signs"] .sky-configuration-match-row .sky-configuration-match-participant{
+  display:grid;
+  flex:1 1 0;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:3px minmax(32px,auto) 32px 3px;
+  align-items:center;
+  justify-items:center;
+  gap:2px;
+  min-width:0;
+  max-width:44px;
+  height:auto;
+  padding:1px 0;
+}
+.sky-configuration-results-panel[data-configuration-mode="signs"] .sky-configuration-match-row .sky-configuration-match-rail{width:100%}
+.sky-configuration-sign-identity{display:grid;justify-items:center;align-content:center;width:100%;min-width:0}
+.sky-configuration-sign-identity .sky-configuration-match-glyph{width:100%;min-width:0;height:32px;min-height:32px;justify-items:center;align-items:center}
+.sky-configuration-results-panel[data-configuration-mode="signs"] .sky-configuration-match-participant>.relphi-house-medallion{justify-self:center;align-self:center}
+.sky-configuration-results-panel[data-configuration-mode="signs"] .sky-configuration-match-glyph[hidden],.sky-configuration-sign-name[hidden]{display:none}
+.sky-configuration-sign-name{max-width:100%;font:750 .59rem/1.1 system-ui,sans-serif;text-align:center;white-space:normal;overflow-wrap:anywhere}
+.sky-configuration-sign-lattice-note{grid-column:1/-1;display:block;padding:0 10px 8px;color:#665e57;font:600 .62rem/1.3 system-ui,sans-serif}
+
+.sky-configuration-constituents:has(>[data-configuration-aspect]){display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%;}
+.sky-configuration-constituents>[data-configuration-aspect]{width:100%;min-width:0;box-sizing:border-box;}

@@ -33,8 +33,8 @@
     });
   }
 
-  function read(key){try{return JSON.parse(localStorage.getItem(key)||'null')}catch(_){return null}}
-  function write(key,value){localStorage.setItem(key,JSON.stringify(value))}
+  function read(key){try{return JSON.parse(window.RelphiSkyWorkingStorage.getItem(key)||'null')}catch(_){return null}}
+  function write(key,value){window.RelphiSkyWorkingStorage.setItem(key,JSON.stringify(value))}
   function placement(name,longitude,source){
     const value=norm(longitude),signIndex=Math.floor(value/30),within=value-signIndex*30,degree=Math.floor(within),minutes=(within-degree)*60,minute=Math.floor(minutes),second=Math.round((minutes-minute)*60);
     return{name,longitude:value,sign:SIGNS[signIndex],degree,minute,second,source};
@@ -110,17 +110,17 @@
 
   function enrich(payload){
     if(!payload||!hasBaseSky(payload))return false;
-    const before=JSON.stringify(payload),placements=sourceOf(payload),profile=payload.calcProfile&&typeof payload.calcProfile==='object'?payload.calcProfile:{};
-    if(profile.timeUnknown===true){
-      [
-        ['Ascendant','ASC','Rising','AC'],
-        ['Descendant','DSC','DC'],
-        ['Midheaven','Medium Coeli','MC'],
-        ['IC','Imum Coeli'],
-        ['Vertex'],
-        ['Anti-Vertex','Anti Vertex','Antivertex','AVx'],
-        ['Part of Fortune','Fortune','POF','Pars Fortunae']
-      ].forEach(names=>{const entry=findEntry(placements,names);if(entry)delete placements[entry[0]]});
+    const before=JSON.stringify(payload),profile=payload.calcProfile&&typeof payload.calcProfile==='object'?payload.calcProfile:{};
+    const timeUnknown=profile.timeUnknown===true||payload.timeUnknown===true;
+    if(!timeUnknown)window.RelphiAnglePlacements?.normalizePayload(payload);
+    const placements=sourceOf(payload);
+    if(timeUnknown){
+      profile.timeUnknown=true;
+      const unavailable=new Set(['ascendant','asc','rising','ac','descendant','dsc','desc','dc','midheaven','mediumcoeli','mc','ic','imumcoeli','vertex','vx','antivertex','avx','partoffortune','fortune','pof','parsfortunae']);
+      for(const [key,item] of Object.entries(placements)){
+        if([key,item?.name,item?.label,item?.id,item?.glyphId].some(value=>unavailable.has(baseSkyName(value))))delete placements[key];
+        else if(item&&typeof item==='object'){delete item.house;delete item.houseNumber;delete item.house_number;}
+      }
       payload.houseCusps=[];
       profile.houseCusps=[];
       profile.cusps=[];
@@ -156,7 +156,7 @@
     const vertex=vertexEntry?.[1]||null;
     const vertexWasDerived=!!(vertex&&['prime-vertical','prime-vertical-swiss'].includes(vertex.source));
     const latitude=Number(profile.latitude),longitude=Number(profile.longitude);
-    const hasVertexInputs=hasExplicitInstant&&Number.isFinite(latitude)&&Number.isFinite(longitude)&&!!window.Astronomy;
+    const hasVertexInputs=!timeUnknown&&hasExplicitInstant&&Number.isFinite(latitude)&&Number.isFinite(longitude)&&!!window.Astronomy;
     if(hasVertexInputs){
       const value=vertexLongitude(explicitInstant,latitude,longitude);
       if(Number.isFinite(value)){
@@ -169,14 +169,14 @@
 
     const resolvedVertex=find(placements,['Vertex']);
     const antiVertexEntry=findEntry(placements,['Anti-Vertex','Anti Vertex','Antivertex','AVx']);
-    if(resolvedVertex&&Number.isFinite(Number(resolvedVertex.longitude))){
+    if(!timeUnknown&&resolvedVertex&&Number.isFinite(Number(resolvedVertex.longitude))){
       const key=antiVertexEntry?.[0]||'Anti-Vertex';
       placements[key]=placement('Anti-Vertex',Number(resolvedVertex.longitude)+180,'vertex-opposition');
     }else if(antiVertexEntry?.[1]?.source==='vertex-opposition'){
       delete placements[antiVertexEntry[0]];
     }
 
-    if(!find(placements,['Part of Fortune'])&&asc&&sun&&moon){
+    if(!timeUnknown&&!find(placements,['Part of Fortune'])&&asc&&sun&&moon){
       let day=true;
       try{
         if(window.SunCalc&&Number.isFinite(Number(profile.latitude))&&Number.isFinite(Number(profile.longitude))){
@@ -203,7 +203,7 @@
       lilithMethod:finalLilith?.source==='mean-lunar-apogee-projected'?'mean-lunar-apogee-projected':'',
       vertex:finalVertex?(finalVertex.source==='prime-vertical-swiss'?'calculated':'provided'):'not-provided',
       antiVertex:finalVertex?'derived-opposition':'not-provided',
-      partOfFortune:'calculated',
+      partOfFortune:find(placements,['Part of Fortune'])?'calculated':'not-provided',
       chiron:(()=>{const item=find(placements,['Chiron']);return item?(item.source==='swiss-ephemeris-chiron'?'calculated':'provided'):'not-provided'})()
     };
     payload.calcProfile=profile;

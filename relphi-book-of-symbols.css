@@ -1,0 +1,33 @@
+/* Book layout uses the existing Relphi design-system tokens and controls. */
+#bookTarotWorkspace[hidden]{display:none}
+.book-catalog{width:100%;min-width:0;margin:var(--relphi-space-5) auto;color:var(--relphi-board-ink)}
+.book-collections{flex-wrap:wrap;margin:0 0 var(--relphi-space-5)}
+.book-collections a{text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+.book-search{margin:var(--relphi-space-5) 0}
+.book-search label{display:block;font-weight:800;margin-bottom:var(--relphi-space-2)}
+.book-search>div{display:flex;gap:var(--relphi-space-3)}
+.book-search input{flex:1;min-width:0;font-size:1rem}
+.book-search button{min-height:44px}
+.book-index{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:var(--relphi-space-4)}
+.book-index a{display:grid;align-content:center;gap:var(--relphi-space-2);min-height:5rem;text-decoration:none;color:var(--relphi-board-ink);border-inline-start:3px solid var(--relphi-board-red)}
+.book-index a:hover{background:var(--relphi-board-soft);color:var(--relphi-board-red-dark)}
+.book-index strong{font-size:1.05rem}
+.book-catalog h2{margin:var(--relphi-space-5) 0 var(--relphi-space-4)}
+.book-entry h2{display:flex;align-items:center;gap:var(--relphi-space-3)}
+.book-entry>p{line-height:1.55}
+.book-symbol-list,.book-correspondences ul{padding:0;list-style:none;margin:var(--relphi-space-2) 0 var(--relphi-space-5)}
+.book-symbol-list li,.book-correspondences li{padding:var(--relphi-space-3) var(--relphi-space-4);border-bottom:1px solid var(--relphi-board-line);overflow-wrap:anywhere;background:var(--relphi-board-paper)}
+.book-symbol-list a,.book-correspondences a{display:inline-flex;align-items:center;gap:var(--relphi-space-3);min-height:36px;color:var(--relphi-board-red-dark);font-weight:750}
+.book-symbol-list small,.book-index small,.book-correspondences small,.book-sky-evidence small{display:block;color:var(--relphi-board-muted);line-height:1.45}
+.book-correspondences h4{color:var(--relphi-board-muted);margin:var(--relphi-space-5) 0 var(--relphi-space-2)}
+.book-catalog a:focus-visible,.book-catalog button:focus-visible,.book-catalog input:focus-visible{outline:2px solid var(--relphi-board-red);outline-offset:3px}
+.book-catalog .relphi-sky-connector{display:block;border:1px solid var(--relphi-board-line);background:var(--relphi-board-paper);border-radius:var(--relphi-radius-xl);padding:var(--relphi-space-4);margin:var(--relphi-space-5) 0}
+.book-catalog .connector-summary{display:flex;align-items:center;flex-wrap:wrap;gap:var(--relphi-space-2)}
+.book-catalog .connector-picker{margin:var(--relphi-space-2) 0}
+.book-catalog .connector-picker summary{cursor:pointer;min-height:36px;font-weight:750}
+.book-catalog .connector-picker input{max-width:100%;min-height:44px;font:inherit}
+.book-catalog .connector-picker fieldset{margin:var(--relphi-space-3) 0;min-width:0;border:1px solid var(--relphi-board-line);border-radius:var(--relphi-radius-md)}
+.book-catalog .connector-picker button,.book-catalog .connector-summary button{min-height:36px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.book-catalog .connector-picker [data-sky-options]{display:flex;flex-wrap:wrap;gap:var(--relphi-space-2);margin:var(--relphi-space-3) 0}
+.book-sky-evidence li{padding:var(--relphi-space-3) 0}
+@media(max-width:480px){.book-index{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--relphi-space-3)}.book-index a{padding:var(--relphi-space-4);overflow-wrap:anywhere}.book-collections a{padding-inline:var(--relphi-space-3)}}

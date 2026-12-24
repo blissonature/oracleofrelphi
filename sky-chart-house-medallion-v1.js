@@ -14,6 +14,7 @@ window.__relphiSkyHouseMedallionV1=true;
 
 const STYLE_ID='skyHouseMedallionV8Styles';
 const HOUSE_NAMES=['','First House','Second House','Third House','Fourth House','Fifth House','Sixth House','Seventh House','Eighth House','Ninth House','Tenth House','Eleventh House','Twelfth House'];
+const HOUSE_DESCRIPTIONS=window.RelphiPlacementVocab.house;
 const HOUSE_COLORS=window.RelphiSkyWheelSpec.COLORS;
 const ORDINAL_SUFFIX={1:'ˢᵗ',2:'ⁿᵈ',3:'ʳᵈ'};
 
@@ -129,5 +130,5 @@ function decorateCoordinate(small,coordinate,house,field,interactive=false){
 function noOp(){}
 
 installStyles();
-window.RelphiHouseMedallion=Object.freeze({colors:Object.freeze(HOUSE_COLORS.slice()),names:Object.freeze(HOUSE_NAMES.slice()),ordinalHouseLabel,create:medallion,decorateCoordinate,refreshCompact:noOp,refreshPlacements:noOp});
+window.RelphiHouseMedallion=Object.freeze({colors:Object.freeze(HOUSE_COLORS.slice()),names:Object.freeze(HOUSE_NAMES.slice()),descriptions:HOUSE_DESCRIPTIONS,ordinalHouseLabel,create:medallion,decorateCoordinate,refreshCompact:noOp,refreshPlacements:noOp});
 })();

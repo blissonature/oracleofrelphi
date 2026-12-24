@@ -15,7 +15,11 @@
 .sky-chart-house-filter-popover[hidden]{display:none!important}
 .sky-chart-house-filter-popover.is-portaled{position:fixed;z-index:10000;right:auto;bottom:auto;margin:0;transform:none;isolation:isolate}
 .sky-chart-house-list{overflow:hidden;border:1px solid rgba(31,27,24,.17);border-radius:10px;background:#fff}
-.sky-chart-house-list-header,.sky-chart-house-list-item{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,40px);align-items:center}
+.sky-chart-house-list{--sky-house-scope-count:1;--sky-house-check-width:var(--sky-menu-check-width,40px)}
+.sky-chart-house-list[data-house-scope-count="3"]{--sky-house-scope-count:3}
+.sky-chart-house-list[data-house-scope-count="2"]{--sky-house-scope-count:2}
+.sky-chart-house-list-header{display:grid;grid-template-columns:minmax(0,1fr) repeat(var(--sky-house-scope-count),var(--sky-house-check-width));align-items:center}
+.sky-chart-house-list-item{display:grid;grid-template-columns:minmax(0,1fr) calc(var(--sky-house-scope-count) * var(--sky-house-check-width));align-items:center}
 .sky-chart-house-list-header{position:sticky;top:-10px;z-index:2;min-height:34px;border-bottom:1px solid rgba(31,27,24,.16);background:#e9e3da;color:#29231e;font:900 .61rem/1 system-ui,sans-serif;text-align:center}
 .sky-chart-house-list-header strong{padding:7px 10px;text-align:left}
 .sky-chart-house-list-header span{align-self:stretch;display:flex;align-items:center;justify-content:center;border-left:1px solid rgba(31,27,24,.1)}
@@ -24,8 +28,8 @@
 .sky-chart-house-list-label{display:flex;align-items:center;justify-content:flex-start;gap:8px;min-width:0;padding:7px 10px;overflow:hidden;color:#29231e;font:750 .67rem/1.15 system-ui,sans-serif;text-align:left!important}
 .sky-chart-house-list-item-master .sky-chart-house-list-label{font-size:.72rem;font-weight:900}
 .sky-chart-house-list-label>.sky-chart-house-menu-medallion{flex:0 0 18px;justify-self:auto!important}
-.sky-chart-house-menu-description{display:block;min-width:0;overflow:visible;text-overflow:clip;white-space:nowrap;font-weight:700}
-.sky-chart-house-list-choices{display:contents}
+.sky-chart-house-menu-description{display:block;min-width:0;overflow:visible;text-overflow:clip;white-space:normal;font-weight:700}
+.sky-chart-house-list-choices{display:grid;grid-template-columns:repeat(var(--sky-house-scope-count),minmax(0,1fr));align-items:stretch;align-self:stretch;min-width:0}
 .sky-chart-house-choice{display:flex!important;align-items:center;justify-content:center;min-width:0;min-height:39px;box-sizing:border-box;padding:6px;border-left:1px solid rgba(31,27,24,.08);background:rgba(31,27,24,.018);color:#514a44;cursor:pointer;font:800 .59rem/1 system-ui,sans-serif!important}
 .sky-chart-house-list-item-master .sky-chart-house-choice{min-height:42px;font-weight:900!important}
 .sky-chart-house-list-choices .sky-chart-house-choice span{display:none}
@@ -44,14 +48,9 @@
 @media(max-width:620px){
   .sky-chart-filter-bar[data-multiselect-placement-filters="true"][data-multiselect-house-filters="true"]{grid-template-columns:repeat(2,minmax(0,1fr))}
   .sky-chart-filter-bar[data-multiselect-house-filters="true"]>.sky-chart-house-filter{grid-column:1/-1!important}
-  .sky-chart-house-list-header,.sky-chart-house-list-item{grid-template-columns:minmax(0,1fr) repeat(3,38px)}
+  .sky-chart-house-list:not([data-house-scope-count="1"]){--sky-house-check-width:38px}
   .sky-chart-house-list-label{gap:6px;padding:7px 8px;font-size:.63rem;overflow:visible}
   .sky-chart-house-menu-description{white-space:normal;line-height:1.12}
   .sky-chart-house-list-item-house,.sky-chart-house-list-item-house .sky-chart-house-choice{min-height:43px}
 }
-html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-house-list-header,
-html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-house-list-item{grid-template-columns:minmax(0,1fr) repeat(2,40px)}
-@media(max-width:620px){
-  html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-house-list-header,
-  html[data-sky-b-present="false"]:not([data-sky-b-editing="true"]) .sky-chart-house-list-item{grid-template-columns:minmax(0,1fr) repeat(2,38px)}
-}
+

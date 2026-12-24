@@ -47,6 +47,8 @@ function groupList(){
   queued=false;if(applying||whereWhenEditing())return;
   const list=document.getElementById('skyFoundationRelationshipList');if(!list)return;
   list.querySelectorAll(':scope>.sky-relationship-scope-heading,:scope>.sky-relationship-family-heading').forEach(node=>node.remove());
+  // The zodiac lesson has no Sky A/B: do not group its sign relationships as intersky.
+  if(window.RelphiSkyStartupMode?.usesSignAspects?.())return;
   const rows=[...list.querySelectorAll(':scope>.sky-foundation-relationship-row')];if(!rows.length)return;
   collapsed.clear();
   rows.forEach(row=>row.classList.remove(COLLAPSED_VISUAL_CLASS));
@@ -92,15 +94,16 @@ function groupForMode(value){return GROUPS.find(group=>group.mode===value)||null
 function familyForGroup(group){return FAMILIES.find(family=>family.id===group?.family)||null}
 function skyIdentity(slot){
   let payload=null;
-  try{payload=JSON.parse(localStorage.getItem('relphiSkyChart'+slot)||'null')}catch(_){}
+  try{payload=JSON.parse(window.RelphiSkyWorkingStorage.getItem('relphiSkyChart'+slot)||'null')}catch(_){}
   let title='';
   try{title=String(window.RelphiSkyCardTitle?.nameFor?.(slot,payload)||'').trim()}catch(_){}
   const metadata=payload?.metadata||{};
   return title||String(metadata.savedSkyName||payload?.name||payload?.displayName||payload?.skyName||payload?.title||'').trim()||'Unnamed sky';
 }
 function skyIsPresent(slot){
+  if(slot==='B'&&!window.RelphiSkyStartupMode.compareMode())return false;
   let value=null;
-  try{value=JSON.parse(localStorage.getItem('relphiSkyChart'+slot)||'null')}catch(_){}
+  try{value=JSON.parse(window.RelphiSkyWorkingStorage.getItem('relphiSkyChart'+slot)||'null')}catch(_){}
   if(!value||typeof value!=='object')return false;
   // A stored placeholder is not a loaded sky. Use actual placements rather
   // than the existence of the slot key or its generic display name.
@@ -120,7 +123,7 @@ function matrixFocus(){
   const scopes=MATRIX_SCOPES.filter(scope=>scope.id==='A-A'||skyIsPresent('B'));
   const all=MATRIX_ASPECTS.length;
   let stored=null;
-  try{stored=JSON.parse(localStorage.getItem('relphiSkyAspectMatrixV1')||'null')}catch(_){}
+  try{stored=JSON.parse(window.RelphiSkyWorkingStorage.getItem('relphiSkyAspectMatrixV1')||'null')}catch(_){}
   const values=Object.fromEntries(scopes.map(scope=>{
     // The master checkbox shows the current scope state; the persisted value
     // covers both checked and partially checked matrices.
@@ -139,7 +142,7 @@ function matrixFocus(){
   // By Sign can admit aspects in each active scope independently of the
   // ordinary matrix cells.
   const enabled=bySignCount?scopes:selected;
-  const scopeNames=enabled.map(scope=>scope.label).join(' · ')||'None';
+  const scopeNames=window.RelphiSkyStartupMode.compareMode()?enabled.map(scope=>scope.label).join(' · ')||'None':enabled.length?'Intrasky':'None';
   // An empty aspect matrix filters out all aspects. Only all eleven checked is All.
   // Otherwise report the actual selected names, never an unhelpful count.
   const names=ids=>ids.map(id=>id.split('-').map(word=>word[0].toUpperCase()+word.slice(1)).join('-')).join(', ');
@@ -152,7 +155,7 @@ function matrixFocus(){
     return picks.length===0?'None':picks.length===all?'All':names(picks);
   };
   const aspects=selected.length===0?'None':selected.length===1?label(selected[0]):
-    selected.map(scope=>scope.label+': '+label(scope)).join(' · ');
+    selected.map(scope=>window.RelphiSkyStartupMode.compareMode()?scope.label+': '+label(scope):label(scope)).join(' · ');
   return{aspects,scopes:scopeNames,bySignCount};
 }
 function focusInformation(){
@@ -180,14 +183,14 @@ function focusInformation(){
 }
 window.RelphiRelationshipExportFocus=Object.freeze({lines:focusInformation,matrix:matrixFocus});
 function relationshipsCopyHeader(){
-  return ['Relationships','Sky A: '+skyIdentity('A'),...(skyIsPresent('B')?['Sky B: '+skyIdentity('B')]:[]),'','Focus',...focusInformation()].join('\n');
+  return ['Aspects',(window.RelphiSkyStartupMode.compareMode()?'Sky A: ':'')+skyIdentity('A'),...(skyIsPresent('B')?['Sky B: '+skyIdentity('B')]:[]),'','Focus',...focusInformation()].join('\n');
 }
 function serializeDisplayOrder(rows){
   const blocks=[];let currentMode='',bucket=[];
   const flush=()=>{
     if(!bucket.length)return;
     const group=groupForMode(currentMode),family=familyForGroup(group),body=serializeSection(bucket);
-    if(body&&group&&family)blocks.push(`${family.title}\n\n${group.title}\n${body}`);
+    if(body&&group&&family)blocks.push(`${family.title}\n\n${(window.RelphiSkyStartupMode.compareMode()?group.title:'Intrasky')}\n${body}`);
     bucket=[];
   };
   for(const row of rows){const rowMode=mode(row);if(currentMode&&rowMode!==currentMode)flush();currentMode=rowMode;bucket.push(row)}
@@ -200,14 +203,14 @@ function serializeAll(){
   const families=[];
   for(const family of FAMILIES){
     const sections=[];
-    for(const group of GROUPS){if(group.family!==family.id)continue;const body=serializeSection(rows.filter(r=>mode(r)===group.mode));if(body)sections.push(`${group.title}\n${body}`)}
+    for(const group of GROUPS){if(group.family!==family.id)continue;const body=serializeSection(rows.filter(r=>mode(r)===group.mode));if(body)sections.push(`${(window.RelphiSkyStartupMode.compareMode()?group.title:'Intrasky')}\n${body}`)}
     if(sections.length)families.push(`${family.title}\n\n${sections.join('\n\n')}`);
   }
   return families.length?`${relationshipsCopyHeader()}\n\n${families.join('\n\n')}`:'';
 }
 function legacyCopy(text){const active=document.activeElement;let ta=null;try{ta=document.createElement('textarea');ta.value=text;ta.setAttribute('aria-hidden','true');Object.assign(ta.style,{position:'fixed',left:'0',top:'0',width:'1px',height:'1px',padding:'0',border:'0',opacity:'0',fontSize:'16px'});document.body.appendChild(ta);try{ta.focus({preventScroll:true})}catch(_){ta.focus()}ta.select();ta.setSelectionRange(0,ta.value.length);return document.execCommand('copy')===true}catch(_){return false}finally{ta?.remove();try{active?.focus?.({preventScroll:true})}catch(_){try{active?.focus?.()}catch(__){}}}}
 async function writeClipboard(text){if(legacyCopy(text))return true;if(!navigator.clipboard?.writeText)return false;let timer=0;try{const timeout=new Promise(resolve=>{timer=window.setTimeout(()=>resolve(false),900)});const copy=Promise.resolve(navigator.clipboard.writeText(text)).then(()=>true,()=>false);return await Promise.race([copy,timeout])}catch(_){return false}finally{clearTimeout(timer)}}
-function bindCopyButton(){const b=document.querySelector('.sky-relationship-copy-button');if(!b||b.dataset.scopeCopyOverride==='v8')return;b.dataset.scopeCopyOverride='v8';b.setAttribute('aria-label','Copy included relationships at the current reveal level');b.addEventListener('click',async e=>{e.preventDefault();e.stopImmediatePropagation();const text=serializeAll();if(!text)return;b.textContent='Copying…';let ok=false;try{ok=await writeClipboard(text)}catch(_){}if(!ok){b.textContent='Copy failed';clearTimeout(copyTimer);copyTimer=setTimeout(()=>{if(b.isConnected)b.textContent='Copy'},1400);return}b.textContent='Copied '+visibleRows().length;clearTimeout(copyTimer);copyTimer=setTimeout(()=>{if(b.isConnected)b.textContent='Copy'},1000)},true)}
+function bindCopyButton(){const b=document.querySelector('.sky-relationship-copy-button');if(!b||b.dataset.scopeCopyOverride==='v8')return;b.dataset.scopeCopyOverride='v8';b.setAttribute('aria-label','Copy included aspects at the current reveal level');b.addEventListener('click',async e=>{e.preventDefault();e.stopImmediatePropagation();const text=serializeAll();if(!text)return;b.textContent='Copying…';let ok=false;try{ok=await writeClipboard(text)}catch(_){}if(!ok){b.textContent='Copy failed';clearTimeout(copyTimer);copyTimer=setTimeout(()=>{if(b.isConnected)b.textContent='Copy'},1400);return}b.textContent='Copied '+visibleRows().length;clearTimeout(copyTimer);copyTimer=setTimeout(()=>{if(b.isConnected)b.textContent='Copy'},1000)},true)}
 function visibilityClassChanged(record){
   if(record.type!=='attributes'||record.attributeName!=='class')return false;
   const row=record.target?.matches?.('.sky-foundation-relationship-row')?record.target:null;

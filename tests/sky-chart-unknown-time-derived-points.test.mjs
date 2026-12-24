@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const window={Astronomy:{SiderealTime:()=>8,e_tilt:()=>({tobl:23.4})},addEventListener(){}};
+vm.runInNewContext(fs.readFileSync('sky-chart-extra-points-v3.js','utf8'),{window,document:{readyState:'loading',addEventListener(){}},location:{pathname:'/sky-chart.html'}});
+const enrich=window.RelphiSkyExtraPoints.enrich;
+const sky={placements:{Sun:{longitude:12,house:2},Vertex:{longitude:30},vx:{longitude:30},'Anti-Vertex':{longitude:210},AVx:{longitude:210},Ascendant:{longitude:90},'Part of Fortune':{longitude:80}},calcProfile:{timeUnknown:true,dateTime:'2026-12-04',instant:'',latitude:40,longitude:-111}};
+enrich(sky);
+for(const key of ['Vertex','vx','Anti-Vertex','AVx','Ascendant','Part of Fortune'])assert.equal(sky.placements[key],undefined,key);
+assert.equal(sky.placements.Sun.house,undefined);
+assert.equal(sky.calcProfile.extraPoints.vertex,'not-provided');
+assert.equal(enrich(sky),false,'Unknown-time normalization is idempotent');
+sky.calcProfile.timeUnknown=false;sky.calcProfile.instant='2026-12-04T10:00:00Z';enrich(sky);
+assert.ok(Number.isFinite(sky.placements.Vertex.longitude));
+assert.equal((sky.placements['Anti-Vertex'].longitude-sky.placements.Vertex.longitude+360)%360,180);
+console.log('PASS unknown-time point exclusion and known-time recovery');

@@ -70,6 +70,8 @@
     if (!parent) return false;
     if (parent.namespaceURI === NS) return false;
     if (parent.closest('script,style,textarea,input,select,option,.relphi-inline-canonical-glyph')) return false;
+    // The Foundations tile consumer owns the entire sign glyph host, including its text fallback.
+    if (parent.closest('.foundation-matrix .flip-front .front-glyph')) return false;
     return true;
   }
 

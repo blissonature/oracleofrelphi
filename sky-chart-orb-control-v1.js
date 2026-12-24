@@ -15,7 +15,7 @@
   }
 
   function phaseFromRow(row){
-    const explicit=Number(row.dataset.phaseError);
+    const explicit=row.dataset.phaseError==null||row.dataset.phaseError===''?NaN:Number(row.dataset.phaseError);
     if(Number.isFinite(explicit))return explicit;
     const orb=Number(row.dataset.sourceOrb??row.dataset.orb),harmonic=Number(row.dataset.harmonicOrder);
     return Number.isFinite(orb)&&Number.isFinite(harmonic)&&harmonic>0?Math.abs(orb*harmonic):NaN;
@@ -43,21 +43,7 @@
     };
   }
 
-  function relationshipKey(node){return `${String(node?.dataset?.relationshipMode||'A-B').toUpperCase()}::${String(node?.dataset?.relationIndex||'')}`}
-  function reconcilePlacementIsolation(rows,visibleIndexes){
-    // The foundation interaction controller owns live hover highlighting.
-    // This reconciliation is reserved for persistent selections.
-    if(wheelState?.kind!=='placement'||wheelState?.mode==='hover')return;
-    const target=`${wheelState.sky}:${wheelState.value}`,kept=new Set([target]);
-    rows.forEach(row=>{
-      if(!visibleIndexes.has(relationshipKey(row)))return;
-      const slots=relationshipSlots(row),left=`${slots.left}:${row.dataset.leftPlacement}`,right=`${slots.right}:${row.dataset.rightPlacement}`;
-      if(left!==target&&right!==target)return;
-      kept.add(left);kept.add(right);
-    });
-    document.querySelectorAll('#skyFoundationWheelMount [data-focus-piece="placement"],#skyFoundationWheelMount [data-focus-piece="leader"]').forEach(node=>node.classList.toggle('is-kept',kept.has(`${node.dataset.sky}:${node.dataset.placement}`)));
-  }
-
+  function relationshipKey(node){return model().relationshipIdentity(node)}
   function nextRevealWindow(rows,current,max){
     const candidates=rows.filter(row=>row.dataset.bySignOnly!=='true'&&!row.classList.contains('sky-chart-filter-hidden')&&!row.classList.contains('sky-chart-multiselect-hidden')&&!row.classList.contains('sky-chart-house-multiselect-hidden')&&!row.classList.contains('sky-chart-aspect-multiselect-hidden')&&!row.classList.contains('sky-chart-sign-filter-hidden')&&!row.classList.contains('sky-foundation-single-sky-cross-hidden')&&(!wheelIndexes||wheelIndexes.has(String(row.dataset.relationIndex))))
       .map(phaseFromRow).filter(phase=>Number.isFinite(phase)&&phase>current+1e-8&&phase<=max+1e-8);
@@ -86,14 +72,20 @@
     // Relationship scope/sort controller alone owns helper ordering.
     return button;
   }
+  function signOnlyMode(){const startup=window.RelphiSkyStartupMode;return startup?.usesSignAspects?.()&&!(startup.readMode()==='learn'&&startup.readLearnRelationshipMode?.()==='angles')}
   function apply(){
     queued=false;
+    if(signOnlyMode()){
+      document.querySelectorAll('[data-learn-relationship="true"],[data-learn-relation="true"]').forEach(node=>node.classList.remove('sky-chart-orb-hidden','sky-orb-filter-hidden'));
+      const more=document.querySelector('[data-harmonic-show-more]');if(more)more.hidden=true;
+      return;
+    }
     const limit=Number(model()?.getWindow?.()??model()?.defaultWindow??7);
     if(!Number.isFinite(limit))return;
     const visibleIndexes=new Set(),lineVisibleKeys=new Set(),rows=[...document.querySelectorAll('.sky-foundation-relationship-row[data-relation-index]')],identity=relationshipKey,rowsByIndex=new Map(rows.map(row=>[identity(row),row]));
     let hiddenByHarmonicWindow=0;
     rows.forEach(row=>{
-      const phase=phaseFromRow(row),hiddenByOrb=row.dataset.bySignOnly!=='true'&&Number.isFinite(phase)&&phase>limit,hiddenByWheel=wheelIndexes&&!wheelIndexes.has(String(row.dataset.relationIndex));
+      const phase=phaseFromRow(row),hiddenByOrb=row.dataset.bySignOnly==='true'||!Number.isFinite(phase)||phase>limit,hiddenByWheel=wheelIndexes&&!wheelIndexes.has(String(row.dataset.relationIndex));
       const hiddenByOther=row.classList.contains('sky-chart-filter-hidden')||row.classList.contains('sky-chart-multiselect-hidden')||row.classList.contains('sky-chart-house-multiselect-hidden')||row.classList.contains('sky-chart-aspect-multiselect-hidden')||row.classList.contains('sky-chart-sign-filter-hidden')||row.classList.contains('sky-foundation-single-sky-cross-hidden');
       if(hiddenByOrb&&!hiddenByWheel&&!hiddenByOther)hiddenByHarmonicWindow+=1;
       // A wheel focus dims nonmatching aspect lines. It must never hide them:
@@ -105,10 +97,11 @@
       if(lineEligible)lineVisibleKeys.add(identity(row));
       // Wheel focus must not hide relationship tiles; it only highlights one.
       const visible=lineEligible;
-      row.classList.toggle('sky-chart-orb-hidden',hiddenByOrb);row.hidden=!visible;
+      row.classList.toggle('sky-chart-orb-hidden',hiddenByOrb);if(row.hidden!==!visible)row.hidden=!visible;
       // Focused rows are CSS-hidden, too; do not expose them to screen readers.
       const temporarilyExcluded=row.classList.contains('is-wheel-selection-excluded');
-      row.setAttribute('aria-hidden',visible&&!temporarilyExcluded?'false':'true');
+      const ariaHidden=visible&&!temporarilyExcluded?'false':'true';
+      if(row.getAttribute('aria-hidden')!==ariaHidden)row.setAttribute('aria-hidden',ariaHidden);
       if(Number.isFinite(phase)&&row.dataset.bySignOnly!=='true'){
         const dynamic=metricsFor(phase,limit);
         row.dataset.harmonicWindow=limit.toFixed(6);
@@ -123,12 +116,12 @@
       // Some SVG relation indexes differ from the reordered list indexes.
       // Use canonical endpoint identity as fallback. A focus click must not
       // turn the entire aspect layer off merely because no row key matched.
-      const counterpart=rowsByIndex.get(key);
+      const counterpart=key?rowsByIndex.get(key):null;
       const eligible=counterpart?lineVisibleKeys.has(key):
         !['sky-chart-filter-hidden','sky-chart-multiselect-hidden','sky-chart-house-multiselect-hidden',
           'sky-chart-aspect-multiselect-hidden','sky-chart-sign-filter-hidden','sky-foundation-single-sky-cross-hidden']
           .some(name=>line.classList.contains(name)) &&
-        (line.dataset.bySignOnly==='true'||!Number.isFinite(Number(line.dataset.phaseError))||
+        (line.dataset.bySignOnly!=='true'&&Number.isFinite(Number(line.dataset.phaseError))&&
           Number(line.dataset.phaseError)<=limit);
       setSvgVisibility(line,eligible);
       const row=index?rowsByIndex.get(key):null;
@@ -144,7 +137,7 @@
     const displayedCount=displayedIndexes.size;
     const count=document.getElementById('skyFoundationRelationshipCount'),empty=document.getElementById('skyFoundationRelationshipEmpty');
     if(count){
-      count.textContent=String(displayedCount);
+      if(count.textContent!==String(displayedCount))count.textContent=String(displayedCount);
       count.dataset.matchCount=String(displayedCount);
       count.dataset.countLabel='matches';
       count.setAttribute('aria-label',displayedCount+' matching relationships');
@@ -155,7 +148,8 @@
       const next=nextRevealWindow(rows,limit,max);
       const canReveal=next!==null&&next>limit&&hiddenByHarmonicWindow>0;
       more.hidden=!canReveal;
-      more.textContent=canReveal?`${hiddenByHarmonicWindow} more beyond ${Number(limit.toFixed(2))}° · Increase to ${next}°`:'';
+      const label=canReveal?`${hiddenByHarmonicWindow} more beyond ${Number(limit.toFixed(2))}° · Increase to ${next}°`:'';
+      if(more.textContent!==label)more.textContent=label;
       more.setAttribute('aria-label',canReveal?`Increase Harmonic Window to ${next} degrees to reveal additional relationships`:'Show more relationships');
     }
     document.documentElement.dataset.skyHarmonicWindow=String(limit);
@@ -188,25 +182,33 @@
   function install(){
     const slot=document.querySelector('#skyFoundationFocus .sky-focus-heading-controls');
     if(!slot)return false;
+    const learn=signOnlyMode();
     let field=document.querySelector('[data-orb-field="true"]');
-    const display=slot.querySelector(':scope>[data-relationship-display-control]');
-    const wheelActions=slot.querySelector(':scope>.sky-export-wheel-slot');
-    if(field&&field.parentElement!==slot)slot.insertBefore(field,wheelActions||null);
+    if(learn){field?.remove();return true;}
+    const anchor=slot.querySelector(':scope>.sky-focus-presentation');if(!anchor)return false;
     if(field){
-      field.style.order='20';
-      if(display&&field.previousElementSibling!==display)slot.insertBefore(field,display.nextSibling);
+      field.hidden=learn;
+      if(field.parentElement!==slot||(anchor&&field.nextElementSibling!==anchor))slot.insertBefore(field,anchor);
       return true;
     }
-    field=document.createElement('label');field.className='sky-orb-number-field';field.dataset.orbField='true';
-    const caption=document.createElement('span');caption.textContent='Harmonic Window';
+    field=document.createElement('div');field.className='sky-orb-number-field';field.dataset.orbField='true';field.hidden=learn;
+    const caption=document.createElement('label');caption.textContent='Harmonic Window';caption.htmlFor='skyHarmonicWindowInput';
     const input=document.createElement('input'),m=model();
-    input.type='text';input.inputMode='decimal';input.autocomplete='off';input.value=String(initialWindow());
+    input.id='skyHarmonicWindowInput';input.type='text';input.inputMode='decimal';input.autocomplete='off';input.value=String(initialWindow());
     input.dataset.harmonicWindowInput='true';input.dataset.orbMode='harmonic-phase';
     input.setAttribute('role','spinbutton');input.setAttribute('aria-valuemin','0');input.setAttribute('aria-valuemax',String(m?.maxWindow??12));input.setAttribute('aria-valuenow',input.value);
     input.setAttribute('aria-label',`Master harmonic phase window in degrees, maximum ${m?.maxWindow??12}`);
-    field.append(caption,input);field.style.order='20';
-    if(display)slot.insertBefore(field,display.nextSibling);
-    else slot.insertBefore(field,wheelActions||null);
+    const stepper=document.createElement('span');stepper.className='sky-harmonic-stepper';
+    const stepButton=(direction,label)=>{
+      const button=document.createElement('button');button.type='button';button.className='sky-harmonic-step-button';
+      button.setAttribute('aria-label',label);button.title=label;
+      button.innerHTML='<svg viewBox="0 0 8 6" aria-hidden="true" focusable="false"><path d="'+(direction>0?'M0 5 4 0 8 5Z':'M0 1 8 1 4 6Z')+'" fill="currentColor"/></svg>';
+      button.addEventListener('click',()=>model()?.stepWindow?.(input,direction));
+      return button;
+    };
+    stepper.append(input,stepButton(1,'Increase Harmonic Window'),stepButton(-1,'Decrease Harmonic Window'));
+    field.append(caption,stepper);
+    slot.insertBefore(field,anchor);
     input.addEventListener('input',()=>driveFromInput(input,false));
     input.addEventListener('change',()=>driveFromInput(input,true));
     input.addEventListener('blur',()=>driveFromInput(input,true));
@@ -216,9 +218,16 @@
   function ensureInstalled(){if(installQueued)return;installQueued=true;requestAnimationFrame(()=>{installQueued=false;install();schedule()})}
 
   function observeFilterBay(){
-    const host=document.getElementById('skyFoundationRelationships')||document.getElementById('skyFoundationComparison')||document.body;
+    const host=document.getElementById('skyFoundationRoot');
     if(filterObserver||!host)return;
-    filterObserver=new MutationObserver(records=>{if(records.some(record=>record.type==='childList'&&(record.addedNodes.length||record.removedNodes.length)))ensureInstalled()});
+    // Only structural inputs invalidate the window. Counts, timing text,
+    // glyphs and Show more are outputs and must never schedule another pass.
+    const inputs='#skyFoundationRelationshipList,.sky-foundation-relationship-row,#skyFoundationFocus,.sky-focus-heading-controls,.sky-focus-presentation,[data-layer="aspects"],.sky-foundation-aspect';
+    const structural=node=>node.nodeType===1&&(node.matches(inputs)||node.querySelector(inputs));
+    filterObserver=new MutationObserver(records=>{
+      if(records.some(record=>Array.from(record.addedNodes).some(structural)||
+          Array.from(record.removedNodes).some(structural)))ensureInstalled();
+    });
     filterObserver.observe(host,{childList:true,subtree:true});
   }
 
@@ -241,6 +250,7 @@
     ['relphi:sky-foundation-interactions-ready','relphi:sky-intrasky-relationships-ready','relphi:sky-intrasky-b-relationships-ready','relphi:sky-placement-multiselect-changed','relphi:sky-house-multiselect-changed','relphi:sky-aspect-multiselect-changed','relphi:sky-zodiac-filter-changed','relphi:selected-relationship-rendered','relphi:sky-foundation-ready'].forEach(name=>window.addEventListener(name,ensureInstalled));
     ['relphi:sky-configuration-selection-changed','relphi:sky-configurations-detected','relphi:sky-aspect-visibility-applied'].forEach(name=>window.addEventListener(name,()=>{ensureInstalled();schedule()}));
     window.addEventListener('relphi:sky-harmonic-window-model-changed',schedule);
+    window.addEventListener('relphi:sky-experience-changed',ensureInstalled);
     document.getElementById('skyFoundationRelationships')?.addEventListener('change',schedule);
   }
 

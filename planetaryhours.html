@@ -6,6 +6,7 @@
 <title>Planetary Hours | Oracle of Relphi</title>
 <link rel="stylesheet" href="style.css?v=349"/>
 <style>
+  #planetaryTimeUnavailable[hidden], #daySummary[hidden], #tableSection[hidden] { display:none; }
   .planetary-page {
     --relphi-red: #dc1f18;
     --relphi-red-dark: #dc1f18;
@@ -469,7 +470,8 @@
   }
   .ph-day-frame #sunTimes {
     margin: 0.65em 0 0.15em;
-    font-weight: 700;
+    font-weight: 400;
+    line-height: 1.5;
   }
   .ph-ticker {
     height: 2.35rem;
@@ -1473,10 +1475,10 @@
   #heptagramSvg .ph-core-heptagram-circle { stroke-width:1.4; opacity:.55; }
   #heptagramSvg .ph-core-heptagram-guide { stroke-width:1; opacity:.2; }
   #heptagramSvg .ph-core-heptagram-week { fill:none; stroke:#d8d0c8; stroke-width:3; stroke-linecap:round; vector-effect:non-scaling-stroke; }
-  #heptagramSvg .ph-core-heptagram-week.past { stroke:#c9211e; }
-  #heptagramSvg .ph-core-heptagram-week.current { stroke:#c9211e; stroke-width:6; filter:drop-shadow(0 0 5px rgba(201,33,30,.34)); }
   #heptagramSvg .ph-core-heptagram-hour { fill:none; stroke:#27221e; stroke-width:2.2; stroke-linecap:round; opacity:.28; vector-effect:non-scaling-stroke; }
-  #heptagramSvg .ph-core-heptagram-hour.current { stroke:#c9211e; stroke-width:5; opacity:1; filter:drop-shadow(0 0 4px rgba(201,33,30,.30)); }
+  #heptagramSvg .ph-core-heptagram-week.past,
+  #heptagramSvg .ph-core-heptagram-week.current,
+  #heptagramSvg .ph-core-heptagram-hour.current { stroke:#c9211e; stroke-width:5; opacity:1; vector-effect:none; }
   #heptagramSvg .ph-core-heptagram-day-ring { fill:none; vector-effect:non-scaling-stroke; }
   #heptagramSvg .ph-core-heptagram-day-ring.inner { stroke-width:1.65; }
   #heptagramSvg .ph-core-heptagram-day-ring.outer { stroke-width:1.15; opacity:.76; }
@@ -1500,6 +1502,7 @@
 </style>
 <script src="https://unpkg.com/suncalc@1.9.0/suncalc.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/luxon@3/build/global/luxon.min.js"></script>
+  <script src="relphi-planetary-time-v1.js?v=3"></script>
 <script src="https://cdn.jsdelivr.net/gh/cosinekitty/astronomy@master/source/js/astronomy.browser.min.js"></script>
 <style>/* v319 Planetary Hours system time visibility */ .ph-row-system-time{display:inline-flex!important}.ph-row-system-time input:disabled{opacity:.7;background:#f7f3ed;color:#444}</style>
   <link rel="stylesheet" href="relphi-copy-icon-convention-v1.css?v=3">
@@ -1553,6 +1556,7 @@
     </details>
   </section>
 
+  <p class="ph-panel" id="planetaryTimeUnavailable" hidden role="status">Planetary hours are unavailable here at this moment: a complete local sunrise-to-sunrise cycle could not be calculated. Choose another date or location.</p>
   <section class="ph-panel" id="daySummary">
     <div class="ph-summary-grid ph-summary-grid-merged ph-summary-grid-consolidated">
       <div class="ph-day-frame">
@@ -1569,7 +1573,7 @@
       </div>
       <div class="ph-hour-frame ph-hour-frame-merged ph-living-heptagram-frame">
         <p class="eyebrow">Living planetary hour</p>
-        <h2>Current time and planetary hour</h2>
+        <h2 id="phTimeHeading">Current time and planetary hour</h2>
         <div class="ph-time-display-row"><div class="ph-panel-current-time" id="phPanelCurrentTime">--:--</div><button class="ph-time-format-toggle" id="timeFormatToggle" type="button" aria-pressed="false">12h</button></div>
         <div class="ph-hidden-hour-summary" hidden>
           <div id="topHourRuler">—</div>
@@ -1595,7 +1599,7 @@
           <button class="ph-btn ph-time-live" id="heptagramNow" type="button">Live now</button>
           <button class="ph-btn ph-time-step" id="heptagramNext" type="button">Hour →</button>
           <button class="ph-btn ph-time-step" id="nextDayCue" type="button">Day →</button>
-          <label class="ph-heptagram-slider-row">Hour <input class="ph-heptagram-slider" id="heptagramHour" type="range" min="1" max="24" step="0.01" value="1"/></label>
+          <label class="ph-heptagram-slider-row">Hour <input class="ph-heptagram-slider" id="heptagramHour" type="range" min="1" max="24.99" step="0.01" value="1"/></label>
         </div>
 
         <p class="ph-tiny ph-live-hour-label" id="heptagramHourLabel">—</p>
@@ -1604,7 +1608,7 @@
         <div class="ph-current-interpretation" id="currentInterpretation">—</div>
         <details class="ph-heptagram-reader ph-heptagram-reader-compact ph-heptagram-details">
           <summary>How to read this</summary>
-          <div class="ph-heptagram-teaching">The heptagram shows planetary time at three scales: completed week paths, the active sunrise-to-sunrise day path, and the highlighted planetary hour.</div>
+          <div class="ph-heptagram-teaching">The heptagram traces the week, the planetary day, the light/dark halves, and the current planetary hour.</div>
           <p id="heptagramSummary" class="ph-heptagram-summary">—</p>
           <div class="ph-heptagram-derived ph-heptagram-derived-compact">
             <div><b>Week</b><br/><span id="heptagramOrderText">—</span></div>
@@ -1649,8 +1653,8 @@
       <div class="ph-wanderer-strip" aria-label="Traditional wanderer rise and set times">
         <div class="ph-section-heading compact">
           <p class="eyebrow">Wanderer visibility</p>
-          <h3>Rise, set, and current sky position</h3>
-          <p class="ph-planet-instructions">Choose a tile to see rise, set, visibility, compass direction, and altitude together.</p>
+          <h3>Where’s the Wanderer?</h3>
+          <p class="ph-planet-instructions">Choose a wanderer to see its rise, set, visibility, compass direction, and altitude.</p>
         </div>
         <div class="ph-wanderer-grid" id="wandererGrid">
           <p class="ph-tiny">Planet positions load here when Astronomy Engine is available.</p>
@@ -1755,7 +1759,8 @@
     {key:'moon', sym:'☽', name:'Moon', focusDay:'Care, tides, memory', focusHour:'Nourish, adapt, reflect'}
   ];
   const byKey = Object.fromEntries(planets.map(function (p) { return [p.key, p]; }));
-  const chaldean = ['saturn','jupiter','mars','sun','venus','mercury','moon'];
+  const planetaryTime = window.RelphiPlanetaryTime;
+  const chaldean = planetaryTime.ORDER;
   const weekdayToRuler = {0:'sun',1:'moon',2:'mars',3:'mercury',4:'jupiter',5:'venus',6:'saturn'};
   const rulerToWeekday = {sun:0, moon:1, mars:2, mercury:3, jupiter:4, venus:5, saturn:6};
   const mythicProfiles = {
@@ -1933,16 +1938,8 @@
     state.lon = lon;
     if (data.tz) state.tz = String(data.tz);
     if (data.loc) state.locationName = String(data.loc);
-    state.useSystem = data.useSystem !== false;
-    if (data.datetime && !state.useSystem) {
-      if (window.luxon && window.luxon.DateTime) {
-        const dt = window.luxon.DateTime.fromISO(String(data.datetime), {zone: state.tz});
-        if (dt.isValid) state.now = dt.toJSDate();
-      } else {
-        const d = new Date(String(data.datetime));
-        if (!Number.isNaN(d.getTime())) state.now = d;
-      }
-    }
+    // A normal visit remembers the place, never the examined moment.
+    // Only an explicit dated share / Sky Card handoff starts in selected-time mode.
     return true;
   }
 
@@ -1997,7 +1994,11 @@
       if (h.get('lon')) state.lon = safeNumber(h.get('lon'), state.lon);
       if (h.get('tz')) state.tz = h.get('tz');
       if (h.get('loc')) state.locationName = h.get('loc');
-      if (h.get('dt')) { state.useSystem = false; state.now = new Date(h.get('dt')); }
+      const linkedInstant = h.get('dt') ? new Date(h.get('dt')) : null;
+      if (linkedInstant && Number.isFinite(linkedInstant.getTime())) {
+        state.useSystem = false;
+        state.now = linkedInstant;
+      }
     } catch (error) {}
   }
 
@@ -2572,13 +2573,14 @@
     }
   }
 
-  function renderWandererGrid(frame) {
+  function renderWandererGrid() {
     if (!el.wandererGrid) return;
     if (!window.Astronomy) {
       el.wandererGrid.innerHTML = '<p class="ph-tiny">Astronomy Engine is unavailable, so planetary rise/set times cannot be calculated.</p>';
       return;
     }
-    const now = frame ? frame.localNow : localNow();
+    if (!activeContext) return;
+    const now = new Date(activeContext.instant);
     const start = localStartOfDayFor(now, state.tz);
     const observer = new Astronomy.Observer(state.lat, state.lon, 0);
     let sunAlt = null;
@@ -2648,7 +2650,7 @@
     const body = skyBodyFromQuery(el.skyQuery.value);
     state.skyBody = body;
     try {
-      const now = localNow();
+      const now = activeContext ? new Date(activeContext.instant) : localNow();
       const hor = skyHorizontal(body, now, state.lat, state.lon);
       const altitude = Number(hor.altitude);
       const azimuth = (((Number(hor.azimuth) % 360) + 360) % 360);
@@ -2686,10 +2688,7 @@
   }
 
   function tickLocalClock() {
-    const nowText = new Date().toLocaleTimeString('en-US', {timeZone: state.tz, hour: state.timeFormat === '24h' ? '2-digit' : 'numeric', minute: '2-digit', hour12: state.timeFormat !== '24h'});
-    el.clock.textContent = nowText;
-    if (el.panelCurrentTime && state.heptagramHourOverride == null && state.useSystem) el.panelCurrentTime.textContent = nowText;
-    syncTimeFormatToggle();
+    if (state.useSystem && Math.floor(Date.now()/60000) !== lastRenderedSystemMinute) rebuild();
   }
 
   function smallEcho(extra) {
@@ -2704,38 +2703,10 @@
     return { sunrise: setTime(base, 6, 0), sunset: setTime(base, 18, 0) };
   }
 
-  function computeDayFrame(now, lat, lon, tz) {
-    const instant = new Date(now);
-    const base = localNoonFor(instant, tz, 0);
-    const today = solarTimes(base, lat, lon);
-    if (instant >= today.sunrise) {
-      const next = solarTimes(localNoonFor(instant, tz, 1), lat, lon);
-      return {start: today.sunrise, sunrise: today.sunrise, sunset: today.sunset, end: next.sunrise, localNow: instant};
-    }
-    const prev = solarTimes(localNoonFor(instant, tz, -1), lat, lon);
-    return {start: prev.sunrise, sunrise: prev.sunrise, sunset: prev.sunset, end: today.sunrise, localNow: instant};
-  }
-
-  function dayRulerKeyForWeekday(localStart) { return weekdayToRuler[localStart.getDay()]; }
-
+  function computeDayFrame(now, lat, lon, tz) { return planetaryTime.frame(now, lat, lon, tz); }
+  function dayRulerKeyForWeekday(localStart) { return planetaryTime.dayRuler(localStart, state.tz); }
   function buildHours(frame, dayKey) {
-    const seq = rotateTo(dayKey);
-    const daylight = frame.sunset.getTime() - frame.sunrise.getTime();
-    const night = frame.end.getTime() - frame.sunset.getTime();
-    const brightLen = daylight / 12;
-    const darkLen = night / 12;
-    const rows = [];
-    let t = frame.start.getTime();
-    for (let i = 0; i < 24; i++) {
-      const isBright = i < 12;
-      const len = isBright ? brightLen : darkLen;
-      const start = new Date(t);
-      const end = new Date(t + len);
-      const ruler = byKey[seq[i]];
-      rows.push({index: i + 1, start: start, end: end, ruler: ruler, isBright: isBright, ordinal: i + 1});
-      t += len;
-    }
-    return rows;
+    return planetaryTime.rows(frame, dayKey).map(row => Object.assign({}, row, {ruler:byKey[row.ruler]}));
   }
 
   function hoursHeldToday(rows, key) {
@@ -2747,6 +2718,7 @@
   function hoursLeftInDay(frame, now) { return Math.max(0, Math.ceil((frame.end.getTime() - now.getTime()) / 3600000)); }
 
   function miniCard(label, row, role) {
+    if (!row) return '<span class="ph-mini-label">' + label + '</span><span class="ph-mini-time">Unavailable</span>';
     return '<span class="ph-mini-label">' + label + '</span>' +
       '<span class="ph-mini-ruler p-' + row.ruler.key + '">' + canonicalPlanetGlyphMarkup(row.ruler.key, row.ruler.name) + ' ' + row.ruler.name + '</span>' +
       '<span class="ph-mini-time">' + fmtHM(row.start) + '–' + fmtHM(row.end) + '</span>' +
@@ -2923,7 +2895,8 @@
   }
 
   function setHourJump(elm, row) {
-    if (!elm || !row) return;
+    if (!elm) return;
+    if (!row) { delete elm.dataset.hourJump; elm.disabled = true; return; }
     elm.dataset.hourJump = String(row.index);
     elm.disabled = false;
     elm.setAttribute('aria-label', 'Show hour ' + row.index + ' in the 24-hour list');
@@ -2936,12 +2909,7 @@
     return Array.from({length: 8}, function (_, i) { return weekdayToRuler[(startWeekday + i) % 7]; });
   }
 
-  function heptagramPointFor(key) {
-    const idx = chaldean.indexOf(key);
-    const angle = (-90 + idx * (360 / chaldean.length)) * Math.PI / 180;
-    const cx = 180, cy = 180, r = 142;
-    return {x: cx + Math.cos(angle) * r, y: cy + Math.sin(angle) * r, angle: angle};
-  }
+  function heptagramPointFor(key) { return planetaryTime.point(key); }
 
   function heptagramLabelPointFor(key) {
     const idx = chaldean.indexOf(key);
@@ -2960,21 +2928,6 @@
     return {x: cx + Math.cos(angle) * r, y: cy + Math.sin(angle) * r};
   }
 
-
-  function heptagramLine(aKey, bKey, className) {
-    const a = heptagramPointFor(aKey);
-    const b = heptagramPointFor(bKey);
-    return '<line class="' + className + '" x1="' + a.x.toFixed(2) + '" y1="' + a.y.toFixed(2) + '" x2="' + b.x.toFixed(2) + '" y2="' + b.y.toFixed(2) + '"></line>';
-  }
-
-  function heptagramPartialLine(aKey, bKey, className, fraction) {
-    const a = heptagramPointFor(aKey);
-    const b = heptagramPointFor(bKey);
-    const t = Math.max(0, Math.min(1, Number(fraction) || 0));
-    const x = a.x + (b.x - a.x) * t;
-    const y = a.y + (b.y - a.y) * t;
-    return '<line class="' + className + '" x1="' + a.x.toFixed(2) + '" y1="' + a.y.toFixed(2) + '" x2="' + x.toFixed(2) + '" y2="' + y.toFixed(2) + '"></line>';
-  }
 
   const heptagramColors = window.RelphiSkyWheelSpec.PLANET_COLORS;
   const heptagramCanonicalArt = Object.freeze({
@@ -3003,34 +2956,28 @@
       '<g transform="scale('+(17/19)+')" data-master-glyph-unit="true">'+rings+'<g class="ph-core-heptagram-bubble"><circle cx="0" cy="0" r="19" fill="'+fill+'" stroke="'+color+'" stroke-width="'+(isHour?'2.8':'2.35')+'"></circle><g class="ph-core-heptagram-art" transform="matrix(0.64 0 0 0.64 -32 -32)">'+art+'</g></g></g></g><title>'+byKey[key].name+(isDay?' day ruler':'')+(isHour?' hour ruler':'')+'</title></g>';
   }
 
-  function activePreviewMoment(frame, rows, currentIdx) {
-    const liveHour = Math.max(1, Math.min(24, currentIdx + 1));
-    const liveRow = rows[liveHour - 1] || rows[0];
-    const liveNow = state.useSystem ? new Date() : frame.localNow;
-    const liveSpan = liveRow ? Math.max(1, liveRow.end.getTime() - liveRow.start.getTime()) : 1;
-    const liveFraction = liveRow ? Math.max(0, Math.min(0.999, (liveNow.getTime() - liveRow.start.getTime()) / liveSpan)) : 0;
-    const selectedPosition = Math.max(1, Math.min(24, state.heptagramHourOverride != null ? Number(state.heptagramHourOverride) || 1 : liveHour + liveFraction));
-    const selectedHour = Math.max(1, Math.min(24, Math.floor(selectedPosition)));
-    const hourFraction = selectedPosition >= 24 ? 1 : Math.max(0, Math.min(0.999, selectedPosition - selectedHour));
-    const row = rows[selectedHour - 1] || liveRow;
-    return row ? new Date(row.start.getTime() + Math.max(0, Math.min(1, hourFraction)) * Math.max(1, row.end.getTime() - row.start.getTime())) : liveNow;
+  // One resolved instant and hour for the heptagram, clock, and Sky Chart handoff.
+  // The twenty-fourth hour spans [24,25); 24 is its beginning, not its end.
+  function resolveHourMoment(frame, rows, currentIdx) {
+    const actual = frame.localNow;
+    const preview = state.heptagramHourOverride != null;
+    const actualRow = rows[currentIdx];
+    const fraction = Math.max(0, Math.min(1, (actual.getTime() - actualRow.start.getTime()) / Math.max(1, actualRow.end.getTime() - actualRow.start.getTime())));
+    const selectedPosition = preview ? Math.max(1, Math.min(24.99, Number(state.heptagramHourOverride) || 1)) : currentIdx + 1 + fraction;
+    const selectedHour = preview ? Math.min(24, Math.floor(selectedPosition)) : currentIdx + 1;
+    const row = rows[selectedHour - 1];
+    const hourFraction = preview ? selectedPosition - selectedHour : fraction;
+    const selectedNow = preview ? new Date(row.start.getTime() + hourFraction * (row.end.getTime() - row.start.getTime())) : actual;
+    return {selectedPosition,selectedHour,row,hourFraction,selectedNow,preview};
   }
 
-  function renderAnimatedHeptagram(frame, rows, dayKey, currentIdx) {
+  function renderAnimatedHeptagram(frame, rows, dayKey, moment) {
     if (!el.heptagramSvg) return;
-    const liveHour = Math.max(1, Math.min(24, currentIdx + 1));
-    const liveRow = rows[liveHour - 1] || rows[0];
-    const liveNow = state.useSystem ? new Date() : frame.localNow;
-    const liveSpan = liveRow ? Math.max(1, liveRow.end.getTime() - liveRow.start.getTime()) : 1;
-    const liveFraction = liveRow ? Math.max(0, Math.min(0.999, (liveNow.getTime() - liveRow.start.getTime()) / liveSpan)) : 0;
-    const selectedPosition = Math.max(1, Math.min(24, state.heptagramHourOverride != null ? Number(state.heptagramHourOverride) || 1 : liveHour + liveFraction));
-    const selectedHour = Math.max(1, Math.min(24, Math.floor(selectedPosition)));
-    const hourFraction = selectedPosition >= 24 ? 1 : Math.max(0, Math.min(0.999, selectedPosition - selectedHour));
-    if (el.heptagramHour) el.heptagramHour.value = String(selectedPosition);
+    const {selectedPosition,selectedHour,row,hourFraction,selectedNow,preview} = moment;
+    if (el.heptagramHour) el.heptagramHour.value = String(Math.min(24.99,selectedPosition));
     const day = byKey[dayKey];
-    const row = rows[selectedHour - 1] || rows[liveHour - 1];
-    const selectedNow = row ? new Date(row.start.getTime() + Math.max(0, Math.min(1, hourFraction)) * Math.max(1, row.end.getTime() - row.start.getTime())) : liveNow;
     if (el.panelCurrentTime) el.panelCurrentTime.textContent = fmtHM(selectedNow);
+    document.getElementById('phTimeHeading').textContent = !preview && state.useSystem ? 'Current time and planetary hour' : 'Selected time and planetary hour';
     if (row && el.minuteCountdown) {
       const minutesLeft = Math.max(0, minutesBetween(selectedNow, row.end));
       const minutesTotal = Math.max(1, minutesBetween(row.start, row.end));
@@ -3039,29 +2986,15 @@
     if (row && el.hourMeta) el.hourMeta.textContent = hourMetaLine(row, rows);
     if (row && el.currentInterpretation) el.currentInterpretation.innerHTML = compactHourInterpretation(day, row, rows);
     syncTimeFormatToggle();
-    const sequence24 = rows.map(function (r) { return r.ruler.key; });
-    const weekPath = ['sun','moon','mars','mercury','jupiter','venus','saturn','sun'];
-    const weekIndex = Math.max(0, weekPath.indexOf(dayKey));
-    const dayFraction = selectedPosition >= 24 ? 1 : Math.max(0, Math.min(1, (selectedPosition - 1) / 23));
-    let svg = '';
-    svg += '<circle class="ph-core-heptagram-circle" cx="180" cy="180" r="142"></circle>';
-    svg += '<circle class="ph-core-heptagram-guide" cx="180" cy="180" r="142"></circle>';
-
-    for (let i = 0; i < 7; i++) {
-      const a = weekPath[i], b = weekPath[i + 1];
-      if (i < weekIndex) svg += heptagramLine(a, b, 'ph-core-heptagram-week past');
-      else if (i === weekIndex) {
-        svg += heptagramLine(a, b, 'ph-core-heptagram-week future');
-        svg += heptagramPartialLine(a, b, 'ph-core-heptagram-week current', dayFraction);
-      } else svg += heptagramLine(a, b, 'ph-core-heptagram-week future');
-    }
-
-    for (let i = 0; i < 7; i++) svg += heptagramLine(chaldean[i], chaldean[(i + 1) % 7], 'ph-core-heptagram-hour future');
-    const hourKey = row.ruler.key;
-    const hourNext = chaldean[(chaldean.indexOf(hourKey) + 1) % 7];
-    svg += heptagramPartialLine(hourKey, hourNext, 'ph-core-heptagram-hour current', hourFraction);
-    chaldean.forEach(function (key) { svg += directHeptagramPlanetMarkup(key, dayKey, hourKey); });
+    const model = planetaryTime.describe(frame, dayKey, rows, selectedNow);
+    if (!model) return;
+    const weekPath = planetaryTime.WEEK;
+    const weekIndex = weekPath.indexOf(dayKey);
+    const dayFraction = model.dayFraction;
+    let svg = planetaryTime.trackMarkup(model, 'full');
+    chaldean.forEach(function (key) { svg += directHeptagramPlanetMarkup(key, dayKey, model.hourKey); });
     el.heptagramSvg.innerHTML = svg;
+    planetaryTime.annotate(el.heptagramSvg, model);
     el.heptagramSvg.dataset.directHeptagramReady = 'true';
 
     if (el.dayRulerPortrait && mythicProfiles[dayKey]) { el.dayRulerPortrait.src = mythicProfiles[dayKey]; el.dayRulerPortrait.alt = day.name + ' profile artwork'; }
@@ -3074,11 +3007,11 @@
     const completeText = weekIndex ? weekPath.slice(0, weekIndex + 1).map(function (key) { return byKey[key].name; }).join(' → ') : 'Sun';
     if (el.heptagramOrderText) el.heptagramOrderText.innerHTML = 'Planetary week path: ' + weekText + '. Completed this week: ' + completeText + '.';
     if (el.heptagramTimeText) el.heptagramTimeText.textContent = day.name + ' day is drawing from ' + byKey[weekPath[weekIndex]].name + ' toward ' + byKey[weekPath[weekIndex + 1]].name + '. Hour ' + selectedHour + ' is ' + row.ruler.name + ' hour, from ' + fmtHM(row.start) + ' to ' + fmtHM(row.end) + '. The hour handoff is ' + Math.round(hourFraction * 100) + '% drawn.';
-    if (el.heptagramGeometryText) el.heptagramGeometryText.textContent = 'Solid red lines mark completed planetary days in the current week. Pale guide lines mark future days. The glowing star line marks the current sunrise-to-sunrise day, and the inner ring marks the current planetary hour.';
+    if (el.heptagramGeometryText) el.heptagramGeometryText.textContent = 'Red traces the week and hour. Gold traces sunrise to sunset; blue traces sunset to next sunrise. Muted chords complete the half-day circuit.';
     if (el.heptagramSummary) {
-      el.heptagramSummary.innerHTML = 'The week has already carried <b>' + completeText + '</b>. Today, <b>' + day.name + '</b> is the day ruler, and <b>' + row.ruler.name + '</b> is the hour ruler. The heptagram shows the week, day, and hour moving together.';
+      el.heptagramSummary.innerHTML = 'The week has already carried <b>' + completeText + '</b>. Today, <b>' + day.name + '</b> is the day ruler, and <b>' + row.ruler.name + '</b> is the hour ruler. The heptagram shows the week, day, light/dark halves, and hour moving together.';
     }
-    if (el.heptagramHourLabel) el.heptagramHourLabel.textContent = (state.heptagramHourOverride != null ? 'Previewing' : 'Live now') + ' · hour ' + selectedHour + ' of 24 · ' + row.ruler.name + ' hour · ' + fmtHM(row.start) + '–' + fmtHM(row.end) + ' · day segment ' + Math.round(dayFraction * 100) + '%';
+    if (el.heptagramHourLabel) el.heptagramHourLabel.textContent = (preview ? 'Previewing' : state.useSystem ? 'Live now' : 'Selected time') + ' · hour ' + selectedHour + ' of 24 · ' + row.ruler.name + ' hour · ' + fmtHM(row.start) + '–' + fmtHM(row.end) + ' · ' + model.phaseLabel + ' · ' + model.recurrenceLabel + ' · day segment ' + Math.round(dayFraction * 100) + '%';
     if (el.heptagramHourBeads) {
       el.heptagramHourBeads.innerHTML = rows.map(function (r) {
         const cls = r.index < selectedHour ? 'past' : (r.index === selectedHour ? 'current' : 'future');
@@ -3088,7 +3021,7 @@
   }
 
   function renderTicker(frame, rows) {
-    const now = state.useSystem ? new Date() : frame.localNow;
+    const now = frame.localNow;
     const span = frame.end.getTime() - frame.start.getTime();
     const percent = function (date) { return Math.max(0, Math.min(100, ((date.getTime() - frame.start.getTime()) / span) * 100)); };
     const nowPct = percent(now);
@@ -3139,15 +3072,26 @@
     // Copy link creates an explicit share hash when needed.
   }
 
+  let activeContext = null;
+  let lastRenderedSystemMinute = null;
+  window.RelphiPlanetaryHoursMoment = Object.freeze({read: () => activeContext});
+
   function rebuild() {
+    const instant = localNow();
+    lastRenderedSystemMinute = Math.floor(instant.getTime()/60000);
     state.lat = safeNumber(el.lat.value, state.lat);
     state.lon = safeNumber(el.lon.value, state.lon);
     state.tz = el.tzSelect.value || state.tz;
+    if (state.useSystem) syncTimeControls(instant);
     smallEcho();
     savePlanetaryHoursWhereWhen();
     if (el.settingsSummary) el.settingsSummary.textContent = (state.locationName || 'Manual place') + ' · ' + state.tz + ' · ' + (state.useSystem ? 'now' : dateInputValueFor(localNow(), state.tz) + ' ' + timeInputValueFor(localNow(), state.tz));
 
-    const frame = computeDayFrame(localNow(), state.lat, state.lon, state.tz);
+    const frame = computeDayFrame(instant, state.lat, state.lon, state.tz);
+    document.getElementById('planetaryTimeUnavailable').hidden = !!frame;
+    document.getElementById('daySummary').hidden = !frame;
+    document.getElementById('tableSection').hidden = !frame;
+    if (!frame) { activeContext = null; return; }
     const dayKey = dayRulerKeyForWeekday(frame.start);
     const day = byKey[dayKey];
     const rows = buildHours(frame, dayKey);
@@ -3157,9 +3101,12 @@
     if (el.dayCalendarDate) el.dayCalendarDate.textContent = new Date(frame.localNow).toLocaleDateString('en-US', {timeZone: state.tz, weekday:'long', month:'long', day:'numeric', year:'numeric'});
     if (el.dayRuler) el.dayRuler.innerHTML = pillFor(day, day.name + ' day');
     el.dayRulerMeta.textContent = '';
-    el.sunTimes.textContent = 'Bright hours are from sunrise at ' + fmtHMText(frame.sunrise) + ' to sunset at ' + fmtHMText(frame.sunset) + ', followed by dark hours until next sunrise at ' + fmtHMText(frame.end);
+    planetaryTime.renderSunTimes(el.sunTimes, frame, fmtHMText);
     el.bridgeInfo.textContent = '';
-    const skyMoment = activePreviewMoment(frame, rows, idx);
+    const moment = resolveHourMoment(frame, rows, idx);
+    const skyMoment = moment.selectedNow;
+    activeContext = Object.freeze({instant:skyMoment.toISOString(),latitude:state.lat,longitude:state.lon,timeZone:state.tz,preview:moment.preview,useSystem:state.useSystem});
+    el.clock.textContent = fmtHM(skyMoment);
     const dateKeyForLedger = dateInputValueFor(skyMoment, state.tz);
     const skyDateTime = dateKeyForLedger + 'T' + timeInputValueFor(skyMoment, state.tz);
     if (el.phCurrentWheelCard) {
@@ -3184,9 +3131,10 @@
     const nextDayKeyForCue = weekdayToRuler[(rulerToWeekday[dayKey] + 1) % 7];
     if (el.prevDayCue) el.prevDayCue.textContent = '← Day';
     if (el.nextDayCue) el.nextDayCue.textContent = 'Day →';
-    renderMoonFrame(frame.localNow, state.lat, state.lon);
-    renderWandererGrid(frame);
-    phRenderCurrentWheel(Object.assign({}, frame, { localNow: skyMoment }));
+    const selectedFrame = Object.assign({}, frame, {localNow:skyMoment});
+    renderMoonFrame(skyMoment, state.lat, state.lon);
+    renderWandererGrid();
+    phRenderCurrentWheel(selectedFrame);
     let prev = rows[idx - 1];
     let next = rows[idx + 1];
     if (!prev) {
@@ -3221,12 +3169,33 @@
     if (el.lblSunset) el.lblSunset.textContent = 'Sunset ' + fmtHM(frame.sunset);
     el.lblEnd.textContent = fmtHM(frame.end);
 
-    renderAnimatedHeptagram(frame, rows, dayKey, idx);
+    renderAnimatedHeptagram(frame, rows, dayKey, moment);
     renderTicker(frame, rows);
     renderHoursTable(rows, dayKey, idx);
     renderSkyOrientation(true);
     syncHash();
 
+  }
+
+  function syncTimeControls(instant) {
+    el.useSystem.checked = state.useSystem;
+    el.manualTime.style.display = 'inline-flex';
+    el.datePick.disabled = el.timePick.disabled = el.applyDT.disabled = state.useSystem;
+    el.datePick.value = dateInputValueFor(instant, state.tz);
+    el.timePick.value = timeInputValueFor(instant, state.tz);
+  }
+
+  function enterLiveMode() {
+    state.useSystem = true;
+    state.heptagramHourOverride = null;
+    // Leaving an intentionally dated handoff must also leave that fixed instant
+    // in the URL, otherwise reloading restores the old moment.
+    const h = hashParams();
+    if (h.has('dt')) {
+      h.delete('dt');
+      history.replaceState(null, '', location.pathname + location.search + (h.toString() ? '#' + h.toString() : ''));
+    }
+    rebuild();
   }
 
   function bindEvents() {
@@ -3250,13 +3219,17 @@
     el.locationSearch.addEventListener('change', function () { const loc = matchLocation(el.locationSearch.value); if (loc) applyLocationPreset(loc); });
     el.tzSelect.addEventListener('change', function () { el.locationNote.innerHTML = '<span class="ph-warning">Timezone changed separately from the selected location. Check that it still matches the intended place.</span>'; rebuild(); });
     el.useSystem.addEventListener('change', function () {
-      state.useSystem = el.useSystem.checked;
-      el.manualTime.style.display = 'inline-flex'; if (el.datePick) el.datePick.disabled = state.useSystem; if (el.timePick) el.timePick.disabled = state.useSystem;
+      if (el.useSystem.checked) { enterLiveMode(); return; }
+      state.now = localNow();
+      state.useSystem = false;
+      state.heptagramHourOverride = null;
+      syncTimeControls(state.now);
       rebuild();
     });
     el.applyDT.addEventListener('click', function () {
-      if (el.datePick.value && el.timePick.value) {
+      if (!state.useSystem && el.datePick.value && el.timePick.value) {
         setManualDateFromInputs();
+        state.heptagramHourOverride = null;
         rebuild();
       }
     });
@@ -3297,12 +3270,9 @@
     function shiftManualDay(delta, hourOverride) {
       const base = state.useSystem ? localNow() : new Date(state.now);
       state.useSystem = false;
-      state.now = addDays(base, delta);
+      state.now = window.luxon?.DateTime ? window.luxon.DateTime.fromJSDate(base).setZone(state.tz).plus({days:delta}).toJSDate() : addDays(base, delta);
       state.heptagramHourOverride = hourOverride == null ? null : hourOverride;
-      if (el.useSystem) el.useSystem.checked = false;
-      if (el.manualTime) { el.manualTime.style.display = 'inline-flex'; if (el.datePick) el.datePick.disabled = false; if (el.timePick) el.timePick.disabled = false; }
-      if (el.datePick) el.datePick.value = dateInputValueFor(state.now, state.tz);
-      if (el.timePick) el.timePick.value = timeInputValueFor(state.now, state.tz);
+      syncTimeControls(state.now);
       rebuild();
     }
     if (el.prevDayCue) el.prevDayCue.addEventListener('click', function () { shiftManualDay(-1); });
@@ -3310,15 +3280,15 @@
     if (el.heptagramHour) el.heptagramHour.addEventListener('input', function () { state.heptagramHourOverride = Number(el.heptagramHour.value) || null; rebuild(); });
     if (el.heptagramPrev) el.heptagramPrev.addEventListener('click', function () {
       const current = state.heptagramHourOverride || Number(el.heptagramHour && el.heptagramHour.value) || 1;
-      if (current <= 1) { shiftManualDay(-1, 24); }
+      if (current < 2) { shiftManualDay(-1, 24); }
       else { state.heptagramHourOverride = Math.max(1, current - 1); rebuild(); }
     });
     if (el.heptagramNext) el.heptagramNext.addEventListener('click', function () {
       const current = state.heptagramHourOverride || Number(el.heptagramHour && el.heptagramHour.value) || 1;
       if (current >= 24) { shiftManualDay(1, 1); }
-      else { state.heptagramHourOverride = Math.min(24, current + 1); rebuild(); }
+      else { state.heptagramHourOverride = Math.min(24.99, current + 1); rebuild(); }
     });
-    if (el.heptagramNow) el.heptagramNow.addEventListener('click', function () { state.heptagramHourOverride = null; state.useSystem = true; if (el.useSystem) el.useSystem.checked = true; if (el.manualTime) { el.manualTime.style.display = 'inline-flex'; if (el.datePick) el.datePick.disabled = true; if (el.timePick) el.timePick.disabled = true; } rebuild(); });
+    if (el.heptagramNow) el.heptagramNow.addEventListener('click', enterLiveMode);
     window.addEventListener('resize', rebuild);
   }
 
@@ -3333,22 +3303,17 @@
     el.locationSearch.value = state.locationName || '';
     el.lat.value = state.lat.toFixed(4);
     el.lon.value = state.lon.toFixed(4);
-    el.useSystem.checked = state.useSystem;
-    el.manualTime.style.display = 'inline-flex'; if (el.datePick) el.datePick.disabled = state.useSystem; if (el.timePick) el.timePick.disabled = state.useSystem;
-    const now = localNow();
-    el.datePick.value = dateInputValueFor(now, state.tz);
-    el.timePick.value = timeInputValueFor(now, state.tz);
+    syncTimeControls(localNow());
     bindEvents();
-    tickLocalClock();
-    setInterval(tickLocalClock, 15000);
-    setInterval(function () { if (state.useSystem) rebuild(); }, 60000);
     rebuild();
+    // Check the clock each second; expensive sky calculations still run only on minute changes.
+    setInterval(tickLocalClock, 1000);
   }
 
   init();
 })();
 </script>
-<script src="navloader.js?v=51"></script>
+<script src="navloader.js?v=20261223-integration"></script>
   <script src="relphi-factoids-v1.js?v=1"></script>
   <script src="relphi-copy-icon-convention-v1.js?v=3"></script>
 </body>
