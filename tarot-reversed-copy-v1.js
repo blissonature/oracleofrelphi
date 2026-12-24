@@ -1,7 +1,7 @@
 // Canonical Relphi reversed meanings: derive once, show in full entries, Drawing Board layers, and exports.
 (function () {
   'use strict';
-  if (!/(^|\/)tarot\.html$/.test(location.pathname)) return;
+  if (!/(^|\/)tarot\.html$/.test(location.pathname) && !document.body?.classList.contains('relphi-dedicated-board')) return;
   if (window.__relphiTarotReversedCopyV1) return;
   window.__relphiTarotReversedCopyV1 = true;
 

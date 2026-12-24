@@ -1,0 +1,83 @@
+name: Drawing Board living fan acceptance
+on:
+  push:
+    branches: [drawing-board-living-fan-20261209]
+  workflow_dispatch:
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --check drawing-board-workflow-v2.js
+          node --check tarot-app.js
+          node --check navloader.js
+          npm install --no-save playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Verify new card back symmetry, real shuffle and optional Focus
+        run: |
+          mkdir -p test-results
+          node <<'JS'
+          const assert=require('node:assert/strict');
+          const fs=require('node:fs');
+          const {chromium}=require('playwright');
+          (async()=>{
+            const browser=await chromium.launch();
+            try{
+              const svg=fs.readFileSync('assets/tarot/rws/relphi-card-back.svg','utf8');
+              for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
+                const page=await browser.newPage({viewport,hasTouch:viewport.width<700,reducedMotion:'no-preference'});
+                page.setDefaultTimeout(35000);
+                await page.goto('https://www.oracleofrelphi.com/drawing-board-preview/tarot.html?ref='+process.env.GITHUB_SHA+'&board=workflow-v2&standaloneDrawingBoard=1#tarot',{waitUntil:'domcontentloaded'});
+                const book=page.locator('#relphiFocusConsult');
+                await book.waitFor({state:'visible'});
+                assert.equal(await page.locator('#tarotLedgerTitle').textContent(),'Drawing Board');
+                const symmetry=await page.evaluate(async svg=>{
+                  const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await img.decode();
+                  const canvas=document.createElement('canvas');canvas.width=500;canvas.height=866;
+                  const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,500,866);
+                  const p=ctx.getImageData(0,0,500,866).data;
+                  let difference=0,black=0,white=0,painted=0;
+                  for(let i=0;i<p.length;i+=4){
+                    const j=p.length-4-i;difference+=Math.abs(p[i]-p[j])+Math.abs(p[i+1]-p[j+1])+Math.abs(p[i+2]-p[j+2])+Math.abs(p[i+3]-p[j+3]);
+                    if(p[i+3]>240){painted++;if(p[i]<55&&p[i+1]<55&&p[i+2]<55)black++;if(p[i]>210&&p[i+1]>210&&p[i+2]>190)white++;}
+                  }
+                  return {meanDifference:difference/p.length,black:black/painted,white:white/painted};
+                },svg);
+                console.log('CARD BACK',symmetry);
+                assert.ok(symmetry.meanDifference<1.5,'Card back must be rotationally symmetric');
+                assert.ok(Math.abs(symmetry.black-symmetry.white)<.20,'Black and ivory must be visually balanced');
+                const fan=page.locator('.relphi-deck-fan-dialog');
+                await page.locator('#drawRandomRowCard').click();
+                await fan.waitFor({state:'visible'});
+                const cards=fan.locator('[data-fan-index]');
+                await page.waitForFunction(()=>{const c=document.querySelectorAll('.relphi-deck-fan-dialog [data-fan-index]');return c.length>2&&[...c].every(n=>!n.disabled)});
+                const stats=await cards.evaluateAll(nodes=>({count:nodes.length,backs:new Set(nodes.map(n=>n.querySelector('img').src)).size,depth:nodes.filter(n=>n.style.transform.includes('rotateY')&&n.style.transform.includes('translate3d')).length,visible:nodes.every(n=>{const r=n.getBoundingClientRect();return r.width>0&&r.height>0})}));
+                assert.equal(stats.backs,1);assert.equal(stats.depth,stats.count);assert.equal(stats.visible,true);
+                await page.screenshot({path:'test-results/fan-'+viewport.width+'.png'});
+                const pick=cards.nth(Math.floor(stats.count/2));
+                if(viewport.width>=700)await pick.press('Enter');else await pick.press('Enter');
+                await page.waitForFunction(()=>document.querySelectorAll('.card-row-board [data-row-card]').length===1);
+                await fan.waitFor({state:'detached'});
+                assert.equal(await page.locator('.relphi-focus-reader').count(),0);
+                await book.click();
+                const focus=page.locator('.relphi-focus-reader');
+                await focus.waitFor({state:'visible'});
+                assert.equal(await focus.evaluate(n=>getComputedStyle(n).position),'fixed');
+                await focus.locator('.relphi-focus-art').waitFor({state:'visible'});
+                await focus.locator('.relphi-focus-close').click();
+                await focus.waitFor({state:'detached'});
+                console.log('PASS hosted '+viewport.width+'px: branded board, rotationally symmetric back, 3D fan, reveal, optional full-screen Focus');
+                await page.close();
+              }
+            }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: living-fan
+          path: test-results/

@@ -12,6 +12,7 @@ const FILTER_KEY='relphiSkyVocabFilterV1';
 const SCOPE_FILTER_KEY='relphiSkyVocabScopeFilterV1';
 const GROUP_OPEN_KEY='relphiSkyVocabGroupOpenV1';
 const SIGNS=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
+const {placement:PLACEMENT_REFERENTS,sign:SIGN_REFERENTS,leads:placementLeads,capitalizeStart}=window.RelphiPlacementVocab;
 const SIGN_COLORS=window.RelphiSkyWheelSpec.COLORS;
 const SIGN_RULERS=['Mars','Venus','Mercury','Moon','Sun','Mercury','Venus','Mars','Jupiter','Saturn','Saturn','Jupiter'];
 const SIGN_POLARITIES=[[0,6],[1,7],[2,8],[3,9],[4,10],[5,11]];
@@ -19,20 +20,6 @@ const HOUSE_POLARITIES=[[1,7],[2,8],[3,9],[4,10],[5,11],[6,12]];
 const SIGN_FIGURES=['Lamb','Bull','Twins','Crab','Lion','Maiden','Scales','Scorpion','Bow','Kid','Bucket','Fishes'];
 const HOUSE_COLORS=window.RelphiHouseMedallion.colors;
 const HOUSE_MENU_DESCRIPTIONS=window.RelphiHouseMedallion.descriptions;
-const SIGN_REFERENTS={
-  Aries:'initiative, directness, courage, impulse, and beginning',
-  Taurus:'embodiment, value, pleasure, endurance, and material continuity',
-  Gemini:'writing, speech, learning, information exchange, and interpretation',
-  Cancer:'care, protection, memory, belonging, and attachment',
-  Leo:'radiance, creativity, pride, loyalty, and recognition',
-  Virgo:'discernment, service, refinement, repair, and usefulness',
-  Libra:'relationship, balance, fairness, dialogue, and mutual recognition',
-  Scorpio:'intensity, secrecy, survival, bonding, and emotional truth',
-  Sagittarius:'the search for meaning, greater aspirations, worldview, and the bigger picture',
-  Capricorn:'structure, responsibility, endurance, mastery, and worldly form',
-  Aquarius:'systems, reform, collective intelligence, detachment, and future orientation',
-  Pisces:'surrender, imagination, compassion, permeability, and release'
-};
 const HOUSE_NAMES=['','First House','Second House','Third House','Fourth House','Fifth House','Sixth House','Seventh House','Eighth House','Ninth House','Tenth House','Eleventh House','Twelfth House'];
 const HOUSE_REFERENTS=['',
   'self, embodiment, appearance, approach, and the immediate way life is entered',
@@ -48,35 +35,6 @@ const HOUSE_REFERENTS=['',
   'friends, networks, groups, alliances, hopes, and participation in a larger collective',
   'retreat, hidden processes, solitude, confinement, surrender, spirituality, and closure'
 ];
-const PLACEMENT_REFERENTS={
-  sun:'identity',
-  moon:'feelings and emotional needs',
-  mercury:'thought and communication',
-  venus:'values, affection, attraction, and relating',
-  mars:'drive, assertion, conflict, and action',
-  jupiter:'growth, meaning, opportunity, and expansion',
-  saturn:'structure, limits, responsibility, and time',
-  uranus:'disruption',
-  neptune:'imagination, ideals, permeability, and surrender',
-  pluto:'power, depth, elimination, and transformation',
-  chiron:'wound',
-  asc:'immediate presentation and the way life is entered',
-  dsc:'partnership and encounters with the other',
-  mc:'public visibility',
-  ic:'foundation for home and family',
-  'north-node':'growth through unfamiliar experience',
-  'south-node':'familiar and inherited patterns',
-  lilith:'instinctive autonomy and refusal',
-  'asteroid-lilith':'equality',
-  'part-of-fortune':'fortune and openings',
-  vertex:'consequential encounters',
-  'anti-vertex':'what becomes accessible through the back door',
-  child:'children',
-  hidalgo:'independence',
-  victoria:'victory',
-  daphne:'self-preservation through transformation',
-  vesta:'devotion'
-};
 const ASPECT_NAMES={
   conjunction:'Conjunction',
   'semi-sextile':'Semi-Sextile',
@@ -90,19 +48,7 @@ const ASPECT_NAMES={
   quincunx:'Quincunx',
   opposition:'Opposition'
 };
-const ASPECT_REFERENTS={
-  conjunction:'union',
-  'semi-sextile':'accommodation',
-  octile:'focused friction',
-  sextile:'cooperative opening',
-  quintile:'creative pattern-making',
-  square:'activating pressure',
-  trine:'low-resistance flow',
-  'tri-octile':'accumulated friction',
-  'bi-quintile':'refined creative pattern-making',
-  quincunx:'continuing adjustment',
-  opposition:'polarity'
-};
+const ASPECT_REFERENTS=window.RelphiPlacementVocab.aspect;
 const ALIASES={
   rising:'asc',ascendant:'asc',ac:'asc',
   descendant:'dsc',dc:'dsc',
@@ -336,7 +282,6 @@ function applyTokenColor(node,tokenNode){
   node.style.setProperty('color',color,'important');
   node.style.setProperty('-webkit-text-fill-color',color,'important');
 }
-function capitalizeStart(value){return String(value||'').replace(/[A-Za-z]/,letter=>letter.toUpperCase())}
 function token(info,kind='term',sentenceStart=false,lead=''){
   const node=document.createElement('span');
   node.className='sky-vocab-token';
@@ -478,8 +423,8 @@ function rerenderTokens(root=document,{reset=false}={}){root.querySelectorAll?.(
 
 function phrasePlacement(record){
   const frag=document.createDocumentFragment();
-  frag.append(token(placementInfo(record),'placement',true),token(signInfo(record.sign),'sign',false,' is in '));
-  if(record.house)frag.append(token(houseInfo(record.house),'house',false,' in '));
+  frag.append(token(placementInfo(record),'placement',true),token(signInfo(record.sign),'sign',false,placementLeads.sign));
+  if(record.house)frag.append(token(houseInfo(record.house),'house',false,placementLeads.house));
   return frag;
 }
 function placementRailGradient(records,keyOf,colorOf){

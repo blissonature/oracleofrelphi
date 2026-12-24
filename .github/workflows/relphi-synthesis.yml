@@ -1,0 +1,35 @@
+name: Relphi semantic synthesis acceptance
+on:
+  push:
+    branches: ['astrological-tarot-synthesis-*','drawing-board-seeded-shuffle-preview-synthesis-*']
+  pull_request:
+    paths:
+      - relphi-synthesis-v1.js
+      - tests/relphi-synthesis.mjs
+      - tests/astrological-tarot-synthesis-browser.mjs
+  workflow_dispatch:
+jobs:
+  synthesis:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Deterministic semantic and graph contracts
+        run: |
+          node --check drawing-board-workflow-v2.js
+          node tests/relphi-synthesis.mjs
+      - run: |
+          npm install --no-save playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Native Drawing Board in Chromium
+        if: ${{ !startsWith(github.ref_name, 'drawing-board-seeded-shuffle-preview-synthesis-') }}
+        run: |
+          python3 -m http.server 8765 >/tmp/relphi-synthesis-http.log 2>&1 &
+          node tests/astrological-tarot-synthesis-browser.mjs
+      - name: Exact hosted standalone Drawing Board
+        if: startsWith(github.ref_name, 'drawing-board-seeded-shuffle-preview-synthesis-')
+        env:
+          RELPHI_PREVIEW: https://oracleofrelphi.com/drawing-board-preview/tarot.html?ref=${{ github.sha }}&board=workflow-v2&standaloneDrawingBoard=1#tarot
+        run: node tests/astrological-tarot-synthesis-browser.mjs

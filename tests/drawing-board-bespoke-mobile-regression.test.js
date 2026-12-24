@@ -17,15 +17,13 @@ const base=process.env.RELPHI_TEST_URL||'http://127.0.0.1:8000/tarot.html?board=
     const panel=page.locator('#shortListPanel');
     if(!(await panel.isVisible())) await page.locator('#relphiOpenDrawingBoardCurrent').tap();
     await panel.waitFor({state:'visible',timeout:10000});
-    await page.waitForSelector('#relphiBoardSettingsButton',{state:'visible',timeout:10000});
-    await page.locator('#relphiBoardSettingsButton').tap();
-    await page.waitForSelector('#drawingBoardOptionsButton',{state:'visible',timeout:10000});
-    await page.locator('#drawingBoardOptionsButton').tap();
+    await page.waitForSelector('[data-reading-method="bespoke"]',{state:'visible',timeout:10000});
+    await page.locator('[data-reading-method="bespoke"]').tap();
     await page.waitForSelector('.relphi-reading-options-drawer.is-reading-options-open',{state:'visible',timeout:10000});
 
     await page.locator('[data-referent-path="templates"]').tap();
-    await page.waitForSelector('#relphiSpreadTemplateSelect',{state:'visible',timeout:10000});
-    await page.selectOption('#relphiSpreadTemplateSelect','celtic-cross-10');
+    await page.waitForSelector('.relphi-template-grid',{state:'visible',timeout:10000});
+    await page.locator('[data-template-id="celtic-cross-10"]').click();
 
     await page.locator('[data-referent-path="bespoke"]').tap();
     await page.waitForSelector('#relphiPositionLabels [data-position-label="0"]',{state:'visible',timeout:10000});

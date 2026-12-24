@@ -2,7 +2,7 @@
 // There is no observer/decorator pass for Placements or Relationships; those renderers now emit the final medallion DOM themselves.
 (function(){
 'use strict';
-if(!/(^|\/)sky-chart\.html$/.test(location.pathname)||window.__relphiSkyHouseMedallionV8)return;
+if(window.__relphiSkyHouseMedallionV8)return;
 window.__relphiSkyHouseMedallionV8=true;
 window.__relphiSkyHouseMedallionV7=true;
 window.__relphiSkyHouseMedallionV6=true;
@@ -14,21 +14,8 @@ window.__relphiSkyHouseMedallionV1=true;
 
 const STYLE_ID='skyHouseMedallionV8Styles';
 const HOUSE_NAMES=['','First House','Second House','Third House','Fourth House','Fifth House','Sixth House','Seventh House','Eighth House','Ninth House','Tenth House','Eleventh House','Twelfth House'];
-const HOUSE_DESCRIPTIONS = Object.freeze({
-  '1':'self, body, approach',
-  '2':'money, possessions, worth',
-  '3':'communication, siblings, local life',
-  '4':'home, family, roots',
-  '5':'pleasure, creativity, children',
-  '6':'work, health, routine',
-  '7':'partners, bonds, agreements',
-  '8':'loss, death, other people’s resources',
-  '9':'travel, belief, higher learning',
-  '10':'career, reputation, public life',
-  '11':'friends, groups, hopes',
-  '12':'solitude, sorrow, hidden things'
-});
-const HOUSE_COLORS=['#e53935','#f06b32','#f39a2e','#f5be3d','#f1dc43','#a9cf46','#43a85b','#2ca69b','#3285c7','#5961c8','#8c4fb4','#bd438e'];
+const HOUSE_DESCRIPTIONS=window.RelphiPlacementVocab.house;
+const HOUSE_COLORS=window.RelphiSkyWheelSpec.COLORS;
 const ORDINAL_SUFFIX={1:'ˢᵗ',2:'ⁿᵈ',3:'ʳᵈ'};
 
 function validHouse(value){const n=Number(value);return Number.isFinite(n)&&n>=1&&n<=12?Math.trunc(n):0}

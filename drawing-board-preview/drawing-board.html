@@ -8,30 +8,11 @@
   <style>
     html,body{margin:0;min-height:100%;font:16px/1.45 system-ui,sans-serif;background:#fffdf8;color:#241f1b}
     #previewStatus{max-width:760px;margin:12vh auto;padding:1.25rem 1.5rem;border:1px solid rgba(31,27,24,.18);border-radius:16px;background:#fff}
-    #previewStatus a{color:inherit;font-weight:700;text-underline-offset:.18em}
+    #previewStatus[hidden]{display:none}
   </style>
 </head>
 <body>
-  <div id="previewStatus">Opening exact Drawing Board revision… <a id="directPreview" href="#">Open directly</a></div>
-  <script>
-  (function(){
-    'use strict';
-    const status=document.getElementById('previewStatus');
-    const link=document.getElementById('directPreview');
-    const ref=new URLSearchParams(location.search).get('ref')||'';
-    if(!/^[0-9a-f]{40}$/i.test(ref)){
-      status.textContent='This preview needs an exact forty-character commit SHA in ?ref=.';
-      return;
-    }
-    const direct=new URL('tarot.html',location.href);
-    direct.searchParams.set('ref',ref);
-    direct.searchParams.set('board','workflow-v2');
-    direct.searchParams.set('standaloneDrawingBoard','1');
-    direct.hash='tarot';
-    link.href=direct;
-    link.rel='noopener';
-    requestAnimationFrame(function(){ location.replace(direct); });
-  })();
-  </script>
+  <div id="previewStatus">Loading exact Drawing Board revision…</div>
+  <script src="preview-loader.js"></script>
 </body>
 </html>

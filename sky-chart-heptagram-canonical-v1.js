@@ -14,10 +14,7 @@
   const DAY_RING_INNER_RADIUS = 23;
   const DAY_RING_OUTER_RADIUS = 27;
   const KEYS = ['saturn','jupiter','mars','sun','venus','mercury','moon'];
-  const COLORS = Object.freeze({
-    saturn:'#8c7a42', jupiter:'#41752f', mars:'#c9211e', sun:'#d08a00',
-    venus:'#b23b79', mercury:'#277390', moon:'#58628a'
-  });
+  const COLORS = window.RelphiSkyWheelSpec.PLANET_COLORS;
   const pending = new WeakMap();
 
   function keyFor(group) {

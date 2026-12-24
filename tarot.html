@@ -4,24 +4,27 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <link href="favicon.ico" rel="icon" type="image/x-icon"/>
-  <title>Tarot Ledger · Oracle of Relphi</title>
+  <title>The Book of Symbols · Oracle of Relphi</title>
   <meta name="robots" content="noindex,nofollow,noarchive"/>
-  <link href="style.css?v=368" rel="stylesheet"/>
+  <link href="style.css?v=377" rel="stylesheet"/>
   <link href="relphi-design-system.css?v=1" rel="stylesheet"/>
-  <link href="drawing-board-workflow-v2.css?v=99" rel="stylesheet"/>
+  <link href="drawing-board-workflow-v2.css?v=20261215-paired-ritual-v2" rel="stylesheet"/>
   <link rel="stylesheet" href="relphi-copy-icon-convention-v1.css?v=3">
+  <link rel="stylesheet" href="relphi-book-of-symbols.css?v=2">
 </head>
-<body class="tarot-ledger-page">
+<body class="tarot-ledger-page book-of-symbols-page">
   <div id="nav-placeholder"></div>
   <main class="tarot-app-shell">
     <section class="tarot-hero compact relphi-ledger-tool-header" aria-labelledby="tarotLedgerTitle">
-      <h1 id="tarotLedgerTitle">Tarot <span class="red">Ledger</span></h1>
+      <h1 id="tarotLedgerTitle">The Book of <span class="red">Symbols</span></h1>
       <p class="relphi-tool-brandline">an Oracle of Relphi tool</p>
-      <p class="tarot-hero-subtitle">Search the deck · Inspect correspondences · Build readings.</p>
+      <p class="tarot-hero-subtitle">Browse the collections · Follow correspondences.</p>
     </section>
+    <section id="bookCatalog" class="book-catalog relphi-ui" aria-label="Book of Symbols"></section>
+    <div id="bookTarotWorkspace">
     <section class="tarot-home-actions" aria-label="Primary actions">
       <button id="showAllCards" type="button">Show All Cards</button>
-      <button id="relphiOpenDrawingBoardCurrent" type="button" aria-controls="shortListPanel" aria-expanded="false">Open Drawing Board</button>
+      <a class="relphi-button relphi-button--primary" href="drawing-board.html">Open Drawing Board</a>
       <button id="clearSearch" type="button" title="Hide card results without clearing the Drawing Board">Hide Cards</button>
     </section>
 
@@ -43,8 +46,6 @@
       <button id="chartMode" type="button" hidden>Sky Chart</button>
       <button id="currentSkyMode" type="button" hidden>Current Sky</button>
       <button id="clearSearchKeywordsCollapsed" type="button" hidden>Clear keywords only</button>
-      <button id="landingDrawCard" type="button" hidden tabindex="-1">Draw a Card</button>
-      <button id="landingOpenBoard" type="button" hidden tabindex="-1">Open Drawing Board</button>
       <button id="landingShowLedger" type="button" hidden tabindex="-1">Browse the Ledger</button>
     </div>
 
@@ -351,9 +352,10 @@
       <article id="cardDetail" class="tarot-detail" aria-live="polite"></article>
     </section>
   
-    <section id="shortListPanel" class="short-list-panel" hidden aria-label="Drawing Board"></section>
 
 
+
+    </div>
   </main>
 
   <script>
@@ -383,15 +385,25 @@ function copyQuestionCard(card) {
 }
 
   </script>
-  <script src="navloader.js?v=20261202-ledger-history"></script>
+  <script src="navloader.js?v=20261223-integration"></script>
   <script src="tarot-cards.js"></script>
   <script src="relphi-symbolic-reference.js?v=3"></script>
+  <script src="relphi-synthesis-v1.js?v=1"></script>
   <script src="relphi-locked-interpretations.js?v=207"></script>
   <script src="relphi-card-senses.js?v=1"></script>
   <script src="relphi-rising-sign-house-offset-effects.js?v=219"></script>
   <script src="vendor/astronomy-engine/astronomy.browser.min.js"></script>
   <script src="relphi-house-systems.js?v=317"></script>
-  <script src="tarot-app.js?v=20261202-ledger-history"></script>
+  <script src="sky-chart-wheel-spec-v1.js?v=7"></script>
+  <script src="relphi-placement-vocab-v1.js?v=3"></script>
+  <script src="relphi-tarot-search-v1.js"></script>
+  <script src="relphi-glyph-registry-v1.js?v=30"></script>
+  <script src="sky-chart-harmonic-orb-v1.js"></script>
+  <script src="relphi-symbol-catalog-v1.js"></script>
+  <script src="relphi-sky-calculation-v1.js"></script>
+  <script src="tarot-app.js?v=20261223-integration"></script>
+  <script src="relphi-sky-connector-v1.js?v=8"></script>
+  <script src="relphi-book-of-symbols-v1.js?v=2"></script>
   <script src="relphi-copy-icon-convention-v1.js?v=3"></script>
 </body>
 </html>

@@ -296,11 +296,11 @@ function localDateTimeToInstant(date,time,timeZone){
   if(!dt.isValid)throw new Error(dt.invalidExplanation||'That local date and time is not valid in the selected time zone.');
   return dt;
 }
-function astronomyLongitude(bodyName,date){const A=window.Astronomy;if(!A)throw new Error('Astronomy Engine is unavailable.');if(bodyName==='Moon'&&typeof A.EclipticGeoMoon==='function')return norm(A.EclipticGeoMoon(date).lon);return norm(A.Ecliptic(A.GeoVector(bodyName,date,true)).elon)}
-function siderealDegrees(date,longitude){return norm(window.Astronomy.SiderealTime(date)*15+Number(longitude||0))}
-function obliquity(date){return Number(window.Astronomy.e_tilt(date).tobl)}
-function ascendantLongitude(date,latitude,longitude){const theta=siderealDegrees(date,longitude)*Math.PI/180,phi=Number(latitude)*Math.PI/180,epsilon=obliquity(date)*Math.PI/180;return norm(Math.atan2(-Math.cos(theta),Math.sin(theta)*Math.cos(epsilon)+Math.tan(phi)*Math.sin(epsilon))*180/Math.PI+180)}
-function midheavenLongitude(date,longitude){const theta=siderealDegrees(date,longitude)*Math.PI/180,epsilon=obliquity(date)*Math.PI/180;return norm(Math.atan2(Math.sin(theta),Math.cos(theta)*Math.cos(epsilon))*180/Math.PI)}
+function astronomyLongitude(bodyName,date){return window.RelphiSkyCalculation.astronomyLongitude(bodyName,date)}
+function siderealDegrees(date,longitude){return window.RelphiSkyCalculation.localSiderealDegrees(date,longitude)}
+function obliquity(date){return window.RelphiSkyCalculation.trueObliquityDegrees(date)}
+function ascendantLongitude(date,latitude,longitude){return window.RelphiSkyCalculation.ascendantLongitude(date,latitude,longitude)}
+function midheavenLongitude(date,longitude){return window.RelphiSkyCalculation.midheavenLongitude(date,longitude)}
 function placementObject(name,longitude){const value=norm(longitude),signIndex=Math.floor(value/30),within=value-signIndex*30,degree=Math.floor(within),minuteFloat=(within-degree)*60,minute=Math.floor(minuteFloat),second=Math.round((minuteFloat-minute)*60);return{name,longitude:value,sign:SIGNS[signIndex],degree,minute,second}}
 function calculateUnknownTimeSky(slot,selected,date){
   if(!window.luxon?.DateTime)throw new Error('Time-zone conversion is unavailable.');
