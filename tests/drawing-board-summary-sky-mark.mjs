@@ -14,16 +14,21 @@ try{
         ]));
       });
       await page.goto(url,{waitUntil:'domcontentloaded'});
-      const sky=page.locator('[data-sky-choice]');
-      await sky.selectOption('rainbow-a');
+      const selectSky=async id=>{
+        const connector=page.locator('.relphi-sky-connector');
+        await connector.waitFor();
+        for(const button of await connector.locator('[data-remove-sky]').all())await button.click();
+        if(id){await connector.locator('.connector-picker summary').click();await connector.locator('[data-sky-library]').click();await connector.locator('[data-add-sky="'+id+'"]').click();}
+      };
+      await selectSky('rainbow-a');
       const matches=()=>page.evaluate(()=>window.RelphiSkyConnector.tarotActivations().filter(e=>e.hits.some(h=>h.kind==='decan-card')).map(e=>e.cardId));
       const first=await matches();
       assert.equal(first.length,1);
-      await sky.selectOption('rainbow-b');
+      await selectSky('rainbow-b');
       const second=await matches();
       assert.equal(second.length,1);
       assert.notEqual(first[0],second[0]);
-      await sky.selectOption('rainbow-a');
+      await selectSky('rainbow-a');
       await page.locator('#relphiFanDeck').click();
       const fan=page.locator('.relphi-deck-fan-dialog');
       await fan.waitFor();
@@ -58,15 +63,15 @@ try{
       const exported=await page.evaluate(()=>window.RelphiTarotLedgerBridge.serializeDrawingBoardReading());
       assert.ok(exported.includes('Sky Connector:'));
       assert.ok(!exported.includes('connected sky activation')&&!exported.includes('<svg'));
-      await sky.selectOption('rainbow-b');
+      await selectSky('rainbow-b');
       await page.waitForFunction(id=>document.querySelector('#drawing-board-reading-text .relphi-connected-sky-mark')?.dataset.connectedSkyCard===id,second[0]);
       assert.equal(await markers.count(),1);
       assert.equal(await markers.first().getAttribute('aria-label'),'1 connected sky activation');
       assert.equal(await row(0).locator('.relphi-connected-sky-mark').count(),0);
-      await sky.selectOption('');
+      await selectSky('');
       await page.waitForFunction(()=>!document.querySelector('#drawing-board-reading-text .relphi-connected-sky-mark'));
       assert.equal(await page.locator('.card-row-board .relphi-connected-sky-mark').count(),0);
-      await sky.selectOption('rainbow-a');
+      await selectSky('rainbow-a');
       await markers.first().waitFor();
       await summary.locator('[data-summary-focus="0"]').click();
       await page.locator('.relphi-focus-reader').waitFor();

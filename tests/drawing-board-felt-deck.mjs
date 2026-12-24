@@ -37,11 +37,16 @@ try{
       const back=await page.evaluate(()=>new URL(window.RelphiDrawingBoardOptionsBridge.cardBackPath(),document.baseURI).href);
       assert.equal(await top.locator('img').evaluate(e=>e.src),back);
       // Drawing from the face on a fresh deck preserves the initial order.
-      await tap(top);await flights.waitFor();await page.waitForFunction(()=>document.querySelectorAll('.relphi-deal-flight').length===1);
+      await tap(top);const attune=page.getByRole('dialog',{name:'Attune',exact:true});await attune.waitFor();
+      assert.equal((await snap()).shortList.length,0,'Attune precedes dealing');
+      await tap(attune.getByRole('button',{name:'Cancel',exact:true}));await attune.waitFor({state:'detached'});await ready();
+      assert.equal((await snap()).shortList.length,0,'Cancel preserves deck');
+      await tap(top);await attune.locator('textarea').fill('What needs attention?');await tap(attune.getByRole('button',{name:'Draw card',exact:true}));await flights.waitFor();await page.waitForFunction(()=>document.querySelectorAll('.relphi-deal-flight').length===1);
       assert.equal(await flights.first().evaluate(e=>e.src),back);
       await flights.waitFor({state:'detached'});await ready();
       const first=await snap();assert.equal(first.shortList.length,1);
       assert.equal(first.shortList[0],first.rowDrawAudit.initialDeck[0]);
+      assert.equal(first.shortListPositionLabels[0],'What needs attention?');
       assert.equal(first.rowCardFaceDown[0],true);
       assert.equal(first.rowDrawAudit.events.at(-1).selectionMethod,'top');
       assert.equal(await stage.count(),0);
@@ -96,7 +101,7 @@ try{
       }
       await act(p.locator('#relphiApplyOptions'));
       const slot=p.locator('.card-row-item[data-row-index="2"] .card-row-drop-card');
-      await slot.waitFor();await act(slot);
+      await slot.waitFor();await act(slot);await act(p.locator('[data-attune-random]'));
       await p.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.capture().shortList.length===1);
       let s=await p.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture());
       assert.equal(s.shortListPositionLabels[0],'Question 3','Direct draw respects the selected physical placeholder');
@@ -104,7 +109,7 @@ try{
       assert.equal(await p.locator('.relphi-deal-flight').count(),0,'Reduced motion has no travel animation');
       const top=p.locator('#drawRandomRowCard');
       await p.waitForFunction(()=>!document.querySelector('#drawRandomRowCard').disabled);
-      await act(top);
+      await act(top);await act(p.locator('[data-attune-random]'));
       await p.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.capture().shortList.length===2);
       s=await p.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture());
       assert.equal(s.shortListPositionLabels[1],'Question 1','Top takes the next logical empty position');

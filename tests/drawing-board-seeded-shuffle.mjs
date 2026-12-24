@@ -100,7 +100,7 @@ try{
         await backs.selectOption('emblem');
         await page.locator('#relphiFreeReversals').setChecked(reversals);
         await act(page.locator('#relphiConfirmFreeSettings'));
-        await act(top);
+        await act(top);await act(page.getByRole('dialog',{name:'Attune',exact:true}).getByRole('button',{name:'Draw card',exact:true}));
         await page.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.capture().shortList.length===1&&!document.querySelector('#drawRandomRowCard').disabled);
         const before=await snap();
         for(let round=1;round<=2;round++){
@@ -198,7 +198,7 @@ try{
           if(!reversals)assert.ok(after.rowDrawDeck.every(e=>!e.reversed));
           console.log('PASS in-place '+(reversals?'horizontal':'vertical')+' riffle '+viewport.width+'px round '+round+' · unchanged camera, scale, native DOM and prior cards');
         }
-        await act(top);
+        await act(top);await act(page.getByRole('dialog',{name:'Attune',exact:true}).getByRole('button',{name:'Draw card',exact:true}));
         await page.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.capture().shortList.length===2);
         verify(await snap());
         assert.deepEqual(errors,[]);
