@@ -7,7 +7,7 @@ const duration=Number(process.env.RELPHI_IDLE_MS||5000);
 const signs=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
 const raw={Sun:0,Moon:60,Mercury:267.1,Venus:210,Mars:167.87,Jupiter:146.8,Saturn:235.57,Uranus:254.85,Neptune:271.02,Pluto:213.88,Ascendant:168.38,Descendant:348.38,Midheaven:76.28,IC:256.28,Chiron:26.3,'North Node':40.3,'South Node':220.3,Lilith:44.23,'Part of Fortune':244.97,Vertex:330.33};
 const cusps=Array.from({length:12},(_,i)=>(168.38+i*30)%360);
-const sky={name:'Static test sky',houseSystem:'equal-house',houseCusps:cusps,calcProfile:{houseCusps:cusps,houseSystem:'equal-house'},placements:Object.fromEntries(Object.entries(raw).map(([name,longitude])=>[name,{name,longitude,sign:signs[Math.floor(longitude/30)],degree:Math.floor(longitude%30),minute:Math.floor(longitude%1*60),second:0}]))};
+const sky={name:'Static test sky',houseSystem:'equal-house',houseCusps:cusps,calcProfile:{houseCusps:cusps,houseSystem:'equal-house',instant:'2026-10-17T12:00:00Z',dateTime:'2026-10-17T06:00',latitude:'40.7608',longitude:'-111.891',location:'Salt Lake City, Utah, United States',timeZone:'America/Denver',timePrecision:'minute',timeUnknown:false},placements:Object.fromEntries(Object.entries(raw).map(([name,longitude])=>[name,{name,longitude,sign:signs[Math.floor(longitude/30)],degree:Math.floor(longitude%30),minute:Math.floor(longitude%1*60),second:0}]))};
 try{
  for(const [mode,width] of [['learn',390],['single',390],['single',1440]]){
   const page=await browser.newPage({viewport:{width,height:844},isMobile:width<700,hasTouch:width<700,deviceScaleFactor:1});
@@ -58,6 +58,18 @@ try{
    const yod=panel.locator('[data-configuration-type="yod"].sky-configuration-result-tile');
    await yod.waitFor({state:'visible'});
    await page.locator('#skyResultsRelationshipsTab').click();
+   await page.locator('[data-aspect-filter-toggle]').click();
+   const menu=page.locator('#skyChartAspectPopover');
+   const group=id=>menu.locator('[data-aspect-matrix-scope="all"][data-aspect-matrix-aspect="group:'+id+'"]');
+   for(const id of ['minor','harmonic'])if(await group(id).isChecked()||await group(id).evaluate(n=>n.indeterminate)){await group(id).check();await group(id).uncheck();}
+   await group('major').uncheck();
+   await group('major').check();
+   assert.equal(await group('major').isChecked(),true);
+   assert.equal(await group('minor').isChecked(),false);
+   assert.equal(await group('harmonic').isChecked(),false);
+   await page.locator('[data-aspect-filter-toggle]').click();
+   await page.waitForTimeout(1000);
+   console.log('FOCUS_STATE',JSON.stringify(await page.evaluate(()=>({mode:window.RelphiSkyStartupMode.readMode(),signs:window.RelphiSkyStartupMode.usesSignAspects(),editing:document.documentElement.dataset.skyWhereWhenEditing,selection:document.documentElement.dataset.skyAspectSelection,matrix:window.RelphiSkyWorkingStorage.getItem('relphiSkyAspectMatrixV1'),rows:[...document.querySelectorAll('#skyFoundationRelationshipList>.sky-foundation-relationship-row')].filter(row=>!['conjunction','opposition','trine','square','sextile'].includes(row.dataset.aspect)&&row.getClientRects().length).map(row=>({aspect:row.dataset.aspect,classes:row.className,hidden:row.hidden,display:getComputedStyle(row).display,scope:row.dataset.relationshipMode})),errors:[]}))));
    const nonMajor=await page.locator('#skyFoundationRelationshipList>.sky-foundation-relationship-row:visible').evaluateAll(rows=>rows.filter(row=>!['conjunction','opposition','trine','square','sextile'].includes(row.dataset.aspect)).map(row=>row.dataset.aspect));
    assert.deepEqual(nonMajor,[],'Major-only Focus must exclude all minor and harmonic native Aspects even with every configuration selected');
    await page.locator('#skyResultsConfigurationsTab').click();
