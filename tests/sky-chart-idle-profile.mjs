@@ -1,0 +1,48 @@
+import {chromium} from 'playwright';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+const browser=await chromium.launch();
+const url=process.env.RELPHI_TEST_URL||'http://127.0.0.1:8000/sky-chart.html';
+const duration=Number(process.env.RELPHI_IDLE_MS||5000);
+const signs=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
+const raw={Sun:195,Moon:118.42,Mercury:206.17,Venus:169.88,Mars:167.87,Jupiter:307.15,Saturn:235.57,Uranus:254.85,Neptune:271.02,Pluto:213.88,Ascendant:168.38,Descendant:348.38,Midheaven:76.28,IC:256.28,Chiron:74.48,'North Node':40.3,'South Node':220.3,Lilith:44.23,'Part of Fortune':244.97,Vertex:330.33};
+const cusps=Array.from({length:12},(_,i)=>(168.38+i*30)%360);
+const sky={name:'Static test sky',houseSystem:'equal-house',houseCusps:cusps,calcProfile:{houseCusps:cusps,houseSystem:'equal-house'},placements:Object.fromEntries(Object.entries(raw).map(([name,longitude])=>[name,{name,longitude,sign:signs[Math.floor(longitude/30)],degree:Math.floor(longitude%30),minute:Math.floor(longitude%1*60),second:0}]))};
+try{
+ for(const mode of ['learn','single']){
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+  await page.route('https://unpkg.com/suncalc@1.9.0/suncalc.js',r=>r.fulfill({path:path.resolve('node_modules/suncalc/suncalc.js'),contentType:'application/javascript'}));
+  await page.route('https://cdn.jsdelivr.net/npm/luxon@3/build/global/luxon.min.js',r=>r.fulfill({path:path.resolve('node_modules/luxon/build/global/luxon.min.js'),contentType:'application/javascript'}));
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  // Test-only callback telemetry, no application modifications.
+  await page.addInitScript(({mode,sky})=>{
+   if(mode==='single'){localStorage.setItem('relphiSkyChartA',JSON.stringify(sky));localStorage.setItem('relphiSkyChartLastModeV1','single')}
+   let counts={raf:{},observer:{},timeout:{},interval:{},event:{}};
+   const site=()=>String(new Error().stack).split('\n').slice(3,5).map(x=>x.trim().replace(/https?:\/\/[^/]+\//g,'')).join(' <- ');
+   const bump=(type,key)=>counts[type][key]=(counts[type][key]||0)+1;
+   const raf=window.requestAnimationFrame;window.requestAnimationFrame=function(fn){const key=site();return raf.call(window,t=>{bump('raf',key);fn(t)})};
+   const mo=window.MutationObserver;window.MutationObserver=class extends mo{constructor(fn){const key=site();super((rs,ob)=>{bump('observer',key);fn(rs,ob)})}};
+   for(const [name,type] of [['setTimeout','timeout'],['setInterval','interval']]){const native=window[name];window[name]=function(fn,delay,...args){if(typeof fn!=='function')return native.call(window,fn,delay,...args);const key=site();return native.call(window,(...v)=>{bump(type,key);fn(...v)},delay,...args)}}
+   const dispatch=window.dispatchEvent;window.dispatchEvent=function(ev){if(ev.type.startsWith('relphi:'))bump('event',ev.type);return dispatch.call(window,ev)};
+   window.__idleProfile={reset(){counts={raf:{},observer:{},timeout:{},interval:{},event:{}}},report(){return counts}};
+  },{mode,sky});
+  await page.goto(url,{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>document.querySelector('#skyFoundationRoot')?.getAttribute('aria-busy')==='false'&&document.querySelector('#skyFoundationWheelMount svg'),{timeout:30000});
+  const session=await page.context().newCDPSession(page);await session.send('Performance.enable');
+  const metric=async()=>Object.fromEntries((await session.send('Performance.getMetrics')).metrics.map(x=>[x.name,x.value]));
+  const sample=async(label)=>{
+   await page.waitForTimeout(3500);
+   await page.evaluate(()=>window.__idleProfile.reset());
+   const before=await metric();
+   await page.waitForTimeout(duration);
+   const after=await metric();
+   const data=await page.evaluate(()=>window.__idleProfile.report());
+   const top=Object.fromEntries(Object.entries(data).map(([key,values])=>[key,Object.entries(values).sort((a,b)=>b[1]-a[1]).slice(0,18)]));
+   console.log('IDLE_PROFILE',JSON.stringify({mode,label,duration,taskSeconds:after.TaskDuration-before.TaskDuration,scriptSeconds:after.ScriptDuration-before.ScriptDuration,layoutCount:after.LayoutCount-before.LayoutCount,top,errors}));
+  };
+  await sample('startup');
+  const rows=page.locator('.sky-foundation-relationship-row:visible');
+  if(await rows.count()){await rows.first().click({timeout:5000}).catch(e=>console.log('row interaction',e.message));await sample('relationship selected')}
+  await page.close();
+ }
+}finally{await browser.close();}
