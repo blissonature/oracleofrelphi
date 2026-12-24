@@ -1,0 +1,26 @@
+name: Relphi landing page
+on:
+  pull_request:
+    paths:
+      - index.html
+      - relphi-home.css
+      - nav.html
+      - navloader.js
+      - tests/relphi-home.mjs
+      - .github/workflows/relphi-home.yml
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - run: npm install --no-save playwright@1.55.0
+      - run: npx playwright install --with-deps chromium
+      - name: Verify landing page and actual Book search
+        run: |
+          python3 -m http.server 8000 >/tmp/relphi-home-server.log 2>&1 &
+          for n in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/index.html >/dev/null && break; sleep 1; done
+          node tests/relphi-home.mjs
