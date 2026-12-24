@@ -144,11 +144,11 @@
   }
   function housePhrase(slot,houses){
     if(!houses.length||houses.length===ALL_HOUSES.length)return'';
-    const prefix=window.RelphiSkyStartupMode.compareMode()?'Sky '+slot+' · ':'';return prefix+(houses.length===1?'House '+houses[0]:'Houses '+houses.join(', '));
+    const prefix=window.RelphiSkyStartupMode.hasComparisonSky()?'Sky '+slot+' · ':'';return prefix+(houses.length===1?'House '+houses[0]:'Houses '+houses.join(', '));
   }
   function copyContext(){
     if(selectedIsolation?.kind==='house'&&selectedIsolation?.mode==='selected'&&['A','B'].includes(selectedIsolation.sky)){
-      return includeExportHouse(selectedIsolation.sky)?(window.RelphiSkyStartupMode.compareMode()?'Sky '+selectedIsolation.sky+' · ':'')+'House '+selectedIsolation.value:'';
+      return includeExportHouse(selectedIsolation.sky)?(window.RelphiSkyStartupMode.hasComparisonSky()?'Sky '+selectedIsolation.sky+' · ':'')+'House '+selectedIsolation.value:'';
     }
     const a=normalizedHouses(houseSelections.A),b=normalizedHouses(houseSelections.B);
     return [includeExportHouse('A')?housePhrase('A',a):'',includeExportHouse('B')?housePhrase('B',b):''].filter(Boolean).join(' · ');

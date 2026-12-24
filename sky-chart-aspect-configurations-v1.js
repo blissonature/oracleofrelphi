@@ -131,7 +131,7 @@ function resultPoint(value,radius=47){const angle=(resultNorm(value)-180)*Math.P
 function placementLabel(id){return PLACEMENT_SYMBOLS[id]||window.RelphiGlyphRegistry?.get?.(id)?.fallback||String(id||'').replace(/-/g,' ')}
 function placementWord(id){const entry=window.RelphiGlyphRegistry?.get?.(id)||window.RelphiGlyphRegistry?.resolve?.(id);return entry?.name||String(id||'').replace(/-/g,' ').replace(/\b\w/g,letter=>letter.toUpperCase())}
 function vertexLabel(key){const [sky,id]=String(key||'').split(':');return{sky,id,label:placementLabel(id)}}
-function patternScopeLabel(pattern){const scope=patternScope(pattern);return scope==='signs'?(learnAngleMode()?'By angle':'By sign'):SCOPES.find(item=>item.id===scope)?.label||scope}
+function patternScopeLabel(pattern){const scope=patternScope(pattern);return scope==='signs'?(learnAngleMode()?'By angle':'By sign'):window.RelphiSkyStartupMode.scopeTitle(SCOPES.find(item=>item.id===scope)?.label||scope)}
 function structureText(pattern){return CONFIG_STRUCTURE[pattern.type]||'a compound aspect pattern'}
 function configurationFunction(key){
   const item=vertexLabel(key),meaning=CONFIG_PLACEMENT_MEANING[item.id]||'this function';
@@ -148,7 +148,7 @@ function configurationRoleDescription(key){
   const signs=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
   const sign=record&&Number.isInteger(record.sign)?signs[record.sign]:null;
   const house=record?.house;
-  return 'Sky '+info.sky+' '+placementWord(info.id)+(sign?' in '+sign:'')+(house?' (house '+house+')':'')+' ('+info.meaning+')';
+  return window.RelphiSkyStartupMode.placementPrefix(info.sky)+placementWord(info.id)+(sign?' in '+sign:'')+(house?' (house '+house+')':'')+' ('+info.meaning+')';
 }
 function configurationEdgePairs(pattern,aspect){
   return pattern.edges.filter(edge=>edge.aspect===aspect).map(edge=>[edge.left,edge.right]);
@@ -281,7 +281,7 @@ function aspectColorRail(pattern){
 function ensureResultsPanel(){
   const results=document.getElementById('skyFoundationResults');if(!results)return null;
   let panel=document.getElementById(RESULT_PANEL_ID);
-  if(!panel){panel=document.createElement('section');panel.id=RESULT_PANEL_ID;panel.className='sky-configuration-results-panel';panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby','skyResultsConfigurationsTab');panel.innerHTML='<header class="sky-configuration-results-heading"><h2>Configurations</h2><span class="sky-configuration-results-actions"><span class="sky-configuration-results-count" aria-live="polite"></span><button type="button" class="sky-configuration-copy-button">Copy</button><button type="button" class="sky-configuration-download-button" aria-label="Download visible configurations as PNG" title="Download visible configurations as PNG"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v11m0 0-4-4m4 4 4-4M5 15v4h14v-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></header><details class="sky-configuration-selector"><summary>Select configurations</summary><div class="sky-configuration-selector-body"></div></details><p class="sky-configuration-inevitable-helper" hidden aria-live="polite"></p><div class="sky-configuration-results-grid"></div>'}
+  if(!panel){panel=document.createElement('section');panel.id=RESULT_PANEL_ID;panel.className='sky-configuration-results-panel';panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby','skyResultsConfigurationsTab');panel.innerHTML='<header class="sky-configuration-results-heading"><h2>Configurations</h2><span class="sky-configuration-results-actions"><span class="sky-configuration-results-count" aria-live="polite"></span><button type="button" class="sky-configuration-copy-button">Copy</button><button type="button" class="sky-configuration-download-button" aria-label="Download visible configurations as PNG" title="Download visible configurations as PNG"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v11m0 0-4-4m4 4 4-4M5 15v4h14v-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></header><details class="sky-configuration-selector"><summary>Select configurations</summary><div class="sky-configuration-selector-body"></div></details><div class="sky-configuration-results-grid"></div><button type="button" class="sky-foundation-harmonic-show-more sky-configuration-inevitable-helper" hidden></button><button type="button" class="sky-foundation-harmonic-show-more sky-configuration-harmonic-show-more" data-configuration-harmonic-show-more hidden></button>'}
   if(panel.parentElement!==results)results.appendChild(panel);
   return panel;
 }
@@ -599,11 +599,11 @@ let configurationCopyTimer=0,configurationExportBusy=false,configurationExportLi
 function configurationVertexText(key){
   const record=resultVertexRecord(key),item=vertexLabel(key);
   if(learnVertex(key)&&record)return (learnAngleMode()?record.name+' · ':'')+CONFIG_SIGN_NAMES[record.sign]+' · H'+record.house;
-  if(!record)return 'Sky '+item.sky+' '+item.label;
+  if(!record)return window.RelphiSkyStartupMode.placementPrefix(item.sky)+item.label;
   const signNames=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
   const sign=Math.floor(resultNorm(record.value)/30),within=resultNorm(record.value)-sign*30,degree=Math.floor(within),minute=Math.floor((within-degree)*60+1e-7);
   const house=Number(record.house),houseText=Number.isFinite(house)&&house>=1&&house<=12?' · H'+Math.trunc(house):'';
-  return 'Sky '+item.sky+' '+item.label+' '+degree+'°'+String(minute).padStart(2,'0')+'′ '+signNames[sign]+houseText;
+  return window.RelphiSkyStartupMode.placementPrefix(item.sky)+item.label+' '+degree+'°'+String(minute).padStart(2,'0')+'′ '+signNames[sign]+houseText;
 }
 function serializeConfigurationPattern(pattern){
   const type=TYPE_MAP.get(pattern.type)?.label||pattern.type;
@@ -656,7 +656,7 @@ async function downloadVisibleConfigurations(button){
   try{
     const width=Math.max(560,Math.ceil(source.getBoundingClientRect().width||700));
     host=document.createElement('div');Object.assign(host.style,{position:'fixed',left:'-100000px',top:'0',width:width+'px',background:'#fffdf8',zIndex:'-1'});document.body.appendChild(host);
-    const clone=source.cloneNode(true);clone.removeAttribute('hidden');clone.querySelector('.sky-configuration-results-actions')?.querySelectorAll('button').forEach(node=>node.remove());clone.style.width=width+'px';host.appendChild(clone);
+    const clone=source.cloneNode(true);clone.removeAttribute('hidden');clone.querySelector('.sky-configuration-results-actions')?.querySelectorAll('button').forEach(node=>node.remove());clone.querySelectorAll('.sky-foundation-harmonic-show-more').forEach(node=>node.remove());clone.style.width=width+'px';host.appendChild(clone);
     if(document.fonts?.ready)await document.fonts.ready.catch(()=>{});
     const exporter=await loadConfigurationExporter();
     const height=Math.max(1,Math.ceil(clone.scrollHeight||clone.getBoundingClientRect().height||300)),pixelRatio=Math.min(2,Math.max(1,window.devicePixelRatio||1));
@@ -670,6 +670,32 @@ function bindConfigurationActions(panel){
   if(copy&&!copy.dataset.bound){copy.dataset.bound='true';copy.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();copyVisibleConfigurations(copy)})}
   if(download&&!download.dataset.bound){download.dataset.bound='true';download.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();downloadVisibleConfigurations(download)})}
 }
+// The ceiling graph is the same detector with only the Harmonic Window
+// widened. Do not enable Inevitable or relax the configuration selection.
+function configurationRevealPlan(){
+  const model=window.RelphiHarmonicOrb,current=harmonicWindow(),max=model.maxWindow;
+  if((learnMode()&&!learnAngleMode())||!configurationFocusActive()||current>=max)return {current,count:0,next:null};
+  if(ceilingPatterns===null)ceilingPatterns=detect(undefined,max).patterns;
+  const remaining=selectedPatternsForVisibility(ceilingPatterns).filter(pattern=>pattern.maxPhase>current+1e-8&&pattern.maxPhase<=max+1e-8);
+  return {current,count:remaining.length,next:model.nextRevealWindow(remaining.map(pattern=>pattern.maxPhase),current,max)};
+}
+function renderHarmonicHelper(panel){
+  const button=panel.querySelector('[data-configuration-harmonic-show-more]');
+  if(!button)return;
+  const {current,count,next}=configurationRevealPlan();
+  const canReveal=next!==null&&count>0;
+  button.hidden=!canReveal;
+  button.textContent=canReveal?count+' more beyond '+Number(current.toFixed(2))+'° · Increase to '+next+'°':'';
+  button.setAttribute('aria-label',canReveal?'Increase Harmonic Window to '+next+' degrees to reveal additional configurations':'Show more configurations');
+  if(!button.dataset.bound){
+    button.dataset.bound='true';
+    button.addEventListener('click',event=>{
+      event.preventDefault();event.stopPropagation();
+      const {next}=configurationRevealPlan();
+      if(next!==null)window.RelphiHarmonicOrb.setWindow(next);
+    });
+  }
+}
 function renderResultsPanel(){
   const panel=ensureResultsPanel();if(!panel)return;
   const signMode=window.RelphiSkyStartupMode?.usesSignAspects?.()===true;
@@ -679,8 +705,22 @@ function renderResultsPanel(){
   const empty=!visiblePatterns.length;
   const currentKeys=new Set(rawPatternsForResults().map(pattern=>pattern.key));
   const additional=selectedPatternsForVisibility(inevitablePatterns).filter(pattern=>!currentKeys.has(pattern.key)).length;
-  const helper=panel.querySelector('.sky-configuration-inevitable-helper');if(helper){helper.hidden=!additional||learnMode()||window.RelphiSkyAspectEligibility.inevitableEnabled();helper.textContent=additional?'Enable Inevitable to reveal '+additional+' additional configuration'+(additional===1?'':'s')+'.':'';}
+  const helper=panel.querySelector('.sky-configuration-inevitable-helper');
+  if(helper){
+    const canReveal=additional>0&&!learnMode()&&!window.RelphiSkyAspectEligibility.inevitableEnabled();
+    helper.hidden=!canReveal;
+    helper.textContent=canReveal?additional+' more with Inevitable · Enable Inevitable':'';
+    helper.setAttribute('aria-label',canReveal?'Enable Inevitable to reveal '+additional+' additional configuration'+(additional===1?'':'s'):'Enable Inevitable');
+    if(!helper.dataset.bound){
+      helper.dataset.bound='true';
+      helper.addEventListener('click',event=>{
+        event.preventDefault();event.stopPropagation();
+        window.RelphiSkyAspectEligibility.setInevitable(true);
+      });
+    }
+  }
   bindConfigurationActions(panel);
+  renderHarmonicHelper(panel);
   const count=panel.querySelector('.sky-configuration-results-count'),grid=panel.querySelector('.sky-configuration-results-grid');
   panel.querySelectorAll('.sky-configuration-copy-button,.sky-configuration-download-button').forEach(button=>button.disabled=empty);
   if(empty){
@@ -705,11 +745,11 @@ const configurationState=Object.fromEntries(SCOPES.map(scope=>[scope.id,new Set(
 configurationState.signs=new Set(TYPE_IDS.filter(id=>id!=='thors-hammer'));
 function configurationScopes(){return learnMode()?['signs']:activeScopes()}
 (function loadPersistedConfigurationState(){try{const saved=JSON.parse(window.RelphiSkyWorkingStorage.getItem(CONFIG_STORAGE_KEY)||'null');if(!saved||typeof saved!=='object')return;SCOPES.forEach(scope=>{if(Array.isArray(saved[scope.id]))configurationState[scope.id]=new Set(saved[scope.id].filter(type=>TYPE_IDS.includes(type)))})}catch(_){}})();
-let patterns=[], inevitablePatterns=[];
+let patterns=[], inevitablePatterns=[], ceilingPatterns=null;
 let queued=false;
 let applying=false;
 function harmonicWindow(){const model=window.RelphiHarmonicOrb;const value=Number(model?.getWindow?.()??model?.defaultWindow??6);return Number.isFinite(value)?value:6}
-function bActive(){const html=document.documentElement;return html.dataset.skyBEditing==='true'||html.dataset.skyBPresent==='true'}
+function bActive(){return window.RelphiSkyStartupMode.hasComparisonSky()}
 function relationshipMode(row){const raw=String(row?.dataset?.relationshipMode||'').toUpperCase();if(raw==='A-A'||raw==='B-B'||raw==='A-B')return raw;if(raw==='B-A')return'A-B';const l=String(row?.dataset?.leftSky||'').toUpperCase(),r=String(row?.dataset?.rightSky||'').toUpperCase();if(l&&r)return l===r?`${l}-${r}`:'A-B';return'A-B'}
 function activeScopes(){return bActive()?SCOPES.map(scope=>scope.id):['A-A']}
 function activeMode(mode){return activeScopes().includes(mode)}
@@ -719,9 +759,9 @@ function patternKey(type,vertices){return`${type}:${vertices.slice().sort().join
 function phaseError(row){const rawPhase=row.dataset.phaseError;if(rawPhase!=null&&rawPhase!==''&&Number.isFinite(Number(rawPhase)))return Math.abs(Number(rawPhase));const rawOrb=row.dataset.sourceOrb??row.dataset.orb;const orb=rawOrb==null||rawOrb===''?NaN:Number(rawOrb),harmonic=Number(row.dataset.harmonicOrder)||1;return Number.isFinite(orb)?Math.abs(orb)*harmonic:Number.POSITIVE_INFINITY}
 function eligibleRow(row,windowValue,includeInevitable){if(!window.RelphiSkyAspectEligibility.allows(row,includeInevitable))return false;if(!activeMode(relationshipMode(row)))return false;if(row.classList.contains('sky-foundation-single-sky-cross-hidden'))return false;return phaseError(row)<=windowValue+1e-9}
 function endpoint(row,side){const prefix=side==='left'?'left':'right';return{key:nodeKey(row.dataset[`${prefix}Sky`],row.dataset[`${prefix}Placement`]),sky:String(row.dataset[`${prefix}Sky`]||'').toUpperCase(),placement:String(row.dataset[`${prefix}Placement`]||''),sign:Number(row.dataset[`${prefix}Sign`]),house:Number(row.dataset[`${prefix}House`])}}
-function collectLearnGraph(){
+function collectLearnGraph(limit){
   const nodes=new Map(),edges=new Map();
-  const angular=learnAngleMode(),windowValue=angular?harmonicWindow():0;
+  const angular=learnAngleMode(),windowValue=angular?limit:0;
   const ids=angular?window.RelphiSkyStartupMode.readLearnAngleRecords().map(record=>record.id):CONFIG_SIGN_NAMES.map(name=>name.toLowerCase());
   for(const id of ids)nodes.set('S:'+id,learnSignRecord(id));
   // Use the existing relationship rows and the canonical phase window, never a separate pattern approximation.
@@ -732,9 +772,9 @@ function collectLearnGraph(){
   }
   return {windowValue,nodes,edges};
 }
-function collectGraph(includeInevitable){
-  if(learnMode())return collectLearnGraph();
-  const windowValue=harmonicWindow(),rows=[...document.querySelectorAll('#skyFoundationRelationshipList .sky-foundation-relationship-row[data-aspect]')].filter(row=>eligibleRow(row,windowValue,includeInevitable));
+function collectGraph(includeInevitable,windowValue){
+  if(learnMode())return collectLearnGraph(windowValue);
+  const rows=[...document.querySelectorAll('#skyFoundationRelationshipList .sky-foundation-relationship-row[data-aspect]')].filter(row=>eligibleRow(row,windowValue,includeInevitable));
   const nodes=new Map(),edges=new Map();
   for(const row of rows){
     const left=endpoint(row,'left'),right=endpoint(row,'right');if(!left.key||!right.key||left.key===right.key)continue;
@@ -825,8 +865,8 @@ function grandCrossEdges(graph,vertices){
   }
   return null;
 }
-function detect(includeInevitable){
-  const graph=collectGraph(includeInevitable),nodes=[...graph.nodes.keys()],out=[];
+function detect(includeInevitable,windowValue=harmonicWindow()){
+  const graph=collectGraph(includeInevitable,windowValue),nodes=[...graph.nodes.keys()],out=[];
   for(const [a,b,c] of combinations(nodes,3)){
     let edges=required(graph,[[a,b,'trine'],[a,c,'trine'],[b,c,'trine']]);if(edges)addPattern(out,'grand-trine',[a,b,c],edges);
     const triple=[[a,b,c],[a,c,b],[b,c,a]];
@@ -950,7 +990,7 @@ function markParticipants(){
 function ensureOverlay(){
   const wheel=document.querySelector('#skyFoundationWheelMount>.sky-foundation-wheel');if(!wheel)return null;
   let layer=wheel.querySelector('[data-layer="configurations"]');if(layer)return layer;
-  layer=document.createElementNS('http://www.w3.org/2000/svg','g');layer.dataset.layer='configurations';layer.classList.add('sky-chart-configuration-overlay');const aspectLayer=wheel.querySelector('[data-layer="aspects"]');if(aspectLayer?.nextSibling)wheel.insertBefore(layer,aspectLayer.nextSibling);else wheel.appendChild(layer);return layer;
+  layer=document.createElementNS('http://www.w3.org/2000/svg','g');layer.dataset.layer='configurations';layer.classList.add('sky-chart-configuration-overlay');const ink=wheel.querySelector('[data-wheel-aspect-ink]');if(!ink)return null;ink.appendChild(layer);return layer;
 }
 function renderOverlay(){
   const layer=ensureOverlay();if(!layer)return;layer.replaceChildren();clearPeerHighlight();markParticipants();
@@ -1027,6 +1067,7 @@ function setSelection(scope,type,checked){
   window.dispatchEvent(new CustomEvent('relphi:sky-configuration-selection-changed',{detail:{matrix,selectedPatterns:selectedPatternsForVisibility().map(pattern=>pattern.key)}}));
 }
 function refresh(){queued=false;if(applying)return;applying=true;try{
+  ceilingPatterns=null;
   const result=detect();patterns=result.patterns;inevitablePatterns=!learnMode()&&!window.RelphiSkyAspectEligibility.inevitableEnabled()?detect(true).patterns:patterns;renderConfigurationSection();renderResultsPanel();
   window.RelphiAspectConfigurations=Object.freeze({
     selectFromWheel,clearWheelSelection,types:TYPES,patterns:patterns.slice(),harmonicWindow:result.graph.windowValue,refresh:schedule,participates,

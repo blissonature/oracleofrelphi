@@ -718,6 +718,22 @@
     if(wheel&&root.contains(event.target))return nearestAspect(event);
     return null;
   }
+  // Card house rows are real hover targets, not synthetic SVG pointer events.
+  // Click selection continues to use interactive(); the card owns its own click.
+  function hoverTarget(event){
+    return event.target.closest?.('.sky-card-hits-structure .sky-card-house-row[data-house-number]')||interactive(event);
+  }
+  function hoverSpec(node){
+    if(node?.matches('.sky-card-house-row[data-house-number]')){
+      const sky=node.closest('.sky-card-hits-structure')?.dataset.cardHitsStructureSlot;
+      return normalizeExternalSpec({kind:'house',sky,value:node.dataset.houseNumber});
+    }
+    return specFrom(node);
+  }
+  function setHover(next){
+    if(same(hoverState,next)||(!hoverState&&!next))return;
+    rowHoverState=null;hoverState=next;applyState();
+  }
   function clearableWhitespace(event){
     const root=document.getElementById('skyFoundationRoot'),target=event.target;if(!root?.contains(target))return false;
     if(target.closest?.('button,input,select,textarea,a,label,summary,details,.sky-foundation-relationship-row,#skySelectedRelationship,.sky-chart-filter-bar,.sky-foundation-relationships-heading'))return false;
@@ -1108,10 +1124,10 @@
       if(ruler){if(ruler.contains(event.relatedTarget))return;const next={kind:'ruler',sky:null,value:ruler.dataset.coreRuler};if(!same(hoverState,next)){hoverState=next;applyState()}return}
       const row=event.target.closest?.('.sky-foundation-relationship-row[data-relation-index]');
       if(row)return;
-      const node=interactive(event);if(!node||node.contains(event.relatedTarget))return;
-      rowHoverState=null;const next=specFrom(node);if(same(hoverState,next))return;hoverState=next;applyState()
+      const node=hoverTarget(event);if(!node||node.contains(event.relatedTarget))return;
+      setHover(hoverSpec(node))
     });
-    root.addEventListener('pointermove',event=>{if(event.pointerType==='touch'||event.pointerType==='pen')return;if(!event.target.closest?.('#skyFoundationWheelMount'))return;const direct=event.target.closest?.('[data-interactive]:not([data-interactive="aspect"])');if(direct)return;rowHoverState=null;const next=specFrom(nearestAspect(event));if(same(hoverState,next)||(!hoverState&&!next))return;hoverState=next;applyState()});
+    root.addEventListener('pointermove',event=>{if(event.pointerType==='touch'||event.pointerType==='pen')return;if(!event.target.closest?.('#skyFoundationWheelMount'))return;const direct=event.target.closest?.('[data-interactive]:not([data-interactive="aspect"])');if(direct)return;setHover(specFrom(nearestAspect(event)))});
     root.addEventListener('pointerout',event=>{
       if(event.pointerType==='touch'||event.pointerType==='pen')return;
       const ruler=event.target.closest?.('#skyFoundationLearnCore button[data-core-ruler]');
@@ -1119,19 +1135,18 @@
       const row=event.target.closest?.('.sky-foundation-relationship-row[data-relation-index]');
       if(row)return;
       const mount=event.target.closest?.('#skyFoundationWheelMount');
-      if(mount&&!mount.contains(event.relatedTarget))return; // wheel mount owns the exit below
-      const node=interactive(event);if(!node||node.contains(event.relatedTarget))return;hoverState=null;applyState()
+      if(mount&&!mount.contains(event.relatedTarget)){setHover(null);return}
+      const node=hoverTarget(event);if(!node||node.contains(event.relatedTarget))return;setHover(null)
     });
-    document.getElementById('skyFoundationWheelMount')?.addEventListener('pointerleave',event=>{if(event.pointerType==='touch'||event.pointerType==='pen')return;if(hoverState){hoverState=null;applyState()}});
     root.addEventListener('focusin',event=>{
       const row=event.target.closest?.('.sky-foundation-relationship-row[data-relation-index]');
       if(row)return;
-      const node=interactive(event);if(!node||!node.matches(':focus-visible'))return;rowHoverState=null;hoverState=specFrom(node);applyState()
+      const node=hoverTarget(event);if(!node||!event.target.matches(':focus-visible'))return;setHover(hoverSpec(node))
     });
     root.addEventListener('focusout',event=>{
       const row=event.target.closest?.('.sky-foundation-relationship-row[data-relation-index]');
       if(row)return;
-      const node=interactive(event);if(!node||node.contains(event.relatedTarget))return;hoverState=null;applyState()
+      const node=hoverTarget(event);if(!node||node.contains(event.relatedTarget))return;setHover(null)
     });
     // Own actual wheel click selection in capture phase. Other legacy
     // bubbling handlers must not interpret this same click as a hover reset.

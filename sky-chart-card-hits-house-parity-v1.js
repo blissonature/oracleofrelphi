@@ -1,12 +1,10 @@
-// Card Hits Houses parity: compact ledger styling plus temporary wheel isolation on hover/focus.
+// Card Hits Houses parity: compact ledger styling; foundation interactions own hover/focus.
 (function(){
 'use strict';
 if(!/(^|\/)sky-chart\.html$/.test(location.pathname)||window.__relphiSkyCardHitsHouseParityV1)return;
 window.__relphiSkyCardHitsHouseParityV1=true;
 
 const STYLE_ID='skyCardHitsHouseParityV1Styles';
-const ROW='.sky-card-hits-structure .sky-card-house-row[data-house-number]';
-let pointerPreview=null,focusPreview=null;
 
 function installStyles(){
   if(document.getElementById(STYLE_ID))return;
@@ -35,11 +33,11 @@ function installStyles(){
       background:#fffdfa!important;color:#211d19!important;cursor:pointer!important;text-align:left!important
     }
     .sky-card-house-toggle:hover,
-    .sky-card-house-toggle:focus-visible,
-    .sky-card-house-row.is-card-house-preview>.sky-card-house-toggle{
+    .sky-card-house-toggle:focus-visible{
       background:#f8f3ed!important;outline:none!important
     }
-    .sky-card-house-row.is-card-house-preview>.sky-card-house-toggle{
+    .sky-card-house-row:hover>.sky-card-house-toggle,
+    .sky-card-house-row:focus-within:has(:focus-visible)>.sky-card-house-toggle{
       box-shadow:inset 3px 0 0 var(--sky-house-unit-color,var(--slot-color,#777))!important
     }
     .sky-card-house-toggle[aria-expanded="true"]{border-bottom:1px solid rgba(31,27,24,.075)!important}
@@ -68,55 +66,5 @@ function installStyles(){
   document.head.appendChild(style);
 }
 
-function houseTarget(row){
-  if(!row)return null;
-  const root=row.closest('.sky-card-hits-structure'),slot=String(root?.dataset.cardHitsStructureSlot||''),house=String(row.dataset.houseNumber||'');
-  if(!slot||!house)return null;
-  return document.querySelector(`#skyFoundationWheelMount [data-interactive="house"][data-sky="${slot}"][data-house="${house}"]`)
-    ||document.querySelector(`#skyFoundationWheelMount [data-focus-piece="house"][data-sky="${slot}"][data-house="${house}"]`);
-}
-function dispatchPreview(row,type,entering){
-  const target=houseTarget(row);if(!target)return false;
-  try{
-    if(type==='focus'){
-      const eventName=entering?'focusin':'focusout';
-      target.dispatchEvent(new FocusEvent(eventName,{bubbles:true,composed:true,relatedTarget:null}));
-    }else{
-      const eventName=entering?'pointerover':'pointerout';
-      target.dispatchEvent(new PointerEvent(eventName,{bubbles:true,composed:true,relatedTarget:null,pointerType:'mouse'}));
-    }
-    return true;
-  }catch(_){
-    const eventName=type==='focus'?(entering?'focusin':'focusout'):(entering?'pointerover':'pointerout');
-    target.dispatchEvent(new Event(eventName,{bubbles:true,composed:true}));return true;
-  }
-}
-function begin(row,type){
-  if(!row)return;
-  row.classList.add('is-card-house-preview');
-  dispatchPreview(row,type,true);
-  if(type==='focus')focusPreview=row;else pointerPreview=row;
-}
-function end(row,type){
-  if(!row)return;
-  if(type==='focus'){if(focusPreview===row)focusPreview=null}else if(pointerPreview===row)pointerPreview=null;
-  dispatchPreview(row,type,false);
-  const fallback=pointerPreview?{row:pointerPreview,type:'pointer'}:focusPreview?{row:focusPreview,type:'focus'}:null;
-  if(fallback)dispatchPreview(fallback.row,fallback.type,true);
-  if(row!==pointerPreview&&row!==focusPreview)row.classList.remove('is-card-house-preview');
-}
-function rowFrom(event){return event.target.closest?.(ROW)||null}
-function bind(){
-  installStyles();
-  document.addEventListener('pointerover',event=>{const row=rowFrom(event);if(!row||row.contains(event.relatedTarget))return;if(pointerPreview&&pointerPreview!==row)end(pointerPreview,'pointer');begin(row,'pointer')},true);
-  document.addEventListener('pointerout',event=>{const row=rowFrom(event);if(!row||row.contains(event.relatedTarget))return;end(row,'pointer')},true);
-  document.addEventListener('focusin',event=>{const row=rowFrom(event);if(!row||row.contains(event.relatedTarget))return;if(focusPreview&&focusPreview!==row)end(focusPreview,'focus');begin(row,'focus')},true);
-  document.addEventListener('focusout',event=>{const row=rowFrom(event);if(!row||row.contains(event.relatedTarget))return;end(row,'focus')},true);
-  window.addEventListener('relphi:sky-foundation-interactions-ready',()=>{
-    if(pointerPreview?.matches(':hover'))dispatchPreview(pointerPreview,'pointer',true);
-    if(focusPreview?.contains(document.activeElement))dispatchPreview(focusPreview,'focus',true);
-  });
-}
-
-document.readyState==='loading'?document.addEventListener('DOMContentLoaded',bind,{once:true}):bind();
+document.readyState==='loading'?document.addEventListener('DOMContentLoaded',installStyles,{once:true}):installStyles();
 })();

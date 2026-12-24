@@ -86,8 +86,7 @@
 
   function bActive(){
     try{window.RelphiSkyStartupMode?.syncRoot?.()}catch(_){}
-    const html=document.documentElement;
-    return window.RelphiSkyStartupMode.readMode()==='comparison';
+    return window.RelphiSkyStartupMode.hasComparisonSky();
   }
   function activeSlots(){return bActive()?SLOTS:['A']}
   function activeKinds(){return bActive()?['all','a','b']:['a']}

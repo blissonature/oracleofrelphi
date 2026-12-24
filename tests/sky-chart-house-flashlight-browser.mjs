@@ -5,7 +5,7 @@ const fixture=(offset=0)=>{
  return {
  name:offset?'Comparison B':'Birth A',
  houseSystem:'porphyry',
- calcProfile:{instant:'2026-10-20T12:00:00.000Z',dateTime:'2026-10-20T06:00:00',timeZone:'America/Denver',latitude:40.76,longitude:-111.89,houseSystem:'porphyry',houseCusps},
+ calcProfile:{instant:'2026-10-20T12:00:00.000Z',dateTime:'2026-10-20T06:00:00',timeZone:'America/Denver',location:'Salt Lake City, Utah, United States',latitude:40.76,longitude:-111.89,houseSystem:'porphyry',houseCusps},
  houseCusps,
  placements:{
   Sun:{name:'Sun',longitude:170+offset},Moon:{name:'Moon',longitude:279+offset},
@@ -107,6 +107,23 @@ try{
  await main.waitForTimeout(100);
  assert.equal((await flash(main)).lines.length,0,'Repeated hover exit must clear the flashlight');
 
+ // The Sky Card house ledger is outside the wheel. Its real mouseout
+ // must clear the same projected focus, without requiring a wheel pointerleave.
+ await main.locator('#skyFoundationA [data-sky-drawer-tab="card-hits"]').click({force:true});
+ await main.locator('#skyFoundationA [data-card-hits-view="houses"]').click();
+ const ledger=main.locator('#skyFoundationA .sky-card-house-row[data-house-number="11"] .sky-card-house-toggle');
+ await ledger.hover();
+ await main.waitForFunction(()=>document.querySelector('[data-house-flashlight]')?.dataset.house==='11');
+ assert.equal((await flash(main)).pinned,'false','Card hover must be transient');
+ await main.mouse.move(15,15);
+ await main.waitForFunction(()=>!document.querySelector('[data-house-flashlight]')?.querySelector('line'));
+ assert.equal((await flash(main)).lines.length,0,'Leaving Sky Card house clears rays without touching the wheel');
+ await ledger.hover();
+ await main.waitForFunction(()=>document.querySelector('[data-house-flashlight]')?.dataset.house==='11');
+ await main.mouse.move(15,15);
+ await main.waitForFunction(()=>!document.querySelector('[data-house-flashlight]')?.querySelector('line'));
+ console.log('PASS: repeated real Sky Card house hover exits clear flashlight');
+ await main.locator('#skyFoundationA [data-sky-drawer-tab="placements"]').click({force:true});
  await main.mouse.click(a.x,a.y);
  await main.mouse.move(15,15);
  await main.waitForTimeout(150);
@@ -122,6 +139,10 @@ try{
  const b=await locationFor(main,'B',12);
  console.log('B house target',JSON.stringify(b));
  assert.equal(b.house,'12','Real pointer must land in B house wedge');
+ await main.mouse.move(b.x,b.y);
+ await main.waitForFunction(()=>document.querySelector('[data-house-flashlight]')?.dataset.sky==='B');
+ await main.mouse.move(15,15);
+ await main.waitForFunction(()=>!document.querySelector('[data-house-flashlight]')?.querySelector('line'));
  await main.mouse.click(b.x,b.y);
  await main.mouse.move(15,15);
  await main.waitForTimeout(150);
@@ -131,6 +152,11 @@ try{
  assert.equal(bResult.lines.length,6);
  assert.deepEqual(bResult.lines.filter(l=>l.edge==='0').map(l=>l.kind),['other','zodiac','home']);
  console.log('B tapped',JSON.stringify(bResult));
+ await main.mouse.move(a.x,a.y);
+ await main.waitForFunction(()=>document.querySelector('[data-house-flashlight]')?.dataset.sky==='A');
+ await main.mouse.move(15,15);
+ await main.waitForFunction(()=>document.querySelector('[data-house-flashlight]')?.dataset.sky==='B'&&document.querySelector('[data-house-flashlight]')?.dataset.pinned==='true');
+ console.log('PASS: hover exit restores deliberate B pin');
 
 
  // A house 10: 78–108°. B Uranus: 82° (B house 9, not B house 10).
@@ -183,6 +209,8 @@ try{
   const only=await flash(standalone);
   assert.equal(only.sky,'A');assert.equal(only.lines.length,4,'No invented comparison ring');
   assert.deepEqual(only.lines.filter(l=>l.edge==='0').map(l=>l.kind),['home','zodiac']);
+  await standalone.mouse.move(15,15);
+  await standalone.waitForFunction(()=>!document.querySelector('[data-house-flashlight]')?.querySelector('line'));
  }finally{await standalone.close()}
  const mobile=await browser.newContext({viewport:{width:390,height:850},isMobile:true,hasTouch:true});
  try{

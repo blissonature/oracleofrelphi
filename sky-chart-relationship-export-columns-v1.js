@@ -100,16 +100,11 @@ function name(s){
     if(String(n||'').trim())return String(n).trim();
   }catch(_){}
   const m=v?.metadata||{};
-  return m.savedSkyName||v?.name||v?.displayName||v?.skyName||v?.title||`Sky ${s}`;
+  return m.savedSkyName||v?.name||v?.displayName||v?.skyName||v?.title||window.RelphiSkyStartupMode.slotLabel(s);
 }
 function present(s){
-  const v=read(s);
-  if(!v||typeof v!=='object')return false;
-  return ['placements','positions','points','bodies'].some(k=>{
-    const set=v[k];
-    return set&&typeof set==='object'&&Object.values(set).some(p=>p&&typeof p==='object'&&
-      ((p.longitude!=null&&p.longitude!==''&&Number.isFinite(Number(p.longitude)))||String(p.sign||p.zodiac||'').trim()));
-  });
+  const mode=window.RelphiSkyStartupMode;
+  return s==='B'?mode.hasComparisonSky():mode.hasStoredSkyA();
 }
 function context(s){
   const p=read(s)?.calcProfile||{};
@@ -196,7 +191,7 @@ function visual(row){
   const n=document.createElement('div');
   n.className='rex-visual';
   n.style.setProperty('--ac',c);
-  n.innerHTML=`<div class="rex-card a"><small>Sky ${r.a.sky}</small><img src="${esc(ca.image)}" alt="${esc(ca.title)}"><b>${esc(ca.title)}</b></div><div class="rex-wheel"><svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="52"/><line x1="70" y1="70" x2="${a.x}" y2="${a.y}" style="stroke:${COLORS[r.a.sky]}"/><line x1="70" y1="70" x2="${b.x}" y2="${b.y}" style="stroke:${COLORS[r.b.sky]}"/><line class="asp" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" style="stroke:${c}"/><circle class="pa" cx="${a.x}" cy="${a.y}" r="6" style="fill:${COLORS[r.a.sky]}"/><circle class="pb" cx="${b.x}" cy="${b.y}" r="6" style="fill:${COLORS[r.b.sky]}"/></svg><strong>${Number.isFinite(r.orb)?r.orb.toFixed(2):'—'}°</strong></div><div class="rex-card b"><small>Sky ${r.b.sky}</small><img src="${esc(cb.image)}" alt="${esc(cb.title)}"><b>${esc(cb.title)}</b></div>`;
+  n.innerHTML=`<div class="rex-card a"><small>${window.RelphiSkyStartupMode.hasComparisonSky()?'Sky '+r.a.sky:''}</small><img src="${esc(ca.image)}" alt="${esc(ca.title)}"><b>${esc(ca.title)}</b></div><div class="rex-wheel"><svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="52"/><line x1="70" y1="70" x2="${a.x}" y2="${a.y}" style="stroke:${COLORS[r.a.sky]}"/><line x1="70" y1="70" x2="${b.x}" y2="${b.y}" style="stroke:${COLORS[r.b.sky]}"/><line class="asp" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" style="stroke:${c}"/><circle class="pa" cx="${a.x}" cy="${a.y}" r="6" style="fill:${COLORS[r.a.sky]}"/><circle class="pb" cx="${b.x}" cy="${b.y}" r="6" style="fill:${COLORS[r.b.sky]}"/></svg><strong>${Number.isFinite(r.orb)?r.orb.toFixed(2):'—'}°</strong></div><div class="rex-card b"><small>${window.RelphiSkyStartupMode.hasComparisonSky()?'Sky '+r.b.sky:''}</small><img src="${esc(cb.image)}" alt="${esc(cb.title)}"><b>${esc(cb.title)}</b></div>`;
   return n;
 }
 function pname(id){
@@ -230,7 +225,7 @@ function concepts(row){
   const li=+row.dataset.leftSign,ri=+row.dataset.rightSign,lh=+row.dataset.leftHouse,rh=+row.dataset.rightHouse;
   const aspect=String(row.dataset.aspect||''),orb=Number(row.dataset.sourceOrb);
   const lp=String(row.dataset.leftPlacement||''),rp=String(row.dataset.rightPlacement||'');
-  const label=(side,id)=>`Sky ${slot(row,side)}'s ${pname(id)}${window.RelphiSkyRetrograde?.forPlacement?.(slot(row,side),id)?' Rx':''}`;
+  const label=(side,id)=>`${window.RelphiSkyStartupMode.placementPrefix(slot(row,side),true)}${pname(id)}${window.RelphiSkyRetrograde?.forPlacement?.(slot(row,side),id)?' Rx':''}`;
   const left=[chip(label('left',lp),coord(row,'left'),PLACEMENT_MEAN[lp]||'','a'),chip(SIGNS[li],'',SIGN_MEAN[li]||'','a')];
   if(includeHouse(slot(row,'left'))&&Number.isInteger(lh)&&lh>=1&&lh<=12)left.push(chip(HOUSE_NAMES[lh], '', HOUSE_MEAN[lh]||'','a'));
   const aspectChip=chip(ASPECT_NAME[aspect]||aspect,Number.isFinite(orb)?orb.toFixed(2)+'°':'',ASPECT_MEAN[aspect]||'','asp');

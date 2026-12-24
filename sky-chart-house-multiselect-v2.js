@@ -20,8 +20,7 @@
 
   function bActive() {
     try { window.RelphiSkyStartupMode?.syncRoot?.(); } catch (_) {}
-    const html = document.documentElement;
-    return window.RelphiSkyStartupMode.compareMode();
+    return window.RelphiSkyStartupMode.hasComparisonSky();
   }
   function activeSlots() { return learn()?['learn']:bActive() ? SLOTS : ['A']; }
   function activeKinds() { return learn()?['all']:bActive() ? ['all','a','b'] : ['all']; }
@@ -66,7 +65,8 @@
     owner.querySelectorAll('[data-house-choice]').forEach(updateChoice);
     if (!owner.contains(menu)) menu.querySelectorAll('[data-house-choice]').forEach(updateChoice);
     const status = owner.querySelector('[data-house-filter-summary]');
-    if (status) status.textContent = combinedSummary();
+    const summary=combinedSummary();
+    if (status && status.textContent!==summary) status.textContent=summary;
   }
 
   function choice(scope, target, kind, rowLabel) {
@@ -166,8 +166,9 @@
       ).length;
       const count = document.getElementById('skyFoundationRelationshipCount');
       const empty = document.getElementById('skyFoundationRelationshipEmpty');
-      if (count) count.textContent = `${shown}/${rows.length}`;
-      if (empty) empty.hidden = shown !== 0;
+      const next=`${shown}/${rows.length}`;
+      if (count && count.textContent!==next) count.textContent=next;
+      if (empty && empty.hidden!==(shown!==0)) empty.hidden=shown!==0;
     }), 0);
   }
 

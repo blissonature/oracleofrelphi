@@ -1,16 +1,20 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 import test from 'node:test';
-const source=fs.readFileSync('sky-chart-orb-control-v1.js','utf8');
-const html=fs.readFileSync('sky-chart.html','utf8');
-test('show more discovers the next eligible harmonic threshold rather than an empty degree',()=>{
- assert.match(source,/function nextRevealWindow\(rows,current,max\)/);
- assert.match(source,/Math\.ceil\(Math\.min\(\.\.\.candidates\)-1e-8\)/);
- assert.match(source,/row\.dataset\.bySignOnly!=='true'/);
- assert.match(source,/nextRevealWindow\(rows,current,max\)/);
- assert.match(source,/nextRevealWindow\(rows,limit,max\)/);
- assert.match(source,/if\(next!==null&&next>current\)m\?\.setWindow\?\.\(next\)/);
+const source=fs.readFileSync('sky-chart-harmonic-orb-v1.js','utf8');
+const context={window:{addEventListener(){},RelphiSkyWorkingStorage:{getItem(){return null}}},document:{addEventListener(){}}};
+vm.runInNewContext(source,context);
+const {nextRevealWindow}=context.window.RelphiHarmonicOrb;
+test('next reveal skips empty degrees, respects the ceiling and handles exact thresholds',()=>{
+ assert.equal(nextRevealWindow([2,7.01,10.1],3,12),8);
+ assert.equal(nextRevealWindow([7,8],7,12),8);
+ assert.equal(nextRevealWindow([8.0000000001],7,12),8);
+ assert.equal(nextRevealWindow([NaN,3,12.2],3,12),null);
+ assert.equal(nextRevealWindow([12],11.95,12),12);
+ assert.equal(nextRevealWindow([12],12,12),null);
 });
-test('new behavior is loaded by preview',()=>{
- assert.ok(html.includes('sky-chart-orb-control-v1.js?v=31'));
+test('relationships and configurations both use the model reveal calculation',()=>{
+ assert.match(fs.readFileSync('sky-chart-orb-control-v1.js','utf8'),/model\(\)\.nextRevealWindow\(candidates,current,max\)/);
+ assert.match(fs.readFileSync('sky-chart-aspect-configurations-v1.js','utf8'),/model\.nextRevealWindow\(remaining\.map\(pattern=>pattern\.maxPhase\),current,max\)/);
 });

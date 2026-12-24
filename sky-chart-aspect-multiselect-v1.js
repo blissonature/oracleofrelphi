@@ -153,11 +153,11 @@
     scopes.setAttribute('role', 'group');
     scopes.setAttribute('aria-label', 'Relationship scopes');
     SCOPES.forEach(scope => scopes.appendChild(scopeCheckbox(scope)));
-    if(window.RelphiSkyStartupMode.compareMode())body.appendChild(scopes);
+    if(window.RelphiSkyStartupMode.hasComparisonSky())body.appendChild(scopes);
 
     const list = document.createElement('div');
     list.className = 'sky-chart-aspect-list';
-    list.dataset.aspectList = 'combined';list.dataset.compare=String(window.RelphiSkyStartupMode.compareMode());
+    list.dataset.aspectList = 'combined';list.dataset.compare=String(window.RelphiSkyStartupMode.hasComparisonSky());
 
     const header = document.createElement('div');
     header.className = 'sky-chart-aspect-list-header';
@@ -185,7 +185,8 @@
       input.checked = selectedScopes.has(input.dataset.aspectScopeChoice);
     });
     const status = owner.querySelector('[data-aspect-filter-summary]');
-    if (status) status.textContent = summary();
+    const next=summary();
+    if (status && status.textContent!==next) status.textContent=next;
     owner.dataset.selectionCount = String(selected.size);
     owner.dataset.scopeSelectionCount = String(selectedScopes.size);
   }
@@ -380,7 +381,8 @@
       else if (placements) placements.insertAdjacentElement('beforebegin', owner);
       else bar.prepend(owner);
     }
-    owner.querySelector('.sky-chart-aspect-filter-label').textContent=learn?'Aspects by Sign':'Aspects';
+    const label=owner.querySelector('.sky-chart-aspect-filter-label'),nextLabel=learn?'Aspects by Sign':'Aspects';
+    if(label&&label.textContent!==nextLabel)label.textContent=nextLabel;
     bar.dataset.multiselectAspectFilters = 'true';
     if (!popover()?.querySelector('[data-aspect-list]')) renderControl();
     return true;

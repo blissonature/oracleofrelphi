@@ -170,7 +170,14 @@ body.sky-chart-page.sky-foundation-active #chartPanel > :not(#skyFoundationRoot)
 .sky-foundation-leader { fill:none; stroke-width:1.45; stroke-linecap:round; vector-effect:non-scaling-stroke; }
 .sky-foundation-aspect,
 .sky-chart-configuration-line { stroke-width:2.1px; stroke-linecap:round; vector-effect:non-scaling-stroke; }
+/* Learn retains its individual strokes. In Explore and Compare, composite
+   the whole aspect picture once, so Focus and configuration overlap cannot
+   turn ordinary lines into fully saturated ink. Intentional direct isolation
+   retains the existing full-strength emphasis. */
 .sky-foundation-aspect { opacity:.62; }
+.sky-foundation-wheel:not([data-sky-experience="learn"]) [data-wheel-aspect-ink] { opacity:.80; }
+:where(.sky-foundation-wheel:not([data-sky-experience="learn"]) [data-wheel-aspect-ink]) .sky-foundation-aspect { opacity:1; }
+.sky-foundation-wheel:not([data-sky-experience="learn"]):is(.has-isolation,.has-configuration-result-focus) [data-wheel-aspect-ink] { opacity:1; }
 
 /* Zodiac signs use the canonical glyph artwork uninscribed and unadorned.
    The canonical silhouette remains solid opaque black: no stroke, halo,
@@ -212,6 +219,7 @@ body.sky-chart-page.sky-foundation-active #chartPanel > :not(#skyFoundationRoot)
 }
 
 @media(max-width:620px) {
+  .sky-foundation-wheel:not([data-sky-experience="learn"]):not(.has-isolation):not(.has-configuration-result-focus) [data-wheel-aspect-ink] { opacity:.76; }
   #skyFoundationRoot {
     grid-template-columns:1fr;
     grid-template-areas:"a" "b" "comparison";

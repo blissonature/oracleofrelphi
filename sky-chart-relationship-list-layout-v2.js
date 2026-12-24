@@ -76,7 +76,7 @@ window.RelphiRelationshipTileLayout=Object.freeze({
   createEmbedded(source){
     const row=source.cloneNode(true);
     row.querySelector(':scope>.inline-rel-detail')?.remove();
-    row.removeAttribute('id');row.removeAttribute('aria-current');
+    row.removeAttribute('id');row.removeAttribute('aria-current');row.removeAttribute('aria-hidden');
     row.setAttribute('aria-expanded','false');row.hidden=false;
     row.className='sky-foundation-relationship-row';
     delete row.dataset.relationIndex;delete row.dataset.relationshipSelection;
