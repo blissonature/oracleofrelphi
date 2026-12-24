@@ -1011,5 +1011,5 @@
 .sky-configuration-sign-name{max-width:100%;font:750 .59rem/1.1 system-ui,sans-serif;text-align:center;white-space:normal;overflow-wrap:anywhere}
 .sky-configuration-sign-lattice-note{grid-column:1/-1;display:block;padding:0 10px 8px;color:#665e57;font:600 .62rem/1.3 system-ui,sans-serif}
 
-.sky-configuration-constituents:has(>[data-configuration-aspect]){display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%;}
+.sky-configuration-constituents:has(>[data-configuration-aspect]){display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%;container:relphi-relationships / inline-size;}
 .sky-configuration-constituents>[data-configuration-aspect]{width:100%;min-width:0;box-sizing:border-box;}

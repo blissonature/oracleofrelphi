@@ -5,12 +5,12 @@ const browser=await chromium.launch();
 const url=process.env.RELPHI_TEST_URL||'http://127.0.0.1:8000/sky-chart.html';
 const duration=Number(process.env.RELPHI_IDLE_MS||5000);
 const signs=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
-const raw={Sun:195,Moon:118.42,Mercury:206.17,Venus:169.88,Mars:167.87,Jupiter:307.15,Saturn:235.57,Uranus:254.85,Neptune:271.02,Pluto:213.88,Ascendant:168.38,Descendant:348.38,Midheaven:76.28,IC:256.28,Chiron:74.48,'North Node':40.3,'South Node':220.3,Lilith:44.23,'Part of Fortune':244.97,Vertex:330.33};
+const raw={Sun:195,Moon:118.42,Mercury:267.1,Venus:169.88,Mars:167.87,Jupiter:146.8,Saturn:235.57,Uranus:254.85,Neptune:271.02,Pluto:213.88,Ascendant:168.38,Descendant:348.38,Midheaven:76.28,IC:256.28,Chiron:26.3,'North Node':40.3,'South Node':220.3,Lilith:44.23,'Part of Fortune':244.97,Vertex:330.33};
 const cusps=Array.from({length:12},(_,i)=>(168.38+i*30)%360);
 const sky={name:'Static test sky',houseSystem:'equal-house',houseCusps:cusps,calcProfile:{houseCusps:cusps,houseSystem:'equal-house'},placements:Object.fromEntries(Object.entries(raw).map(([name,longitude])=>[name,{name,longitude,sign:signs[Math.floor(longitude/30)],degree:Math.floor(longitude%30),minute:Math.floor(longitude%1*60),second:0}]))};
 try{
- for(const mode of ['learn','single']){
-  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ for(const [mode,width] of [['learn',390],['single',390],['single',1440]]){
+  const page=await browser.newPage({viewport:{width,height:844},isMobile:width<700,hasTouch:width<700,deviceScaleFactor:1});
   await page.route('https://unpkg.com/suncalc@1.9.0/suncalc.js',r=>r.fulfill({path:path.resolve('node_modules/suncalc/suncalc.js'),contentType:'application/javascript'}));
   await page.route('https://cdn.jsdelivr.net/npm/luxon@3/build/global/luxon.min.js',r=>r.fulfill({path:path.resolve('node_modules/luxon/build/global/luxon.min.js'),contentType:'application/javascript'}));
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -38,11 +38,36 @@ try{
    const after=await metric();
    const data=await page.evaluate(()=>window.__idleProfile.report());
    const top=Object.fromEntries(Object.entries(data).map(([key,values])=>[key,Object.entries(values).sort((a,b)=>b[1]-a[1]).slice(0,18)]));
-   console.log('IDLE_PROFILE',JSON.stringify({mode,label,duration,taskSeconds:after.TaskDuration-before.TaskDuration,scriptSeconds:after.ScriptDuration-before.ScriptDuration,layoutCount:after.LayoutCount-before.LayoutCount,top,errors}));
+   console.log('IDLE_PROFILE',JSON.stringify({mode,width,label,duration,taskSeconds:after.TaskDuration-before.TaskDuration,scriptSeconds:after.ScriptDuration-before.ScriptDuration,layoutCount:after.LayoutCount-before.LayoutCount,top,errors}));
   };
   await sample('startup');
   const rows=page.locator('.sky-foundation-relationship-row:visible');
   if(await rows.count()){await rows.first().click({timeout:5000}).catch(e=>console.log('row interaction',e.message));await sample('relationship selected')}
+  if(mode==='single'){
+   await page.locator('#skyResultsConfigurationsTab').click();
+   const panel=page.locator('#skyFoundationConfigurations');
+   const selector=panel.locator('.sky-configuration-selector');
+   if(!(await selector.evaluate(n=>n.open)))await selector.locator('summary').click();
+   const master=panel.locator('[data-configuration-row="all"] [data-configuration-scope="all"]');
+   await master.check();
+   const summary=panel.locator('.sky-configuration-result-summary').first();
+   await summary.click({timeout:15000});
+   const embedded=panel.locator('[data-configuration-aspect]').first();
+   await embedded.click();
+   const strip=embedded.locator('.inline-rel-progressive-strip');
+   await strip.waitFor({state:'visible'});
+   const geometry=await strip.evaluate(n=>{
+    const owner=n.closest('.sky-configuration-constituents'),a=n.querySelector('.inline-rel-progressive-side-a'),b=n.querySelector('.inline-rel-progressive-side-b'),aspect=n.querySelector('[data-inline-progressive-token="aspect"]');
+    const r=n.getBoundingClientRect(),boxes=[a,aspect,b].map(e=>e.getBoundingClientRect());
+    const tokens=[...n.querySelectorAll('.inline-rel-progressive-token:not([hidden])')];
+    return {containerName:getComputedStyle(owner).containerName,width:owner.clientWidth,columns:getComputedStyle(n).gridTemplateColumns,stacked:boxes[0].bottom<=boxes[1].top&&boxes[1].bottom<=boxes[2].top,overflow:tokens.some(t=>t.scrollWidth>t.clientWidth+2),shown:tokens.length};
+   });
+   console.log('CONFIGURATION_LAYOUT',JSON.stringify({width,geometry}));
+   assert.equal(geometry.containerName,'relphi-relationships');
+   assert.ok(geometry.shown>=7,'All seven tokens visible');
+   if(geometry.width<=560)assert.ok(geometry.stacked&&!geometry.overflow,'Embedded progressive strip must stack without overflow');
+   await sample('configuration constituent expanded');
+  }
   await page.close();
  }
 }finally{await browser.close();}

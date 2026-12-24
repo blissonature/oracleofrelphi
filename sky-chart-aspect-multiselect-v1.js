@@ -185,7 +185,8 @@
       input.checked = selectedScopes.has(input.dataset.aspectScopeChoice);
     });
     const status = owner.querySelector('[data-aspect-filter-summary]');
-    if (status) status.textContent = summary();
+    const next=summary();
+    if (status && status.textContent!==next) status.textContent=next;
     owner.dataset.selectionCount = String(selected.size);
     owner.dataset.scopeSelectionCount = String(selectedScopes.size);
   }
@@ -380,7 +381,8 @@
       else if (placements) placements.insertAdjacentElement('beforebegin', owner);
       else bar.prepend(owner);
     }
-    owner.querySelector('.sky-chart-aspect-filter-label').textContent=learn?'Aspects by Sign':'Aspects';
+    const label=owner.querySelector('.sky-chart-aspect-filter-label'),nextLabel=learn?'Aspects by Sign':'Aspects';
+    if(label&&label.textContent!==nextLabel)label.textContent=nextLabel;
     bar.dataset.multiselectAspectFilters = 'true';
     if (!popover()?.querySelector('[data-aspect-list]')) renderControl();
     return true;

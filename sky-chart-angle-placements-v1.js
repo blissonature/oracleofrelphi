@@ -164,17 +164,17 @@
         let found = false;
 
         rows.forEach(row => {
-          row.style.order = '0';
           const angle = renderedAngle(row);
-          if (!angle) return;
+          if (!angle) {if(row.style.order!=='0')row.style.order='0';return;}
           found = true;
           const position = ANGLES.findIndex(entry => entry.id === angle.id);
-          row.style.order = String(1001 + position);
+          const order=String(1001+position);
+          if(row.style.order!==order)row.style.order=order;
           row.dataset.placement = angle.id;
           row.dataset.anglePlacement = angle.id;
           row.dataset.canonicalLedgerIdentity = angle.id;
           const name = row.querySelector('.sky-foundation-row-name');
-          if (name) name.textContent = angle.label;
+          if (name && name.textContent!==angle.label) name.textContent=angle.label;
         });
 
         if (!found) {
