@@ -118,6 +118,7 @@
   box-shadow:0 8px 24px rgba(31,27,24,.055);
 }
 .sky-configuration-results-panel[hidden]{display:none!important}
+.sky-configuration-results-panel > .sky-foundation-harmonic-show-more{width:calc(100% - 20px);margin:0 10px 10px;}
 .sky-configuration-results-heading{
   display:flex;
   align-items:flex-end;

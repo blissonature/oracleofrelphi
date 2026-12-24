@@ -46,9 +46,8 @@
   function relationshipKey(node){return model().relationshipIdentity(node)}
   function nextRevealWindow(rows,current,max){
     const candidates=rows.filter(row=>row.dataset.bySignOnly!=='true'&&!row.classList.contains('sky-chart-filter-hidden')&&!row.classList.contains('sky-chart-multiselect-hidden')&&!row.classList.contains('sky-chart-house-multiselect-hidden')&&!row.classList.contains('sky-chart-aspect-multiselect-hidden')&&!row.classList.contains('sky-chart-sign-filter-hidden')&&!row.classList.contains('sky-foundation-single-sky-cross-hidden')&&(!wheelIndexes||wheelIndexes.has(String(row.dataset.relationIndex))))
-      .map(phaseFromRow).filter(phase=>Number.isFinite(phase)&&phase>current+1e-8&&phase<=max+1e-8);
-    if(!candidates.length)return null;
-    return Math.min(max,Math.max(Math.floor(current)+1,Math.ceil(Math.min(...candidates)-1e-8)));
+      .map(phaseFromRow);
+    return model().nextRevealWindow(candidates,current,max);
   }
 
   function ensureShowMoreRow(){

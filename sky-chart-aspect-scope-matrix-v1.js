@@ -50,7 +50,7 @@ function fixedOpposition(node){
   return relationshipMode(node)!=='A-B'&&normalize(node?.dataset?.aspect)==='opposition'&&polarPairs.has([node.dataset.leftPlacement,node.dataset.rightPlacement].sort().join('|'));
 }
 function allows(node,includeInevitable=inevitable){return !fixedOpposition(node)||includeInevitable;}
-window.RelphiSkyAspectEligibility=Object.freeze({allows,inevitableEnabled:()=>inevitable});
+window.RelphiSkyAspectEligibility=Object.freeze({allows,inevitableEnabled:()=>inevitable,setInevitable});
 (function loadPersistedState(){try{const saved=JSON.parse(window.RelphiSkyWorkingStorage.getItem(STORAGE_KEY)||'null');if(!saved||typeof saved!=='object')return;if(Array.isArray(saved.learn))state.learn=new Set(saved.learn.filter(id=>LEARN_IDS.includes(id)));inevitable=saved.inevitable===true;learnStepMode=saved.learnStep===true;if(learnStepMode)state.learn=new Set([LEARN_IDS.find(id=>state.learn.has(id))||LEARN_IDS[0]]);degreePreferenceExplicit=saved.degreePreferenceExplicit===true||(saved.degreePreferenceExplicit===undefined&&SCOPES.some(scope=>Array.isArray(saved[scope.id])&&saved[scope.id].length>0));if(degreePreferenceExplicit)SCOPES.forEach(scope=>{if(Array.isArray(saved[scope.id]))state[scope.id]=new Set(saved[scope.id].filter(id=>IDS.includes(id)))})}catch(_){}})();
 let queued=false;
 let applying=false;
@@ -179,6 +179,7 @@ function renderClosedSummary(owner){
   }else summary.replaceChildren(choice('all','all','All aspects in all relationship scopes',true),...scopes.map(scope=>choice(scope.id,'all',`All aspects in ${scope.label}`,true)));
 }
 function updateInputs(){
+  document.querySelectorAll('[data-aspect-inevitable]').forEach(input=>{input.checked=inevitable});
   const toggle=popover()?.querySelector('[data-learn-aspect-step-toggle]');if(toggle)toggle.checked=learnStepMode;
   const label=control()?.querySelector('[data-learn-aspect-step-label]');if(label){const current=ASPECTS.find(a=>state.learn.has(a.id)&&LEARN_IDS.includes(a.id));label.textContent=current?current.label+' · '+current.angle+'°':'';}
   document.querySelectorAll('[data-sky-by-sign]').forEach(input=>{
@@ -248,15 +249,20 @@ function ensureUI(){
   const owner=control();if(!owner)return false;
   renderClosedSummary(owner);if(!popover()?.querySelector('[data-aspect-list="matrix"]'))renderPopover();ensureMenuObserver();updateInputs();return true;
 }
+function setInevitable(enabled){
+  const next=enabled===true;
+  if(next===inevitable)return;
+  inevitable=next;
+  if(!inevitable){
+    const row=window.RelphiInlineRelationship?.selected?.();
+    if(row&&!allows(row))window.RelphiInlineRelationship.collapse();
+  }
+  applyMatrix();
+  window.dispatchEvent(new Event('relphi:sky-inevitable-changed'));
+}
 function handleChange(event){
   if(event.target.matches?.('[data-aspect-inevitable]')){
-    inevitable=event.target.checked;
-    if(!inevitable){
-      const row=window.RelphiInlineRelationship?.selected?.();
-      if(row&&!allows(row))window.RelphiInlineRelationship.collapse();
-    }
-    applyMatrix();
-    window.dispatchEvent(new Event('relphi:sky-inevitable-changed'));
+    setInevitable(event.target.checked);
     return;
   }
   const toggle=event.target.closest?.('[data-learn-aspect-step-toggle]');if(toggle&&learn()){learnStepMode=toggle.checked;if(learnStepMode)state.learn=new Set([LEARN_IDS.find(id=>state.learn.has(id))||LEARN_IDS[0]]);applyMatrix();return;}

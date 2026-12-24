@@ -1,0 +1,28 @@
+name: Sky Chart configuration Harmonic Window helper
+on:
+  pull_request:
+    paths:
+      - sky-chart-aspect-configurations-v1.js
+      - sky-chart-aspect-configurations-v1.css
+      - sky-chart-harmonic-orb-v1.js
+      - sky-chart-orb-control-v1.js
+      - tests/sky-chart-configuration-harmonic-helper.mjs
+      - tests/sky-chart-harmonic-next-match.test.mjs
+      - .github/workflows/sky-chart-configuration-harmonic-helper.yml
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - run: node --test tests/sky-chart-harmonic-next-match.test.mjs
+      - run: npm install --no-save playwright@1.55.0 suncalc@1.9.0 luxon@3
+      - run: npx playwright install --with-deps chromium
+      - name: Exercise configuration reveal on desktop and mobile
+        run: |
+          python3 -m http.server 8000 >/tmp/sky-helper.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/sky-chart.html >/dev/null && break; sleep 1; done
+          node tests/sky-chart-configuration-harmonic-helper.mjs

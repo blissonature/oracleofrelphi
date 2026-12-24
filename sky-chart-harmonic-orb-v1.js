@@ -49,6 +49,13 @@ function setWindow(value,sourceInput=null){
   return activeWindow;
 }
 function getWindow(){return activeWindow}
+// A reveal helper advances to the first whole degree admitting a hidden match.
+function nextRevealWindow(phases,current=getWindow(),max=MAX_WINDOW){
+  const candidates=phases.filter(phase=>Number.isFinite(phase)&&phase>current+1e-8&&phase<=max+1e-8);
+  if(!candidates.length)return null;
+  return Math.min(max,Math.max(Math.floor(current)+1,Math.ceil(Math.min(...candidates)-1e-8)));
+}
+
 function harmonicWindowInput(target){
   return target?.closest?.('[data-harmonic-window-input],[data-vocab-harmonic-window-input]')||null;
 }
@@ -105,5 +112,5 @@ function motion(metricsLike,leftVelocity,rightVelocity){
 }
 function relation(left,right,aspect,distance,windowValue){const m=metrics(distance,aspect,windowValue);if(!m||!m.active)return null;const temporal=motion(m,left?.angularVelocity??left?.velocity??left?.item?.angularVelocity??left?.item?.velocity??left?.item?.speed,right?.angularVelocity??right?.velocity??right?.item?.angularVelocity??right?.item?.velocity??right?.item?.speed);return{left,right,aspect,distance,orb:m.ordinaryOrb,...m,temporal}}
 window.addEventListener('relphi:sky-orb-limit-changed',event=>{const value=event.detail?.harmonicWindow??event.detail?.orb;if(value!=null)setWindow(value)});
-window.RelphiHarmonicOrb=Object.freeze({theorem:'ordinary orb × fundamental harmonic order = harmonic phase error',defaultWindow:DEFAULT_WINDOW,maxWindow:MAX_WINDOW,windowStep:WINDOW_STEP,aspects:ASPECTS,byId:id=>BY_ID.get(String(id||''))||null,clampWindow,setWindow,getWindow,stepWindow,syncVisibleControls,windowFromControl,relationshipIdentity,metrics,motion,relation});
+window.RelphiHarmonicOrb=Object.freeze({theorem:'ordinary orb × fundamental harmonic order = harmonic phase error',defaultWindow:DEFAULT_WINDOW,maxWindow:MAX_WINDOW,windowStep:WINDOW_STEP,aspects:ASPECTS,byId:id=>BY_ID.get(String(id||''))||null,clampWindow,setWindow,getWindow,nextRevealWindow,stepWindow,syncVisibleControls,windowFromControl,relationshipIdentity,metrics,motion,relation});
 })();
