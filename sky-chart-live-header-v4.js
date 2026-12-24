@@ -115,7 +115,7 @@ function nextDelay(){
   return Number.isFinite(soon)?Math.max(1000,Math.min(STEP_MS,soon)):0;
 }
 function plan(){clearTimeout(timer);const delay=nextDelay();if(delay)timer=setTimeout(schedule,delay)}
-function render(){queued=false;installStyles();renderSlot('A');renderSlot('B');window.RelphiSkyCardTitle?.refresh?.();plan()}
+function render(){queued=false;installStyles();renderSlot('A');renderSlot('B');plan()}
 function schedule(){if(queued)return;queued=true;requestAnimationFrame(render)}
 function stamp(event){
   const d=event?.detail||{},slot=d.slot,origin=String(d.origin||''),at=Date.parse(d.at||'');
@@ -128,7 +128,16 @@ function start(){
   window.addEventListener('relphi:sky-live-origin-changed',stamp);
   window.addEventListener('storage',event=>{if(!event.key||Object.values(KEYS).includes(event.key)||Object.values(AGE_KEYS).includes(event.key))schedule()});
   ['relphi:sky-foundation-ready','relphi:saved-sky-active-changed','relphi:saved-sky-library-changed','relphi:sky-name-updated','relphi:sky-b-restored','relphi:sky-session-recovered'].forEach(name=>window.addEventListener(name,schedule));
-  new MutationObserver(schedule).observe(document.getElementById('skyFoundationRoot')||document.body,{childList:true,subtree:true});
+  new MutationObserver(records=>{
+    const inputs='.sky-foundation-heading,.sky-where-when-editor';
+    for(const record of records){
+      if(record.target.closest?.('.sky-foundation-heading')||
+         [...record.addedNodes,...record.removedNodes].some(node=>node.matches?.(inputs)||node.querySelector?.(inputs))){
+        schedule();
+        break;
+      }
+    }
+  }).observe(document.getElementById('skyFoundationRoot')||document.body,{childList:true,subtree:true});
 }
 window.RelphiSkyLiveHeader=Object.freeze({freshness,ageLabel});
 document.readyState==='loading'?document.addEventListener('DOMContentLoaded',start,{once:true}):start();

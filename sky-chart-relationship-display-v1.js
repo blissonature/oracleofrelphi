@@ -183,15 +183,15 @@ function ensureControl(){
   syncControl();
   return true;
 }
-function reconcile(){queued=false;installStyles();ensureControl();const root=document.getElementById('skyFoundationRelationships')||document;applyState(root,false)}
+function reconcile(){queued=false;installStyles();ensureControl();const root=document.getElementById('skyFoundationResults')||document;applyState(root,false)}
 function schedule(){if(queued)return;queued=true;requestAnimationFrame(reconcile)}
-function ensureObserver(){const root=document.getElementById('skyFoundationRelationships');if(!root||root===observedRoot)return;observer?.disconnect();observedRoot=root;observer=new MutationObserver(records=>{for(const record of records)for(const node of record.addedNodes)applyAdded(node)});observer.observe(root,{childList:true,subtree:true})}
+function ensureObserver(){const root=document.getElementById('skyFoundationResults');if(!root||root===observedRoot)return;observer?.disconnect();observedRoot=root;observer=new MutationObserver(records=>{for(const record of records)for(const node of record.addedNodes)applyAdded(node)});observer.observe(root,{childList:true,subtree:true})}
 function closeOutside(e){const owner=portalOwner,menu=popover();if(!isOpen(owner))return;if(owner?.contains(e.target)||menu?.contains(e.target))return;close(owner)}
 function handleMenuKey(e){if(e.key==='Escape'&&isOpen(portalOwner)){e.preventDefault();close(portalOwner,{focus:true})}}
 function start(){
   installStyles();writeState(readState());reconcile();ensureObserver();
   ['relphi:sky-foundation-ready','relphi:sky-foundation-interactions-ready'].forEach(name=>window.addEventListener(name,()=>{ensureObserver();schedule()}));
-  ['relphi:sky-foundation-filter-changed','relphi:selected-relationship-rendered','relphi:sky-progressive-symbols-ready'].forEach(name=>window.addEventListener(name,()=>{const root=document.getElementById('skyFoundationRelationships');if(root)applyState(root,false)}));
+  ['relphi:sky-foundation-filter-changed','relphi:selected-relationship-rendered','relphi:sky-progressive-symbols-ready'].forEach(name=>window.addEventListener(name,()=>{const root=document.getElementById('skyFoundationResults');if(root)applyState(root,false)}));
   document.addEventListener('pointerdown',closeOutside,true);document.addEventListener('keydown',handleMenuKey,true);window.addEventListener('resize',positionPortal);window.addEventListener('scroll',positionPortal,true);
   window.addEventListener('storage',event=>{if(event.key===SHARED_STORAGE_KEY||event.key===null){const state=readState();applyState(document,true,state);announceState(state)}});
 }

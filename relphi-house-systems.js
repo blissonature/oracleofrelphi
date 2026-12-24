@@ -187,6 +187,16 @@
     const ascendant=ascFromLst(lst,lat,eps), midheaven=mcFromLst(lst,eps);
     return {ascendant,midheaven,descendant:normDeg(ascendant+180),imumCoeli:normDeg(midheaven+180)};
   }
+  // A requested angle specifies sidereal rotation at the chosen latitude.
+  // Both axes must be derived from that same physical sky.
+  function siderealForAngle({angle,longitude,latitude,obliquityDegrees}){
+    const p=eclRaDec(Number(longitude),Number(obliquityDegrees));
+    if(angle==='midheaven')return p.ra;
+    if(angle!=='ascendant')throw new Error('Unknown chart angle.');
+    const cosine=-tanDeg(Number(latitude))*tanDeg(p.dec);
+    if(Math.abs(cosine)>1)throw new Error('This degree does not rise at the selected latitude.');
+    return normDeg(p.ra-Math.acos(Math.max(-1,Math.min(1,cosine)))*RAD);
+  }
   function calculateCusps(options){
     const system = normalizeSystem(options && options.system);
     const asc = normDeg(options && options.ascendant);
@@ -237,5 +247,5 @@
     if (/koch/.test(s)) return 'koch';
     return s in SYSTEMS ? s : 'whole-sign';
   }
-  window.RelphiHouseSystems = { calculateCusps, anglesFromSidereal, normalizeSystem, label, systems:SYSTEMS, _debug:{ascFromLst, mcFromLst, eclRaDec, eclFromRa, circleProjectionCusps, placidusCusps, alcabitiusCusps, kochCusps} };
+  window.RelphiHouseSystems = { calculateCusps, anglesFromSidereal, siderealForAngle, normalizeSystem, label, systems:SYSTEMS, _debug:{ascFromLst, mcFromLst, eclRaDec, eclFromRa, circleProjectionCusps, placidusCusps, alcabitiusCusps, kochCusps} };
 })();

@@ -271,7 +271,7 @@
     const source=document.getElementById('skyFoundationRelationships'),list=document.getElementById('skyFoundationRelationshipList');if(!source||!list)throw new Error('The relationship list is not ready.');
     const visibleRows=visibleViewportRows(list);
     const width=Math.max(620,Math.min(900,Math.ceil(source.getBoundingClientRect().width||760))),host=exportHost(width,2000),stage=document.createElement('div');stage.className='sky-relationships-export-stage';stage.style.width=`${width}px`;
-    const head=document.createElement('div');head.className='sky-relationships-export-head';head.innerHTML=`<strong>Relationships</strong><span>${esc(visibleRows.length+' shown')}</span>`;stage.appendChild(head);
+    const head=document.createElement('div');head.className='sky-relationships-export-head';head.innerHTML=`<strong>Aspects</strong><span>${esc(visibleRows.length+' shown')}</span>`;stage.appendChild(head);
     const summary=filterSummary();if(summary){const line=document.createElement('div');line.className='sky-relationships-export-summary';line.textContent=`Showing only: ${summary}`;stage.appendChild(line)}
     const frame=document.createElement('div');frame.className='sky-relationships-export-frame';const groups=document.createElement('div');groups.className='sky-relationships-export-groups';
     groupedRelationshipRows(visibleRows).forEach(({group,rows})=>{
@@ -331,7 +331,7 @@
     try{
       if(kind==='wheel')built=buildWheelStage();else built=buildRelationshipStage();
       await new Promise(resolve=>requestAnimationFrame(resolve));built.height=Math.max(1,Math.ceil(built.stage.scrollHeight||built.height));built.host.style.height=`${built.height}px`;
-      const file=await nodeToFile(built.stage,built.width,built.height,filename(kind==='wheel'?'wheel':'relationships',built.slots));
+      const file=await nodeToFile(built.stage,built.width,built.height,filename(kind==='wheel'?'wheel':'aspects',built.slots));
       if(isIOS()){pendingIOS={kind,file};button.dataset.exportReady='true';status('PNG ready — tap the download icon again to share.')}else{download(file);status('PNG download started.')}
     }catch(error){console.error('Sky Chart export failed:',error);status(`Export failed: ${String(error?.message||error).replace(/\s+/g,' ').slice(0,140)}`,true)}
     finally{built?.host?.remove();preparing=false;if(button?.isConnected)setButtonBusy(button,false)}
@@ -391,7 +391,7 @@
   }
   function ensureRelationshipControl(){
     const actions=document.querySelector('#skyFoundationRelationships>.sky-foundation-relationships-heading>.sky-relationship-heading-actions');if(!actions)return;
-    if(!actions.querySelector(`#${REL_ID}`)){const b=button(REL_ID,'Download Relationships snapshot');b.dataset.relationshipExportOwner='columns-v2';actions.appendChild(b)}
+    if(!actions.querySelector(`#${REL_ID}`)){const b=button(REL_ID,'Download Aspects snapshot');b.dataset.relationshipExportOwner='columns-v2';actions.appendChild(b)}
   }
   function invalidate(){pendingIOS=null;document.querySelectorAll('.sky-export-icon-button[data-export-ready]').forEach(b=>delete b.dataset.exportReady)}
   function ensure(){installStyles();ensureWheelControl();ensureRelationshipControl()}

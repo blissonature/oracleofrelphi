@@ -68,7 +68,7 @@ function thumb(card){
   return new URL(`assets/tarot/rws/${id}.webp`,document.baseURI).href;
 }
 function titleCase(v){const s=String(v||'');return s?s[0].toUpperCase()+s.slice(1):''}
-function json(key){try{const raw=localStorage.getItem(key);return raw?JSON.parse(raw):null}catch(_){return null}}
+function json(key){try{const raw=window.RelphiSkyWorkingStorage.getItem(key);return raw?JSON.parse(raw):null}catch(_){return null}}
 function numericCusps(raw){
   if(!raw)return null;
   let a=null;
@@ -105,6 +105,7 @@ function ascLongitude(payload){
 function cuspArrayForSlot(slot){
   const payload=json(KEYS[slot]);
   if(!payload)return null;
+  const canonical=window.RelphiSkyCardHitsStructure.houseDecans(payload);if(canonical.length===12)return canonical.map(h=>h.cusp);
   const profile=payload.calcProfile&&typeof payload.calcProfile==='object'?payload.calcProfile:{};
   for(const raw of[profile.houseCusps,profile.cusps,payload.houseCusps,payload.cusps,payload.houses]){
     const c=numericCusps(raw);if(c)return c;

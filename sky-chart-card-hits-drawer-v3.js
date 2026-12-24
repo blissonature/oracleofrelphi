@@ -93,10 +93,11 @@ function hydrateHouseGlyphs(scope){
     if(host.dataset.relphiHouseGlyphHydrated==='true')return;
     const id=host.dataset.relphiHouseGlyph,entry=registry.get?.(id)||registry.resolve?.(id);if(!entry)return;
     host.dataset.relphiHouseGlyphHydrated='true';host.replaceChildren();
-    const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','-32 -32 64 64');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');host.appendChild(svg);
+    const inscribed=host.dataset.inscribed==='true';
+    const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox',inscribed?'-21 -21 42 42':'-32 -32 64 64');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');host.appendChild(svg);
     try{
-      const bubble=component.createBubble(svg,entry.id,{radius:relationshipMatchedRadius(host),padding:1,color:host.dataset.relphiHouseGlyphColor||'#111111',fill:'#ffffff'});
-      if(bubble.circle){bubble.circle.style.opacity='0';bubble.circle.setAttribute('aria-hidden','true')}
+      const bubble=component.createBubble(svg,entry.id,{radius:inscribed?RELATIONSHIP_GLYPH_RADIUS:relationshipMatchedRadius(host),padding:1,color:host.dataset.relphiHouseGlyphColor||'#111111',fill:'#ffffff'});
+      if(!inscribed&&bubble.circle){bubble.circle.style.opacity='0';bubble.circle.setAttribute('aria-hidden','true')}
       Promise.resolve(bubble.ready).catch(error=>{host.dataset.relphiHouseGlyphHydrated='error';console.error('[Sky Chart] Canonical House Card Hits glyph failed',entry.id,error)});
     }catch(error){host.dataset.relphiHouseGlyphHydrated='error';console.error('[Sky Chart] Canonical House Card Hits glyph failed',entry.id,error)}
   });
@@ -115,7 +116,7 @@ function styles(){if(document.getElementById('skyCardHitsStructureV3Styles'))ret
 .sky-card-house-detail-glyph{--card-glyph-size:var(--sky-card-house-detail-glyph-size)}
 .sky-card-hits-structure :is(.sky-card-house-toggle-glyph,.sky-card-house-detail-glyph) svg{display:block;width:100%;height:100%;overflow:visible}
 @media(max-width:520px){.sky-card-hits-structure{--sky-card-house-glyph-size:29px;--sky-card-house-detail-glyph-size:31px}}
-.sky-card-hits-structure{--accent:var(--slot-color,#655d56);display:grid;gap:1rem;padding:14px 12px 20px;min-width:0}.sky-card-hits-structure-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:min(360px,100%);padding:3px;border:1px solid rgba(31,27,24,.12);border-radius:999px;background:#f5f0e9}.sky-card-hits-structure-tab{appearance:none;min-height:34px;border:0;border-radius:999px;background:transparent;color:#5d554e;cursor:pointer;font:850 .68rem/1 system-ui,sans-serif}.sky-card-hits-structure-tab[aria-selected="true"]{background:#fff;color:#211d19;box-shadow:0 1px 3px rgba(31,27,24,.12)}
+.sky-card-hits-structure{--accent:var(--slot-color,#655d56);display:grid;gap:1rem;padding:14px 12px 20px;min-width:0}
 .sky-card-chart-ruler-placeholder{position:relative;display:grid;place-items:center;width:72px;aspect-ratio:3/5;border:1px solid rgba(31,27,24,.14);background:rgba(255,255,255,.42);box-shadow:0 1px 4px rgba(31,27,24,.05)}.sky-card-chart-ruler-question{font:300 3rem/1 Georgia,serif;color:rgba(31,27,24,.28)}.sky-card-time-unknown-note{color:#81776e;font:750 .58rem/1.25 system-ui,sans-serif}.sky-card-time-unknown-panel{display:grid;gap:.35rem;padding:1rem;border:1px solid rgba(31,27,24,.12);border-radius:10px;background:#fffdf8;color:#5f574f;font:700 .68rem/1.35 system-ui,sans-serif}.sky-card-time-unknown-panel strong{color:#29231e;font-size:.76rem}
 /* Core shows jurisdiction, not planetary residence. Full keeps its existing gallery. */
 .sky-core-ruler-list{--core-planet-size:44px;--core-jurisdiction-size:24px;display:grid;gap:5px;min-width:0}
@@ -180,8 +181,10 @@ function rulersView(slot,p,template=null){if(template)return coreRulersView(temp
 function houseLabel(h){return `<div class="sky-card-house-label">${houseMedallionMarkup(h.house)}<span>${glyphMarkup(h.signIndex)}${esc(h.sign)} cusp</span></div>`}
 function templateHousesView(asc,bySign=false){
   const descriptions=window.RelphiHouseMedallion.descriptions;
+  const model=window.RelphiSkyStartupMode.readLearnGeometry();
+  if(!bySign&&model.system!=='whole-sign')return `<div class="sky-foundation-ledger sky-core-house-tiles" data-core-view="houses">${model.cusps.map((c,i)=>{const h=i+1,rounded=norm(Math.round(c*100)/100),sign=Math.floor(rounded/30),ruler=SIGN_RULERS[sign],coordinate=(rounded%30).toFixed(2)+'°';return `<section class="sky-core-house-card"><button type="button" class="sky-foundation-row sky-core-house-tile" data-core-select-house="${h}" data-interactive="house" data-sky="A" data-house="${h}" aria-label="House ${h}: ${esc(descriptions[h])}; cusp ${esc(SIGNS[sign])} ${coordinate}; ruler ${esc(ruler)}">${houseMedallionMarkup(h)}<span class="sky-core-house-description">${esc(descriptions[h])}</span><span class="sky-core-cusp" style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap" title="${esc(SIGNS[sign])} ${coordinate} · ruled by ${esc(ruler)}">${glyphHost(signIdentity(sign),"sky-card-house-toggle-glyph",fingerprintColor(sign)).outerHTML}<span>${coordinate}</span><span aria-hidden="true">·</span>${glyphHost(ruler,"sky-card-house-toggle-glyph").outerHTML}</span></button></section>`}).join('')}</div>`;
   return `<div class="sky-foundation-ledger sky-core-house-tiles" data-core-view="${bySign?'signs':'houses'}">${Array.from({length:12},(_,i)=>{
-    const signIndex=bySign?i:(asc+i)%12,h=(signIndex-asc+12)%12+1,name=SIGNS[signIndex],description=descriptions[h];
+    const signIndex=bySign?i:(asc+i)%12,h=window.RelphiSkyStartupMode.readLearnHouse(signIndex*30+15),name=SIGNS[signIndex],description=descriptions[h];
     const glyph=glyphHost(signIdentity(signIndex),"sky-card-house-toggle-glyph",fingerprintColor(signIndex)).outerHTML,medallion=houseMedallionMarkup(h),label=`<span class="sky-foundation-row-name">${esc(name)}</span>`;
     const content=bySign?glyph+label+medallion:medallion+`<span class="sky-core-house-description">${esc(description)}</span>`+glyph+label;
     return `<section class="sky-core-house-card" style="--ruler-sign-color:${fingerprintColor(signIndex)};--ruler-house-color:${fingerprintColor(h-1)}"><span class="sky-card-ruler-rail sky-card-ruler-rail-sign" aria-hidden="true"></span><button type="button" class="sky-foundation-row sky-core-house-tile" data-core-select-sign="${signIndex}" data-house="${h}" data-sign="${signIndex}" data-interactive="sign" aria-pressed="false" aria-label="${esc(bySign?name+', House '+h:'House '+h+': '+description+', '+name)}" >${content}</button><span class="sky-card-ruler-rail sky-card-ruler-rail-house" aria-hidden="true"></span></section>`;
@@ -308,7 +311,7 @@ function dismissRulerFocusOnPointerDown(e){
 function start(){styles();window.RelphiGlyphIntegrity?.assert?.();window.addEventListener('pointerdown',dismissRulerFocusOnPointerDown,true);document.addEventListener('click',click,true);window.addEventListener('relphi:sky-drawer-opened',e=>{const{slot,drawer}=e.detail||{};if(drawer==='card-hits'&&KEYS[slot])requestAnimationFrame(()=>render(slot))});window.addEventListener('storage',e=>{if(!e.key||Object.values(KEYS).includes(e.key)||e.key===LIBRARY_KEY)schedule()});['relphi:sky-foundation-ready','relphi:sky-foundation-interactions-ready','relphi:saved-sky-library-changed','relphi:saved-sky-loaded','relphi:sky-b-restored','relphi:sky-session-recovered','relphi:sky-house-multiselect-changed'].forEach(n=>window.addEventListener(n,schedule));const watch=()=>{const pop=document.getElementById('skySavedSkiesPopover');if(!pop)return false;savedObserver=new MutationObserver(rs=>{if(rs.some(r=>r.addedNodes.length||r.removedNodes.length))requestAnimationFrame(patchSaved)});savedObserver.observe(pop,{childList:true,subtree:true});return true};if(!watch()){const finder=new MutationObserver(()=>{if(watch())finder.disconnect()});finder.observe(document.body,{childList:true,subtree:true})}schedule();setTimeout(schedule,0)}
 window.RelphiSkyCardHitsDrawer=Object.freeze({getHits:()=>[],thumbnailFor:thumb,displayName:cardName});
 function renderTemplate(target,asc,ruler,tab,selectedSign=null){
-  const cusps=Array.from({length:12},(_,i)=>((asc+i)%12)*30);
+  const cusps=window.RelphiSkyStartupMode.readLearnGeometry().cusps;
   target.innerHTML=tab==='rulers'?rulersView(null,null,{asc,cusps,ruler,selectedSign}):templateHousesView(asc,tab==='signs');
   target.querySelectorAll('[data-card-ruler]').forEach(button=>{button.dataset.coreRuler=button.dataset.cardRuler});
   const clear=target.querySelector('[data-card-ruler-clear]');if(clear){delete clear.dataset.cardRulerClear;clear.dataset.coreClearRuler='true'}

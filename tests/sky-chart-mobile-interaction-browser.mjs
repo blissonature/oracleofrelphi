@@ -1,6 +1,123 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 const browser=await chromium.launch({headless:true});
+/* Exercise the same Learn geometry model at desktop and mobile widths. */
+for (const width of [1280,390,320]) {
+  const mobile=width<500, learnPage=await browser.newPage({viewport:{width,height:844},hasTouch:mobile,isMobile:mobile});
+  try {
+    await learnPage.goto('http://127.0.0.1:4173/sky-chart.html',{waitUntil:'domcontentloaded'});
+    const lab=learnPage.locator('[data-core-house-geometry]');
+    await lab.waitFor({state:'visible',timeout:30000});
+    const system=lab.locator('[data-learn-system]');
+    assert.equal(await system.locator('option').count(),8);
+    const waitForWheel=()=>learnPage.waitForFunction(()=>{const model=window.RelphiSkyStartupMode.readLearnGeometry(),paths=[...document.querySelectorAll('#skyFoundationWheelMount [data-layer="a-houses"] path')];return paths.length===12&&paths.every((p,i)=>Number(p.dataset.houseCuspStart)===model.cusps[i])});
+    const snapshot=async()=>{await waitForWheel();return learnPage.evaluate(()=>({model:window.RelphiSkyStartupMode.readLearnGeometry(),cusps:[...document.querySelectorAll('#skyFoundationWheelMount [data-layer="a-houses"] path')].map(n=>Number(n.dataset.houseCuspStart)),aspects:[...document.querySelectorAll('#skyFoundationWheelMount [data-layer="aspects"] > line.sky-foundation-aspect:not(.sky-foundation-aspect-hit)')].map(n=>[n.getAttribute('x1'),n.getAttribute('y1'),n.getAttribute('x2'),n.getAttribute('y2')])}));}
+    const before=await snapshot();
+    const latitude=lab.locator('[data-learn-number="latitude"]'),mc=lab.locator('[data-learn-number="midheaven"]');
+    assert.equal(await lab.locator('[data-learn-latitude]').getAttribute('max'),'66.5');
+    await latitude.fill('-63.25');await latitude.press('Enter');
+    assert.equal((await snapshot()).model.latitude,-63.25);
+    await lab.locator('[data-learn-step="latitude"][data-direction="1"]').click();
+    assert.equal((await snapshot()).model.latitude,-63.24);
+    await latitude.fill('63.75');await latitude.press('Enter');
+    assert.equal((await snapshot()).model.latitude,63.75);
+    await latitude.fill('40');await latitude.press('Enter');
+    await mc.fill('252.50');await mc.press('Enter');
+    assert.ok(Math.abs((await snapshot()).model.midheaven-252.5)<.001);
+    await lab.locator('[data-learn-step="midheaven"][data-direction="-1"]').click();
+    assert.ok(Math.abs((await snapshot()).model.midheaven-252.49)<.001);
+    await mc.press('ArrowUp');
+    assert.ok(Math.abs((await snapshot()).model.midheaven-252.5)<.001);
+    assert.equal(await lab.locator('[data-learn-angle-slider="midheaven"]').getAttribute('step'),'0.01');
+    await lab.locator('[data-learn-angle-slider="midheaven"]').fill('230');
+    for(const value of await system.locator('option').evaluateAll(nodes=>nodes.map(n=>n.value))){
+      await system.selectOption(value);
+      await learnPage.waitForFunction(v=>window.RelphiSkyStartupMode.readLearnGeometry().system===v,value);
+      const current=await snapshot();
+      assert.equal(current.cusps.length,12);
+      assert.deepEqual(current.cusps,current.model.cusps);
+      assert.deepEqual(current.aspects,before.aspects);
+    }
+    await system.selectOption('porphyry');
+    await lab.locator('[data-learn-angle-slider="ascendant"]').fill('65');
+    const final=await snapshot();
+    assert.ok(Math.abs(final.model.ascendant-65)<.01);
+    assert.notDeepEqual(final.cusps,before.cusps);
+    assert.deepEqual(final.aspects,before.aspects);
+    await learnPage.waitForFunction(()=>[...document.querySelectorAll('#skyFoundationRelationshipList>[data-learn-relationship="true"]')].every(n=>Number(n.dataset.leftHouse)===window.RelphiSkyStartupMode.readLearnHouse(Number(n.dataset.leftSign)*30+15)&&Number(n.dataset.rightHouse)===window.RelphiSkyStartupMode.readLearnHouse(Number(n.dataset.rightSign)*30+15)));
+    const layout=await lab.evaluate(n=>{const r=n.getBoundingClientRect();return{left:r.left,right:r.right,viewport:innerWidth,scroll:n.scrollWidth,client:n.clientWidth}});
+    assert.ok(layout.left>=-1&&layout.right<=layout.viewport+1&&layout.scroll<=layout.client+1,JSON.stringify(layout));
+    assert.equal(await learnPage.locator('[data-learn-angle]').count(),2);
+    await learnPage.waitForFunction(()=>[...document.querySelectorAll('[data-layer="learn-angles"] [data-angle-axis="true"]')].length===4&&[...document.querySelectorAll('[data-layer="learn-angles"] [data-angle-axis="true"]')].every(n=>n.querySelector('[data-canonical-fit="registry-component"]')&&!n.dataset.relphiGlyphError&&window.RelphiSkyWheelSpec.role('A').angle.includes(Number(n.dataset.angleLane))));
+    await learnPage.getByRole('tab',{name:'Configurations',exact:true}).click();
+    const config=learnPage.locator('.sky-configuration-selector');
+    if(!await config.evaluate(n=>n.open))await config.locator('summary').click();
+    const all=config.locator('input[data-configuration-type="all"]');
+    if(await all.isChecked())await all.uncheck();
+    await config.locator('input[data-configuration-type="grand-trine"]').check();
+    await learnPage.waitForFunction(()=>document.querySelector('.sky-configuration-results-grid')?.children.length===1);
+    await config.locator('input[data-configuration-type="kite"]').check();
+    await learnPage.waitForFunction(()=>document.querySelector('.sky-configuration-results-grid')?.children.length===2);
+    await learnPage.locator('.sky-configuration-results-grid [data-configuration-type="grand-trine"]').click();
+    const selected=learnPage.locator('.sky-configuration-match-row.is-selected');
+    await selected.waitFor({state:'visible'});
+    const key=await selected.getAttribute('data-configuration-match'),prior=await selected.innerText();
+    await lab.locator('[data-learn-angle-slider="midheaven"]').fill('100');
+    await learnPage.waitForFunction(({key,prior})=>{const row=document.querySelector('.sky-configuration-match-row.is-selected');return row?.dataset.configurationMatch===key&&row.innerText!==prior},{key,prior});
+
+    // Referents-only has no compact constituent referent in this stack.
+    // Preserve the canonical sign identifier while respecting names-only.
+    const detail=learnPage.locator('[data-configuration-type="grand-trine"] .sky-configuration-result-detail');
+    const display=learnPage.getByRole('button',{name:'Choose display layers'}).first();
+    const glyphs=learnPage.getByRole('checkbox',{name:'Glyphs',exact:true});
+    const names=learnPage.getByRole('checkbox',{name:'Names',exact:true});
+    const referents=learnPage.getByRole('checkbox',{name:'Referents',exact:true});
+    await display.click();
+    await referents.check();await names.uncheck();await glyphs.uncheck();
+    await learnPage.waitForFunction(()=>{const hosts=[...document.querySelectorAll('[data-configuration-type="grand-trine"] .sky-configuration-match-glyph')];return hosts.length===12&&hosts.every(n=>!n.hidden&&n.dataset.canonicalGlyphReady==='true'&&n.querySelector('svg[data-canonical-glyph-id]')&&n.getBoundingClientRect().width>0)});
+    assert.equal(await detail.locator('.sky-configuration-match-glyph:not([hidden])').count(),12);
+    await names.check();await referents.uncheck();
+    await learnPage.waitForFunction(()=>{const hosts=[...document.querySelectorAll('[data-configuration-type="grand-trine"] .sky-configuration-match-glyph')];return hosts.length===12&&hosts.every(n=>n.hidden&&!n.nextElementSibling.hidden)});
+    await glyphs.check();await names.uncheck();
+    await learnPage.waitForFunction(()=>{const hosts=[...document.querySelectorAll('[data-configuration-type="grand-trine"] .sky-configuration-match-glyph')];return hosts.length===12&&hosts.every(n=>!n.hidden&&n.dataset.canonicalGlyphReady==='true'&&n.nextElementSibling.hidden)});
+    if(await detail.locator('.sky-configuration-match-glyph').count()!==12)throw new Error('Grand Trine sign identities lost');
+    await learnPage.locator('[data-learn-angle-slider="midheaven"]').fill('252.5');
+    await learnPage.waitForFunction(()=>{const hosts=[...document.querySelectorAll('[data-configuration-type="grand-trine"] .sky-configuration-match-glyph')];return hosts.length===12&&hosts.every(n=>!n.hidden&&n.dataset.canonicalGlyphReady==='true'&&n.querySelector('svg[data-canonical-glyph-id]'))});
+    assert.deepEqual((await snapshot()).aspects,before.aspects);
+    // The angle lesson uses the real antipodal axes, not displaced sign samples.
+    const mode=lab.locator('[data-learn-relationship-mode]');
+    await mode.selectOption('angles');
+    const windowInput=learnPage.locator('[data-harmonic-window-input]');
+    await windowInput.waitFor({state:'visible'});
+    await lab.locator('[data-learn-number="latitude"]').fill('40');await lab.locator('[data-learn-number="latitude"]').press('Enter');
+    await mc.fill('267');await mc.press('Enter');
+    await learnPage.waitForFunction(()=>document.querySelector('[data-layer="aspects"] line[data-left-placement="asc"][data-aspect="square"]'));
+    const grandCross=config.locator('input[data-configuration-type="grand-cross"]');
+    await grandCross.check();
+    await windowInput.fill('12');await windowInput.press('Tab');
+    const angleTile=learnPage.locator('.sky-configuration-results-grid [data-configuration-type="grand-cross"]');
+    await angleTile.waitFor({state:'visible'});
+    const phase=await learnPage.evaluate(()=>Math.max(...window.RelphiSkyStartupMode.readLearnAngleRelationships().filter(r=>r.aspect.id==='square').map(r=>r.phaseError)));
+    assert.ok(phase>10&&phase<11);
+    await angleTile.click();
+    await learnPage.waitForFunction(()=>document.querySelector('.sky-configuration-match-row.is-selected')?.querySelectorAll('[data-canonical-placement]').length>=4);
+    await windowInput.fill('10');await windowInput.press('Tab');
+    await angleTile.waitFor({state:'detached'});
+    await learnPage.waitForFunction(()=>{const lines=[...document.querySelectorAll('[data-layer="aspects"] > line.sky-foundation-aspect:not(.sky-foundation-aspect-hit)')];return lines.filter(n=>!n.classList.contains('sky-chart-orb-hidden')&&n.style.display!=='none').every(n=>n.dataset.aspect==='opposition')&&lines.filter(n=>n.dataset.aspect==='opposition'&&n.style.display!=='none').length===2});
+    await windowInput.fill('12');await windowInput.press('Tab');
+    await angleTile.waitFor({state:'visible'});
+    await mc.fill('270');await mc.press('Enter');
+    await windowInput.fill('0');await windowInput.press('Tab');
+    await angleTile.waitFor({state:'visible'});
+    await mode.selectOption('signs');
+    await windowInput.waitFor({state:'detached'});
+    await learnPage.waitForFunction(()=>document.querySelectorAll('#skyFoundationRelationshipList>[data-learn-relationship="true"]').length===66);
+    console.log('LEARN_ANGLE_HARMONIC_WINDOW_PASS',width,phase);
+    if(mobile)assert.equal(await lab.evaluate(n=>n.parentElement.id),'skyFoundationComparison');
+    console.log('LEARN_HOUSE_GEOMETRY_PASS',width,JSON.stringify(layout));
+  } finally { await learnPage.close(); }
+}
+
 const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
 const errors=[];page.on('pageerror',e=>errors.push(e.message));
 const SIGNS=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];

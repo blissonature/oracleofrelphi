@@ -1886,7 +1886,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule()
 function renderTemplate(target,asc){
   const content=document.createElement('div');content.className='sky-vocab-paragraph';
   for(let i=0;i<12;i++){
-    const sign=(asc+i)%12,house=i+1,line=document.createElement('div');
+    const sign=(asc+i)%12,house=window.RelphiSkyStartupMode.readLearnHouse(sign*30+15),line=document.createElement('div');
     line.className='sky-vocab-line';
     applyPlacementRails(line,[{sign,house}],null);
     line.append(token(signInfo(sign),'sign',true),token(houseInfo(house),'house',false,' in '));

@@ -45,15 +45,13 @@
 
     const panel = document.getElementById('skySelectedRelationship');
     if (panel) {
-      panel.hidden = true;
+      if (!panel.hidden) panel.hidden = true;
       panel.removeAttribute('data-relation-index');
-      panel.dataset.selectionSource = 'awaiting-explicit-user-selection';
+      if (panel.dataset.selectionSource !== 'awaiting-explicit-user-selection') panel.dataset.selectionSource = 'awaiting-explicit-user-selection';
     }
 
-    document.getElementById('skyFoundationRoot')?.setAttribute(
-      'data-relationship-selection-cleared',
-      'true'
-    );
+    const root = document.getElementById('skyFoundationRoot');
+    if (root && root.dataset.relationshipSelectionCleared !== 'true') root.dataset.relationshipSelectionCleared = 'true';
   }
 
   function synchronize() {

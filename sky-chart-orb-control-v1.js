@@ -72,10 +72,12 @@
     // Relationship scope/sort controller alone owns helper ordering.
     return button;
   }
+  function signOnlyMode(){const startup=window.RelphiSkyStartupMode;return startup?.usesSignAspects?.()&&!(startup.readMode()==='learn'&&startup.readLearnRelationshipMode?.()==='angles')}
   function apply(){
     queued=false;
-    if(window.RelphiSkyStartupMode?.usesSignAspects?.()){
+    if(signOnlyMode()){
       document.querySelectorAll('[data-learn-relationship="true"],[data-learn-relation="true"]').forEach(node=>node.classList.remove('sky-chart-orb-hidden','sky-orb-filter-hidden'));
+      const more=document.querySelector('[data-harmonic-show-more]');if(more)more.hidden=true;
       return;
     }
     const limit=Number(model()?.getWindow?.()??model()?.defaultWindow??7);
@@ -95,10 +97,11 @@
       if(lineEligible)lineVisibleKeys.add(identity(row));
       // Wheel focus must not hide relationship tiles; it only highlights one.
       const visible=lineEligible;
-      row.classList.toggle('sky-chart-orb-hidden',hiddenByOrb);row.hidden=!visible;
+      row.classList.toggle('sky-chart-orb-hidden',hiddenByOrb);if(row.hidden!==!visible)row.hidden=!visible;
       // Focused rows are CSS-hidden, too; do not expose them to screen readers.
       const temporarilyExcluded=row.classList.contains('is-wheel-selection-excluded');
-      row.setAttribute('aria-hidden',visible&&!temporarilyExcluded?'false':'true');
+      const ariaHidden=visible&&!temporarilyExcluded?'false':'true';
+      if(row.getAttribute('aria-hidden')!==ariaHidden)row.setAttribute('aria-hidden',ariaHidden);
       if(Number.isFinite(phase)&&row.dataset.bySignOnly!=='true'){
         const dynamic=metricsFor(phase,limit);
         row.dataset.harmonicWindow=limit.toFixed(6);
@@ -134,7 +137,7 @@
     const displayedCount=displayedIndexes.size;
     const count=document.getElementById('skyFoundationRelationshipCount'),empty=document.getElementById('skyFoundationRelationshipEmpty');
     if(count){
-      count.textContent=String(displayedCount);
+      if(count.textContent!==String(displayedCount))count.textContent=String(displayedCount);
       count.dataset.matchCount=String(displayedCount);
       count.dataset.countLabel='matches';
       count.setAttribute('aria-label',displayedCount+' matching relationships');
@@ -145,7 +148,8 @@
       const next=nextRevealWindow(rows,limit,max);
       const canReveal=next!==null&&next>limit&&hiddenByHarmonicWindow>0;
       more.hidden=!canReveal;
-      more.textContent=canReveal?`${hiddenByHarmonicWindow} more beyond ${Number(limit.toFixed(2))}° · Increase to ${next}°`:'';
+      const label=canReveal?`${hiddenByHarmonicWindow} more beyond ${Number(limit.toFixed(2))}° · Increase to ${next}°`:'';
+      if(more.textContent!==label)more.textContent=label;
       more.setAttribute('aria-label',canReveal?`Increase Harmonic Window to ${next} degrees to reveal additional relationships`:'Show more relationships');
     }
     document.documentElement.dataset.skyHarmonicWindow=String(limit);
@@ -178,7 +182,7 @@
   function install(){
     const slot=document.querySelector('#skyFoundationFocus .sky-focus-heading-controls');
     if(!slot)return false;
-    const learn=window.RelphiSkyStartupMode?.usesSignAspects?.();
+    const learn=signOnlyMode();
     let field=document.querySelector('[data-orb-field="true"]');
     if(learn){field?.remove();return true;}
     const anchor=slot.querySelector(':scope>.sky-focus-presentation');if(!anchor)return false;
@@ -214,9 +218,16 @@
   function ensureInstalled(){if(installQueued)return;installQueued=true;requestAnimationFrame(()=>{installQueued=false;install();schedule()})}
 
   function observeFilterBay(){
-    const host=document.getElementById('skyFoundationRelationships')||document.getElementById('skyFoundationComparison')||document.body;
+    const host=document.getElementById('skyFoundationRoot');
     if(filterObserver||!host)return;
-    filterObserver=new MutationObserver(records=>{if(records.some(record=>record.type==='childList'&&(record.addedNodes.length||record.removedNodes.length)))ensureInstalled()});
+    // Only structural inputs invalidate the window. Counts, timing text,
+    // glyphs and Show more are outputs and must never schedule another pass.
+    const inputs='#skyFoundationRelationshipList,.sky-foundation-relationship-row,#skyFoundationFocus,.sky-focus-heading-controls,.sky-focus-presentation,[data-layer="aspects"],.sky-foundation-aspect';
+    const structural=node=>node.nodeType===1&&(node.matches(inputs)||node.querySelector(inputs));
+    filterObserver=new MutationObserver(records=>{
+      if(records.some(record=>Array.from(record.addedNodes).some(structural)||
+          Array.from(record.removedNodes).some(structural)))ensureInstalled();
+    });
     filterObserver.observe(host,{childList:true,subtree:true});
   }
 

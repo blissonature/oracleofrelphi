@@ -61,10 +61,12 @@
     }));
     return result.sort((a,b)=>a.phaseError-b.phaseError||a.harmonicOrder-b.harmonicOrder||a.orb-b.orb);
   }
-  function learnAsc(){return window.RelphiSkyStartupMode?.readLearnAscendant?.()||0}
+  function learnAsc(){return window.RelphiSkyStartupMode.readLearnAscendant()}
+  function learnHouse(index){return window.RelphiSkyStartupMode.readLearnHouse(index*30+15)}
+  function learnCusps(){return window.RelphiSkyStartupMode.readLearnGeometry().cusps}
   function learnSignContext(index){
     if(!Number.isInteger(index)||index<0||index>11)return null;
-    const name=SIGN_NAMES[index],house=(index-learnAsc()+12)%12+1,source=window.RELPHI_RISING_SIGN_HOUSE_OFFSET_EFFECTS;
+    const name=SIGN_NAMES[index],house=learnHouse(index),source=window.RELPHI_RISING_SIGN_HOUSE_OFFSET_EFFECTS;
     const entry=source?.entries?.find(item=>item.sign===name&&Number(item.houseNumber)===house);
     const ingredients=source?.signIngredients?.[name];if(!entry||!ingredients)return null;
     const tarot=(window.RELPHI_TAROT_CARDS||[]).find(item=>item.arcana==='Major'&&String(item.astrology?.sign||'').split(',').map(x=>x.trim()).includes(name));
@@ -73,7 +75,7 @@
   function learnSignForState(state){
     if(!state)return null;
     if(state.kind==='sign')return Number(state.value);
-    if(state.kind==='house')return (learnAsc()+Number(state.value)-1)%12;
+    if(state.kind==='house'){const index=SIGN_NAMES.findIndex((_,i)=>learnHouse(i)===Number(state.value));return index<0?null:index}
     if(state.kind==='aspect'){const rel=current.relations.find(r=>r.learn&&('A:'+r.left.id+'|'+r.aspect.id+'|B:'+r.right.id)===state.value);if(rel)return [rel.left.sign,rel.right.sign].includes(state.learnAnchor)?state.learnAnchor:rel.left.sign}
     return null;
   }
@@ -85,6 +87,67 @@
     const sentence="While "+planet(first)+"'s affairs of "+first.structure+" concern "+field(first)+", "+planet(second)+" in "+second.structure+" has jurisdiction over "+field(second)+".";
     return {left:a,right:b,sentence,modality:a.modality===b.modality?'Same':'Different',polarity:a.polarity===b.polarity?'Same':'Different',element:a.element===b.element?'Same':'Different',adjacent:[1,11].includes(Math.abs(left-right))?'Yes':'No'};
   }
+  function learnCoordinateMarkup(kind,label){
+    const startup=window.RelphiSkyStartupMode,latitude=kind==='latitude',min=latitude?-startup.learnLatitudeLimit:0,max=latitude?startup.learnLatitudeLimit:360-startup.learnPrecision,step=startup.learnPrecision;
+    const id='sky-learn-'+kind,slider=latitude?'data-learn-latitude':'data-learn-angle-slider="'+kind+'"',output=latitude?'data-learn-latitude-value':'data-learn-degree="'+kind+'"';
+    const name=latitude?'Latitude (signed decimal degrees)':label+' longitude (decimal degrees)';
+    const arrow=(direction,path)=>'<button type="button" class="sky-harmonic-step-button" data-learn-step="'+kind+'" data-direction="'+direction+'" aria-label="'+(direction>0?'Increase ':'Decrease ')+label+' by '+step+' degrees"><svg viewBox="0 0 10 7" aria-hidden="true"><path d="'+path+'" fill="currentColor"/></svg></button>';
+    return '<div class="sky-learn-coordinate"><div class="sky-learn-coordinate-heading"><div><label for="'+id+'">'+label+'</label><output '+output+'></output></div><span class="sky-harmonic-stepper"><input id="'+id+'" data-learn-number="'+kind+'" type="text" inputmode="decimal" role="spinbutton" aria-label="'+name+'" aria-valuemin="'+min+'" aria-valuemax="'+max+'" title="'+name+'">'+arrow(1,'M0 7 5 0 10 7Z')+arrow(-1,'M0 0 5 7 10 0Z')+'</span></div><input '+slider+' aria-label="'+(latitude?'Latitude':label+' longitude')+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'"></div>';
+  }
+  function syncLearnLab(core,forceField=null){
+    const startup=window.RelphiSkyStartupMode,model=startup.readLearnGeometry(),lab=document.querySelector('[data-core-house-geometry]');if(!lab)return;
+    lab.querySelector('[data-learn-system]').value=model.system;
+    lab.querySelector('[data-learn-relationship-mode]').value=startup.readLearnRelationshipMode();
+    for(const kind of ['ascendant','midheaven','latitude']){
+      const latitude=kind==='latitude',value=latitude?model.latitude:((Math.round(model[kind]*100)%36000+36000)%36000)/100;
+      const slider=lab.querySelector(latitude?'[data-learn-latitude]':'[data-learn-angle-slider="'+kind+'"]'),field=lab.querySelector('[data-learn-number="'+kind+'"]');
+      // Native range owns its drag. Do not reset its value on every geometry projection.
+      if(Number(slider.value)!==value)slider.value=String(value);
+      if(document.activeElement!==field||forceField===field)field.value=value.toFixed(2);
+      field.setAttribute('aria-valuenow',value.toFixed(2));
+      const sign=Math.floor(value/30)%12,degree=value%30;
+      const description=latitude?Math.abs(value).toFixed(2)+'°'+(value<0?' S':value>0?' N':''):SIGN_NAMES[sign]+' '+degree.toFixed(2)+'°';
+      lab.querySelector(latitude?'[data-learn-latitude-value]':'[data-learn-degree="'+kind+'"]').textContent=description;
+      field.setAttribute('aria-valuetext',description);
+    }
+    const error=lab.querySelector('[data-learn-error]');error.textContent=startup.readLearnError();error.hidden=!error.textContent;
+  }
+  function setLearnCoordinate(kind,value){
+    return window.RelphiSkyStartupMode.setLearnGeometry(kind==='latitude'?{latitude:value}:{angle:kind,longitude:value});
+  }
+  function commitLearnNumber(core,field){
+    const kind=field.dataset.learnNumber,startup=window.RelphiSkyStartupMode,raw=field.value.trim(),value=Number(raw),limit=startup.learnLatitudeLimit;
+    const valid=/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)&&Number.isFinite(value)&&(kind==='latitude'?Math.abs(value)<=limit:value>=0&&value<=360);
+    if(valid)setLearnCoordinate(kind,kind==='latitude'?Number(value.toFixed(2)):Number(value.toFixed(2))%360);
+    syncLearnLab(core,field);
+    if(!valid){const error=core.querySelector('[data-learn-error]');error.textContent=kind==='latitude'?'Enter a signed latitude from −'+limit+'° to '+limit+'°.':'Enter a longitude from 0° to 360°.';error.hidden=false}
+  }
+  function stepLearnNumber(core,kind,direction){
+    const startup=window.RelphiSkyStartupMode,model=startup.readLearnGeometry(),step=startup.learnPrecision,limit=startup.learnLatitudeLimit,field=core.querySelector('[data-learn-number="'+kind+'"]');
+    const next=(Math.round(model[kind]/step)+direction)*step;
+    setLearnCoordinate(kind,kind==='latitude'?Math.max(-limit,Math.min(limit,Number(next.toFixed(2)))):Number(((next%360+360)%360).toFixed(2))%360);
+    syncLearnLab(core,field);
+  }
+  function renderLearnQualities(row,ctx,shared){
+    const ruler=document.createElement('strong'),traits=document.createElement('span');
+    ruler.className='sky-core-ruler-name';
+    ruler.append(shared.glyphHost(ctx.ruler,'sky-core-ruler-mark'),ctx.ruler);
+    traits.className='sky-core-traits';
+    const polarity=ctx.polarity==='masculine'?'yang':'yin';
+    for(const id of [ctx.modality,ctx.element,polarity]){
+      const label=window.RelphiGlyphRegistry.get(id).name;
+      const trait=document.createElement('span');
+      trait.title=id===polarity?label+' ('+ctx.polarity+')':label;
+      trait.setAttribute('role','img');
+      trait.setAttribute('aria-label',trait.title);
+      const glyph=shared.glyphHost(id,'sky-core-trait-mark');
+      glyph.dataset.inscribed='true';
+      trait.append(glyph);
+      traits.append(trait);
+    }
+    row.replaceChildren(ruler,traits);
+    shared.hydrateHouseGlyphs(row);
+  }
   function updateLearnCore(state){
     const mount=document.getElementById('skyFoundationWheelMount');if(!mount)return;
     let core=document.getElementById('skyFoundationLearnCore');
@@ -92,13 +155,31 @@
     if(!active)return;
     if(!core){
       core=document.createElement('section');core.id='skyFoundationLearnCore';core.className='sky-foundation-panel';core.setAttribute('aria-label','Sky Card');
-      core.innerHTML='<header class="sky-core-heading sky-foundation-heading"><span class="sky-foundation-slot" style="--slot-color:#c9211e">Sky Card</span><button type="button" class="sky-card-hits-structure-tab sky-core-sound" data-core-sound aria-label="Sky Card sound" aria-pressed="false" title="Enable geometry-derived tones">Enable sound</button></header><div data-core-ascendant-instruction><p>Changing the Ascendant changes the Whole Sign house assignments.</p><button type="button" data-core-dismiss-ascendant-note aria-label="Dismiss Ascendant note" title="Dismiss note"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="#relphi-close"></use></svg></button></div><div data-core-invitation><nav class="sky-sky-mode-selector" aria-label="Explore Sky Chart"><button type="button" data-core-explore><span>Want to explore or compare moments?</span><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><use href="'+location.href.split('#')[0]+'#relphi-chevron-right"></use></svg></button></nav></div><div class="sky-card-hits-structure-tabs sky-core-tabs" role="tablist" aria-label="Sky Card views"><button type="button" class="sky-card-hits-structure-tab" data-core-tab="houses" role="tab" aria-selected="true">Houses</button><button type="button" class="sky-card-hits-structure-tab" data-core-tab="signs" role="tab" aria-selected="false">Signs</button><button type="button" class="sky-card-hits-structure-tab" data-core-tab="rulers" role="tab" aria-selected="false">Rulers</button><button type="button" class="sky-card-hits-structure-tab" data-core-tab="vocab" role="tab" aria-selected="false">Vocab</button></div><div data-core-structure class="sky-card-hits-structure"></div><div data-core-content hidden><div class="sky-learn-core-identity"><a data-core-card><img alt=""><span></span></a><div><h3 data-core-title></h3><p data-core-qualities></p><p data-core-description></p></div></div></div>';
-      core.querySelector('[data-core-ascendant-instruction]').hidden=ascendantNoteDismissed;
+      core.innerHTML='<header class="sky-core-heading sky-foundation-heading"><span class="sky-foundation-slot" style="--slot-color:#c9211e">Sky Card</span><button type="button" class="sky-card-hits-structure-tab sky-core-sound" data-core-sound aria-label="Sky Card sound" aria-pressed="false" title="Enable geometry-derived tones">Enable sound</button></header><section data-core-where hidden><section data-core-house-geometry aria-label="House geometry lab"><label class="sky-learn-system">House system<select data-learn-system aria-label="House system"></select></label><label>Aspects<select data-learn-relationship-mode aria-label="Learn relationship mode"><option value="signs">By sign</option><option value="angles">By angle</option></select></label>'+learnCoordinateMarkup('ascendant','Ascendant')+learnCoordinateMarkup('midheaven','m.c.')+learnCoordinateMarkup('latitude','Latitude')+'<p data-learn-error role="status" hidden></p></section><div data-core-invitation><nav class="sky-sky-mode-selector" aria-label="Explore Sky Chart"><button type="button" data-core-explore><span>Want to explore a real moment?</span><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><use href="'+location.href.split('#')[0]+'#relphi-chevron-right"></use></svg></button></nav></div></section><div class="sky-card-hits-structure-tabs sky-core-tabs" role="tablist" aria-label="Sky Card views"><button type="button" class="sky-card-hits-structure-tab" data-core-tab="where" role="tab" aria-selected="false">Where &amp; When</button><button type="button" class="sky-card-hits-structure-tab" data-core-tab="zodiac" role="tab" aria-selected="true">Zodiac</button><button type="button" class="sky-card-hits-structure-tab" data-core-tab="rulers" role="tab" aria-selected="false">Rulers</button><button type="button" class="sky-card-hits-structure-tab" data-core-tab="vocab" role="tab" aria-selected="false">Vocab</button></div><div class="sky-placement-vocab-tabs sky-core-zodiac-tabs" role="tablist" aria-label="Zodiac views"><button type="button" class="sky-placement-vocab-tab is-active" data-core-tab="houses" role="tab" aria-selected="true">Houses</button><button type="button" class="sky-placement-vocab-tab" data-core-tab="signs" role="tab" aria-selected="false">Signs</button></div><div data-core-structure class="sky-card-hits-structure"></div><div data-core-content hidden><div class="sky-learn-core-identity"><a data-core-card><img alt=""><span></span></a><div><h3 data-core-title></h3><p data-core-qualities></p><p data-core-description></p></div></div></div>';
+      core.querySelector('.sky-core-tabs').after(core.querySelector('[data-core-where]'));
+      const lab=core.querySelector('[data-core-house-geometry]'),system=lab.querySelector('[data-learn-system]');
+      for(const [value,label] of Object.entries(window.RelphiHouseSystems.systems)){const option=document.createElement('option');option.value=value;option.textContent=label;system.appendChild(option)}
+      lab.addEventListener('input',event=>{
+        const target=event.target,startup=window.RelphiSkyStartupMode;
+        if(target.matches('[data-learn-relationship-mode]'))startup.setLearnRelationshipMode(target.value);
+        else if(target.matches('[data-learn-system]'))startup.setLearnGeometry({system:target.value});
+        else if(target.matches('[data-learn-angle-slider]'))startup.setLearnGeometry({angle:target.dataset.learnAngleSlider,longitude:Number(target.value)});
+        else if(target.matches('[data-learn-latitude]'))startup.setLearnGeometry({latitude:Number(target.value)});
+        else return;
+        syncLearnLab(core);
+      });
+      lab.addEventListener('change',event=>{if(event.target.matches('[data-learn-number]'))commitLearnNumber(core,event.target)});
+      lab.addEventListener('keydown',event=>{
+        const field=event.target;if(!field.matches('[data-learn-number]'))return;
+        if(event.key==='Enter'){event.preventDefault();commitLearnNumber(core,field);field.blur()}
+        else if(event.key==='ArrowUp'||event.key==='ArrowDown'){event.preventDefault();commitLearnNumber(core,field);stepLearnNumber(core,field.dataset.learnNumber,event.key==='ArrowUp'?1:-1)}
+      });
+      lab.addEventListener('click',event=>{const button=event.target.closest('[data-learn-step]');if(button)stepLearnNumber(core,button.dataset.learnStep,Number(button.dataset.direction))});
       document.getElementById('skyFoundationRoot').insertBefore(core,mount.parentElement);
     }
     const explore=core.querySelector('[data-core-explore]');
     if(explore&&!explore.onclick)explore.onclick=()=>{window.RelphiSkyCardShell?.ensure('A',window.RelphiSkyStartupMode?.read?.('A'));window.RelphiSkyCardShell?.openDrawer('A','where');window.RelphiSkyWhereWhen?.editSaved?.('A')};
-    let ascendantControl = core.querySelector(':scope > .sky-learn-ascendant');
+    let ascendantControl = core.querySelector('.sky-learn-ascendant');
     if (!ascendantControl) {
       ascendantControl = document.createElement('div');
       ascendantControl.className = 'sky-learn-ascendant';
@@ -130,16 +211,21 @@
         return button;
       };
       ascendantControl.append(step(-1),picker.trigger,step(1),descendant.row);
-      core.querySelector('[data-core-ascendant-instruction]').after(ascendantControl);
+      core.querySelector('[data-core-where]').prepend(ascendantControl);
     }
-    ascendantControl.syncAscendant();
+    ascendantControl.syncAscendant();syncLearnLab(core);
     const tab=core.dataset.coreActiveTab||'houses',asc=learnAsc(),index=learnSignForState(state),ctx=Number.isInteger(index)?learnSignContext(index):null,ruler=state?.kind==='ruler'?state.value:tab==='rulers'?(ctx?.ruler||''):'';
-    const structure=core.querySelector('[data-core-structure]'),structureKey=[tab,asc,ruler,tab==='rulers'?index:''].join('|');
+    const structure=core.querySelector('[data-core-structure]'),structureKey=[tab,asc,ruler,tab==='rulers'?index:'',...learnCusps()].join('|');
     const detail=core.querySelector('[data-core-content]');
+    core.querySelector('[data-core-where]').hidden=tab!=='where';
+    structure.hidden=tab==='where';
+    const zodiac=tab==='houses'||tab==='signs';
+    core.querySelector('.sky-core-zodiac-tabs').hidden=!zodiac;
+    core.querySelectorAll('button[data-core-tab]').forEach(button=>{const active=button.dataset.coreTab==='zodiac'?zodiac:button.dataset.coreTab===tab;button.setAttribute('aria-selected',String(active));if(button.closest('.sky-core-zodiac-tabs'))button.classList.toggle('is-active',active)});
+    if(tab==='where'){detail.hidden=true;return}
     if(structure.dataset.structureKey!==structureKey){
       if(structure.contains(detail))structure.after(detail);
       structure.dataset.structureKey=structureKey;
-      core.querySelectorAll('button[data-core-tab]').forEach(button=>button.setAttribute('aria-selected',String(button.dataset.coreTab===tab)));
       if(tab==='vocab')window.RelphiSkyVocab?.renderTemplate?.(structure,asc);
       else window.RelphiSkyCardHitsStructure?.renderTemplate?.(structure,asc,ruler,tab,index);
     }
@@ -157,18 +243,19 @@
     core.dataset.coreSign=String(index);core.dataset.coreHouse=String(ctx.house);
     const shared=window.RelphiSkyCardHitsStructure;
     if(!selectedTile){title.innerHTML=(shared?.glyphHost(SIGN_NAMES[index].toLowerCase()).outerHTML||'')+' '+ctx.name+' in House '+(shared?.houseMedallionMarkup(ctx.house)||ctx.house);shared?.hydrateHouseGlyphs(title);shared?.hydrateHouseMedallions(title)}
-    core.querySelector('[data-core-qualities]').textContent=ctx.ruler+' · '+ctx.structure+' · '+ctx.polarity;
+    renderLearnQualities(core.querySelector('[data-core-qualities]'),ctx,shared);
     core.querySelector('[data-core-description]').textContent=ctx.description;
     const link=core.querySelector('[data-core-card]');link.hidden=!ctx.card;
     if(ctx.card){link.dataset.inlineLedger=ctx.card.id;link.href='tarot.html?card='+encodeURIComponent(ctx.card.id);link.querySelector('img').src=ctx.card.image;link.querySelector('img').alt=ctx.card.title;link.querySelector('span').textContent=ctx.card.title}
   }
   function templateRelationships(){
+    if(window.RelphiSkyStartupMode.readLearnRelationshipMode()==='angles')return window.RelphiSkyStartupMode.readLearnAngleRelationships();
     const aspectsByStep=['','semi-sextile','sextile','square','trine','quincunx','opposition'];
     const aspectById=new Map(ASPECTS.map(aspect=>[aspect.id,aspect]));
     const registry=window.RelphiGlyphRegistry;
     const signs=SIGN_NAMES.map((name,index)=>{
       const entry=registry?.resolve?.(name)||registry?.get?.(name.toLowerCase())||{id:name.toLowerCase(),name};
-      return{id:name.toLowerCase(),entry:{...entry,name},value:index*30+15,sign:index,sky:'A',house:(index-learnAsc()+12)%12+1};
+      return{id:name.toLowerCase(),entry:{...entry,name},value:index*30+15,sign:index,sky:'A',house:learnHouse(index)};
     });
     const relations=[];
     for(let i=0;i<12;i++)for(let j=i+1;j<12;j++){
@@ -189,7 +276,7 @@
       relation.harmonicOrder,relation.harmonicNumerator,relation.phaseError.toFixed(6),relation.bySignOnly?'sign':'degree',
       relation.signedPhaseError.toFixed(6),relation.masterWindow.toFixed(6),
       Number.isFinite(relation.windowFraction)?relation.windowFraction.toFixed(6):String(relation.windowFraction),
-      relation.coherence.toFixed(8),relation.left.house,relation.right.house,relation.left.sign,relation.right.sign
+      relation.coherence.toFixed(8),relation.left.house,relation.right.house,relation.left.sign,relation.right.sign,relation.bySignOnly?'':relation.left.value,relation.bySignOnly?'':relation.right.value
     ].join('|')).join(';');
   }
   function relationshipRowsIntact(relations){
@@ -197,15 +284,14 @@
     const rows=[...list.children].filter(node=>node.classList?.contains('sky-foundation-relationship-row')&&
       String(node.dataset.relationshipMode||'A-B').toUpperCase()==='A-B');
     if(rows.length!==relations.length)return false;
-    const asc=Number(document.documentElement.dataset.skyLearnAscendant||0);
     const identity=(left,aspect,right)=>left+'|'+aspect+'|'+right;
     const byIdentity=new Map(rows.map(row=>[identity(row.dataset.leftPlacement,row.dataset.aspect,row.dataset.rightPlacement),row]));
     if(byIdentity.size!==rows.length)return false;
     return relations.every(relation=>{
       const row=byIdentity.get(identity(relation.left.id,relation.aspect.id,relation.right.id));
       if(!row||Number(row.dataset.sourceOrb).toFixed(6)!==relation.orb.toFixed(6))return false;
-      const houseLeft=relation.learn?(relation.left.sign-asc+12)%12+1:relation.left.house;
-      const houseRight=relation.learn?(relation.right.sign-asc+12)%12+1:relation.right.house;
+      const houseLeft=relation.left.house;
+      const houseRight=relation.right.house;
       return (row.dataset.leftHouse==null?null:Number(row.dataset.leftHouse))===houseLeft&&
         (row.dataset.rightHouse==null?null:Number(row.dataset.rightHouse))===houseRight;
     });
@@ -223,12 +309,12 @@
   function ensurePanel(){
     let panel=document.getElementById('skyFoundationRelationships');if(panel)return panel;
     const comparison=document.getElementById('skyFoundationComparison');if(!comparison)return null;
-    const results=document.createElement('section');results.id='skyFoundationResults';results.className='sky-foundation-results-panel';results.setAttribute('aria-label','Sky relationships and configurations');
-    results.innerHTML='<div class="sky-results-tabs" role="tablist" aria-label="Sky relationships and configurations"><button type="button" id="skyResultsRelationshipsTab" role="tab" aria-controls="skyFoundationRelationships" data-result-tab="relationships">Relationships</button><button type="button" id="skyResultsConfigurationsTab" role="tab" aria-controls="skyFoundationConfigurations" data-result-tab="configurations">Configurations</button></div>';
+    const results=document.createElement('section');results.id='skyFoundationResults';results.className='sky-foundation-results-panel';results.setAttribute('aria-label','Sky aspects and configurations');
+    results.innerHTML='<div class="sky-results-tabs" role="tablist" aria-label="Sky aspects and configurations"><button type="button" id="skyResultsRelationshipsTab" role="tab" aria-controls="skyFoundationRelationships" data-result-tab="relationships">Aspects</button><button type="button" id="skyResultsConfigurationsTab" role="tab" aria-controls="skyFoundationConfigurations" data-result-tab="configurations">Configurations</button></div>';
     const tabs=results.querySelector('.sky-results-tabs');
     tabs.addEventListener('click',event=>{const tab=event.target.closest('[data-result-tab]');if(tab)showResultsView(tab.dataset.resultTab)});
     tabs.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;const tab=event.target.closest('[data-result-tab]');if(!tab)return;event.preventDefault();const next=event.key==='Home'?'relationships':event.key==='End'?'configurations':tab.dataset.resultTab==='relationships'?'configurations':'relationships';showResultsView(next);tabs.querySelector('[data-result-tab="'+next+'"]').focus()});
-    panel=document.createElement('section');panel.id='skyFoundationRelationships';panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby','skyResultsRelationshipsTab');panel.innerHTML='<header class="sky-foundation-relationships-heading" aria-label="Relationship controls"><div class="sky-relationship-heading-actions"><span id="skyFoundationRelationshipCount">0/0</span></div><button id="skyFoundationClearIsolation" type="button" hidden>Clear</button></header><div id="skyFoundationRelationshipList"></div><p id="skyFoundationRelationshipEmpty" hidden>No relationships involve this selection.</p>';results.appendChild(panel);comparison.appendChild(results);showResultsView('relationships');
+    panel=document.createElement('section');panel.id='skyFoundationRelationships';panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby','skyResultsRelationshipsTab');panel.innerHTML='<header class="sky-foundation-relationships-heading" aria-label="Aspect controls"><div class="sky-relationship-heading-actions"><span id="skyFoundationRelationshipCount">0/0</span></div><button id="skyFoundationClearIsolation" type="button" hidden>Clear</button></header><div id="skyFoundationRelationshipList"></div><p id="skyFoundationRelationshipEmpty" hidden>No aspects involve this selection.</p>';results.appendChild(panel);comparison.appendChild(results);showResultsView('relationships');
     panel.querySelector('#skyFoundationClearIsolation').addEventListener('click',event=>{event.preventDefault();event.stopPropagation();lockedState=null;hoverState=null;rowLockedState=null;rowHoverState=null;selectionOrigin=null;applyState()});return panel;
   }
   function glyphSlot(role,label){
@@ -244,17 +330,34 @@
   }
   async function renderRows(relations){
     const list=document.getElementById('skyFoundationRelationshipList'),count=document.getElementById('skyFoundationRelationshipCount');if(!list||!count)return;
-    const selectionCleared=document.getElementById('skyFoundationRoot')?.dataset.relationshipSelectionCleared==='true',selected=selectionCleared?null:document.querySelector('.sky-foundation-relationship-row[aria-current="true"]');const selectedKey=selected?[selected.dataset.leftPlacement,selected.dataset.aspect,selected.dataset.rightPlacement,selected.getAttribute('aria-label')].join('|'):'';
+    const selectionCleared=document.getElementById('skyFoundationRoot')?.dataset.relationshipSelectionCleared==='true',selected=selectionCleared?null:document.querySelector('.sky-foundation-relationship-row:not([data-configuration-aspect])[aria-current="true"]');const selectedKey=selected?[selected.dataset.leftPlacement,selected.dataset.aspect,selected.dataset.rightPlacement,selected.getAttribute('aria-label')].join('|'):'';
     const expanded=window.RelphiInlineRelationship?.selected?.();const expandedKey=expanded?.dataset.learnRelationship==='true'?relationshipIdentity(expanded):'';
+    // Learn's zodiac relationships never change identity as the house cusps move.
+    // Keep their glyph hosts, focus and scroll position; only update house coordinates.
+    const existing=[...list.children].filter(row=>row.matches('[data-learn-relationship="true"]'));
+    const key=(left,aspect,right)=>[left,aspect,right].join('|');
+    const byIdentity=new Map(existing.map(row=>[key(row.dataset.leftPlacement,row.dataset.aspect,row.dataset.rightPlacement),row]));
+    const rowFor=relation=>byIdentity.get(key(relation.left.id,relation.aspect.id,relation.right.id));
+    if(relations.length&&existing.length===relations.length&&byIdentity.size===relations.length&&relations.every(relation=>{const row=rowFor(relation);return relation.learn&&relation.bySignOnly&&row?.dataset.bySignOnly==='true'&&Number(row.dataset.sourceOrb).toFixed(6)===relation.orb.toFixed(6)})){
+      for(const relation of relations){
+        const row=rowFor(relation),left=String(relation.left.house),right=String(relation.right.house);
+        if(row.dataset.leftHouse===left&&row.dataset.rightHouse===right)continue;
+        row.dataset.leftHouse=left;row.dataset.rightHouse=right;
+        // The existing relationship layout owner refreshes these coordinates
+        // on the interactions-ready event, without replacing the row.
+        delete row.dataset.relationshipLayout;
+      }
+      if(expandedKey){const replacement=existing.find(row=>relationshipIdentity(row)===expandedKey);if(replacement)window.RelphiInlineRelationship?.expand?.(replacement)}
+      return;
+    }
     list.replaceChildren();count.textContent=relations.length+'/'+relations.length;count.dataset.total=String(relations.length);
     relations.forEach((relation,index)=>{
       const left=coordinate(relation.left),right=coordinate(relation.right),row=document.createElement('button');
-      const ascIndex=Number(document.documentElement.dataset.skyLearnAscendant||0);
-      const learnHouses=relation.learn?{left:(relation.left.sign-ascIndex+12)%12+1,right:(relation.right.sign-ascIndex+12)%12+1}:null;row.type='button';row.className='sky-foundation-relationship-row';row.dataset.relationshipSelection='true';row.dataset.relationIndex=String(index);row.dataset.relationshipMode='A-B';row.dataset.relationScope='inter';row.dataset.leftSky='A';row.dataset.rightSky='B';row.dataset.aspect=relation.aspect.id;if(relation.learn)row.dataset.learnRelationship='true';if(relation.bySignOnly)row.dataset.bySignOnly='true';row.dataset.leftPlacement=relation.left.id;row.dataset.rightPlacement=relation.right.id;row.dataset.sourceOrb=relation.orb.toFixed(6);row.dataset.harmonicOrder=String(relation.harmonicOrder);row.dataset.harmonicNumerator=String(relation.harmonicNumerator);row.dataset.phaseError=relation.phaseError.toFixed(6);row.dataset.signedPhaseError=relation.signedPhaseError.toFixed(6);row.dataset.harmonicWindow=relation.masterWindow.toFixed(6);row.dataset.windowFraction=Number.isFinite(relation.windowFraction)?relation.windowFraction.toFixed(6):String(relation.windowFraction);row.dataset.harmonicCoherence=relation.coherence.toFixed(8);if(relation.learn){row.dataset.leftHouse=String(learnHouses.left);row.dataset.rightHouse=String(learnHouses.right);}else{if(relation.left.house!=null)row.dataset.leftHouse=String(relation.left.house);if(relation.right.house!=null)row.dataset.rightHouse=String(relation.right.house);}row.dataset.leftSign=String(left.sign);row.dataset.rightSign=String(right.sign);row.setAttribute('aria-label',relation.learn?relation.left.entry.name+' '+relation.aspect.id+' '+relation.right.entry.name:relation.left.entry.name+' '+relation.aspect.id+' '+relation.right.entry.name+(relation.bySignOnly?', by sign':', orb '+relation.orb.toFixed(2)+' degrees, harmonic '+relation.harmonicOrder+', phase error '+relation.phaseError.toFixed(2)+' degrees, coherence '+relation.coherencePercent.toFixed(0)+' percent'));
+      const learnHouses=relation.learn?{left:relation.left.house,right:relation.right.house}:null;row.type='button';row.className='sky-foundation-relationship-row';row.dataset.relationshipSelection='true';row.dataset.relationIndex=String(index);row.dataset.relationshipMode='A-B';row.dataset.relationScope='inter';row.dataset.leftSky='A';row.dataset.rightSky='B';row.dataset.aspect=relation.aspect.id;if(relation.learn)row.dataset.learnRelationship='true';if(relation.bySignOnly)row.dataset.bySignOnly='true';row.dataset.leftPlacement=relation.left.id;row.dataset.rightPlacement=relation.right.id;row.dataset.sourceOrb=relation.orb.toFixed(6);row.dataset.harmonicOrder=String(relation.harmonicOrder);row.dataset.harmonicNumerator=String(relation.harmonicNumerator);row.dataset.phaseError=relation.phaseError.toFixed(6);row.dataset.signedPhaseError=relation.signedPhaseError.toFixed(6);row.dataset.harmonicWindow=relation.masterWindow.toFixed(6);row.dataset.windowFraction=Number.isFinite(relation.windowFraction)?relation.windowFraction.toFixed(6):String(relation.windowFraction);row.dataset.harmonicCoherence=relation.coherence.toFixed(8);if(relation.learn){row.dataset.leftHouse=String(learnHouses.left);row.dataset.rightHouse=String(learnHouses.right);}else{if(relation.left.house!=null)row.dataset.leftHouse=String(relation.left.house);if(relation.right.house!=null)row.dataset.rightHouse=String(relation.right.house);}row.dataset.leftSign=String(left.sign);row.dataset.rightSign=String(right.sign);row.setAttribute('aria-label',relation.learn&&relation.bySignOnly?relation.left.entry.name+' '+relation.aspect.id+' '+relation.right.entry.name:relation.left.entry.name+' '+relation.aspect.id+' '+relation.right.entry.name+(relation.bySignOnly?', by sign':', orb '+relation.orb.toFixed(2)+' degrees, harmonic '+relation.harmonicOrder+', phase error '+relation.phaseError.toFixed(2)+' degrees, coherence '+relation.coherencePercent.toFixed(0)+' percent'));
       const leftGlyph=glyphSlot('left',relation.left.entry.name),aspectGlyph=glyphSlot('aspect',relation.aspect.id),rightGlyph=glyphSlot('right',relation.right.entry.name),leftCopy=document.createElement('span'),rightCopy=document.createElement('span'),leftMeta=document.createElement('small'),rightMeta=document.createElement('small');
       leftCopy.className=rightCopy.className='sky-foundation-relationship-copy';
       leftCopy.append(document.createTextNode(relation.left.entry.name),leftMeta);rightCopy.append(document.createTextNode(relation.right.entry.name),rightMeta);
-      if(relation.learn){sourceHouseCoordinate(leftMeta,'House',learnHouses.left,'left-house');sourceHouseCoordinate(rightMeta,'House',learnHouses.right,'right-house')}else{if(relation.left.house!=null)sourceHouseCoordinate(leftMeta,left.text,relation.left.house,'left-house');else leftMeta.textContent=left.text;if(relation.right.house!=null)sourceHouseCoordinate(rightMeta,right.text,relation.right.house,'right-house');else rightMeta.textContent=right.text;}
+      if(relation.learn&&relation.bySignOnly){sourceHouseCoordinate(leftMeta,'House',learnHouses.left,'left-house');sourceHouseCoordinate(rightMeta,'House',learnHouses.right,'right-house')}else{if(relation.left.house!=null)sourceHouseCoordinate(leftMeta,left.text,relation.left.house,'left-house');else leftMeta.textContent=left.text;if(relation.right.house!=null)sourceHouseCoordinate(rightMeta,right.text,relation.right.house,'right-house');else rightMeta.textContent=right.text;}
       row.append(leftGlyph,leftCopy,aspectGlyph,rightGlyph,rightCopy);list.appendChild(row);
       const key=[row.dataset.leftPlacement,row.dataset.aspect,row.dataset.rightPlacement,row.getAttribute('aria-label')].join('|');if(key===selectedKey)row.setAttribute('aria-current','true');
     });
@@ -280,7 +383,7 @@
       if(!relation){delete line.dataset.relationIndex;return}
       line.classList.add('sky-foundation-interactive','sky-foundation-aspect');
       Object.assign(line.dataset,{interactive:'aspect',focusPiece:'aspect',relationIndex:String(index),relationshipMode:'A-B',leftSky:'A',rightSky:'B',aspect:relation.aspect.id,leftPlacement:relation.left.id,rightPlacement:relation.right.id,leftHouse:relation.left.house==null?'':String(relation.left.house),rightHouse:relation.right.house==null?'':String(relation.right.house),leftSign:String(relation.left.sign),rightSign:String(relation.right.sign),harmonicOrder:String(relation.harmonicOrder),harmonicNumerator:String(relation.harmonicNumerator),phaseError:relation.phaseError.toFixed(6),harmonicCoherence:relation.coherence.toFixed(8)});
-      line.setAttribute('tabindex','0');line.setAttribute('role','button');line.setAttribute('aria-label',relation.learn?`${relation.left.entry.name} ${relation.aspect.id} ${relation.right.entry.name}, by sign`:`Sky A ${relation.left.entry.name} ${relation.aspect.id} Sky B ${relation.right.entry.name}, harmonic ${relation.harmonicOrder}, phase error ${relation.phaseError.toFixed(2)} degrees`);line.style.removeProperty('pointer-events')
+      line.setAttribute('tabindex','0');line.setAttribute('role','button');line.setAttribute('aria-label',relation.learn&&relation.bySignOnly?`${relation.left.entry.name} ${relation.aspect.id} ${relation.right.entry.name}, by sign`:`Sky A ${relation.left.entry.name} ${relation.aspect.id} Sky B ${relation.right.entry.name}, harmonic ${relation.harmonicOrder}, phase error ${relation.phaseError.toFixed(2)} degrees`);line.style.removeProperty('pointer-events')
     })
   }
   function ledgerRecord(row,list){
@@ -372,9 +475,7 @@
     if(state.kind==='ruler'){const signs=window.RelphiSkyCardHitsStructure?.templateRulerSigns(state.value)||[];return signs.includes(Number(row.dataset.leftSign))||signs.includes(Number(row.dataset.rightSign))}
     if(state.kind==='sign')return Number(row.dataset.leftSign)===state.value||Number(row.dataset.rightSign)===state.value;
     if(state.kind==='house'&&window.RelphiSkyStartupMode?.readMode?.()==='learn'){
-      const asc=Number(document.documentElement.dataset.skyLearnAscendant||0);
-      const sign=(asc+Number(state.value)-1)%12;
-      return Number(row.dataset.leftSign)===sign||Number(row.dataset.rightSign)===sign;
+      return Number(row.dataset.leftHouse)===Number(state.value)||Number(row.dataset.rightHouse)===Number(state.value);
     }
     if(state.kind==='house')return (slots.left===state.sky&&Number(row.dataset.leftHouse)===state.value)||
       (slots.right===state.sky&&Number(row.dataset.rightHouse)===state.value)||
@@ -441,7 +542,7 @@
         const left=String(line.dataset.leftPlacement||''),right=String(line.dataset.rightPlacement||'');
         if(!left||!right||!identity)return;
         const matches=state.kind==='aspect'?identity===String(state.value):
-          state.kind==='house'&&window.RelphiSkyStartupMode?.readMode?.()==='learn'?(()=>{const sign=(Number(document.documentElement.dataset.skyLearnAscendant||0)+Number(state.value)-1)%12;return Number(line.dataset.leftSign)===sign||Number(line.dataset.rightSign)===sign})():
+          state.kind==='house'&&window.RelphiSkyStartupMode?.readMode?.()==='learn'?(Number(line.dataset.leftHouse)===Number(state.value)||Number(line.dataset.rightHouse)===Number(state.value)):
           state.kind==='house'?((slots.left===state.sky&&Number(line.dataset.leftHouse)===state.value)||
             (slots.right===state.sky&&Number(line.dataset.rightHouse)===state.value)||
             houseKeys.has(`${slots.left}:${left}`)||houseKeys.has(`${slots.right}:${right}`)):
@@ -525,7 +626,7 @@
         node.classList.toggle('is-kept',isKept);
         if(type==='aspect')node.setAttribute('tabindex',aspectInteractive(node)?'0':'-1');
         node.classList.toggle('is-aspect-endpoint',(isRowDriven||aspectFocus)&&isKept&&(type==='placement'||type==='leader'));
-        node.classList.toggle('is-selected',!!lockedState&&matchesNode(node,lockedState)||(!filterState&&!!rowLockedState&&rowMarksNode(node,rowLockedState)));
+        node.classList.toggle('is-selected',!!lockedState&&matchesNode(node,lockedState)||(!!rowLockedState&&rowMarksNode(node,rowLockedState)));
         node.classList.toggle('is-hovered',!!hoverState&&matchesNode(node,hoverState)||(!filterState&&!rowLockedState&&!!rowHoverState&&rowMarksNode(node,rowHoverState)));
       });
     }
@@ -536,11 +637,17 @@
     if(rulerPreview||hoverState&&(lockedState||rowLockedState))return;
     updateLearnCore(lockedState);
     if(wheelOnlyExternal)return;
-    ['A','B'].forEach(slot=>{const panel=document.getElementById(slot==='A'?'skyFoundationA':'skyFoundationB');if(!panel)return;panel.classList.toggle('has-ledger-isolation',!!filterState);panel.querySelectorAll('.sky-foundation-row[data-placement]').forEach(row=>{row.classList.toggle('is-kept',!!filterState&&filterKeep.placements.has(`${slot}:${row.dataset.placement}`));row.classList.toggle('is-selected',!!lockedState&&matchesNode(row,lockedState));row.classList.toggle('is-hovered',!!hoverState&&!lockedState&&matchesNode(row,hoverState))})});
+    ['A','B'].forEach(slot=>{const panel=document.getElementById(slot==='A'?'skyFoundationA':'skyFoundationB');if(!panel)return;panel.classList.toggle('has-ledger-isolation',!!filterState);panel.querySelectorAll('.sky-foundation-row[data-placement]').forEach(row=>{row.classList.toggle('is-kept',!!filterState&&filterKeep.placements.has(`${slot}:${row.dataset.placement}`));const selected=!!lockedState&&matchesNode(row,lockedState);
+      row.classList.toggle('is-selected',selected);
+      if(row.placementDetail&&row.getAttribute('aria-expanded')!==String(selected)){
+        row.setAttribute('aria-expanded',String(selected));
+        if(selected)row.insertAdjacentHTML('afterend',row.placementDetail());
+        else if(row.nextElementSibling?.matches('.sky-placement-expanded'))row.nextElementSibling.remove();
+      }row.classList.toggle('is-hovered',!!hoverState&&!lockedState&&matchesNode(row,hoverState))})});
     // A clicked/tapped wheel selection temporarily narrows the Relationships
     // scroll window. Hover is preview-only; never hide tiles while hovering.
     // Preserve source eligibility and DOM rows; clearing the lock restores them.
-    document.querySelectorAll('.sky-foundation-relationship-row').forEach(row=>{
+    document.querySelectorAll('.sky-foundation-relationship-row:not([data-configuration-aspect])').forEach(row=>{
       const matches=!filterState||rowMatchesState(row,filterState,filterKeep.houseKeys);
       const temporarilyExcluded=!!lockedState&&!rowMatchesState(row,lockedState,filterKeep.houseKeys);
       row.classList.toggle('is-wheel-dimmed',!!filterState&&!matches);
@@ -570,7 +677,7 @@
       count.textContent=String(visibleCount);
       count.dataset.matchCount=String(visibleCount);
       count.dataset.countLabel='matches';
-      count.setAttribute('aria-label',visibleCount+' matching relationships');
+      count.setAttribute('aria-label',visibleCount+' matching aspects');
     }
     if(empty&&!window.RelphiSkyStartupMode?.usesSignAspects?.())empty.hidden=visibleCount!==0;
     if(clear)clear.hidden=!(lockedState||rowLockedState);
@@ -598,7 +705,7 @@
     return best<=14?nearest:null;
   }
   function interactive(event){
-    const root=document.getElementById('skyFoundationRoot');if(!root)return null;
+    const root=document.getElementById('skyFoundationRoot');if(!root||angleGesture||event.target.closest?.('[data-learn-angle]'))return null;
     const node=event.target.closest?.('[data-interactive]');
     if(node&&root.contains(node)){
       // A struck SVG aspect already identifies its exact endpoints and
@@ -616,7 +723,7 @@
     if(target.closest?.('button,input,select,textarea,a,label,summary,details,.sky-foundation-relationship-row,#skySelectedRelationship,.sky-chart-filter-bar,.sky-foundation-relationships-heading'))return false;
     return !!target.closest?.('#skyFoundationWheelMount,#skyFoundationA,#skyFoundationB,#skyFoundationComparison');
   }
-  function clearSelectionMarks(){document.querySelectorAll('.sky-foundation-relationship-row[aria-current]').forEach(row=>row.removeAttribute('aria-current'));document.querySelectorAll('.sky-foundation-aspect[data-selected-relation]').forEach(line=>delete line.dataset.selectedRelation)}
+  function clearSelectionMarks(){document.querySelectorAll('.sky-foundation-relationship-row:not([data-configuration-aspect])[aria-current]').forEach(row=>row.removeAttribute('aria-current'));document.querySelectorAll('.sky-foundation-aspect[data-selected-relation]').forEach(line=>delete line.dataset.selectedRelation)}
   function clearFromWhitespace(){
     document.querySelector('.sky-wheel-sector-description')?.setAttribute('hidden','');
     lockedState=null;hoverState=null;rowLockedState=null;rowHoverState=null;selectionOrigin=null;const root=document.getElementById('skyFoundationRoot');if(root)root.dataset.relationshipSelectionCleared='true';applyState();clearSelectionMarks();clearWheelTargets();window.RelphiInlineRelationship?.collapse?.();
@@ -689,8 +796,11 @@
   function getSelectionOrigin(){return selectionOrigin?{...selectionOrigin}:null}
   function selectRelationshipRow(row){
     const next=rowWheelState(row);if(!next)return false;
-    lockedState=null;hoverState=null;rowHoverState=null;rowLockedState=next;wheelOnlyExternal=false;
-    selectionOrigin={source:'Relationships',kind:'aspect',sky:null,value:next.key};
+    // A relationship drills into the selected placement without resetting its list.
+    if(lockedState?.kind==='placement'&&!rowMatchesState(row,lockedState))return false;
+    if(lockedState?.kind!=='placement')lockedState=null;
+    hoverState=null;rowHoverState=null;rowLockedState=next;wheelOnlyExternal=false;
+    if(!lockedState)selectionOrigin={source:'Relationships',kind:'aspect',sky:null,value:next.key};
     clearWheelTargets();applyState();return true;
   }
   function clearRelationshipRow(row){
@@ -698,7 +808,7 @@
     const matchingWheel=lockedState?.kind==='aspect'&&lockedState.value===next.key;
     if(!matchingWheel&&!sameRowState(rowLockedState,next))return;
     if(matchingWheel)lockedState=null;
-    rowLockedState=null;rowHoverState=null;hoverState=null;selectionOrigin=null;clearWheelTargets();applyState();
+    rowLockedState=null;rowHoverState=null;hoverState=null;if(!lockedState)selectionOrigin=null;clearWheelTargets();applyState();
   }
 
   // The mobile pointer uses the same hit-testing, selection and isolation owner
@@ -784,9 +894,7 @@
       return {longitude:record.value,sign:record.sign,house,cusp:Number.isFinite(cusp)?cusp:null,day};
     },
     syncLearnHouseRing(){
-      current.cuspsA=Array.from({length:12},(_,i)=>(learnAsc()*30+i*30)%360);
-      annotateHouseLayer('a-houses','A');
-      applyState();
+      schedule();
     }
   });
   // Wheel-to-Relationships navigation uses endpoint identity rather than a
@@ -860,6 +968,13 @@
     rowLockedState=null;rowHoverState=null;
     const next=specFrom(node);
     if(!next||next.kind==='aspect'&&!next.value)return;
+    const configurations=window.RelphiAspectConfigurations;
+    if(next.kind==='aspect'&&configurations?.selectFromWheel(node)){
+      lockedState=null;selectionOrigin=null;hoverState=null;
+      clearWheelTargets();window.RelphiInlineRelationship?.collapse?.();applyState();
+      return;
+    }
+    if(next.kind!=='aspect')configurations?.clearWheelSelection();
     if(next?.kind==='aspect'&&window.RelphiSkyStartupMode?.readMode?.()==='learn')next.learnAnchor=learnSignForState(lockedState);
     if(next.kind!=='aspect'&&same(lockedState,next)){lockedState=null;selectionOrigin=null}
     else{lockedState=next;selectionOrigin=originFromNode(node,next);if(next.kind==='sign'||next.kind==='house')playCoreTone(next)}
@@ -876,7 +991,23 @@
   // never selection state; one completed tap produces exactly one click.
   let touchGesture=null,ignoreNativeClickUntil=0,lastTouchPoint=null,lastMousePointerSelection=null;
   function touchInWheel(event){return !!event.target.closest?.('#skyFoundationWheelMount .sky-foundation-wheel')}
+  let angleGesture=null;
+  function moveLearnAngle(event){
+    const wheel=document.querySelector('#skyFoundationWheelMount .sky-foundation-wheel'),matrix=wheel?.getScreenCTM();if(!matrix)return;
+    const p=new DOMPoint(event.clientX,event.clientY).matrixTransform(matrix.inverse()),v=wheel.viewBox.baseVal;
+    const degree=(Math.atan2(p.y-(v.y+v.height/2),p.x-(v.x+v.width/2))*180/Math.PI+540)%360;
+    window.RelphiSkyStartupMode.setLearnGeometry({angle:angleGesture.kind,longitude:Math.round(degree*100)/100});
+    const core=document.getElementById('skyFoundationLearnCore');if(core)syncLearnLab(core);
+  }
   function beginTouch(event){
+    // A new physical press cannot inherit a previous wheel drag.
+    if(angleGesture?.id===event.pointerId)angleGesture=null;
+    const handle=event.target.closest?.('#skyFoundationWheelMount [data-learn-angle]');
+    if(handle&&window.RelphiSkyStartupMode.readMode()==='learn'){
+      angleGesture={id:event.pointerId,kind:handle.dataset.learnAngle};
+      handle.closest('svg')?.setPointerCapture?.(event.pointerId);
+      event.stopImmediatePropagation();return;
+    }
     // A fresh physical gesture invalidates any previous mouse-click receipt.
     if(event.pointerType==='mouse'){lastMousePointerSelection=null;return}
     if(!['touch','pen'].includes(event.pointerType)||!touchInWheel(event))return;
@@ -884,10 +1015,15 @@
     hoverState=null;rowHoverState=null;
   }
   function moveTouch(event){
+    if(angleGesture?.id===event.pointerId){
+      if(event.pointerType==='mouse'&&!(event.buttons&1)){angleGesture=null;return}
+      moveLearnAngle(event);event.stopImmediatePropagation();return
+    }
     if(!touchGesture||touchGesture.id!==event.pointerId)return;
     if(Math.hypot(event.clientX-touchGesture.x,event.clientY-touchGesture.y)>10)touchGesture.moved=true;
   }
   function finishTouch(event){
+    if(angleGesture?.id===event.pointerId){angleGesture=null;ignoreNativeClickUntil=performance.now()+750;event.preventDefault();event.stopImmediatePropagation();return}
     if(!touchGesture||touchGesture.id!==event.pointerId)return;
     const gesture=touchGesture;touchGesture=null;
     ignoreNativeClickUntil=performance.now()+750;
@@ -919,7 +1055,7 @@
     else if(clearableWhitespace({target}))clearFromWhitespace();
     event.preventDefault();
   }
-  function cancelTouch(event){if(touchGesture?.id===event.pointerId)touchGesture=null}
+  function cancelTouch(event){if(angleGesture?.id===event.pointerId)angleGesture=null;if(touchGesture?.id===event.pointerId)touchGesture=null}
   // Sound consumes the same relationship eligibility/endpoint computation as the wheel.
   function syncCoreSound(){const sound=document.querySelector('#skyFoundationLearnCore [data-core-sound]'),enabled=!!window.RelphiSkyCoreTones?.enabled;if(sound){sound.setAttribute('aria-pressed',String(enabled));sound.textContent=enabled?'Sound on':'Enable sound';sound.title=enabled?'Mute geometry-derived tones':'Enable geometry-derived tones'}}
   function playCoreTone(spec){
@@ -1023,18 +1159,11 @@
       wheelOnlyExternal=false;
       const core=event.target.closest?.('#skyFoundationLearnCore');
       if(core){
-        const dismiss=event.target.closest('[data-core-dismiss-ascendant-note]');
-        if(dismiss){
-          ascendantNoteDismissed=true;
-          try{localStorage.setItem(ASCENDANT_NOTE_KEY,'true')}catch(_){}
-          dismiss.closest('[data-core-ascendant-instruction]').hidden=true;
-          if(event.detail===0)core.querySelector('#skyLearnAscendantSelect')?.focus();
-          return;
-        }
         const sound=event.target.closest('[data-core-sound]');
         if(sound){window.RelphiSkyCoreTones.toggle().then(syncCoreSound);return}
+        const house=event.target.closest('[data-core-select-house]');if(house){toggleInteractiveNode(house);return}
         const tab=event.target.closest('button[data-core-tab]'),ruler=event.target.closest('[data-core-ruler]'),sign=event.target.closest('[data-core-select-sign]'),clear=event.target.closest('[data-core-clear-ruler]');
-        if(tab){window.RelphiSkyCoreTones?.stop();core.dataset.coreActiveTab=tab.dataset.coreTab;updateLearnCore(lockedState);return}
+        if(tab){window.RelphiSkyCoreTones?.stop();const next=tab.dataset.coreTab;if(next==='houses'||next==='signs')core.dataset.coreZodiacTab=next;core.dataset.coreActiveTab=next==='zodiac'?(core.dataset.coreZodiacTab||'houses'):next;updateLearnCore(lockedState);return}
         if(sign){toggleInteractiveNode(sign);return}
         if(ruler||clear){const next=clear?null:ruler?{kind:'ruler',sky:null,value:ruler.dataset.coreRuler}:{kind:'sign',sky:null,value:Number(sign.dataset.coreSelectSign)};
           lockedState=same(lockedState,next)?null:next;hoverState=null;rowLockedState=null;rowHoverState=null;selectionOrigin=lockedState?{source:'Sky Card Core',...lockedState}:null;
@@ -1051,7 +1180,7 @@
     // Relationship annotations read the committed sky and never replace the draft editor.
     refreshQueued=false;const root=document.getElementById('skyFoundationRoot'),wheel=document.querySelector('#skyFoundationWheelMount > .sky-foundation-wheel');if(!root||!wheel||root.getAttribute('aria-busy')!=='false'||!HARMONIC)return;ensurePanel();
     const isLearn=wheel.dataset.skyExperience==='learn';
-    const preparedA=isLearn?{list:[],houseCusps:Array.from({length:12},(_,i)=>(Number(document.documentElement.dataset.skyLearnAscendant||0)*30+i*30)%360)}:prepare(read(KEYS.A),'A'),preparedB=isLearn?{list:[],houseCusps:[]}:prepare(read(KEYS.B),'B'),relations=isLearn?templateRelationships():relationships(preparedA.list,preparedB.list),nextSignature=relationshipSignature(relations);current={listA:preparedA.list,listB:preparedB.list,relations,cuspsA:preparedA.houseCusps,cuspsB:preparedB.houseCusps};
+    const preparedA=isLearn?{list:[],houseCusps:learnCusps()}:prepare(read(KEYS.A),'A'),preparedB=isLearn?{list:[],houseCusps:[]}:prepare(read(KEYS.B),'B'),relations=isLearn?templateRelationships():relationships(preparedA.list,preparedB.list),nextSignature=relationshipSignature(relations);current={listA:preparedA.list,listB:preparedB.list,relations,cuspsA:preparedA.houseCusps,cuspsB:preparedB.houseCusps};
     annotateHouseLayer('a-houses','A');annotateHouseLayer('b-houses','B');annotateSigns();annotatePlacements(current.listA,current.listB);annotateAspects(relations);annotateLedger('A',current.listA);annotateLedger('B',current.listB);
     if(!isLearn&&(!preparedA.list.length||!preparedB.list.length)){
       // In either single-sky state the intrasky renderer owns the remaining
@@ -1070,6 +1199,7 @@
   function schedule(){if(refreshQueued)return;refreshQueued=true;requestAnimationFrame(refresh)}
   function start(){
     window.addEventListener('relphi:sky-foundation-ready',schedule);
+    window.addEventListener('relphi:sky-learn-relationship-mode-changed',()=>{lockedState=null;hoverState=null;rowLockedState=null;rowHoverState=null;selectionOrigin=null;wheelOnlyExternal=false;clearSelectionMarks();window.RelphiInlineRelationship?.collapse?.()});
     window.addEventListener('relphi:sky-experience-changed',()=>{window.RelphiSkyCoreTones?.stop();lockedState=null;hoverState=null;rowLockedState=null;rowHoverState=null;selectionOrigin=null;wheelOnlyExternal=false;window.RelphiInlineRelationship?.collapse?.();applyState();});
     window.addEventListener('relphi:sky-b-removed',()=>{lockedState=null;hoverState=null;rowLockedState=null;rowHoverState=null;selectionOrigin=null;wheelOnlyExternal=false;window.RelphiInlineRelationship?.collapse?.();applyState();schedule()});
     window.addEventListener('relphi:sky-orb-limit-changed',schedule);

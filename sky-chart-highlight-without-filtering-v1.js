@@ -114,6 +114,7 @@
     hoveredLines.forEach(line => line.classList.remove('is-row-hovered'));
     hoveredRow = null;
     hoveredLines = new Set();
+    window.dispatchEvent(new CustomEvent('relphi:relationship-row-hover',{detail:{row:null}}));
   }
 
   function setRowHover(row) {
@@ -128,6 +129,7 @@
     const lines = (identity && linesByIdentity.get(identity)) || (index && linesByIndex.get(index)) || new Set();
     hoveredLines = new Set(lines);
     hoveredLines.forEach(line => line.classList.add('is-row-hovered'));
+    window.dispatchEvent(new CustomEvent('relphi:relationship-row-hover',{detail:{row}}));
   }
 
   function bind() {
@@ -160,13 +162,13 @@
     // sorting or a re-render changes the node under a stationary pointer.
     document.addEventListener('pointermove', event => {
       if (event.pointerType === 'touch' || event.pointerType === 'pen') return;
-      const row = event.target.closest?.('#skyFoundationRelationshipList .sky-foundation-relationship-row') || null;
+      const row = event.target.closest?.('#skyFoundationResults .sky-foundation-relationship-row') || null;
       setRowHover(row);
     }, true);
     document.addEventListener('pointerout', event => {
       if (event.pointerType === 'touch' || event.pointerType === 'pen') return;
       if (!hoveredRow || hoveredRow.contains(event.relatedTarget)) return;
-      const next = event.relatedTarget?.closest?.('#skyFoundationRelationshipList .sky-foundation-relationship-row') || null;
+      const next = event.relatedTarget?.closest?.('#skyFoundationResults .sky-foundation-relationship-row') || null;
       setRowHover(next);
     }, true);
     root.addEventListener('focusin', event => {
@@ -180,6 +182,7 @@
       clearRowHover();
     });
 
+    window.addEventListener('relphi:sky-results-view-changed',clearRowHover);
     window.addEventListener('blur', () => {clearRowHover();setWheelRelated([])});
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {clearRowHover();setWheelRelated([])}
