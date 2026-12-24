@@ -10,7 +10,8 @@
 .glyph-meta,.glyph-empty{text-align:center;color:#555;line-height:1.5}
 .glyph-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.8rem;margin-top:.8rem}
 .glyph-card{background:#fff;border:1px solid var(--glyph-line);border-radius:1.15rem;padding:1rem;display:grid;grid-template-columns:4.5rem 1fr;gap:.85rem;align-items:start;box-shadow:0 2px 14px rgba(0,0,0,.035)}
-.glyph-art,.glyph-flash-art{display:grid;place-items:center;background:#111;color:#fff;border-radius:1rem}
+/* The canonical bubble is white, even on the dark Trainer tile. Its currentColor must be ink, not the tile’s former white foreground. */
+.glyph-art,.glyph-flash-art{display:grid;place-items:center;background:var(--glyph-ink);color:var(--glyph-ink);border-radius:1rem}
 .glyph-art{width:4.5rem;height:4.5rem}.glyph-art>svg{width:3.35rem;height:3.35rem;display:block;overflow:visible}
 .glyph-card h3{margin:.1rem 0 .25rem;font-size:1.15rem}.glyph-kind{margin:0;color:var(--glyph-red);font-size:.76rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.glyph-aliases{margin:.3rem 0 0;color:#555;font-size:.88rem;line-height:1.4}
 .glyph-flash{max-width:560px;margin:0 auto;text-align:center}.glyph-flash-art{width:min(34vw,7.5rem);height:min(34vw,7.5rem);margin:.25rem auto}.glyph-flash-art>svg{width:min(20vw,5rem);height:min(20vw,5rem);display:block;overflow:visible}
