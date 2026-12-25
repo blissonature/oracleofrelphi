@@ -44,6 +44,16 @@ try{
    await open(2);
    const second=await getRows(2);
    assert.ok(second.find(r=>r.range.startsWith('10–20° Libra')).placements.some(p=>p.id===(slot==='A'?'sun':'mercury')));
+   // Each angle must render the registry's letter glyph, not just a populated row.
+   for(const [number,id] of [[1,'asc'],[4,'ic'],[7,'dsc'],[10,'mc']]){
+    await open(number);
+    const glyph=house(number).locator('[data-house-decan-placement] .relphi-glyph-'+id);
+    await glyph.waitFor({state:'visible'});
+    const ink=await glyph.evaluate(node=>({text:node.textContent,visible:getComputedStyle(node).visibility==='visible',opacity:Number(getComputedStyle(node).opacity),width:node.getBoundingClientRect().width,height:node.getBoundingClientRect().height}));
+    assert.equal(ink.text,{asc:'Asc',ic:'IC',dsc:'Dsc',mc:'MC'}[id]);
+    assert.ok(ink.visible&&ink.opacity>0&&ink.width>0&&ink.height>0,slot+' '+id+' has visible canonical glyph ink');
+    console.log(width,slot,'House '+number,id,JSON.stringify(ink));
+   }
    await open(1);
    assert.deepEqual(await getRows(1),rows,'Reopening restores identical hit identities');
   }
