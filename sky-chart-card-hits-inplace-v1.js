@@ -221,7 +221,7 @@ function makeDecanRow(node,sign){
   const art=node.querySelector('.sky-card-house-decan-art')||document.createElement('span');art.classList.add('sky-card-house-decan-art');
   const copy=document.createElement('div');copy.className='sky-card-house-detail-copy';
   const card=document.createElement('span');card.className='sky-card-house-detail-card-name';card.textContent=label;copy.appendChild(card);
-  const meta=document.createElement('span');meta.className='sky-card-house-decan-meta';meta.textContent=decan>=0?`${decan*10}–${decan*10+10}° ${signName}${hits>1?` ×${hits}`:''}`:signName;copy.appendChild(meta);
+  const meta=document.createElement('span');meta.className='sky-card-house-decan-meta';if(decan>=0)meta.append(`${decan*10}–${decan*10+10}° `);meta.append(glyphHost(sign.toLowerCase(),'sky-card-house-detail-glyph'),' '+signName);if(decan>=0&&hits>1)meta.append(` ×${hits}`);copy.appendChild(meta);
   const placements=node.querySelector(':scope > .sky-card-house-decan-placements');if(placements)copy.appendChild(placements);
   if(lord){
     const face=document.createElement('div');face.className='sky-card-house-face';face.dataset.cardHouseProgressiveGroup='true';
@@ -237,7 +237,7 @@ function makeSpan(leg,nodes){
   const span=document.createElement('section');span.className='sky-card-house-span';span.dataset.houseSignSpan=sign;
   const start=Number.isFinite(leg.start)?formatLongitude(leg.start):signName,end=Number.isFinite(leg.end)?formatLongitude(leg.end):signName;
   span.setAttribute('aria-label',`${start} to ${end}: ${ruler} ruler, ${signName} sign${nodes.length?', and occupied decan cards':''}`);
-  const heading=document.createElement('div');heading.className='sky-card-house-span-heading';heading.textContent=Number.isFinite(leg.start)&&Number.isFinite(leg.end)?`${start} → ${end}`:signName;span.appendChild(heading);
+  const heading=document.createElement('div');heading.className='sky-card-house-span-heading';if(Number.isFinite(leg.start)&&Number.isFinite(leg.end)){for(const [i,value] of [leg.start,leg.end].entries()){if(i)heading.append(' → ');const name=SIGNS[Math.floor((Math.round(norm(value)*60)%(360*60))/(30*60))];heading.append(formatDegree(value)+' ',glyphHost(name.toLowerCase(),'sky-card-house-detail-glyph'),' '+name)}}else heading.append(glyphHost(sign.toLowerCase(),'sky-card-house-detail-glyph'),' '+signName);span.appendChild(heading);
   const stack=document.createElement('div');stack.className='sky-card-house-detail-stack';
   stack.append(makeMajorRow('Ruler',ruler,planetCard(ruler),ruler.toLowerCase(),PLANET_MEANINGS[ruler]||''),makeMajorRow('Sign',signName,signCard(sign),sign,SIGN_MEANINGS[signName]||''));
   const decans=document.createElement('section');decans.className='sky-card-house-decans-zone';
