@@ -181,7 +181,9 @@ function ensureStyles(){
 .sky-card-house-span-list{display:grid;gap:.72rem;min-width:0}
 .sky-card-house-span{display:grid;gap:.42rem;min-width:0;padding-top:.68rem;border-top:1px solid rgba(31,27,24,.09)}
 .sky-card-house-span:first-of-type{padding-top:0;border-top:0}
-.sky-card-house-span-heading{min-width:0;color:#554d46;font:850 .57rem/1.28 system-ui,sans-serif}
+.sky-card-house-span-heading{min-width:0;color:#554d46;font:850 .57rem/1.28 system-ui,sans-serif;display:flex;align-items:center;flex-wrap:wrap;column-gap:.65rem;row-gap:.25rem}
+.sky-card-house-span-endpoint{display:inline-flex;align-items:center;gap:.25rem;white-space:nowrap}
+.sky-card-house-span-arrow{flex:none;color:#756d65}
 .sky-card-house-span-major-art,.sky-card-house-detail-row .sky-card-house-decan-art{display:grid!important;place-items:center!important;border:0!important;outline:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;clip-path:none!important;mask:none!important;-webkit-mask:none!important;overflow:visible!important}
 .sky-card-house-span-major-art>.sky-card-house-art-native,.sky-card-house-detail-row .sky-card-house-decan-art>.sky-card-house-art-native{border:0!important;outline:0!important;border-radius:0!important;box-shadow:none!important;clip-path:none!important;mask:none!important;-webkit-mask:none!important;overflow:visible!important}
 @media(max-width:520px){.sky-card-house-toggle{gap:.38rem;padding:.5rem .55rem}.sky-card-house-toggle-range{gap:.18rem;font-size:.54rem}}
@@ -221,7 +223,7 @@ function makeDecanRow(node,sign){
   const art=node.querySelector('.sky-card-house-decan-art')||document.createElement('span');art.classList.add('sky-card-house-decan-art');
   const copy=document.createElement('div');copy.className='sky-card-house-detail-copy';
   const card=document.createElement('span');card.className='sky-card-house-detail-card-name';card.textContent=label;copy.appendChild(card);
-  const meta=document.createElement('span');meta.className='sky-card-house-decan-meta';if(decan>=0)meta.append(`${decan*10}–${decan*10+10}° `);meta.append(glyphHost(sign.toLowerCase(),'sky-card-house-detail-glyph'),' '+signName);if(decan>=0&&hits>1)meta.append(` ×${hits}`);copy.appendChild(meta);
+  const meta=document.createElement('span');meta.className='sky-card-house-decan-meta';if(decan>=0)meta.append(`${decan*10}–${decan*10+10}° `);meta.append(glyphHost(sign.toLowerCase(),'sky-card-house-detail-glyph'),' '+signName);if(decan>=0&&hits>1){const chip=document.createElement('span');chip.className='sky-configuration-count-chip';chip.textContent=`×${hits}`;meta.append(' ',chip)}copy.appendChild(meta);
   const placements=node.querySelector(':scope > .sky-card-house-decan-placements');if(placements)copy.appendChild(placements);
   if(lord){
     const face=document.createElement('div');face.className='sky-card-house-face';face.dataset.cardHouseProgressiveGroup='true';
@@ -237,7 +239,7 @@ function makeSpan(leg,nodes){
   const span=document.createElement('section');span.className='sky-card-house-span';span.dataset.houseSignSpan=sign;
   const start=Number.isFinite(leg.start)?formatLongitude(leg.start):signName,end=Number.isFinite(leg.end)?formatLongitude(leg.end):signName;
   span.setAttribute('aria-label',`${start} to ${end}: ${ruler} ruler, ${signName} sign${nodes.length?', and occupied decan cards':''}`);
-  const heading=document.createElement('div');heading.className='sky-card-house-span-heading';if(Number.isFinite(leg.start)&&Number.isFinite(leg.end)){for(const [i,value] of [leg.start,leg.end].entries()){if(i)heading.append(' → ');const name=SIGNS[Math.floor((Math.round(norm(value)*60)%(360*60))/(30*60))];heading.append(formatDegree(value)+' ',glyphHost(name.toLowerCase(),'sky-card-house-detail-glyph'),' '+name)}}else heading.append(glyphHost(sign.toLowerCase(),'sky-card-house-detail-glyph'),' '+signName);span.appendChild(heading);
+  const heading=document.createElement('div');heading.className='sky-card-house-span-heading';if(Number.isFinite(leg.start)&&Number.isFinite(leg.end)){for(const [i,value] of [leg.start,leg.end].entries()){if(i){const arrow=document.createElement('span');arrow.textContent='→';arrow.className='sky-card-house-span-arrow';heading.append(arrow)}const name=SIGNS[Math.floor((Math.round(norm(value)*60)%(360*60))/(30*60))];const endpoint=document.createElement('span');endpoint.className='sky-card-house-span-endpoint';endpoint.append(formatDegree(value)+' ',glyphHost(name.toLowerCase(),'sky-card-house-detail-glyph'),' '+name);heading.append(endpoint)}}else heading.append(glyphHost(sign.toLowerCase(),'sky-card-house-detail-glyph'),' '+signName);span.appendChild(heading);
   const stack=document.createElement('div');stack.className='sky-card-house-detail-stack';
   stack.append(makeMajorRow('Ruler',ruler,planetCard(ruler),ruler.toLowerCase(),PLANET_MEANINGS[ruler]||''),makeMajorRow('Sign',signName,signCard(sign),sign,SIGN_MEANINGS[signName]||''));
   const decans=document.createElement('section');decans.className='sky-card-house-decans-zone';
