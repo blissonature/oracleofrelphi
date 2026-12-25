@@ -304,7 +304,7 @@ function groupHouseSpans(root){
       const hits=decanHitCount(item);if(hits<=0)return;if(!occupiedBySign.has(sign))occupiedBySign.set(sign,[]);occupiedBySign.get(sign).push(item);
     });
     const legs=cuspValues?houseLegs(cuspValues,house):fallbackSigns.map(sign=>({sign:sign.toLowerCase(),start:NaN,end:NaN}));
-    const displayLegs=total===0?legs:legs.filter(leg=>(occupiedBySign.get(leg.sign)||[]).length);
+    const displayLegs=legs;
     const list=document.createElement('div');list.className='sky-card-house-detail sky-card-house-span-list';list.appendChild(makeHouseMeaning(house));displayLegs.forEach(leg=>list.appendChild(makeSpan(leg,occupiedBySign.get(leg.sign)||[])));
     const toggle=makeHouseToggle(house,cuspValues,total,fallbackSigns);
     row.querySelector(':scope > .sky-card-house-label')?.remove();original.replaceWith(list);row.prepend(toggle);
