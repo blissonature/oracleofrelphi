@@ -2,8 +2,8 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 
-const cusps=[168,196,225,257,288,316,348,16,45,77,108,136];
-const sky=(name,placements)=>({name,houseCusps:cusps,calcProfile:{instant:'2026-10-20T12:00:00Z',dateTime:'2026-10-20T06:00',timeZone:'America/Denver',location:'Salt Lake City, Utah, United States',latitude:40.76,longitude:-111.89,houseSystem:'porphyry',houseCusps:cusps},placements:Object.fromEntries(Object.entries(placements).map(([name,longitude])=>[name,{name,longitude}]))});
+const cusps=[168,196,224,252,284,316,348,16,44,72,104,136];
+const sky=(name,placements)=>({name,houseCusps:cusps,calcProfile:{instant:'2026-10-20T12:00:00Z',dateTime:'2026-10-20T06:00',timeZone:'America/Denver',location:'Salt Lake City, Utah, United States',latitude:40.76,longitude:-111.89,houseSystem:'porphyry',houseCusps:cusps},placements:Object.fromEntries(Object.entries({...placements,Descendant:348,'Medium Coeli':72,'Imum Coeli':252}).map(([name,longitude])=>[name,{name,longitude}]))});
 const a=sky('Fixture A',{Sun:196,Moon:118,Ascendant:168,Venus:169.8,Mars:169.2,Mercury:185,Pluto:195.8,Jupiter:307,Saturn:235,Uranus:254,Neptune:271});
 const b=sky('Fixture B',{Sun:169,Moon:195,Mercury:196,Ascendant:168,Venus:235,Mars:118,Jupiter:307,Saturn:254,Uranus:271,Neptune:285,Pluto:304});
 const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})});
