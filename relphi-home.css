@@ -1,0 +1,48 @@
+/* Landing page only. Shared navigation, typography and book search remain owned
+   by the existing site shell and the Book of Symbols respectively. */
+html body.relphi-home{background:#fffdf9;color:#171717}
+.relphi-home .relphi-home-main{box-sizing:border-box;width:min(1100px,100% - 2.5rem);max-width:none;margin:0 auto;padding:5.5rem 0 2.5rem;text-align:left}
+.relphi-home .home-intro{max-width:800px;margin:0 auto 3.25rem;text-align:center}
+.relphi-home .home-contrast{display:flex;justify-content:center;gap:12px;margin-bottom:1.15rem}
+.relphi-home .home-contrast span{width:15px;height:15px;border-radius:50%;background:#111}
+.relphi-home .home-contrast span+span{background:#dc1f18}
+.relphi-home .home-intro h1{font-size:clamp(2.5rem,6vw,5.3rem);line-height:1.05;letter-spacing:-.055em;margin:0;color:#171717}
+.relphi-home .home-intro h1 span{color:#c41e17}
+.relphi-home .home-lede{font:clamp(1.1rem,2.2vw,1.45rem)/1.45 Georgia,serif;color:#4a4039;max-width:37rem;margin:.85rem auto 1.8rem}
+.relphi-home .home-search{max-width:620px;margin:auto;text-align:left}
+.relphi-home .home-search label{display:block;font-size:.88rem;font-weight:700;margin:0 0 .5rem}
+.relphi-home .home-search-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem}
+.relphi-home .home-search input,.relphi-home .home-search button{font:inherit;box-sizing:border-box;min-height:48px;border-radius:.65rem}
+.relphi-home .home-search input{width:100%;min-width:0;padding:.7rem .85rem;border:1px solid #a9a39a;background:white;color:#171717}
+.relphi-home .home-search button{border:1px solid #b31912;background:#c41e17;color:#fff;font-weight:750;padding:.65rem 1rem;cursor:pointer}
+.relphi-home .home-search button:hover{background:#a91b15}
+.relphi-home .home-collections{display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem .5rem;margin:1rem auto 0;max-width:650px}
+.relphi-home .home-collections a{display:inline-flex;align-items:center;min-height:36px;padding:.2rem .65rem;border:1px solid #d9d2c9;border-radius:999px;text-decoration:none;color:#28231f;font-size:.82rem;background:#fff}
+.relphi-home .home-collections a:hover{border-color:#c41e17;color:#c41e17}
+.relphi-home .home-section-heading{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;margin-bottom:.9rem}
+.relphi-home .home-section-heading h2,.relphi-home .home-learn h2{font-size:1.35rem;line-height:1.2;margin:0;color:#171717}
+.relphi-home .home-section-heading a,.relphi-home .home-learn a,.relphi-home .home-footer-links a{color:#a91b15;text-decoration:underline;text-underline-offset:3px;font-size:.88rem}
+.relphi-home .home-instrument-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.85rem}
+.relphi-home .home-instrument{box-sizing:border-box;display:flex;flex-direction:column;min-width:0;gap:.65rem;padding:1.2rem 1.1rem;border:1px solid #d9d2c9;border-radius:1rem;background:#fff;text-decoration:none;color:#171717}
+.relphi-home .home-instrument:hover{border-color:#c41e17;background:#fffaf6}
+.relphi-home .home-instrument h3{font-size:1.15rem;line-height:1.2;letter-spacing:-.02em;margin:0;color:inherit}
+.relphi-home .home-instrument p{font-size:.87rem;line-height:1.55;color:#534b44;margin:0 0 .35rem}
+.relphi-home .home-open{display:flex;align-items:center;justify-content:space-between;gap:.4rem;font-size:.79rem;font-weight:750;margin-top:auto;color:#a91b15}
+.relphi-home .home-tool-mark{width:44px;height:44px;position:relative;color:#171717;flex:none}
+.relphi-home .home-tool-mark i{position:absolute;display:block;box-sizing:border-box}
+.relphi-home .home-mark-cards i{width:20px;height:29px;border:1.5px solid currentColor;border-radius:3px;top:7px;left:12px;background:white}
+.relphi-home .home-mark-cards i:first-child{transform:translateX(-8px) rotate(-13deg)}
+.relphi-home .home-mark-cards i:last-child{transform:translateX(8px) rotate(13deg);border-color:#c41e17}
+.relphi-home .home-mark-book i{width:17px;height:29px;border:1.5px solid currentColor;border-radius:4px 1px 0 3px;left:4px;top:7px;transform:skewY(7deg)}
+.relphi-home .home-mark-book i:last-child{left:22px;transform:skewY(-7deg);border-radius:1px 4px 3px 0;border-color:#c41e17}
+.relphi-home .home-mark-sky i:first-child,.relphi-home .home-mark-time i:first-child{inset:4px;border:1.5px solid currentColor;border-radius:50%}
+.relphi-home .home-mark-sky i:last-child{inset:12px;border:1.5px solid #c41e17;transform:rotate(45deg)}
+.relphi-home .home-mark-time i:last-child{width:14px;height:15px;top:8px;left:21px;border-left:1.5px solid #c41e17;border-bottom:1.5px solid #c41e17}
+.relphi-home .home-learn{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;border-top:1px solid #d9d2c9;margin-top:2rem;padding-top:1.3rem}
+.relphi-home .home-learn p{margin:.4rem 0 0;font-size:.9rem;color:#534b44}
+.relphi-home .home-learn nav,.relphi-home .home-footer-links{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem 1rem}
+.relphi-home .home-footer-links{margin-top:.9rem}
+.relphi-home .home-sacred-note{font-size:.75rem;margin:.6rem auto 0;color:#534b44}
+.relphi-home :focus-visible{outline:2px solid #a91b15;outline-offset:3px}
+@media(max-width:850px){.relphi-home .home-instrument-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.relphi-home .home-intro{margin-bottom:2.4rem}}
+@media(max-width:420px){.relphi-home .relphi-home-main{width:calc(100% - 1.5rem);padding-top:5rem}.relphi-home .home-instrument-grid{grid-template-columns:1fr}.relphi-home .home-instrument{padding:1rem;gap:.45rem}.relphi-home .home-lede{margin-bottom:1.2rem}}
