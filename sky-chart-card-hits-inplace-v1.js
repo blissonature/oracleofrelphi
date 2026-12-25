@@ -222,6 +222,7 @@ function makeDecanRow(node,sign){
   const copy=document.createElement('div');copy.className='sky-card-house-detail-copy';
   const card=document.createElement('span');card.className='sky-card-house-detail-card-name';card.textContent=label;copy.appendChild(card);
   const meta=document.createElement('span');meta.className='sky-card-house-decan-meta';meta.textContent=decan>=0?`${decan*10}–${decan*10+10}° ${signName}${hits>1?` ×${hits}`:''}`:signName;copy.appendChild(meta);
+  const placements=node.querySelector(':scope > .sky-card-house-decan-placements');if(placements)copy.appendChild(placements);
   if(lord){
     const face=document.createElement('div');face.className='sky-card-house-face';face.dataset.cardHouseProgressiveGroup='true';
     const faceLine=document.createElement('div');faceLine.className='sky-card-house-face-line';
