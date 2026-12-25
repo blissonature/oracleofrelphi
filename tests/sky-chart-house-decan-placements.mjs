@@ -2,8 +2,8 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 
-const cusps=[168,196,225,257,288,316,348,16,45,77,108,136];
-const sky=(name,placements)=>({name,houseCusps:cusps,calcProfile:{instant:'2026-10-20T12:00:00Z',dateTime:'2026-10-20T06:00',timeZone:'America/Denver',location:'Salt Lake City, Utah, United States',latitude:40.76,longitude:-111.89,houseSystem:'porphyry',houseCusps:cusps},placements:Object.fromEntries(Object.entries(placements).map(([name,longitude])=>[name,{name,longitude}]))});
+const cusps=[168,196,224,252,284,316,348,16,44,72,104,136];
+const sky=(name,placements)=>({name,houseCusps:cusps,calcProfile:{instant:'2026-10-20T12:00:00Z',dateTime:'2026-10-20T06:00',timeZone:'America/Denver',location:'Salt Lake City, Utah, United States',latitude:40.76,longitude:-111.89,houseSystem:'porphyry',houseCusps:cusps},placements:Object.fromEntries(Object.entries({...placements,Descendant:348,'Medium Coeli':72,'Imum Coeli':252}).map(([name,longitude])=>[name,{name,longitude}]))});
 const a=sky('Fixture A',{Sun:196,Moon:118,Ascendant:168,Venus:169.8,Mars:169.2,Mercury:185,Pluto:195.8,Jupiter:307,Saturn:235,Uranus:254,Neptune:271});
 const b=sky('Fixture B',{Sun:169,Moon:195,Mercury:196,Ascendant:168,Venus:235,Mars:118,Jupiter:307,Saturn:254,Uranus:271,Neptune:285,Pluto:304});
 const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})});
@@ -44,6 +44,16 @@ try{
    await open(2);
    const second=await getRows(2);
    assert.ok(second.find(r=>r.range.startsWith('10–20° Libra')).placements.some(p=>p.id===(slot==='A'?'sun':'mercury')));
+   // Each angle must render the registry's letter glyph, not just a populated row.
+   for(const [number,id] of [[1,'asc'],[4,'ic'],[7,'dsc'],[10,'mc']]){
+    await open(number);
+    const glyph=house(number).locator('[data-house-decan-placement] .relphi-glyph-'+id);
+    await glyph.waitFor({state:'visible'});
+    const ink=await glyph.evaluate(node=>({text:node.textContent,visible:getComputedStyle(node).visibility==='visible',opacity:Number(getComputedStyle(node).opacity),width:node.getBoundingClientRect().width,height:node.getBoundingClientRect().height}));
+    assert.equal(ink.text,{asc:'Asc',ic:'IC',dsc:'Dsc',mc:'MC'}[id]);
+    assert.ok(ink.visible&&ink.opacity>0&&ink.width>0&&ink.height>0,slot+' '+id+' has visible canonical glyph ink');
+    console.log(width,slot,'House '+number,id,JSON.stringify(ink));
+   }
    await open(1);
    assert.deepEqual(await getRows(1),rows,'Reopening restores identical hit identities');
   }
