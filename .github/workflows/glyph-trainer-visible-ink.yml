@@ -1,0 +1,26 @@
+name: Glyph Trainer visible canonical ink
+on:
+  pull_request:
+    paths:
+      - glyphs.html
+      - glyph-trainer.css
+      - glyph-trainer-v2.js
+      - relphi-glyph-*.js
+      - tests/glyph-trainer-visible-ink.mjs
+      - .github/workflows/glyph-trainer-visible-ink.yml
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - run: npm install --no-save playwright@1.55.0
+      - run: npx playwright install --with-deps chromium
+      - name: Verify contrasting ink in the actual Trainer
+        run: |
+          python3 -m http.server 8000 >/tmp/relphi-glyph-trainer-server.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/glyphs.html >/dev/null && break; sleep 1; done
+          node tests/glyph-trainer-visible-ink.mjs
