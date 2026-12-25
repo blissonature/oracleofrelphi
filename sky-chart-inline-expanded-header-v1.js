@@ -36,7 +36,7 @@ function installStyle(){
     .sky-foundation-relationship-row.is-inline-expanded .inline-rel-tile-copy{
       appearance:none;
       position:static;
-      grid-column:1/-1;
+      grid-column:4;
       grid-row:1;
       justify-self:end;
       align-self:start;
@@ -155,6 +155,7 @@ function installStyle(){
     }
     .sky-foundation-relationship-row.is-inline-expanded .inline-rel-progressive-strip{
       gap:5px!important;
+      grid-template-columns:minmax(0,1fr) minmax(86px,.72fr) minmax(0,1fr) auto;
     }
     .sky-foundation-relationship-glyph[data-sky-rx="true"]{position:relative}
     .sky-foundation-relationship-glyph[data-sky-rx-owner="A"]{color:#c9211e}
@@ -170,6 +171,10 @@ function installStyle(){
       #skyFoundationRelationshipList:has(> .sky-foundation-relationship-row.is-inline-expanded){
         max-height:none!important;
       }
+      .sky-foundation-relationship-row.is-inline-expanded:not([data-learn-relationship="true"]) .inline-rel-progressive-strip{grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr)}
+      .sky-foundation-relationship-row.is-inline-expanded:not([data-learn-relationship="true"]) .inline-rel-progressive-side{grid-column:1/-1}
+      .sky-foundation-relationship-row.is-inline-expanded:not([data-learn-relationship="true"]) .inline-rel-progressive-strip>[data-inline-progressive-token="aspect"]{grid-column:2}
+      .sky-foundation-relationship-row.is-inline-expanded:not([data-learn-relationship="true"]) .inline-rel-tile-copy{grid-column:3;grid-row:2}
       .sky-foundation-relationship-row.is-inline-expanded .sky-foundation-relationship-symbol-pair{gap:2px!important}
     }
   `;document.head.appendChild(style);
@@ -193,6 +198,8 @@ function normalizeTiming(row){
   const slot=row.querySelector(':scope>[data-inline-relationship-timing]')||
     detail?.querySelector('[data-inline-relationship-timing]');
   if(slot&&aspect&&slot.parentElement!==aspect)aspect.appendChild(slot);
+  const strip=aspect?.parentElement,button=detail?.querySelector('.inline-rel-tile-copy');
+  if(strip&&button&&button.parentElement!==strip)strip.appendChild(button);
 }
 function markRetrograde(row){
   for(const side of ['left','right']){
