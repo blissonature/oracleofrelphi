@@ -57,7 +57,7 @@
     ['asc','Ascendant',['asc','ascendant','rising','ac'],null,1,0,0,'Asc','letter','700'],
     ['dsc','Descendant',['dsc','descendant','dc'],null,1,0,0,'Dsc','letter','700'],
     ['mc','Midheaven',['mc','midheaven'],null,1,0,0,'MC','letter','700'],
-    ['ic','Imum Coeli',['ic','imum coeli','imumcoeli'],null,1,0,0,'IC','letter','700'],
+    ['ic','Imum Coeli',['ic','imum coeli','imumcoeli','imum-coeli','i-c','i.c.','imum caeli','imum-caeli'],null,1,0,0,'IC','letter','700'],
     ['hebrew-aleph','Aleph',['aleph','alef','א'],null,1,0,0,'א','hebrew-letter','600'],
     ['hebrew-beth','Beth',['beth','bet','beit','ב'],null,1,0,0,'ב','hebrew-letter','600'],
     ['hebrew-gimel','Gimel',['gimel','gimmel','ג'],null,1,0,0,'ג','hebrew-letter','600'],
@@ -106,6 +106,8 @@
     ['greek-omega','Omega',['omega','Ω','ω'],null,1,0,0,'Ω','greek-letter','600']
   ].map(([id,name,aliases,asset,scale,dx,dy,fallback,fitMode,fontWeight]) => ({ id,name,aliases,asset,scale,dx,dy,fallback,fitMode,fontWeight }));
 
+  const publicNames = { ic: [{name:'i.c.',comment:'Abbreviation of Imum Coeli.'},{name:'Imum Caeli',comment:'Alternative Latin spelling; bottom of the heavens.'}] };
+  entries.forEach(entry => { entry.publicSynonyms = publicNames[entry.id] || []; });
   const byId = new Map(entries.map(entry => [entry.id, entry]));
   const aliases = new Map();
   const normalize = value => String(value || '').replace(/[\uFE0E\uFE0F]/g, '').trim().toLowerCase();
