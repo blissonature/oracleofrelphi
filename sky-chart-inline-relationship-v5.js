@@ -119,7 +119,7 @@ function serializeExpandedRelationship(row,rel){
   return lines.join('\n');
 }
 function bindInlineTileCopy(row,detail,rel){
-  let button=detail.querySelector(':scope>.inline-rel-tile-copy');
+  let button=detail.querySelector('.inline-rel-tile-copy');
   if(!button){
     button=document.createElement('button');
     button.type='button';

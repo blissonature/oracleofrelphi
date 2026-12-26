@@ -615,9 +615,14 @@
   }
   function rowMarksNode(node,state){return node.dataset.focusPiece==='aspect'&&rowLineMatches(node,state)}
   let relationshipFilterViewportKey='';
+  let previewViewport=null;
   function applyState(){
     const rulerPreview=hoverState?.kind==='ruler'?hoverState:null;
-    const focusState=lockedState||(!rowLockedState&&!rulerPreview&&hoverState),aspectFocus=focusState?.kind==='aspect',filterState=aspectFocus?null:focusState,filterKeep=keepSets(focusState),rowState=rowLockedState||rowHoverState,wheelFocus=hoverState||(!rowState?focusState:null),wheelKeep=hoverState?keepSets(hoverState):filterKeep,wheelState=wheelFocus||rowState,wheel=document.querySelector('#skyFoundationWheelMount > .sky-foundation-wheel');
+    const placementPreview=hoverState?.kind==='placement'&&!wheelOnlyExternal?hoverState:null;
+    const results=document.getElementById('skyFoundationResults');
+    if(placementPreview&&results&&!previewViewport){previewViewport={node:results,height:results.style.height,overflow:results.style.overflow};results.style.height=results.getBoundingClientRect().height+'px';results.style.overflow='auto'}
+    else if(!placementPreview&&previewViewport){previewViewport.node.style.height=previewViewport.height;previewViewport.node.style.overflow=previewViewport.overflow;previewViewport=null}
+    const focusState=placementPreview||lockedState||(!rowLockedState&&!rulerPreview&&hoverState),aspectFocus=focusState?.kind==='aspect',filterState=aspectFocus?null:focusState,filterKeep=keepSets(focusState),rowState=rowLockedState||rowHoverState,wheelFocus=hoverState||(!rowState?focusState:null),wheelKeep=hoverState?keepSets(hoverState):filterKeep,wheelState=wheelFocus||rowState,wheel=document.querySelector('#skyFoundationWheelMount > .sky-foundation-wheel');
     if(wheel){
       wheel.classList.toggle('has-isolation',!!wheelState);
       wheel.classList.toggle('has-locked-isolation',!!(lockedState||rowLockedState));
@@ -634,7 +639,7 @@
     window.dispatchEvent(new CustomEvent('relphi:sky-wheel-focus-projected',{detail:{state:wheelFocus?{...wheelFocus,mode:hoverState?'hover':'selected'}:null}}));
     // A ruler hover previews the wheel only; the click lock owns the expanded
     // tile and the Relationships list, including when previewing another ruler.
-    if(rulerPreview||hoverState&&(lockedState||rowLockedState))return;
+    if(rulerPreview||hoverState&&!placementPreview&&(lockedState||rowLockedState))return;
     updateLearnCore(lockedState);
     if(wheelOnlyExternal)return;
     ['A','B'].forEach(slot=>{const panel=document.getElementById(slot==='A'?'skyFoundationA':'skyFoundationB');if(!panel)return;panel.classList.toggle('has-ledger-isolation',!!filterState);panel.querySelectorAll('.sky-foundation-row[data-placement]').forEach(row=>{row.classList.toggle('is-kept',!!filterState&&filterKeep.placements.has(`${slot}:${row.dataset.placement}`));const selected=!!lockedState&&matchesNode(row,lockedState);
@@ -649,12 +654,12 @@
     // Preserve source eligibility and DOM rows; clearing the lock restores them.
     document.querySelectorAll('.sky-foundation-relationship-row:not([data-configuration-aspect])').forEach(row=>{
       const matches=!filterState||rowMatchesState(row,filterState,filterKeep.houseKeys);
-      const temporarilyExcluded=!!lockedState&&!rowMatchesState(row,lockedState,filterKeep.houseKeys);
+      const temporarilyExcluded=!!(placementPreview||lockedState)&&!matches;
       row.classList.toggle('is-wheel-dimmed',!!filterState&&!matches);
       row.classList.toggle('is-wheel-selection-excluded',temporarilyExcluded);
       if(rowEligibleForWheel(row)){
-        row.hidden=false;
-        row.setAttribute('aria-hidden',temporarilyExcluded?'true':'false');
+        if(row.hidden)row.hidden=false;
+        const aria=temporarilyExcluded?'true':'false';if(row.getAttribute('aria-hidden')!==aria)row.setAttribute('aria-hidden',aria);
       }
     });
     const allRows=[...document.querySelectorAll('#skyFoundationRelationshipList>.sky-foundation-relationship-row[data-relation-index]')];
@@ -669,20 +674,20 @@
     // This label represents the list the user can actually inspect, not the
     // pre-selection total. Hover is preview-only and never changes the count.
     const visibleCount=allRows.filter(row=>rowEligibleForWheel(row)&&!row.hidden&&
-      (!lockedState||!row.classList.contains('is-wheel-selection-excluded'))).length;
+      (!placementPreview&&!lockedState||!row.classList.contains('is-wheel-selection-excluded'))).length;
     const count=document.getElementById('skyFoundationRelationshipCount'),
       empty=document.getElementById('skyFoundationRelationshipEmpty'),
       clear=document.getElementById('skyFoundationClearIsolation');
     if(count&&!window.RelphiSkyStartupMode?.usesSignAspects?.()){
-      count.textContent=String(visibleCount);
+      if(count.textContent!==String(visibleCount))count.textContent=String(visibleCount);
       count.dataset.matchCount=String(visibleCount);
       count.dataset.countLabel='matches';
       count.setAttribute('aria-label',visibleCount+' matching aspects');
     }
-    if(empty&&!window.RelphiSkyStartupMode?.usesSignAspects?.())empty.hidden=visibleCount!==0;
+    if(empty&&!window.RelphiSkyStartupMode?.usesSignAspects?.()&&empty.hidden!==(visibleCount!==0))empty.hidden=visibleCount!==0;
     if(clear)clear.hidden=!(lockedState||rowLockedState);
     const relationshipIndexes=focusState?.kind==='aspect'?Array.from(filterKeep.matched):filterState?Array.from(filterKeep.matched):allRows.map(row=>String(row.dataset.relationIndex||'')).filter(Boolean);
-    window.dispatchEvent(new CustomEvent('relphi:sky-foundation-filter-changed',{detail:{state:focusState?{...focusState,mode:lockedState?'selected':'hover'}:null,origin:lockedState&&selectionOrigin?{...selectionOrigin}:null,relationshipIndexes}}));
+    window.dispatchEvent(new CustomEvent('relphi:sky-foundation-filter-changed',{detail:{state:focusState?{...focusState,mode:placementPreview?'hover':lockedState?'selected':'hover'}:null,origin:lockedState&&selectionOrigin?{...selectionOrigin}:null,relationshipIndexes}}));
   }
   function distanceToSegment(x,y,a,b){const dx=b.x-a.x,dy=b.y-a.y,length=dx*dx+dy*dy;if(!length)return Math.hypot(x-a.x,y-a.y);const t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/length)),px=a.x+t*dx,py=a.y+t*dy;return Math.hypot(x-px,y-py)}
   // The same eligibility rule governs native SVG hits, nearest-line fallback,
@@ -1127,7 +1132,7 @@
       const node=hoverTarget(event);if(!node||node.contains(event.relatedTarget))return;
       setHover(hoverSpec(node))
     });
-    root.addEventListener('pointermove',event=>{if(event.pointerType==='touch'||event.pointerType==='pen')return;if(!event.target.closest?.('#skyFoundationWheelMount'))return;const direct=event.target.closest?.('[data-interactive]:not([data-interactive="aspect"])');if(direct)return;setHover(specFrom(nearestAspect(event)))});
+    root.addEventListener('pointermove',event=>{if(event.pointerType==='touch'||event.pointerType==='pen')return;if(!event.target.closest?.('#skyFoundationWheelMount'))return;const direct=event.target.closest?.('[data-interactive]:not([data-interactive="aspect"])');if(direct){setHover(hoverSpec(direct));return}setHover(specFrom(nearestAspect(event)))});
     root.addEventListener('pointerout',event=>{
       if(event.pointerType==='touch'||event.pointerType==='pen')return;
       const ruler=event.target.closest?.('#skyFoundationLearnCore button[data-core-ruler]');
@@ -1136,7 +1141,10 @@
       if(row)return;
       const mount=event.target.closest?.('#skyFoundationWheelMount');
       if(mount&&!mount.contains(event.relatedTarget)){setHover(null);return}
-      const node=hoverTarget(event);if(!node||node.contains(event.relatedTarget))return;setHover(null)
+      const node=hoverTarget(event);if(!node||node.contains(event.relatedTarget))return;
+      const nextNode=event.relatedTarget?.closest?.('[data-interactive]');
+      if(mount&&nextNode&&mount.contains(nextNode)){setHover(hoverSpec(nextNode));return}
+      setHover(null)
     });
     root.addEventListener('focusin',event=>{
       const row=event.target.closest?.('.sky-foundation-relationship-row[data-relation-index]');
