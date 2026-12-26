@@ -1132,7 +1132,7 @@
       const node=hoverTarget(event);if(!node||node.contains(event.relatedTarget))return;
       setHover(hoverSpec(node))
     });
-    root.addEventListener('pointermove',event=>{if(event.pointerType==='touch'||event.pointerType==='pen')return;if(!event.target.closest?.('#skyFoundationWheelMount'))return;const direct=event.target.closest?.('[data-interactive]:not([data-interactive="aspect"])');if(direct)return;setHover(specFrom(nearestAspect(event)))});
+    root.addEventListener('pointermove',event=>{if(event.pointerType==='touch'||event.pointerType==='pen')return;if(!event.target.closest?.('#skyFoundationWheelMount'))return;const direct=event.target.closest?.('[data-interactive]:not([data-interactive="aspect"])');if(direct){setHover(hoverSpec(direct));return}setHover(specFrom(nearestAspect(event)))});
     root.addEventListener('pointerout',event=>{
       if(event.pointerType==='touch'||event.pointerType==='pen')return;
       const ruler=event.target.closest?.('#skyFoundationLearnCore button[data-core-ruler]');
@@ -1141,7 +1141,10 @@
       if(row)return;
       const mount=event.target.closest?.('#skyFoundationWheelMount');
       if(mount&&!mount.contains(event.relatedTarget)){setHover(null);return}
-      const node=hoverTarget(event);if(!node||node.contains(event.relatedTarget))return;setHover(null)
+      const node=hoverTarget(event);if(!node||node.contains(event.relatedTarget))return;
+      const nextNode=event.relatedTarget?.closest?.('[data-interactive]');
+      if(mount&&nextNode&&mount.contains(nextNode)){setHover(hoverSpec(nextNode));return}
+      setHover(null)
     });
     root.addEventListener('focusin',event=>{
       const row=event.target.closest?.('.sky-foundation-relationship-row[data-relation-index]');
