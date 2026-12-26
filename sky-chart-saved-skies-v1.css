@@ -56,7 +56,9 @@
   position:fixed;
   z-index:12000;
   display:grid;
-  grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-rows:none;
+  grid-auto-rows:max-content;
+  align-content:start;
   overflow:hidden;
   box-sizing:border-box;
   border:1px solid rgba(31,27,24,.2);
@@ -87,7 +89,9 @@
 }
 .sky-saved-popover-head button:hover,.sky-saved-popover-head button:focus-visible{outline:none;background:#e9e2da;color:#1f1b18}
 
-.sky-saved-list{overflow:auto;overscroll-behavior:contain;padding:6px}
+.sky-saved-skies-popover:has(>.sky-saved-list){display:flex;flex-direction:column}
+.sky-saved-skies-popover:has(>.sky-saved-list)>:not(.sky-saved-list){flex:0 0 auto}
+.sky-saved-list{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:6px}
 .sky-saved-empty{margin:0;padding:20px 12px;color:#756c64;text-align:center;font:650 .68rem/1.35 system-ui,sans-serif}
 
 /* The top Saved Skies commands use the same rounded secondary-button language as
