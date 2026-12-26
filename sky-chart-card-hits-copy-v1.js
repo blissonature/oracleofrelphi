@@ -24,6 +24,7 @@
     const style=document.createElement('style');
     style.id='skyCardHitsCopyV1Styles';
     style.textContent=`
+      .sky-card-hits-structure-tabs>.sky-card-hits-copy-all{flex:0 0 auto;align-self:center;margin-inline-start:.25rem}
       .sky-card-hits-tab-header{flex-wrap:wrap!important}
       .sky-card-hits-copy-all{appearance:none;border:1px solid rgba(31,27,24,.18);border-radius:999px;background:#fff;color:#241f1b;padding:.4rem .62rem;font:850 .62rem/1 system-ui,sans-serif;white-space:nowrap;cursor:pointer}
       .sky-card-hits-copy-all:hover,.sky-card-hits-copy-all:focus-visible{background:#f4efe8;border-color:rgba(31,27,24,.38);outline:none}
@@ -86,6 +87,52 @@
     return chunks.join('\n\n\n');
   }
 
+  function field(node,selector){return (node?.querySelector(selector)?.textContent||'').replace(/\s+/g,' ').trim()}
+  function markdownForHouses(section){
+    const lines=['# Houses',''];
+    for(const row of section.querySelectorAll('.sky-card-house-row[data-house-number]')){
+      const toggle=row.querySelector(':scope > .sky-card-house-toggle');
+      if(!toggle)continue;
+      const range=toggle.querySelector('.sky-card-house-toggle-range')?.getAttribute('aria-label')||'';
+      const count=Number(row.dataset.houseHitCount)||0;
+      lines.push('## House '+row.dataset.houseNumber+' — '+range+' · '+count+' '+(count===1?'hit':'hits'),'');
+      const meaning=field(row,'.sky-card-house-meaning [data-card-house-progressive-referent]');
+      if(meaning)lines.push(meaning,'');
+      for(const span of row.querySelectorAll('.sky-card-house-span')){
+        const heading=span.getAttribute('aria-label')?.split(': ')[0]||span.dataset.houseSignSpan;
+        lines.push('### '+heading);
+        for(const detail of span.querySelectorAll('.sky-card-house-detail-row')){
+          const role=detail.dataset.cardHouseDetailRole;
+          const card=field(detail,'.sky-card-house-detail-card-name');
+          if(role==='decan'){
+            const meta=field(detail,'.sky-card-house-decan-meta');
+            const range=meta.match(/\d+\s*[–-]\s*\d+°/)?.[0]||'';
+            const sign=span.dataset.houseSignSpan||'';
+            const placements=[...detail.querySelectorAll('.sky-card-house-decan-placement')];
+            lines.push('- Decan: '+card+' · '+range+' '+sign.replace(/^./,c=>c.toUpperCase())+' · '+placements.length+' '+(placements.length===1?'hit':'hits'));
+            for(const p of placements)lines.push('  - '+field(p,'.sky-card-house-decan-placement-name')+' · '+field(p,'.sky-card-house-decan-placement-coordinate'));
+            const lord=field(detail,'.sky-card-house-face-name'),meaning=field(detail,'[data-card-house-progressive-referent]');
+            if(lord)lines.push('  - Face lord: '+lord+(meaning?' — '+meaning:''));
+          }else{
+            const name=field(detail,'[data-card-house-progressive-name]'),meaning=field(detail,'[data-card-house-progressive-referent]');
+            lines.push('- '+(role==='ruler'?'Ruler':'Sign')+': '+name+(card?' · '+card:'')+(meaning?' — '+meaning:''));
+          }
+        }
+        if(span.querySelector('.sky-card-house-no-placements'))lines.push('- Decan hits: No placements');
+        lines.push('');
+      }
+    }
+    return lines.join('\n').trim();
+  }
+  async function copyHouses(button){
+    const text=markdownForHouses(button.closest('.sky-card-hits-structure'));
+    try{await writeClipboard(text);setCopied(button)}catch(error){console.error('[Sky Chart] Houses copy failed',error);button.textContent='Copy failed';setTimeout(()=>{if(button.isConnected)button.textContent=COPY_LABEL},1600)}
+  }
+  function installHousesButton(section){
+    const header=section.querySelector('.sky-card-hits-structure-tabs');
+    if(!header||!section.querySelector('.sky-card-house-toggle')||header.querySelector('[data-copy-houses]'))return;
+    const button=document.createElement('button');button.type='button';button.className='sky-card-hits-copy-all';button.dataset.copyHouses='true';button.textContent=COPY_LABEL;button.setAttribute('aria-label','Copy all Houses and decan hits');header.append(button);
+  }
   async function writeClipboard(text){
     if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);return}
     const area=document.createElement('textarea');
@@ -129,13 +176,14 @@
 
   function hydrate(){
     document.querySelectorAll('.sky-card-hits-tab[data-card-hits-slot]').forEach(installButton);
+    document.querySelectorAll('.sky-card-hits-structure').forEach(installHousesButton);
   }
 
   function start(){
     installStyles();hydrate();
     const root=document.getElementById('skyFoundationRoot')||document.body;
     observer=new MutationObserver(()=>hydrate());observer.observe(root,{childList:true,subtree:true});
-    document.addEventListener('click',event=>{const button=event.target.closest('[data-copy-all-card-hits]');if(button){event.preventDefault();event.stopPropagation();copyAll(button)}},false);
+    document.addEventListener('click',event=>{const houses=event.target.closest('[data-copy-houses]');if(houses){event.preventDefault();event.stopPropagation();void copyHouses(houses);return}const button=event.target.closest('[data-copy-all-card-hits]');if(button){event.preventDefault();event.stopPropagation();copyAll(button)}},false);
   }
 
   document.readyState==='loading'?document.addEventListener('DOMContentLoaded',start,{once:true}):start();
