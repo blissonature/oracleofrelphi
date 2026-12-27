@@ -4212,6 +4212,7 @@
     });
   }
   function currentCards() {
+    if ($('bookSearch') && state.mode === 'search' && state.linkedCardId && !state.cardFilters.length) return [cardById(state.linkedCardId)].filter(Boolean);
     if (state.mode === 'connectedDecans') {
       const ids = new Set((window.RelphiSkyConnector?.tarotActivations?.() || []).filter(entry => entry.hits.some(hit => hit.kind === 'decan-card')).map(entry => entry.cardId));
       return sortCardsForDisplay(cards.filter(card => card.card_type === 'Pip' && ids.has(card.card_id)).filter(passesCardFilters));
