@@ -47,14 +47,14 @@ function housed(list,c){return list.map(r=>r.house?r:{...r,house:houseFor(r.valu
 function ruledHouses(ruler,c){if(!c)return[];return c.map((lon,i)=>({house:i+1,signIndex:Math.floor(norm(lon)/30),sign:SIGNS[Math.floor(norm(lon)/30)]})).filter(x=>SIGN_RULERS[x.signIndex]===ruler)}
 function ruledPlacements(ruler,list){return list.filter(r=>SIGN_RULERS[r.signIndex]===ruler)}
 function signRuler(sign){const index=SIGNS.findIndex(s=>s.toLowerCase()===String(sign).toLowerCase());return SIGN_RULERS[index]||''}
-function rulerDetails(ruler,list,c){return {signs:RULER_SIGNS[ruler]||[],houses:ruledHouses(ruler,c),placements:ruledPlacements(ruler,list),pr:planetRecord(list,ruler),card:planetCard(ruler)}}
+function rulerDetails(ruler,list,c){const houses=ruledHouses(ruler,c),houseNumbers=new Set(houses.map(h=>h.house));return {signs:RULER_SIGNS[ruler]||[],houses,placements:ruledPlacements(ruler,list),housePlacements:list.filter(r=>houseNumbers.has(r.house)),pr:planetRecord(list,ruler),card:planetCard(ruler)}}
 function rulerSnapshot(slot){
   const p=read(slot);if(!p)return null;
   const base=records(p),unknown=profile(p).timeUnknown===true,c=unknown?null:cusps(p,base),list=housed(base,c),chart=unknown?'':chartRuler(list);
   const forCopy=r=>({name:r.body,coordinate:placementCoord(r),house:unknown?null:r.house});
   return {chart,unknown,rulers:[...(chart?[chart]:[]),...RULERS.filter(r=>r!==chart)].map(ruler=>{
-    const {signs,houses,placements,pr,card}=rulerDetails(ruler,list,c);
-    return {ruler,card:cardName(card),position:pr?forCopy(pr):null,signs,houses,placements:placements.map(forCopy)};
+    const {signs,houses,placements,housePlacements,pr,card}=rulerDetails(ruler,list,c);
+    return {ruler,card:cardName(card),position:pr?forCopy(pr):null,signs,houses,placements:placements.map(forCopy),housePlacements:housePlacements.map(forCopy)};
   })};
 }
 function coord(r){return`${r.degree}°${String(r.minute).padStart(2,'0')}′ ${r.sign}${r.house?` · H${r.house}`:''}`}
@@ -100,14 +100,16 @@ function relationshipMatchedRadius(host){
 }
 function hydrateHouseGlyphs(scope){
   const registry=window.RelphiGlyphRegistry,component=window.RelphiGlyphComponent;if(!registry||!component?.createBubble||!scope?.querySelectorAll)return;
-  scope.querySelectorAll('[data-relphi-house-glyph]').forEach(host=>{
-    if(host.dataset.relphiHouseGlyphHydrated==='true')return;
-    const id=host.dataset.relphiHouseGlyph,entry=registry.get?.(id)||registry.resolve?.(id);if(!entry)return;
+  const pending=[...scope.querySelectorAll('[data-relphi-house-glyph]')].filter(host=>host.dataset.relphiHouseGlyphHydrated!=='true').map(host=>{
+    const id=host.dataset.relphiHouseGlyph,entry=registry.get?.(id)||registry.resolve?.(id),inscribed=host.dataset.inscribed==='true';
+    return {host,entry,inscribed,radius:inscribed?RELATIONSHIP_GLYPH_RADIUS:relationshipMatchedRadius(host)};
+  });
+  pending.forEach(({host,entry,inscribed,radius})=>{
+    if(!entry)return;
     host.dataset.relphiHouseGlyphHydrated='true';host.replaceChildren();
-    const inscribed=host.dataset.inscribed==='true';
     const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox',inscribed?'-21 -21 42 42':'-32 -32 64 64');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');host.appendChild(svg);
     try{
-      const bubble=component.createBubble(svg,entry.id,{radius:inscribed?RELATIONSHIP_GLYPH_RADIUS:relationshipMatchedRadius(host),padding:1,color:host.dataset.relphiHouseGlyphColor||'#111111',fill:'#ffffff'});
+      const bubble=component.createBubble(svg,entry.id,{radius,padding:1,color:host.dataset.relphiHouseGlyphColor||'#111111',fill:'#ffffff'});
       if(!inscribed&&bubble.circle){bubble.circle.style.opacity='0';bubble.circle.setAttribute('aria-hidden','true')}
       Promise.resolve(bubble.ready).catch(error=>{host.dataset.relphiHouseGlyphHydrated='error';console.error('[Sky Chart] Canonical House Card Hits glyph failed',entry.id,error)});
     }catch(error){host.dataset.relphiHouseGlyphHydrated='error';console.error('[Sky Chart] Canonical House Card Hits glyph failed',entry.id,error)}
@@ -167,13 +169,13 @@ function rulerCard(p,list,chart,active=false){const card=planetCard(p),record=pl
 function list(items,empty='None',className=''){return`<ul class="sky-card-ruler-list${className?' '+className:''}">${(items.length?items:[`<span class="sky-card-ruler-empty">${esc(empty)}</span>`]).map(x=>`<li>${x}</li>`).join('')}</ul>`}
 function placementCoord(r){return`${r.degree}°${String(r.minute).padStart(2,'0')}′ ${r.sign}`}
 function rulerDetail(slot,ruler,p,listRecords,c,template,art,selectedSign=null){
-  const {signs,houses,placements,pr,card}=rulerDetails(ruler,listRecords,c);
+  const {signs,houses,placements,housePlacements,pr,card}=rulerDetails(ruler,listRecords,c);
   const focusColor=pr?fingerprintColor(pr.signIndex):'#655d56';
   const signItems=signs.map(s=>{const i=SIGNS.indexOf(s),color=fingerprintColor(i);return`<span class="sky-card-ruler-color-bar" style="--ruler-item-color:${color}" aria-hidden="true"></span>${glyphMarkup(i)}<strong${i===selectedSign?' style="text-decoration:underline" aria-current="true"':''}>${esc(s)}</strong>`});
   const houseItems=houses.map(x=>`<span class="sky-card-ruler-color-bar" style="--ruler-item-color:${fingerprintColor(x.house-1)}" aria-hidden="true"></span>${houseMedallionMarkup(x.house)}<span class="sky-card-ruler-house-sign">${glyphMarkup(x.signIndex)}<strong${x.signIndex===selectedSign?' style="text-decoration:underline" aria-current="true"':''}>${esc(x.sign)}</strong></span>`);
-  const placementItems=placements.map(r=>`<span class="sky-card-ruler-color-bar" style="--ruler-item-color:${fingerprintColor(r.signIndex)}" aria-hidden="true"></span><span class="sky-card-ruler-placement-main"><strong>${esc(r.body)}</strong><span>${glyphMarkup(r.signIndex)}${esc(placementCoord(r))}</span></span>${r.house?houseMedallionMarkup(r.house):''}`);
+  const placementItems=items=>items.map(r=>`<span class="sky-card-ruler-color-bar" style="--ruler-item-color:${fingerprintColor(r.signIndex)}" aria-hidden="true"></span><span class="sky-card-ruler-placement-main"><strong>${esc(r.body)}</strong><span>${glyphMarkup(r.signIndex)}${esc(placementCoord(r))}</span></span>${r.house?houseMedallionMarkup(r.house):''}`);
   const placed=pr?`<span class="sky-card-ruler-head-placement">${glyphMarkup(pr.signIndex)}<span>${esc(placementCoord(pr))}</span>${pr.house?houseMedallionMarkup(pr.house):''}</span>`:'<span class="sky-card-ruler-head-placement">Not placed</span>';
-  return`<section class="sky-card-ruler-detail" data-card-ruler-detail="${esc(ruler)}" style="--ruler-focus-color:${focusColor}">${art}<div class="sky-card-ruler-detail-body"><div class="sky-card-ruler-detail-head"><div class="sky-card-ruler-detail-title"><span class="sky-card-ruler-detail-kicker">Ruler focus</span><h4>${esc(cardName(card))} · ${esc(ruler)}</h4></div>${template?'':placed}</div><div class="sky-card-ruler-sections"><section class="sky-card-ruler-section"><h5>Signs</h5>${list(signItems,'None','sky-card-ruler-list-signs')}</section><section class="sky-card-ruler-section"><h5>Houses</h5>${list(houseItems,'None','sky-card-ruler-list-houses')}</section>${template?'':`<section class="sky-card-ruler-section"><h5>Placements</h5>${list(placementItems,'None','sky-card-ruler-list-placements')}</section>`}</div><button type="button" class="sky-card-ruler-clear" data-card-ruler-clear>Clear ruler focus</button></div></section>`}
+  return`<section class="sky-card-ruler-detail" data-card-ruler-detail="${esc(ruler)}" style="--ruler-focus-color:${focusColor}">${art}<div class="sky-card-ruler-detail-body"><div class="sky-card-ruler-detail-head"><div class="sky-card-ruler-detail-title"><span class="sky-card-ruler-detail-kicker">Ruler focus</span><h4>${esc(cardName(card))} · ${esc(ruler)}</h4></div>${template?'':placed}</div><div class="sky-card-ruler-sections"><section class="sky-card-ruler-section"><h5>Signs</h5>${list(signItems,'None','sky-card-ruler-list-signs')}</section><section class="sky-card-ruler-section"><h5>Houses</h5>${list(houseItems,'None','sky-card-ruler-list-houses')}</section>${template?'':`<section class="sky-card-ruler-section"><h5>Placements in ruled houses</h5>${list(placementItems(housePlacements),'None','sky-card-ruler-list-placements')}</section><section class="sky-card-ruler-section"><h5>Placements in ruled signs</h5>${list(placementItems(placements),'None','sky-card-ruler-list-placements')}</section>`}</div><button type="button" class="sky-card-ruler-clear" data-card-ruler-clear>Clear ruler focus</button></div></section>`}
 // Whole-sign Core uses the same rulership model and canonical glyph/medallion
 // hydration as Full, without claiming an actual planetary residence.
 function coreRulersView(template){
@@ -191,7 +193,6 @@ function coreRulersView(template){
   }).join('')+'</div>';
 }
 function rulersView(slot,p,template=null){if(template)return coreRulersView(template);const base=records(p),c=template?template.cusps:cusps(p,base),listRecords=housed(base,c),unknown=profile(p).timeUnknown===true,chart=template?SIGN_RULERS[template.asc]:unknown?'':chartRuler(listRecords),selected=template?template.ruler:unknown?'':state[slot].ruler,others=RULERS.filter(r=>r!==chart),tile=r=>{const art=rulerCard(r,listRecords,chart,r===selected);return r===selected?rulerDetail(slot,r,p,listRecords,c,!!template,art,template?.selectedSign):art},stage=unknown?`<div class="sky-card-chart-ruler-stage sky-card-chart-ruler-unknown"><span class="sky-card-chart-ruler-role">Chart Ruler</span><span class="sky-card-chart-ruler-placeholder" role="img" aria-label="Chart Ruler unknown because time of day is unknown"><span class="sky-card-chart-ruler-question" aria-hidden="true">?</span></span><span class="sky-card-time-unknown-note">Requires an exact time.</span></div>`:chart?`<div class="sky-card-chart-ruler-stage"><span class="sky-card-chart-ruler-role">Chart Ruler</span>${tile(chart)}</div>`:'';return`${stage}<div class="sky-card-rulers-grid">${others.map(tile).join('')}</div>`}
-function houseLabel(h){return `<div class="sky-card-house-label">${houseMedallionMarkup(h.house)}<span>${glyphMarkup(h.signIndex)}${esc(h.sign)} cusp</span></div>`}
 function templateHousesView(asc,bySign=false){
   const descriptions=window.RelphiHouseMedallion.descriptions;
   const model=window.RelphiSkyStartupMode.readLearnGeometry();
@@ -203,12 +204,9 @@ function templateHousesView(asc,bySign=false){
     return `<section class="sky-core-house-card" style="--ruler-sign-color:${fingerprintColor(signIndex)};--ruler-house-color:${fingerprintColor(h-1)}"><span class="sky-card-ruler-rail sky-card-ruler-rail-sign" aria-hidden="true"></span><button type="button" class="sky-foundation-row sky-core-house-tile" data-core-select-sign="${signIndex}" data-house="${h}" data-sign="${signIndex}" data-interactive="sign" aria-pressed="false" aria-label="${esc(bySign?name+', House '+h:'House '+h+': '+description+', '+name)}" >${content}</button><span class="sky-card-ruler-rail sky-card-ruler-rail-house" aria-hidden="true"></span></section>`;
   }).join('')}</div>`;
 }
-function decanPlacementsMarkup(placements){
-  if(!placements.length)return '';
-  return `<div class="sky-card-house-decan-placements" aria-label="Placements hitting this decan">${placements.map(r=>`<div class="sky-card-house-decan-placement" data-house-decan-placement="${esc(r.canonical)}">${glyphHost(r.canonical).outerHTML}<span class="sky-card-house-decan-placement-name">${esc(r.body)}</span><span class="sky-card-house-decan-placement-coordinate">${r.degree}°${String(r.minute).padStart(2,'0')}′</span></div>`).join('')}</div>`;
-}
-function housesView(p){if(profile(p).timeUnknown===true)return'<div class="sky-card-time-unknown-panel"><strong>Houses unavailable</strong><span>House cusps require an exact time of day.</span></div>';const houses=houseDecans(p);if(!houses.length)return'<p class="sky-card-hits-empty">House cusps are needed to map decan cards by house.</p>';return`<div class="sky-card-houses">${houses.map(h=>`<section class="sky-card-house-row" data-house-number="${h.house}" data-house-ruler="${esc(SIGN_RULERS[h.signIndex])}">${houseLabel(h)}<div class="sky-card-house-decans">${h.cards.map(x=>{const name=cardName(x.card);return`<div class="sky-card-house-decan" title="${esc(name)} · ${esc(SIGNS[x.signIndex])} ${x.decan*10}°–${x.decan*10+10}° · ${x.count} placement${x.count===1?'':'s'}"><span class="sky-card-house-decan-art">${x.card?`<img class="sky-card-house-art-native" src="${esc(fingerprintCardSrc(x.card))}" alt="" loading="lazy" decoding="async" data-card-media="local-house-art">`:''}</span><span class="sky-card-house-decan-label">${glyphMarkup(x.signIndex,'sky-card-inline-glyph')}<span>${x.decan*10}–${x.decan*10+10}°</span><span class="sky-card-house-decan-count${x.count===0?' is-zero':''}">${x.count}</span></span>${decanPlacementsMarkup(x.placements)}</div>`}).join('')}</div></section>`).join('')}</div>`}
-function render(slot){const target=mount(slot),p=read(slot);if(!target||!p)return;const tab=state[slot].tab,skySignature=JSON.stringify([p.instant||p.dateTime||'',profile(p).timeUnknown===true,source(p).length]);target.innerHTML=`<section class="sky-card-hits-structure" data-card-hits-structure-slot="${slot}" data-card-hits-sky-signature="${esc(skySignature)}" style="--slot-color:${slot==='A'?'#c9211e':'#2462d0'}"><div class="sky-card-hits-structure-toolbar"><div class="sky-card-hits-structure-tabs" role="tablist" aria-label="Card Hits views"><button type="button" class="sky-card-hits-structure-tab" data-card-hits-view="rulers" role="tab" aria-selected="${tab==='rulers'}">Rulers</button><button type="button" class="sky-card-hits-structure-tab" data-card-hits-view="houses" role="tab" aria-selected="${tab==='houses'}">Houses</button></div></div>${tab==='rulers'?rulersView(slot,p):housesView(p)}</section>`; hydrateCanonicalGlyphs(target);hydrateHouseMedallions(target)}
+function housesView(p,houses){if(profile(p).timeUnknown===true)return'<div class="sky-card-time-unknown-panel"><strong>Houses unavailable</strong><span>House cusps require an exact time of day.</span></div>';return houses.length?'<div class="sky-card-houses"></div>':'<p class="sky-card-hits-empty">House cusps are needed to map decan cards by house.</p>'}
+function skyDataSignature(p){const pr=profile(p);return JSON.stringify([p.instant||p.dateTime||pr.instant||pr.dateTime||'',pr.timeUnknown===true,pr.houseSystem||p.houseSystem||'',pr.houseCusps||pr.cusps||p.houseCusps||p.cusps||p.houses||null,source(p).map(([key,v])=>[key,v.name||v.label||v.body||v.planet||v.point||v.id||v.glyphId||'',longitude(v),v.house??v.houseNumber??v.house_number??null])])}
+function render(slot){const target=mount(slot),p=read(slot);if(!target||!p)return;const tab=state[slot].tab,houses=tab==='houses'&&profile(p).timeUnknown!==true?houseDecans(p):[],skySignature=skyDataSignature(p);target.innerHTML=`<section class="sky-card-hits-structure" data-card-hits-structure-slot="${slot}" data-card-hits-sky-signature="${esc(skySignature)}" style="--slot-color:${slot==='A'?'#c9211e':'#2462d0'}"><div class="sky-card-hits-structure-toolbar"><div class="sky-card-hits-structure-tabs" role="tablist" aria-label="Card Hits views"><button type="button" class="sky-card-hits-structure-tab" data-card-hits-view="rulers" role="tab" aria-selected="${tab==='rulers'}">Rulers</button><button type="button" class="sky-card-hits-structure-tab" data-card-hits-view="houses" role="tab" aria-selected="${tab==='houses'}">Houses</button></div></div>${tab==='rulers'?rulersView(slot,p):housesView(p,houses)}</section>`; window.RelphiSkyCardHitsInplace.mountView(target.firstElementChild,houses);hydrateCanonicalGlyphs(target);hydrateHouseMedallions(target)}
 function refreshOpen(){['A','B'].forEach(slot=>{
   if(!open(slot))return;
   const target=mount(slot),p=read(slot);if(!target||!p)return;
@@ -216,7 +214,7 @@ function refreshOpen(){['A','B'].forEach(slot=>{
   const renderedTab=structure?.querySelector('.sky-card-hits-structure-tab[aria-selected="true"]')?.dataset.cardHitsView||'';
   const wantedTab=state[slot].tab;
   const renderedSky=structure?.dataset.cardHitsSkySignature||'';
-  const wantedSky=JSON.stringify([p.instant||p.dateTime||'',profile(p).timeUnknown===true,source(p).length]);
+  const wantedSky=skyDataSignature(p);
   if(!structure||renderedTab!==wantedTab||renderedSky!==wantedSky)render(slot);
 })}
 function relationSlots(row){const mode=row.dataset.relationshipMode||document.documentElement.dataset.skyRelationshipMode||'A-B';if(mode==='A-A')return['A','A'];if(mode==='B-B')return['B','B'];return[row.dataset.leftSky||'A',row.dataset.rightSky||'B']}
@@ -275,9 +273,9 @@ function restorePriorFoundationFocus(){
   if(!snapshot)return;
   requestAnimationFrame(()=>window.RelphiSkyFoundationInteractions?.restoreFocus?.(snapshot));
 }
-function dismissRulerFocus(slot,{restore=true}={}){
+function dismissRulerFocus(slot,{restore=true,rerender=true}={}){
   clearFocus();
-  if(slot)render(slot);
+  if(slot&&rerender)render(slot);
   countRelationships();
   if(restore)restorePriorFoundationFocus();
 }
@@ -288,7 +286,7 @@ function click(e){
     const root=tab.closest('[data-card-hits-structure-slot]'),slot=root?.dataset.cardHitsStructureSlot;
     if(!KEYS[slot])return;
     const focus=activeFocus();
-    if(focus)dismissRulerFocus(focus.slot,{restore:true});
+    if(focus)dismissRulerFocus(focus.slot,{restore:true,rerender:focus.slot!==slot});
     state[slot].tab=tab.dataset.cardHitsView==='houses'?'houses':'rulers';
     render(slot);
     return;

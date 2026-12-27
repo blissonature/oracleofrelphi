@@ -1,15 +1,3 @@
-// Load the structural Card Hits refinement. Visual styling lives in sky-chart-card-hits-visual-hierarchy-v1.js.
-(function(){
-  'use strict';
-  if(!/(^|\/)sky-chart\.html$/.test(location.pathname))return;
-  if(document.querySelector('script[data-card-hits-inplace-loader]'))return;
-  const script=document.createElement('script');
-  script.src='sky-chart-card-hits-inplace-v1.js?v=20261226-house-ruler';
-  script.async=false;
-  script.dataset.cardHitsInplaceLoader='true';
-  document.head.appendChild(script);
-})();
-
 // Copy every Card Hit and its associated placements as clean Markdown.
 (function(){
   'use strict';
@@ -86,44 +74,25 @@
     return chunks.join('\n\n\n');
   }
 
-  function field(node,selector){return (node?.querySelector(selector)?.textContent||'').replace(/\s+/g,' ').trim()}
-  function majorLine(detail,label){
-    const card=field(detail,'.sky-card-house-detail-card-name'),name=field(detail,'[data-card-house-progressive-name]'),meaning=field(detail,'[data-card-house-progressive-referent]');
-    return '- '+label+': '+name+(card?' · '+card:'')+(meaning?' — '+meaning:'');
-  }
+  function majorLine(detail){return '- '+detail.role+': '+detail.name+(detail.cardLabel?' · '+detail.cardLabel:'')+(detail.meaning?' — '+detail.meaning:'')}
   function markdownForHouses(section){
-    const lines=['# Houses',''];
-    for(const row of section.querySelectorAll('.sky-card-house-row[data-house-number]')){
-      const toggle=row.querySelector(':scope > .sky-card-house-toggle');
-      if(!toggle)continue;
-      const range=toggle.querySelector('.sky-card-house-toggle-range')?.getAttribute('aria-label')||'';
-      const count=Number(row.dataset.houseHitCount)||0;
-      lines.push('## House '+row.dataset.houseNumber+' — '+range+' · '+count+' '+(count===1?'hit':'hits'),'');
-      const meaning=field(row,'.sky-card-house-meaning [data-card-house-progressive-referent]');
-      if(meaning)lines.push(meaning,'');
-      const houseRuler=row.querySelector('[data-card-house-detail-role="house-ruler"]');
-      if(houseRuler)lines.push(majorLine(houseRuler,'House ruler'),'');
-      for(const span of row.querySelectorAll('.sky-card-house-span')){
-        const heading=span.getAttribute('aria-label')?.split(': ')[0]||span.dataset.houseSignSpan;
-        lines.push('### '+heading);
-        for(const detail of span.querySelectorAll('.sky-card-house-detail-row')){
-          const role=detail.dataset.cardHouseDetailRole;
-          const card=field(detail,'.sky-card-house-detail-card-name');
-          if(role==='house-ruler')continue;
-          if(role==='decan'){
-            const meta=field(detail,'.sky-card-house-decan-meta');
-            const range=meta.match(/\d+\s*[–-]\s*\d+°/)?.[0]||'';
-            const sign=span.dataset.houseSignSpan||'';
-            const placements=[...detail.querySelectorAll('.sky-card-house-decan-placement')];
-            lines.push('- Decan: '+card+' · '+range+' '+sign.replace(/^./,c=>c.toUpperCase())+' · '+placements.length+' '+(placements.length===1?'hit':'hits'));
-            for(const p of placements)lines.push('  - '+field(p,'.sky-card-house-decan-placement-name')+' · '+field(p,'.sky-card-house-decan-placement-coordinate'));
-            const lord=field(detail,'.sky-card-house-face-name'),meaning=field(detail,'[data-card-house-progressive-referent]');
-            if(lord)lines.push('  - Face lord: '+lord+(meaning?' — '+meaning:''));
-          }else{
-            lines.push(majorLine(detail,role==='sign-ruler'?'Sign ruler':'Sign'));
-          }
+    const houses=window.RelphiSkyCardHitsInplace.houseSnapshot(section);
+    if(!houses.length)return '';
+    const lines=['# Houses',''],hits=count=>count+' '+(count===1?'hit':'hits');
+    for(const house of houses){
+      lines.push('## House '+house.house+' — '+house.range+' · '+hits(house.count),'');
+      if(house.meaning)lines.push(house.meaning,'');
+      if(house.legs[0])lines.push(majorLine(house.legs[0].ruler),'');
+      for(const [index,leg] of house.legs.entries()){
+        lines.push('### '+leg.range);
+        if(index)lines.push(majorLine(leg.ruler));
+        lines.push(majorLine(leg.signDetail));
+        for(const decan of leg.decans){
+          lines.push('- Decan: '+decan.cardLabel+' · '+decan.range+' '+leg.signDetail.name+' · '+hits(decan.placements.length));
+          for(const p of decan.placements)lines.push('  - '+p.name+' · '+p.coordinate);
+          if(decan.faceLord)lines.push('  - Face lord: '+decan.faceLord+(decan.faceMeaning?' — '+decan.faceMeaning:''));
         }
-        if(span.querySelector('.sky-card-house-no-placements'))lines.push('- Decan hits: No placements');
+        if(!leg.decans.length)lines.push('- Decan hits: No placements');
         lines.push('');
       }
     }
@@ -139,6 +108,8 @@
       lines.push('- Placement: '+(entry.position?position(entry.position):'Not placed'));
       lines.push('- Signs ruled: '+entry.signs.join(', '));
       lines.push('- Houses ruled: '+(data.unknown?'Unavailable (exact time required)':entry.houses.map(h=>'House '+h.house+' ('+h.sign+' cusp)').join(', ')||'None'));
+      lines.push('- Placements in ruled houses:');
+      if(data.unknown)lines.push('  - Unavailable (exact time required)');else if(entry.housePlacements.length)for(const p of entry.housePlacements)lines.push('  - '+p.name+' · '+position(p));else lines.push('  - None');
       lines.push('- Placements in ruled signs:');
       if(entry.placements.length)for(const p of entry.placements)lines.push('  - '+p.name+' · '+position(p));else lines.push('  - None');
       lines.push('');

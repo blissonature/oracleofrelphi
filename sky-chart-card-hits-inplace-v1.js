@@ -9,7 +9,6 @@ window.__relphiSkyCardHitsInplaceV1=true;
 
 const NS='http://www.w3.org/2000/svg';
 const SIGNS=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
-const KEYS={A:'relphiSkyChartA',B:'relphiSkyChartB'};
 const FALLBACK={Sun:'the_sun',Moon:'the_high_priestess',Mercury:'the_magician',Venus:'the_empress',Mars:'the_tower',Jupiter:'wheel_of_fortune',Saturn:'the_world'};
 const FACE_SEQUENCE=['Mars','Sun','Venus','Mercury','Moon','Saturn','Jupiter'];
 const TIP_KEY='relphiSkyCardHitsHouseProgressiveTipV1';
@@ -51,8 +50,7 @@ const PLANET_MEANINGS={
   Saturn:'structure, limits, responsibility, time, and commitment'
 };
 const openHouse={A:null,B:null};
-const watched=new WeakSet();
-let queued=false;
+const views=new WeakMap();
 const norm=v=>((Number(v)%360)+360)%360;
 
 function tarotCards(){return Array.isArray(window.RELPHI_TAROT_CARDS)?window.RELPHI_TAROT_CARDS:[]}
@@ -67,58 +65,6 @@ function thumb(card){
   return new URL(`assets/tarot/rws/${id}.webp`,document.baseURI).href;
 }
 function titleCase(v){const s=String(v||'');return s?s[0].toUpperCase()+s.slice(1):''}
-function json(key){try{const raw=window.RelphiSkyWorkingStorage.getItem(key);return raw?JSON.parse(raw):null}catch(_){return null}}
-function numericCusps(raw){
-  if(!raw)return null;
-  let a=null;
-  if(Array.isArray(raw))a=raw.map(v=>Number(typeof v==='object'?(v.longitude??v.value??v.degree):v));
-  else if(typeof raw==='object'){
-    const keyed=[];
-    for(let h=1;h<=12;h++){
-      const v=raw[h]??raw[String(h)]??raw[`h${h}`]??raw[`house${h}`];
-      keyed.push(Number(typeof v==='object'?(v?.longitude??v?.value??v?.degree):v));
-    }
-    a=keyed.every(Number.isFinite)?keyed:Object.values(raw).map(v=>Number(typeof v==='object'?(v?.longitude??v?.value??v?.degree):v)).filter(Number.isFinite);
-  }
-  return a&&a.length>=12&&a.slice(0,12).every(Number.isFinite)?a.slice(0,12).map(norm):null;
-}
-function source(payload){
-  if(!payload||typeof payload!=='object')return[];
-  const raw=[payload.placements,payload.positions,payload.points,payload.bodies].find(v=>v&&typeof v==='object')||payload;
-  if(Array.isArray(raw))return raw.map((v,i)=>[String(v?.name||v?.label||v?.id||i),v]);
-  return Object.entries(raw).filter(([k,v])=>v&&typeof v==='object'&&!Array.isArray(v)&&!/^(calcProfile|metadata|profile|location|notes|houseCusps|cusps|houses)$/i.test(k));
-}
-function longitude(v){
-  if(Number.isFinite(Number(v?.longitude)))return norm(v.longitude);
-  const i=SIGNS.findIndex(s=>s.toLowerCase()===String(v?.sign||v?.zodiac||'').trim().toLowerCase());
-  if(i<0)return NaN;
-  return norm(i*30+Number(v?.degree||v?.degrees||0)+Number(v?.minute||v?.minutes||0)/60+Number(v?.second||v?.seconds||0)/3600);
-}
-function ascLongitude(payload){
-  for(const [key,item] of source(payload)){
-    const candidates=[item?.name,item?.label,item?.body,item?.planet,item?.point,item?.id,item?.glyphId,key].map(v=>String(v||'').trim().toLowerCase().replace(/[_\s-]+/g,''));
-    if(candidates.some(v=>v==='asc'||v==='ascendant'||v==='rising')){const lon=longitude(item);if(Number.isFinite(lon))return lon}
-  }
-  return NaN;
-}
-function cuspArrayForSlot(slot){
-  const payload=json(KEYS[slot]);
-  if(!payload)return null;
-  const canonical=window.RelphiSkyCardHitsStructure.houseDecans(payload);if(canonical.length===12)return canonical.map(h=>h.cusp);
-  const profile=payload.calcProfile&&typeof payload.calcProfile==='object'?payload.calcProfile:{};
-  for(const raw of[profile.houseCusps,profile.cusps,payload.houseCusps,payload.cusps,payload.houses]){
-    const c=numericCusps(raw);if(c)return c;
-  }
-  const asc=ascLongitude(payload);
-  if(!Number.isFinite(asc))return null;
-  const system=String(profile.houseSystem||payload.houseSystem||'').toLowerCase();
-  if(system.includes('whole')){
-    const start=Math.floor(asc/30)*30;
-    return Array.from({length:12},(_,i)=>norm(start+i*30));
-  }
-  if(system.includes('equal'))return Array.from({length:12},(_,i)=>norm(asc+i*30));
-  return null;
-}
 function formatLongitude(value){
   let minutes=Math.round(norm(value)*60)%(360*60);
   if(minutes<0)minutes+=360*60;
@@ -196,8 +142,6 @@ function placeRulerDetail(root){
   if(detail.parentElement!==grid||detail.previousElementSibling!==active)active.insertAdjacentElement('afterend',detail);
   detail.classList.add('sky-card-ruler-detail-inline');
 }
-function signOfDecan(node){return node.querySelector('[data-relphi-card-sign]')?.dataset.relphiCardSign||''}
-function decanIndex(node){const text=String(node?.querySelector?.('.sky-card-house-decan-label')?.textContent||node?.title||''),match=text.match(/(\d+)\s*[–-]/);return match?Math.max(0,Math.min(2,Math.floor(Number(match[1])/10))):-1}
 function progressiveCopy(name,meaning,glyphId,cardLabel){
   const copy=document.createElement('div');copy.className='sky-card-house-detail-copy';copy.dataset.cardHouseProgressiveGroup='true';
   if(cardLabel){const card=document.createElement('span');card.className='sky-card-house-detail-card-name';card.textContent=cardLabel;copy.appendChild(card)}
@@ -205,42 +149,43 @@ function progressiveCopy(name,meaning,glyphId,cardLabel){
   const button=document.createElement('button');button.type='button';button.className='sky-card-house-progressive-name';button.dataset.cardHouseProgressiveName='true';button.setAttribute('aria-expanded','false');button.setAttribute('title','Reveal meaning');button.textContent=name;line.appendChild(button);copy.appendChild(line);
   const referent=document.createElement('span');referent.className='sky-card-house-progressive-referent';referent.dataset.cardHouseProgressiveReferent='true';referent.hidden=true;referent.textContent=meaning;copy.appendChild(referent);return copy;
 }
-function makeMajorRow(role,label,card,glyphId,meaning){
+function makeMajorRow({role,name:label,card,glyphId,meaning,cardLabel}){
   const row=document.createElement('div');row.className='sky-card-house-detail-row';row.dataset.cardHouseDetailRole=role.toLowerCase().replace(/\s+/g,'-');
   const roleLabel=document.createElement('span');roleLabel.className='sky-card-house-detail-role';roleLabel.textContent=role;
   const art=document.createElement('span');art.className='sky-card-house-span-major-art';art.title=card?cardName(card):label;
   if(card){const img=document.createElement('img');img.className='sky-card-house-art-native';img.src=thumb(card);img.alt='';img.loading='lazy';img.decoding='async';img.dataset.cardMedia='local-house-major-art';art.appendChild(img)}
-  row.append(roleLabel,art,progressiveCopy(label,meaning,glyphId,card?cardName(card):''));return row;
+  row.append(roleLabel,art,progressiveCopy(label,meaning,glyphId,cardLabel));return row;
 }
-function decanCardLabel(node){const first=String(node?.title||'').split('·')[0].trim();return first||'Decan card'}
-function decanHitCount(item){const stored=Number(item?.dataset?.houseDecanHitCount);if(Number.isFinite(stored))return stored;const value=Number(item?.querySelector?.('.sky-card-house-decan-count')?.textContent);return Number.isFinite(value)?value:0}
-function cleanDecanHit(item){item.querySelector('.sky-card-house-decan-count')?.remove();if(item.title)item.title=item.title.replace(/\s*·\s*\d+\s+placements?\s*$/i,'')}
-function makeDecanRow(node,sign){
-  const signName=titleCase(sign),decan=decanIndex(node),hits=decanHitCount(node),lord=faceLord(sign,decan),label=decanCardLabel(node);cleanDecanHit(node);
+function makeDecanRow(model,sign){
+  const {decan,count:hits,faceLord:lord,cardLabel:label,card:cardData,placements}=model,signName=titleCase(sign);
   const row=document.createElement('div');row.className='sky-card-house-detail-row sky-card-house-detail-row-decan';row.dataset.cardHouseDetailRole='decan';
   const role=document.createElement('span');role.className='sky-card-house-detail-role';role.textContent='Decan';
-  const art=node.querySelector('.sky-card-house-decan-art')||document.createElement('span');art.classList.add('sky-card-house-decan-art');
+  const art=document.createElement('span');art.className='sky-card-house-decan-art';
+  if(cardData){const img=document.createElement('img');img.className='sky-card-house-art-native';img.src=thumb(cardData);img.alt='';img.loading='lazy';img.decoding='async';img.dataset.cardMedia='local-house-art';art.appendChild(img)}
   const copy=document.createElement('div');copy.className='sky-card-house-detail-copy';
   const card=document.createElement('span');card.className='sky-card-house-detail-card-name';card.textContent=label;copy.appendChild(card);
   const meta=document.createElement('span');meta.className='sky-card-house-decan-meta';if(decan>=0)meta.append(`${decan*10}–${decan*10+10}° `);meta.append(glyphHost(sign.toLowerCase(),'sky-card-house-detail-glyph'),' '+signName);if(decan>=0&&hits>1){const chip=document.createElement('span');chip.className='sky-configuration-count-chip';chip.textContent=`×${hits}`;meta.append(' ',chip)}copy.appendChild(meta);
-  const placements=node.querySelector(':scope > .sky-card-house-decan-placements');if(placements)copy.appendChild(placements);
+  if(placements.length){
+    const list=document.createElement('div');list.className='sky-card-house-decan-placements';list.setAttribute('aria-label','Placements hitting this decan');
+    for(const p of placements){const item=document.createElement('div');item.className='sky-card-house-decan-placement';item.dataset.houseDecanPlacement=p.canonical;const name=document.createElement('span'),coordinate=document.createElement('span');name.className='sky-card-house-decan-placement-name';name.textContent=p.name;coordinate.className='sky-card-house-decan-placement-coordinate';coordinate.textContent=p.coordinate;item.append(glyphHost(p.canonical),name,coordinate);list.appendChild(item)}
+    copy.appendChild(list);
+  }
   if(lord){
     const face=document.createElement('div');face.className='sky-card-house-face';face.dataset.cardHouseProgressiveGroup='true';
     const faceLine=document.createElement('div');faceLine.className='sky-card-house-face-line';
     const faceLabel=document.createElement('span');faceLabel.className='sky-card-house-face-label';faceLabel.textContent='Face lord:';faceLine.append(faceLabel,glyphHost(lord.toLowerCase(),'sky-card-house-detail-glyph'));
     const button=document.createElement('button');button.type='button';button.className='sky-card-house-progressive-name sky-card-house-face-name';button.dataset.cardHouseProgressiveName='true';button.setAttribute('aria-expanded','false');button.setAttribute('title','Reveal meaning');button.textContent=lord;faceLine.appendChild(button);face.appendChild(faceLine);
-    const referent=document.createElement('span');referent.className='sky-card-house-progressive-referent';referent.dataset.cardHouseProgressiveReferent='true';referent.hidden=true;referent.textContent=PLANET_MEANINGS[lord]||'';face.appendChild(referent);copy.appendChild(face);
+    const referent=document.createElement('span');referent.className='sky-card-house-progressive-referent';referent.dataset.cardHouseProgressiveReferent='true';referent.hidden=true;referent.textContent=model.faceMeaning;face.appendChild(referent);copy.appendChild(face);
   }
   row.append(role,art,copy);return row;
 }
-function makeSpan(leg,nodes,houseRuler=''){
-  const sign=leg.sign,ruler=houseRuler||signRuler(sign),signName=titleCase(sign),role=houseRuler?'House ruler':'Sign ruler';
+function makeSpan(leg){
+  const {sign,ruler:governance,signDetail,decans:nodes}=leg,{name:ruler,role}=governance,signName=signDetail.name;
   const span=document.createElement('section');span.className='sky-card-house-span';span.dataset.houseSignSpan=sign;
-  const start=Number.isFinite(leg.start)?formatLongitude(leg.start):signName,end=Number.isFinite(leg.end)?formatLongitude(leg.end):signName;
-  span.setAttribute('aria-label',`${start} to ${end}: ${ruler} ${role.toLowerCase()}, ${signName} sign${nodes.length?', and occupied decan cards':''}`);
+  span.setAttribute('aria-label',`${leg.range}: ${ruler} ${role.toLowerCase()}, ${signName} sign${nodes.length?', and occupied decan cards':''}`);
   const heading=document.createElement('div');heading.className='sky-card-house-span-heading';if(Number.isFinite(leg.start)&&Number.isFinite(leg.end)){for(const [i,value] of [leg.start,leg.end].entries()){if(i){const arrow=document.createElement('span');arrow.textContent='→';arrow.className='sky-card-house-span-arrow';heading.append(arrow)}const name=SIGNS[Math.floor((Math.round(norm(value)*60)%(360*60))/(30*60))];const endpoint=document.createElement('span');endpoint.className='sky-card-house-span-endpoint';endpoint.append(formatDegree(value)+' ',glyphHost(name.toLowerCase(),'sky-card-house-detail-glyph'),' '+name);heading.append(endpoint)}}else heading.append(glyphHost(sign.toLowerCase(),'sky-card-house-detail-glyph'),' '+signName);span.appendChild(heading);
   const stack=document.createElement('div');stack.className='sky-card-house-detail-stack';
-  stack.append(makeMajorRow(role,ruler,planetCard(ruler),ruler.toLowerCase(),PLANET_MEANINGS[ruler]||''),makeMajorRow('Sign',signName,signCard(sign),sign,SIGN_MEANINGS[signName]||''));
+  stack.append(makeMajorRow(governance),makeMajorRow(signDetail));
   const decans=document.createElement('section');decans.className='sky-card-house-decans-zone';
   const decanHeading=document.createElement('span');decanHeading.className='sky-card-house-decans-heading';decanHeading.textContent='Decan Hits';decans.appendChild(decanHeading);
   if(nodes.length){const list=document.createElement('div');list.className='sky-card-house-decans-list';nodes.forEach(node=>list.appendChild(makeDecanRow(node,sign)));decans.appendChild(list)}
@@ -252,11 +197,6 @@ function houseMedallion(house){
   const n=validHouseNumber(house);if(!n)return null;
   const canonical=window.RelphiHouseMedallion?.create?.(n,'',false);if(canonical)return canonical;
   const fallback=document.createElement('span');fallback.className='relphi-house-medallion';fallback.dataset.house=String(n);fallback.textContent=String(n);fallback.setAttribute('aria-label',ordinalHouse(n));return fallback;
-}
-function houseNumberFromRow(row){
-  const stored=validHouseNumber(row?.dataset?.houseNumber);if(stored)return stored;
-  const marker=row?.querySelector?.(':scope > .sky-card-house-label .relphi-house-medallion[data-house],:scope > .sky-card-house-toggle .relphi-house-medallion[data-house]');
-  return validHouseNumber(marker?.dataset?.house);
 }
 function rangePart(value){const frag=document.createDocumentFragment(),text=document.createElement('span');text.className='sky-card-house-toggle-range-text';text.textContent=formatDegree(value);frag.append(text,glyphHost(SIGNS[signIndexAt(value)].toLowerCase(),'sky-card-house-toggle-glyph'));return frag}
 function makeHouseToggle(house,cusps,total,fallbackSigns){
@@ -273,66 +213,75 @@ function makeHouseToggle(house,cusps,total,fallbackSigns){
   const count=document.createElement('span');count.className=`sky-card-house-hit-count${total===0?' is-zero':''}`;count.textContent=String(total);count.setAttribute('aria-label',`${total} hit${total===1?'':'s'} in House ${house}`);
   button.setAttribute('aria-label',`House ${house}, ${total} hit${total===1?'':'s'}. Open House details.`);if(marker)button.append(marker,range,count);else button.append(range,count);return button;
 }
-function makeHouseMeaning(house){
+function makeHouseMeaning(model){
+  const house=model.house;
   const group=document.createElement('div');group.className='sky-card-house-meaning';group.dataset.cardHouseProgressiveGroup='true';
   const button=document.createElement('button');button.type='button';button.className='sky-card-house-progressive-name sky-card-house-name';button.dataset.cardHouseProgressiveName='true';button.setAttribute('aria-expanded','false');button.setAttribute('title','Reveal what this House pertains to');button.textContent=ordinalHouse(house);group.appendChild(button);
-  const referent=document.createElement('span');referent.className='sky-card-house-progressive-referent';referent.dataset.cardHouseProgressiveReferent='true';referent.hidden=true;referent.textContent=HOUSE_MEANINGS[house]||'';group.appendChild(referent);return group;
+  const referent=document.createElement('span');referent.className='sky-card-house-progressive-referent';referent.dataset.cardHouseProgressiveReferent='true';referent.hidden=true;referent.textContent=model.meaning;group.appendChild(referent);return group;
 }
 function tipSeen(){try{return localStorage.getItem(TIP_KEY)==='1'}catch(_){return false}}
 function markTipSeen(){try{localStorage.setItem(TIP_KEY,'1')}catch(_){}document.querySelectorAll('[data-card-house-first-tip]').forEach(node=>node.remove())}
 function ensureTip(detail){
-  if(!detail||tipSeen()||detail.querySelector(':scope > [data-card-house-first-tip]'))return;
+  if(!detail)return;const existing=detail.querySelector(':scope > [data-card-house-first-tip]');if(tipSeen()){existing?.remove();return}if(existing)return;
   const tip=document.createElement('div');tip.className='sky-card-house-first-tip';tip.dataset.cardHouseFirstTip='true';
   const text=document.createElement('span');text.textContent='Tip: tap a name to reveal what it means.';
   const button=document.createElement('button');button.type='button';button.dataset.cardHouseTipDismiss='true';button.textContent='Got it';tip.append(text,button);detail.prepend(tip);
 }
-function applyHouseDisclosure(root){
-  const slot=root?.dataset.cardHitsStructureSlot||'';if(!slot)return;
-  root.querySelectorAll('.sky-card-house-row[data-house-number]').forEach(row=>{
-    const house=Number(row.dataset.houseNumber),expanded=openHouse[slot]===house,button=row.querySelector(':scope > .sky-card-house-toggle'),detail=row.querySelector(':scope > .sky-card-house-detail');
-    button?.setAttribute('aria-expanded',String(expanded));if(detail){detail.hidden=!expanded;if(expanded)ensureTip(detail)}
-  });
-}
-function groupHouseSpans(root){
-  const slot=root?.dataset.cardHitsStructureSlot||'',cuspValues=slot?cuspArrayForSlot(slot):null;
-  root.querySelectorAll('.sky-card-house-row').forEach(row=>{
-    if(row.dataset.rulerSpansEnhanced==='true')return;
-    const original=row.querySelector(':scope > .sky-card-house-decans');if(!original)return;
-    const items=Array.from(original.querySelectorAll(':scope > .sky-card-house-decan'));
-    const house=houseNumberFromRow(row);if(!items.length||!house){row.dataset.rulerSpansEnhanced='true';return}
-    const total=items.reduce((sum,item)=>sum+decanHitCount(item),0),occupiedBySign=new Map(),fallbackSigns=[];
-    items.forEach(item=>{
-      const sign=signOfDecan(item);if(!sign)return;const signName=titleCase(sign);if(!fallbackSigns.includes(signName))fallbackSigns.push(signName);
-      const hits=decanHitCount(item);if(hits<=0)return;if(!occupiedBySign.has(sign))occupiedBySign.set(sign,[]);occupiedBySign.get(sign).push(item);
+// A mounted view has one data snapshot. Collapsed rows have no detail DOM;
+// visited details are detached (not destroyed) so disclosure state survives reopening.
+function majorModel(role,name,card,glyphId,meaning){return{role,name,card,glyphId,meaning,cardLabel:card?cardName(card):''}}
+function buildHouseModels(houses){
+  const cusps=houses.map(h=>h.cusp);
+  return houses.map(h=>{
+    const house=h.house,legs=houseLegs(cusps,house).map((leg,index)=>{
+      const sign=leg.sign,signName=titleCase(sign),ruler=signRuler(index===0?h.sign:sign);
+      const decans=h.cards.filter(x=>x.count>0&&SIGNS[x.signIndex].toLowerCase()===sign).map(x=>{
+        const lord=faceLord(sign,x.decan);
+        return {decan:x.decan,count:x.count,card:x.card,cardLabel:window.RelphiSkyCardHitsDrawer.displayName(x.card),range:`${x.decan*10}–${x.decan*10+10}°`,faceLord:lord,faceMeaning:PLANET_MEANINGS[lord]||'',placements:x.placements.map(p=>({canonical:p.canonical,name:p.body,coordinate:`${p.degree}°${String(p.minute).padStart(2,'0')}′`}))};
+      });
+      return {...leg,range:`${formatLongitude(leg.start)} to ${formatLongitude(leg.end)}`,ruler:majorModel(index===0?'House ruler':'Sign ruler',ruler,planetCard(ruler),ruler.toLowerCase(),PLANET_MEANINGS[ruler]||''),signDetail:majorModel('Sign',signName,signCard(sign),sign,SIGN_MEANINGS[signName]||''),decans};
     });
-    const legs=cuspValues?houseLegs(cuspValues,house):fallbackSigns.map(sign=>({sign:sign.toLowerCase(),start:NaN,end:NaN}));
-    const displayLegs=legs;
-    const list=document.createElement('div');list.className='sky-card-house-detail sky-card-house-span-list';list.appendChild(makeHouseMeaning(house));displayLegs.forEach((leg,index)=>list.appendChild(makeSpan(leg,occupiedBySign.get(leg.sign)||[],index===0?(row.dataset.houseRuler||signRuler(leg.sign)):'')));
-    const toggle=makeHouseToggle(house,cuspValues,total,fallbackSigns);
-    row.querySelector(':scope > .sky-card-house-label')?.remove();original.replaceWith(list);row.prepend(toggle);
-    row.dataset.houseNumber=String(house);row.dataset.houseHitCount=String(total);row.dataset.rulerSpansEnhanced='true';
+    return{house,range:`${formatLongitude(h.cusp)} to ${formatLongitude(cusps[house%12])}`,count:h.cards.reduce((n,x)=>n+x.count,0),meaning:HOUSE_MEANINGS[house]||'',legs};
   });
-  if(slot)applyHouseDisclosure(root);hydrateHouseGlyphs(root);
 }
+function makeHouseDetail(model){
+  const detail=document.createElement('div');detail.className='sky-card-house-detail sky-card-house-span-list';
+  detail.appendChild(makeHouseMeaning(model));model.legs.forEach(leg=>detail.appendChild(makeSpan(leg)));return detail;
+}
+function applyHouseDisclosure(root){
+  const slot=root?.dataset.cardHitsStructureSlot,view=views.get(root);if(!slot||!view)return;
+  for(const entry of view.rows){
+    const expanded=openHouse[slot]===entry.model.house;
+    if(entry.toggle.getAttribute('aria-expanded')!==String(expanded))entry.toggle.setAttribute('aria-expanded',String(expanded));
+    if(expanded){
+      if(!entry.detail)entry.detail=makeHouseDetail(entry.model);
+      if(entry.detail.parentElement!==entry.row){entry.row.appendChild(entry.detail);ensureTip(entry.detail);hydrateHouseGlyphs(entry.detail)}
+    }else if(entry.detail?.parentElement===entry.row)entry.detail.remove();
+  }
+}
+function mountView(root,houses){
+  if(!root)return;ensureStyles();placeRulerDetail(root);
+  const container=root.querySelector(':scope > .sky-card-houses');
+  if(!container||!houses.length)return;
+  const models=buildHouseModels(houses),cusps=houses.map(h=>h.cusp),fragment=document.createDocumentFragment();
+  const rows=models.map(model=>{
+    const row=document.createElement('section');row.className='sky-card-house-row';row.dataset.houseNumber=String(model.house);row.dataset.houseRuler=model.legs[0]?.ruler.name||'';row.dataset.houseHitCount=String(model.count);row.dataset.rulerSpansEnhanced='true';
+    const toggle=makeHouseToggle(model.house,cusps,model.count,[]);row.appendChild(toggle);fragment.appendChild(row);return{row,toggle,model,detail:null};
+  });
+  views.set(root,{models,rows});container.appendChild(fragment);hydrateHouseGlyphs(container);applyHouseDisclosure(root);
+}
+function houseSnapshot(root){return views.get(root)?.models||[]}
 function toggleProgressive(button){
   const group=button?.closest?.('[data-card-house-progressive-group]');if(!group)return;
   const referent=group.querySelector(':scope > [data-card-house-progressive-referent]');if(!referent)return;
   const expanded=button.getAttribute('aria-expanded')==='true';button.setAttribute('aria-expanded',expanded?'false':'true');referent.hidden=expanded;markTipSeen();
 }
-function enhanceRoot(root){if(!root)return;placeRulerDetail(root);groupHouseSpans(root);hydrateHouseGlyphs(root)}
-function enhanceAll(){queued=false;document.querySelectorAll('.sky-card-hits-structure').forEach(enhanceRoot)}
-function schedule(){if(queued)return;queued=true;requestAnimationFrame(enhanceAll)}
-function watchMount(mount){if(!mount||watched.has(mount))return;watched.add(mount);new MutationObserver(records=>{if(records.some(r=>r.type==='childList'))schedule()}).observe(mount,{childList:true,subtree:true})}
-function bind(){ensureStyles();['A','B'].forEach(slot=>watchMount(window.RelphiSkyCardShell?.get?.(slot)?.cardHits));schedule();if(['A','B'].some(slot=>!window.RelphiSkyCardShell?.get?.(slot)?.cardHits))requestAnimationFrame(bind)}
-window.addEventListener('relphi:sky-drawer-opened',schedule);
-window.addEventListener('relphi:saved-sky-loaded',schedule);
-window.addEventListener('relphi:sky-house-multiselect-changed',schedule);
+window.RelphiSkyCardHitsInplace=Object.freeze({mountView,houseSnapshot});
+document.readyState==='loading'?document.addEventListener('DOMContentLoaded',ensureStyles,{once:true}):ensureStyles();
 document.addEventListener('click',event=>{
   const dismiss=event.target.closest?.('[data-card-house-tip-dismiss]');if(dismiss){event.preventDefault();event.stopPropagation();markTipSeen();return}
   const progressive=event.target.closest?.('[data-card-house-progressive-name]');if(progressive){event.preventDefault();event.stopPropagation();toggleProgressive(progressive);return}
   const houseButton=event.target.closest?.('[data-card-house-toggle]');
   if(houseButton){const root=houseButton.closest('.sky-card-hits-structure'),slot=root?.dataset.cardHitsStructureSlot||'',house=Number(houseButton.dataset.cardHouseToggle);if(slot&&house){openHouse[slot]=openHouse[slot]===house?null:house;applyHouseDisclosure(root)}return}
-  if(event.target.closest?.('[data-card-ruler],[data-card-hits-view]'))requestAnimationFrame(schedule);
 },false);
-document.readyState==='loading'?document.addEventListener('DOMContentLoaded',bind,{once:true}):bind();
 })();
