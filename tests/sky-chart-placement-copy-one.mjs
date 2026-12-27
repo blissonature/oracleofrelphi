@@ -48,7 +48,7 @@ try{
   await page.evaluate(()=>window.RelphiSkyRelationshipDisplay.setState({glyphs:true,names:false,referents:false}));
   result=await copy(button);assert.match(result,/\*\*☿(?: Rx)?\*\*/);assert.doesNotMatch(result,/Mercury|^- Placement:/m);
   await page.evaluate(()=>window.RelphiSkyRelationshipDisplay.setState({glyphs:false,names:false,referents:true}));
-  result=await copy(button);assert.match(result,/- Placement:/);assert.doesNotMatch(result,/Mercury|☿/);
+  result=await copy(button);assert.match(result,/- Placement:/);assert.match(result,/\*\*Mercury(?: Rx)?\*\*/);assert.doesNotMatch(result,/☿/);
   await page.evaluate(()=>window.RelphiSkyRelationshipDisplay.setState({glyphs:true,names:true,referents:true}));
   const rx=ledger.locator('.sky-foundation-row:has(.sky-placement-rx)').first();
   if(await rx.count()){

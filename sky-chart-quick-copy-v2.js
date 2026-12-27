@@ -42,7 +42,8 @@ function placementDetailMarkdown(detail){
   const {name,motion,coordinate,house}=placementRowFields(row);
   const state=window.RelphiSkyRelationshipDisplay?.getState?.()||{glyphs:true,names:true,referents:true};
   const mode=state.glyphs?(state.names?'unicode-name':'unicode'):'name';
-  const symbol=(id,fallback)=>state.names||state.glyphs?(window.RelphiGlyphCopySerializer?.serializeGlyph(id,mode)||fallback):'';
+  // A standalone placement needs an identity even when only Referents are selected.
+  const symbol=(id,fallback)=>window.RelphiGlyphCopySerializer?.serializeGlyph(id,mode)||fallback;
   const sections=[...detail.querySelectorAll('[data-referent-kind]')].map(section=>({kind:section.dataset.referentKind,label:clean(section.querySelector('small')?.textContent),name:clean(section.querySelector('strong')?.textContent),meaning:clean(section.querySelector('span')?.textContent)}));
   const sign=sections.find(section=>section.kind==='sign')?.name||'';
   const body=symbol(detail.dataset.placementDetail,name)+motion;
