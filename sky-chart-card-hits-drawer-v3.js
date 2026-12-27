@@ -318,8 +318,8 @@ function click(e){
 }
 function dismissRulerFocusOnPointerDown(e){
   const focus=activeFocus();if(!focus)return;
-  // Clipboard commands read the current card without changing ruler focus.
-  if(e.target.closest?.('[data-card-ruler],[data-card-ruler-detail],[data-copy-card-hits-view]'))return;
+  // Clipboard commands preserve focus; the tab click handler owns tab changes and focus dismissal.
+  if(e.target.closest?.('[data-card-ruler],[data-card-ruler-detail],[data-copy-card-hits-view],[data-card-hits-view]'))return;
 
   // A new wheel or relationship selection is intentional and should replace
   // the prior focus rather than restoring it after this pointer action.
