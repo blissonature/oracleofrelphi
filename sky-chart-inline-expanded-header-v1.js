@@ -35,8 +35,9 @@ function installStyle(){
     }
     .sky-foundation-relationship-row.is-inline-expanded .inline-rel-tile-copy{
       appearance:none;
-      justify-self:end;
-      align-self:start;
+      justify-self:center;
+      align-self:center;
+      margin-top:4px;
       min-height:28px;
       padding:0 10px;
       border:1px solid rgba(31,27,24,.16);
@@ -187,8 +188,6 @@ function normalizeTiming(row){
   const slot=row.querySelector(':scope>[data-inline-relationship-timing]')||
     detail?.querySelector('[data-inline-relationship-timing]');
   if(slot&&aspect&&slot.parentElement!==aspect)aspect.appendChild(slot);
-  const strip=aspect?.parentElement,button=detail?.querySelector('.inline-rel-tile-copy');
-  if(strip&&button&&button.parentElement!==strip)strip.appendChild(button);
 }
 function markRetrograde(row){
   for(const side of ['left','right']){

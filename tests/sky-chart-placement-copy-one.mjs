@@ -86,22 +86,23 @@ try{
   await act(relation.locator('.sky-foundation-relationship-orb'));
   const strip=relation.locator('.inline-rel-progressive-strip');
   await strip.waitFor({state:'visible'});
-  const aspectCopy=strip.locator('.inline-rel-tile-copy');
+  const aspectCopy=relation.locator('.inline-rel-wheel > .inline-rel-tile-copy');
   await aspectCopy.locator('svg.relphi-copy-icon use').waitFor({state:'attached'});
   await page.evaluate(()=>window.RelphiSkyRelationshipDisplay.setState({glyphs:true,names:false,referents:true}));
   await page.waitForFunction(()=>document.querySelector('.is-inline-expanded .inline-rel-progressive-strip')?.querySelectorAll('[data-inline-progressive-token]:not([hidden])').length>=7);
-  const aspectGeometry=await strip.evaluate(n=>{
+  const aspectGeometry=await relation.evaluate(row=>{
+    const n=row.querySelector('.inline-rel-progressive-strip');
     const box=x=>x.getBoundingClientRect(),contains=(a,b)=>b.left>=a.left-1&&b.right<=a.right+1&&b.top>=a.top-1&&b.bottom<=a.bottom+1;
-    const outer=box(n),copy=n.querySelector('.inline-rel-tile-copy'),button=box(copy),icon=box(copy.querySelector('svg.relphi-copy-icon'));
+    const outer=box(n),wheel=row.querySelector('.inline-rel-wheel'),copy=wheel.querySelector('.inline-rel-tile-copy'),button=box(copy),icon=box(copy.querySelector('svg.relphi-copy-icon')),stage=box(wheel.querySelector('.inline-rel-wheel-stage')),a=box(n.querySelector('.inline-rel-progressive-side-a')),b=box(n.querySelector('.inline-rel-progressive-side-b')),aspect=box(n.querySelector('[data-inline-progressive-token="aspect"]'));
     const tokens=[...n.querySelectorAll('[data-inline-progressive-token]:not([hidden])')];
     const entries=tokens.map(t=>({field:t.dataset.inlineProgressiveToken,rect:box(t)}));
     const overlap=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1;
     const collisions=entries.flatMap((x,i)=>entries.slice(i+1).filter(y=>overlap(x.rect,y.rect)).map(y=>x.field+' and '+y.field));
     const textOverflow=tokens.flatMap(t=>[...t.querySelectorAll('[data-inline-progressive-level]:not([hidden])')].filter(x=>{const range=document.createRange();range.selectNodeContents(x);return [...range.getClientRects()].some(r=>!contains(box(t),r))}).map(x=>t.dataset.inlineProgressiveToken));
-    return {count:tokens.length,collisions,textOverflow,within:entries.every(x=>contains(outer,x.rect))&&contains(outer,button),iconCentered:contains(button,icon)&&Math.abs((icon.left+icon.right-button.left-button.right)/2)<1&&Math.abs((icon.top+icon.bottom-button.top-button.bottom)/2)<1,copyOverlap:entries.some(x=>overlap(x.rect,button)),icons:n.querySelectorAll('.inline-rel-tile-copy svg.relphi-copy-icon').length};
+    return {count:tokens.length,collisions,textOverflow,within:entries.every(x=>contains(outer,x.rect)),balanced:Math.abs(a.width-b.width)<2&&Math.abs((a.left+b.right-aspect.left-aspect.right)/2)<2,copyBelow:button.top>=stage.bottom-1&&Math.abs((button.left+button.right-stage.left-stage.right)/2)<2,iconCentered:contains(button,icon)&&Math.abs((icon.left+icon.right-button.left-button.right)/2)<1&&Math.abs((icon.top+icon.bottom-button.top-button.bottom)/2)<1,copyOverlap:entries.some(x=>overlap(x.rect,button)),icons:row.querySelectorAll('.inline-rel-tile-copy svg.relphi-copy-icon').length};
   });
   assert.deepEqual(aspectGeometry.collisions,[]);assert.deepEqual(aspectGeometry.textOverflow,[]);
-  assert.ok(aspectGeometry.within&&aspectGeometry.iconCentered&&!aspectGeometry.copyOverlap,JSON.stringify(aspectGeometry));
+  assert.ok(aspectGeometry.within&&aspectGeometry.balanced&&aspectGeometry.copyBelow&&aspectGeometry.iconCentered&&!aspectGeometry.copyOverlap,JSON.stringify(aspectGeometry));
   assert.equal(aspectGeometry.icons,1);
   const aspectText=await copy(aspectCopy);assert.match(aspectText,/Tarot/);
   assert.equal(await relation.getAttribute('aria-expanded'),'true');

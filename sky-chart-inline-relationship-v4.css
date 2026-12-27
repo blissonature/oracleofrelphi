@@ -39,12 +39,12 @@
 /* Learn tiles stay within their relationship column and retain the compact composition. */
 
 .sky-foundation-relationship-row[data-learn-relationship="true"] .inline-rel-visual{grid-template-columns:minmax(58px,82px) minmax(96px,1fr) minmax(58px,82px);gap:8px;max-width:360px}
-.sky-foundation-relationship-row[data-learn-relationship="true"] .inline-rel-card-art{max-width:82px}
+.sky-foundation-relationship-row[data-learn-relationship="true"] .inline-rel-card-art{max-width:70px}
 .sky-foundation-relationship-row[data-learn-relationship="true"] .inline-rel-orb{display:none}
 @media(max-width:620px){.sky-foundation-relationship-row[data-learn-relationship="true"] .inline-rel-visual{grid-template-columns:minmax(52px,74px) minmax(82px,1fr) minmax(52px,74px);gap:5px}}
 @media(max-width:620px){ .sky-foundation-relationship-row.is-inline-expanded{grid-column:1/-1}.inline-rel-visual{grid-template-columns:minmax(56px,72px) minmax(108px,1fr) minmax(56px,72px);gap:5px;max-width:none}.inline-rel-detail{padding-left:0;padding-right:0}.inline-rel-top-reveal{font-size:.54rem;padding-inline:5px} .inline-rel-card-art{max-width:74px}.inline-rel-card b{font-size:.48rem}.inline-rel-wheel-stage{width:min(100%,132px)}.inline-rel-house-context{font-size:.5rem}}
 /* Explain the authoritative compatibility votes in the expanded tile. */
-.sky-relationship-compatibility{grid-column:1/-1;margin:8px 0 0;padding:9px;border:1px solid rgba(31,27,24,.17);border-radius:9px;background:#fffdf8;color:#29231e;text-align:left}
+.sky-relationship-compatibility{grid-column:1/-1;margin:3px 0 0;padding:6px;border:1px solid rgba(31,27,24,.17);border-radius:9px;background:#fffdf8;color:#29231e;text-align:left}
 .sky-relationship-compatibility summary{display:list-item;cursor:pointer;font:800 .78rem/1.4 system-ui,sans-serif;list-style-position:inside;min-height:24px}
 .sky-relationship-compatibility summary strong{float:right;font-variant-numeric:tabular-nums}
 .sky-relationship-compatibility[open] summary{margin-bottom:8px}

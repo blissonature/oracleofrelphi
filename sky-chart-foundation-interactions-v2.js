@@ -941,13 +941,7 @@
     document.querySelectorAll('#skyFoundationRelationshipList > .sky-foundation-relationship-row').forEach(other=>{
       if(other!==row){other.classList.remove('is-wheel-target','is-selected');other.removeAttribute('aria-current')}
     });
-    // Scroll only the Relationships list; scrollIntoView would move the entire page and wheel.
-    const list=document.getElementById('skyFoundationRelationshipList');
-    if(list){
-      const itemRect=row.getBoundingClientRect(),panelRect=list.getBoundingClientRect();
-      const delta=(itemRect.top+itemRect.height/2)-(panelRect.top+panelRect.height/2);
-      list.scrollTo({top:list.scrollTop+delta,behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-    }
+    // The inline expansion controller owns visibility for both row and wheel activation.
   }
   function clearWheelTargets(){
     document.querySelectorAll('#skyFoundationRelationshipList > .sky-foundation-relationship-row.is-wheel-target').forEach(row=>{row.classList.remove('is-wheel-target');row.removeAttribute('aria-current')});
