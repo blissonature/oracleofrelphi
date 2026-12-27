@@ -5,7 +5,11 @@ if(!/(^|\/)sky-chart\.html$/.test(location.pathname)||window.__relphiSkyCardShel
 window.__relphiSkyCardShellV2=true;
 window.__relphiSkyCardShellV1=true;
 
-const iconDocumentHref=()=>location.href.split('#')[0].replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+// The live page uses document-local fragments so history.replaceState (such as
+// a Planetary Hours handoff) cannot strand a persistent control on its old URL.
+// Exact previews have a remote <base>; their local sprite needs an absolute
+// document reference instead of resolving a fragment against the asset CDN.
+const iconDocumentHref=()=>document.querySelector('base[href]')?location.href.split('#')[0].replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'):'';
 const PANELS={A:'skyFoundationA',B:'skyFoundationB'};
 function installStyles(){
   if(document.getElementById('skyCardShellV2Styles'))return;
