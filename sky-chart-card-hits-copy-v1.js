@@ -24,7 +24,6 @@
     const style=document.createElement('style');
     style.id='skyCardHitsCopyV1Styles';
     style.textContent=`
-      .sky-card-hits-structure-tabs>.sky-card-hits-copy-all{flex:0 0 auto;align-self:center;margin-inline-start:.25rem}
       .sky-card-hits-tab-header{flex-wrap:wrap!important}
       .sky-card-hits-copy-all{appearance:none;border:1px solid rgba(31,27,24,.18);border-radius:999px;background:#fff;color:#241f1b;padding:.4rem .62rem;font:850 .62rem/1 system-ui,sans-serif;white-space:nowrap;cursor:pointer}
       .sky-card-hits-copy-all:hover,.sky-card-hits-copy-all:focus-visible{background:#f4efe8;border-color:rgba(31,27,24,.38);outline:none}
@@ -129,7 +128,7 @@
     try{await writeClipboard(text);setCopied(button)}catch(error){console.error('[Sky Chart] Houses copy failed',error);button.textContent='Copy failed';setTimeout(()=>{if(button.isConnected)button.textContent=COPY_LABEL},1600)}
   }
   function installHousesButton(section){
-    const header=section.querySelector('.sky-card-hits-structure-tabs');
+    const header=section.querySelector(':scope > .sky-card-hits-structure-toolbar');
     if(!header||!section.querySelector('.sky-card-house-toggle')||header.querySelector('[data-copy-houses]'))return;
     const button=document.createElement('button');button.type='button';button.className='sky-card-hits-copy-all';button.dataset.copyHouses='true';button.textContent=COPY_LABEL;button.setAttribute('aria-label','Copy all Houses and decan hits');header.append(button);
   }
