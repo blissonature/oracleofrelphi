@@ -106,6 +106,9 @@
     for(const entry of data.rulers){
       lines.push('## '+entry.ruler+' · '+entry.card+(entry.ruler===data.chart?' (Chart ruler)':''),'');
       lines.push('- Placement: '+(entry.position?position(entry.position):'Not placed'));
+      const chain=data.disposition.chains.find(c=>c.name===entry.ruler);
+      lines.push('- Direct dispositor: '+(chain?.direct||'Unavailable'));
+      lines.push('- Dispositor chain: '+window.RelphiSkyCardHitsStructure.dispositorLabel(chain));
       lines.push('- Signs ruled: '+entry.signs.join(', '));
       lines.push('- Houses ruled: '+(data.unknown?'Unavailable (exact time required)':entry.houses.map(h=>'House '+h.house+' ('+h.sign+' cusp)').join(', ')||'None'));
       lines.push('- Placements in ruled houses:');
@@ -114,6 +117,8 @@
       if(entry.placements.length)for(const p of entry.placements)lines.push('  - '+p.name+' · '+position(p));else lines.push('  - None');
       lines.push('');
     }
+    lines.push('## Other placement dispositor chains','');
+    for(const chain of data.disposition.chains.filter(c=>c.placed&&!data.rulers.some(r=>r.ruler===c.name)))lines.push('- '+window.RelphiSkyCardHitsStructure.dispositorLabel(chain));
     return lines.join('\n').trim();
   }
   async function copyStructure(button){
