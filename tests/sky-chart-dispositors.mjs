@@ -42,6 +42,7 @@ try{
   await act(detail.locator('[data-card-dispositor="mercury"]'));
   const network=card.locator('.sky-card-dispositor-network');
   await network.locator('[data-card-dispositor="mercury"][aria-pressed="true"]').waitFor({state:'visible'});
+  assert.ok((await network.locator('.sky-card-dispositor-selected').textContent()).startsWith('Mercury'));
   const focus=await page.evaluate(()=>({ruler:document.documentElement.dataset.skyCardRulerFocus,slot:document.documentElement.dataset.skyCardRulerSlot,kept:[...document.querySelectorAll('#skyFoundationWheelMount [data-layer="placements"] [data-sky="A"][data-placement].sky-card-ruler-kept')].map(n=>n.dataset.placement.toLowerCase())}));
   assert.equal(focus.ruler,'Mercury');assert.equal(focus.slot,'A');assert.ok(focus.kept.includes('mercury'));assert.ok(focus.kept.every(id=>chain.ids.includes(id)));
   await act(card.locator('[data-copy-card-hits-view="rulers"]'));
