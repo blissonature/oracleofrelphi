@@ -4283,6 +4283,7 @@
   }
   function renderBrowse() {
     const list = currentCards();
+    if ($('browsePanel')) $('browsePanel').dataset.resultCount = String(list.length);
     updateSummary(list);
     if (list.length && (!state.selected || !list.some(card => card.card_id === state.selected.card_id))) state.selected = list[0];
     const activeDetailId = state.selected && list.some(c => c.card_id === state.selected.card_id) ? state.selected.card_id : '';
@@ -5365,7 +5366,7 @@
   function runSearch(raw, saveHistory = true, preserveFilters = false) {
     const value = (raw ?? $('oracleCommand').value).trim();
     state.linkedCardId = null;
-    if (!value) { clearToIdle(); return; }
+    if (!value) { if ($('bookSearch')) showAll(); else clearToIdle(); return; }
     if (value.startsWith('/')) { handleSlash(value); return; }
     if (openSkyChartFromPastedSearch(value)) return;
     if (openDateFromSearch(value)) return;
@@ -5388,7 +5389,7 @@
       setVisible('visibilityPanel', false);
       renderBrowse();
     } else {
-      clearToIdle();
+      if ($('bookSearch')) showAll(); else clearToIdle();
       return;
     }
     hideCommandMenu();
@@ -10858,7 +10859,7 @@ ${notes || ''}`;
     bindCardLayerWheelBridge();
     bindResultPanelWheelBridge();
     bindDetailPanelWheelBridge();
-    $('showAllCards').addEventListener('click', showAll); $('hideAllCards').addEventListener('click', clearToIdle); $('clearSearch').addEventListener('click', clearToIdle);
+    $('showAllCards')?.addEventListener('click', showAll); $('hideAllCards')?.addEventListener('click', clearToIdle); $('clearSearch')?.addEventListener('click', clearToIdle);
     const bookSearchForm = $('bookSearch');
     if (bookSearchForm) bookSearchForm.addEventListener('submit', event => { event.preventDefault(); runSearch(); });
     else $('runCommand').addEventListener('click', () => runSearch()); if ($('clearSearchKeywords')) $('clearSearchKeywords').addEventListener('click', clearSearchKeywordsKeepFilters); if ($('clearSearchKeywordsCollapsed')) $('clearSearchKeywordsCollapsed').addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); clearSearchKeywordsKeepFilters(); }); qsa('[data-clear-search-terms]').forEach(btn => btn.addEventListener('click', clearSearchKeywordsKeepFilters)); $('oracleCommand').addEventListener('input', handleSearchInput); $('oracleCommand').addEventListener('paste', () => window.setTimeout(() => openSkyChartFromPastedSearch($('oracleCommand').value), 0)); $('oracleCommand').addEventListener('keydown', e => { if (e.key === 'Enter' && !bookSearchForm) runSearch(); if (e.key === 'Escape') hideCommandMenu(); });
@@ -10919,7 +10920,7 @@ ${notes || ''}`;
         replaceHistory();
       } else if (!openDateFromHash(initialHash)) {
         const filter=new URLSearchParams(location.search).get("filter");
-        if(filter)applyChipFilter(filter);else updateSummary([]);
+        if(filter)applyChipFilter(filter);else if ($('bookSearch')) showAll();else updateSummary([]);
       }
     }
   }

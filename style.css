@@ -14057,6 +14057,11 @@ label {
 .tarot-layout { align-items: start !important; }
 .tarot-list-panel { max-height: calc(100vh - 6rem); overflow-y: auto; overscroll-behavior: contain; }
 .tarot-detail { max-height: calc(100vh - 6rem); overflow-y: auto; overscroll-behavior: contain; }
+@media (max-width: 760px) {
+  .book-of-symbols-page .tarot-detail { max-height: none; overflow: visible; padding: .75rem; }
+  .book-of-symbols-page .tarot-list-panel { max-height: 45vh; }
+  .book-of-symbols-page #browsePanel[data-result-count="1"] .tarot-list-panel { display: none; }
+}
 @media (max-width: 760px) { #browsePanel .or-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
 
 
