@@ -8,7 +8,6 @@ window.__relphiSkyCardHitsInplaceV2=true;
 window.__relphiSkyCardHitsInplaceV1=true;
 
 const NS='http://www.w3.org/2000/svg';
-const SIGN_RULERS={aries:'Mars',taurus:'Venus',gemini:'Mercury',cancer:'Moon',leo:'Sun',virgo:'Mercury',libra:'Venus',scorpio:'Mars',sagittarius:'Jupiter',capricorn:'Saturn',aquarius:'Saturn',pisces:'Jupiter'};
 const SIGNS=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
 const KEYS={A:'relphiSkyChartA',B:'relphiSkyChartB'};
 const FALLBACK={Sun:'the_sun',Moon:'the_high_priestess',Mercury:'the_magician',Venus:'the_empress',Mars:'the_tower',Jupiter:'wheel_of_fortune',Saturn:'the_world'};
@@ -157,7 +156,7 @@ function houseLegs(cusps,house){
 function ordinalHouse(house){const n=Number(house),mod100=n%100,suffix=(mod100>=11&&mod100<=13)?'th':n%10===1?'st':n%10===2?'nd':n%10===3?'rd':'th';return `${n}${suffix} House`}
 function faceLord(sign,decan){const si=SIGNS.findIndex(s=>s.toLowerCase()===String(sign||'').toLowerCase()),d=Number(decan);if(si<0||!Number.isFinite(d))return'';return FACE_SEQUENCE[(si*3+Math.max(0,Math.min(2,Math.trunc(d))))%FACE_SEQUENCE.length]}
 
-const {glyphHost,hydrateHouseGlyphs}=window.RelphiSkyCardHitsStructure;
+const {glyphHost,hydrateHouseGlyphs,signRuler}=window.RelphiSkyCardHitsStructure;
 
 function ensureStyles(){
   if(document.getElementById('skyCardHitsInplaceV4Styles'))return;
@@ -207,7 +206,7 @@ function progressiveCopy(name,meaning,glyphId,cardLabel){
   const referent=document.createElement('span');referent.className='sky-card-house-progressive-referent';referent.dataset.cardHouseProgressiveReferent='true';referent.hidden=true;referent.textContent=meaning;copy.appendChild(referent);return copy;
 }
 function makeMajorRow(role,label,card,glyphId,meaning){
-  const row=document.createElement('div');row.className='sky-card-house-detail-row';row.dataset.cardHouseDetailRole=role.toLowerCase();
+  const row=document.createElement('div');row.className='sky-card-house-detail-row';row.dataset.cardHouseDetailRole=role.toLowerCase().replace(/\s+/g,'-');
   const roleLabel=document.createElement('span');roleLabel.className='sky-card-house-detail-role';roleLabel.textContent=role;
   const art=document.createElement('span');art.className='sky-card-house-span-major-art';art.title=card?cardName(card):label;
   if(card){const img=document.createElement('img');img.className='sky-card-house-art-native';img.src=thumb(card);img.alt='';img.loading='lazy';img.decoding='async';img.dataset.cardMedia='local-house-major-art';art.appendChild(img)}
@@ -234,14 +233,14 @@ function makeDecanRow(node,sign){
   }
   row.append(role,art,copy);return row;
 }
-function makeSpan(leg,nodes){
-  const sign=leg.sign,ruler=SIGN_RULERS[sign]||'',signName=titleCase(sign);
+function makeSpan(leg,nodes,houseRuler=''){
+  const sign=leg.sign,ruler=houseRuler||signRuler(sign),signName=titleCase(sign),role=houseRuler?'House ruler':'Sign ruler';
   const span=document.createElement('section');span.className='sky-card-house-span';span.dataset.houseSignSpan=sign;
   const start=Number.isFinite(leg.start)?formatLongitude(leg.start):signName,end=Number.isFinite(leg.end)?formatLongitude(leg.end):signName;
-  span.setAttribute('aria-label',`${start} to ${end}: ${ruler} ruler, ${signName} sign${nodes.length?', and occupied decan cards':''}`);
+  span.setAttribute('aria-label',`${start} to ${end}: ${ruler} ${role.toLowerCase()}, ${signName} sign${nodes.length?', and occupied decan cards':''}`);
   const heading=document.createElement('div');heading.className='sky-card-house-span-heading';if(Number.isFinite(leg.start)&&Number.isFinite(leg.end)){for(const [i,value] of [leg.start,leg.end].entries()){if(i){const arrow=document.createElement('span');arrow.textContent='→';arrow.className='sky-card-house-span-arrow';heading.append(arrow)}const name=SIGNS[Math.floor((Math.round(norm(value)*60)%(360*60))/(30*60))];const endpoint=document.createElement('span');endpoint.className='sky-card-house-span-endpoint';endpoint.append(formatDegree(value)+' ',glyphHost(name.toLowerCase(),'sky-card-house-detail-glyph'),' '+name);heading.append(endpoint)}}else heading.append(glyphHost(sign.toLowerCase(),'sky-card-house-detail-glyph'),' '+signName);span.appendChild(heading);
   const stack=document.createElement('div');stack.className='sky-card-house-detail-stack';
-  stack.append(makeMajorRow('Ruler',ruler,planetCard(ruler),ruler.toLowerCase(),PLANET_MEANINGS[ruler]||''),makeMajorRow('Sign',signName,signCard(sign),sign,SIGN_MEANINGS[signName]||''));
+  stack.append(makeMajorRow(role,ruler,planetCard(ruler),ruler.toLowerCase(),PLANET_MEANINGS[ruler]||''),makeMajorRow('Sign',signName,signCard(sign),sign,SIGN_MEANINGS[signName]||''));
   const decans=document.createElement('section');decans.className='sky-card-house-decans-zone';
   const decanHeading=document.createElement('span');decanHeading.className='sky-card-house-decans-heading';decanHeading.textContent='Decan Hits';decans.appendChild(decanHeading);
   if(nodes.length){const list=document.createElement('div');list.className='sky-card-house-decans-list';nodes.forEach(node=>list.appendChild(makeDecanRow(node,sign)));decans.appendChild(list)}
@@ -308,7 +307,7 @@ function groupHouseSpans(root){
     });
     const legs=cuspValues?houseLegs(cuspValues,house):fallbackSigns.map(sign=>({sign:sign.toLowerCase(),start:NaN,end:NaN}));
     const displayLegs=legs;
-    const list=document.createElement('div');list.className='sky-card-house-detail sky-card-house-span-list';list.appendChild(makeHouseMeaning(house));displayLegs.forEach(leg=>list.appendChild(makeSpan(leg,occupiedBySign.get(leg.sign)||[])));
+    const list=document.createElement('div');list.className='sky-card-house-detail sky-card-house-span-list';list.appendChild(makeHouseMeaning(house));displayLegs.forEach((leg,index)=>list.appendChild(makeSpan(leg,occupiedBySign.get(leg.sign)||[],index===0?(row.dataset.houseRuler||signRuler(leg.sign)):'')));
     const toggle=makeHouseToggle(house,cuspValues,total,fallbackSigns);
     row.querySelector(':scope > .sky-card-house-label')?.remove();original.replaceWith(list);row.prepend(toggle);
     row.dataset.houseNumber=String(house);row.dataset.houseHitCount=String(total);row.dataset.rulerSpansEnhanced='true';
