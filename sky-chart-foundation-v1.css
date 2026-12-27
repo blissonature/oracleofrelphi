@@ -240,8 +240,12 @@ body.sky-chart-page.sky-foundation-active #chartPanel > :not(#skyFoundationRoot)
 
 .sky-placement-expanded{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);align-items:start;gap:8px;min-width:0;margin:0 5px 9px;padding:10px 8px 12px 17px;border:2px solid #342b24;border-radius:9px;background-color:#fff0d8;background-image:linear-gradient(to bottom,var(--placement-sign-rail,transparent) 0 100%),linear-gradient(to bottom,var(--placement-house-rail,transparent) 0 100%);background-size:3px 100%,3px 100%;background-position:5px 0,10px 0;background-repeat:no-repeat;box-shadow:0 2px 5px rgba(42,32,24,.1)}
 .sky-placement-referents{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;min-width:0;align-items:stretch}
-.sky-placement-art-column{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;justify-items:end;gap:6px;min-width:0}
 .sky-placement-referent{display:flex;flex-direction:column;align-items:start;justify-content:flex-start;min-width:0;gap:3px;padding:6px 7px;border:0;border-radius:8px;background:rgba(255,255,255,.42);text-align:left}
+.sky-placement-referent[data-referent-kind="placement"]{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto;column-gap:6px;align-items:start}
+.sky-placement-referent[data-referent-kind="placement"] > small{grid-column:1;grid-row:1}
+.sky-placement-referent[data-referent-kind="placement"] > strong{grid-column:1;grid-row:2}
+.sky-placement-referent[data-referent-kind="placement"] > span{grid-column:1/-1;grid-row:3}
+.sky-placement-referent[data-referent-kind="placement"] > .sky-placement-copy-one{grid-column:2;grid-row:1/3;justify-self:end;align-self:start}
 .sky-placement-referent small{color:#65564b;text-transform:uppercase;letter-spacing:.02em;font:850 .57rem/1.1 system-ui,sans-serif}
 .sky-placement-referent strong{max-width:100%;overflow-wrap:anywhere;color:#27201c;font:850 .65rem/1.2 system-ui,sans-serif}
 .sky-placement-referent span{max-width:100%;overflow-wrap:anywhere;color:#554940;font:600 .59rem/1.35 system-ui,sans-serif}

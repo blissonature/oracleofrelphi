@@ -34,13 +34,15 @@ try{
   await art.locator('img').waitFor({state:'visible'});
   await page.waitForFunction(()=>{const img=document.querySelector('#skyFoundationA [data-placement-detail="mercury"] .sky-placement-card-link img');return img?.complete&&img.naturalWidth>0;});
   const geometry=await detail.evaluate(n=>{
-    const art=n.querySelector('.sky-placement-card-link').getBoundingClientRect(),copy=n.querySelector('[data-copy-placement]').getBoundingClientRect(),referents=n.querySelector('.sky-placement-referents').getBoundingClientRect(),tile=n.getBoundingClientRect();
-    return {artTop:art.top,artBottom:art.bottom,artRight:art.right,copyTop:copy.top,copyBottom:copy.bottom,copyRight:copy.right,referentsTop:referents.top,referentsBottom:referents.bottom,tileBottom:tile.bottom};
+    const art=n.querySelector('.sky-placement-card-link').getBoundingClientRect(),copy=n.querySelector('[data-copy-placement]').getBoundingClientRect(),referents=n.querySelector('.sky-placement-referents').getBoundingClientRect(),panel=n.querySelector('[data-referent-kind="placement"]').getBoundingClientRect(),header=n.querySelector('[data-referent-kind="placement"] small').getBoundingClientRect(),name=n.querySelector('[data-referent-kind="placement"] strong').getBoundingClientRect(),meaning=n.querySelector('[data-referent-kind="placement"] span').getBoundingClientRect(),tile=n.getBoundingClientRect();
+    return {artTop:art.top,artBottom:art.bottom,copyTop:copy.top,copyBottom:copy.bottom,copyLeft:copy.left,copyRight:copy.right,referentsTop:referents.top,referentsBottom:referents.bottom,panelRight:panel.right,headerTop:header.top,headerRight:header.right,nameRight:name.right,meaningTop:meaning.top,tileBottom:tile.bottom};
   });
   assert.ok(Math.abs(geometry.artTop-geometry.referentsTop)<2,'Art and referents start at same height');
-  assert.ok(geometry.copyTop>=geometry.artBottom&&geometry.copyTop-geometry.artBottom<=8,'Copy sits directly beneath card');
-  assert.ok(Math.abs(geometry.copyRight-geometry.artRight)<2,'Copy aligns with card right edge');
-  assert.ok(geometry.tileBottom-Math.max(geometry.copyBottom,geometry.referentsBottom)<18,'No extra tile-height row');
+  assert.ok(Math.abs(geometry.copyTop-geometry.headerTop)<2,'Copy shares the Placement header row');
+  assert.ok(geometry.copyLeft>=Math.max(geometry.headerRight,geometry.nameRight),'No overlap with title or name');
+  assert.ok(geometry.panelRight-geometry.copyRight<=9&&geometry.panelRight>=geometry.copyRight,'Copy aligned to panel corner');
+  assert.ok(geometry.meaningTop>=geometry.copyBottom,'Description uses full width below control');
+  assert.ok(geometry.tileBottom-Math.max(geometry.artBottom,geometry.referentsBottom)<18,'No extra tile-height row');
   const expected=await row.evaluate(n=>({coordinate:n.querySelector('.sky-foundation-coordinate').textContent.trim(),house:n.querySelector('.sky-foundation-house')?.dataset.house}));
   const copy=async b=>{await page.evaluate(()=>window.__placementCopyTest='');await act(b);await page.waitForFunction(()=>!!window.__placementCopyTest);return page.evaluate(()=>window.__placementCopyTest)};
   await page.evaluate(()=>window.RelphiSkyRelationshipDisplay.setState({glyphs:true,names:true,referents:true}));
