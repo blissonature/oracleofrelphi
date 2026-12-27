@@ -9315,6 +9315,12 @@ html body .chart-house-grid .or-card.tarot-card-surface.relphi-surface--card .or
   padding: 0 0 .58rem;
   border-bottom: 1px solid rgba(101,70,30,.12);
 }
+.locked-ingredient-card h4 a { color: inherit; text-decoration: underline; text-underline-offset: .15em; overflow-wrap: anywhere; }
+.locked-ingredient-card h4 a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.locked-ingredient-range { grid-column: 1 / -1; }
+.locked-ingredient-range-body { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
+.locked-ingredient-range-body > p { flex: 1 1 10rem; }
+.locked-ingredient-range-body > .zodiac-range-graphic { flex: 0 1 8rem; padding: .25rem; border: 0; background: transparent; margin: 0; }
 .locked-ingredient-card h4 {
   margin: 0;
   color: #241b14;

@@ -413,15 +413,45 @@
     return `Ingredient ${index + 1}`;
   }
   function lockedIngredientsHtml(card) {
+    const catalog = window.RelphiSymbolCatalog;
     const locked = lockedCardData(card);
-    if (!locked?.ingredient_refs?.length) return '';
-    const items = locked.ingredient_refs.map(ref => ({ ref, item: LOCKED_INGREDIENTS[ref] })).filter(entry => entry.item);
-    if (!items.length) return '';
+    const related = new Map((catalog?.related('tarot:'+card.card_id) || []).map(edge => [edge.id, edge]));
+    const groupForType = {'Suit / element':'element', Sign:'sign', Planet:'planet', Letter:'hebrew'};
+    const link = (node, label) => node
+      ? `<a href="${escapeHtml(catalog.href(node.id))}" data-ingredient-symbol="${escapeHtml(node.id)}">${escapeHtml(label)}</a>`
+      : escapeHtml(label);
+    const header = (type, label, node) => `<header><span class="locked-ingredient-type">${escapeHtml(type)}</span><h4>${link(node,label)}</h4></header>`;
+    const dignity = node => node?.group === 'sign' && signList(card.astrology?.sign).length === 1
+      ? `<p class="locked-ingredient-contribution">${escapeHtml(dignityLine(node.name))}</p>` : '';
+    const items = (locked?.ingredient_refs || []).map(ref => ({ ref, item: LOCKED_INGREDIENTS[ref] })).filter(entry => entry.item);
+    const represented = new Set();
     const tiles = items.map((entry, index) => {
-      const item = entry.item;
-      return `<article class="locked-ingredient-card"><header><span class="locked-ingredient-type">${escapeHtml(ingredientTypeLabel(entry.ref, item, index))}</span><h4>${escapeHtml(item.name)}</h4></header><p class="locked-ingredient-question">${escapeHtml(item.question)}</p><details class="locked-ingredient-reference"><summary>Reference</summary><p class="locked-ingredient-operation">${escapeHtml(item.operation)}</p><p class="locked-ingredient-contribution">${escapeHtml(item.contribution)}</p></details></article>`;
-    }).join('');
-    return `<section class="locked-ingredients locked-ingredients--tiles"><h3>Ingredients</h3><div class="locked-ingredient-grid">${tiles}</div></section>`;
+      const item = entry.item, type = ingredientTypeLabel(entry.ref, item, index);
+      const group = groupForType[type];
+      const key = group === 'element' ? entry.ref.split('_')[0] : entry.ref.replace(/_/g,'-');
+      const node = group && catalog ? (catalog.get(group+':'+key) || catalog.list(group).find(n => normalizeSearch(n.name) === normalizeSearch(item.name))) : null;
+      if (node) represented.add(node.id);
+      return `<article class="locked-ingredient-card">${header(type,item.name,node)}<p class="locked-ingredient-question">${escapeHtml(item.question)}</p><details class="locked-ingredient-reference"><summary>Reference</summary><p class="locked-ingredient-operation">${escapeHtml(item.operation)}</p><p class="locked-ingredient-contribution">${escapeHtml(item.contribution)}</p></details>${dignity(node)}</article>`;
+    });
+    // Every related canonical symbol is represented here exactly once, even if
+    // it has no locked interpretive ingredient (e.g. court zodiac signs).
+    let decan = null;
+    for (const [id, edge] of related) {
+      if (represented.has(id)) continue;
+      const node = catalog.get(id);
+      if (!node) continue;
+      if (node.group === 'decan') { decan = node; continue; }
+      const type = {planet:'Planet',sign:'Sign',element:'Element',hebrew:'Letter',modality:'Modality',house:'House',aspect:'Aspect',tarot:'Tarot'}[node.group] || edge.type;
+      tiles.push(`<article class="locked-ingredient-card">${header(type,node.name,node)}${node.summary ? `<p class="locked-ingredient-operation">${escapeHtml(node.summary)}</p>` : ''}${dignity(node)}</article>`);
+    }
+    const range = zodiacRangeGraphicHtml(card);
+    const interaction = card.card_type === 'Pip' ? decanRulerInteraction(card) : card.card_type === 'Court' ? courtRulerInteraction(card) : '';
+    if (decan || range || interaction) {
+      // The decan link itself names the range; the graphic supplies the visual
+      // rather than repeating a second Zodiac range or Correspondences heading.
+      tiles.push(`<article class="locked-ingredient-card locked-ingredient-range">${header(decan?'Decan':'Zodiac range',decan?.name || range?.label || 'Elemental formula',decan)}<div class="locked-ingredient-range-body">${interaction ? `<p class="locked-ingredient-contribution">${escapeHtml(interaction)}</p>` : ''}${range?.markup || ''}</div></article>`);
+    }
+    return tiles.length ? `<section class="locked-ingredients locked-ingredients--tiles"><h3>Ingredients</h3><div class="locked-ingredient-grid">${tiles.join('')}</div></section>` : '';
   }
   function lockedTraditionalTitleHtml(locked) {
     if (!locked) return '';
@@ -4428,29 +4458,12 @@
   }
   function decanRulerInteraction(card) {
     if (!card || card.card_type !== 'Pip') return '';
-    const a = card.astrology || {};
-    const rws = card.systems?.golden_dawn_rws || {};
-    const thoth = card.systems?.thoth || {};
-    const titleText = thoth.title || rws.title || card.name;
-    const sign = a.sign || '';
-    const signInfo = SIGN_DATA[sign] || {};
-    const signRuler = a.sign_ruler || signInfo.ruler || '';
-    const decanRuler = a.decan_ruler || a.planet || '';
+    const a = card.astrology || {}, sign = a.sign || '', info = SIGN_DATA[sign] || {};
+    const signRuler = a.sign_ruler || info.ruler || '', decanRuler = a.decan_ruler || a.planet || '';
     if (!sign || !signRuler || !decanRuler) return '';
-    const decan = a.decan ? `${a.decan.toLowerCase()} of ` : '';
-    const mode = signInfo.mode ? `${signInfo.mode.toLowerCase()} ` : '';
-    const element = card.element || signInfo.element || '';
-    const decanLocation = `${decan}${mode}${element}, ${sign}`.replace(/\s+/g, ' ').trim();
-    const decanEffect = PLANET_ACTIONS[decanRuler] || 'brings its force';
-    const signFieldText = signField(sign);
-    const theme = cardThemePhrase(card);
-    let condition = '';
-    if (decanRuler === signRuler) condition = `${decanRuler} rules both the decan and the sign, concentrating the card through one planetary voice.`;
-    else if (signInfo.exaltation === decanRuler) condition = `${decanRuler} is exalted in ${sign}, giving the card unusual strength inside ${signRuler}’s field.`;
-    else if (signInfo.detriment === decanRuler) condition = `${decanRuler} is in detriment in ${sign}, so the card carries friction inside ${signRuler}’s field.`;
-    else if (signInfo.fall === decanRuler) condition = `${decanRuler} is in fall in ${sign}, lowering or complicating its expression inside ${signRuler}’s field.`;
-    const themeSentence = sentenceCaseFragment(theme);
-    return `The ${decanLocation} carries ${decanRuler.toLowerCase()} force through ${signRuler}-ruled ${sign}: ${signFieldText}. ${condition ? condition + ' ' : ''}${themeSentence}.`;
+    if (decanRuler === signRuler) return `${decanRuler} rules both the decan and the sign, concentrating the card through one planetary voice.`;
+    const condition = info.exaltation === decanRuler ? 'exalted' : info.detriment === decanRuler ? 'in detriment' : info.fall === decanRuler ? 'in fall' : '';
+    return `${decanRuler} governs the decan within ${signRuler}’s domicile.${condition ? ` ${decanRuler} is ${condition} here.` : ''}`;
   }
   const ELEMENT_LAYER_SIGNATURES = {
     Fire: 'heat, will, ignition, and visible courage',
@@ -4904,7 +4917,7 @@
     const spanPath = ringWedge(start,end,54,72);
     const primarySign = shared?.startSign || a.sign || Object.keys(signIndex).find(sign => start >= signIndex[sign]*30 && start < signIndex[sign]*30+30) || '';
     const color = elementColor[signData(primarySign).element || card.element] || '#dc1f18';
-    return `<section class="zodiac-range-graphic"><h3>Zodiac range</h3><svg viewBox="0 0 240 240" role="img" aria-label="${escapeHtml(label)}"><circle class="zodiac-range-base" cx="120" cy="120" r="80"></circle>${signs}<path class="zodiac-range-active" d="${spanPath}" style="--range-color:#dc1f18"></path><circle class="zodiac-range-center" cx="120" cy="120" r="20"></circle></svg></section>`;
+    return {label, markup:`<div class="zodiac-range-graphic"><svg viewBox="0 0 240 240" role="img" aria-label="${escapeHtml(label)}"><circle class="zodiac-range-base" cx="120" cy="120" r="80"></circle>${signs}<path class="zodiac-range-active" d="${spanPath}" style="--range-color:#dc1f18"></path><circle class="zodiac-range-center" cx="120" cy="120" r="20"></circle></svg></div>`};
   }
   const CARD_NOTES_KEY = 'relphiTarotCardNotesV1';
   function readCardNotesStore() {
@@ -5021,12 +5034,7 @@
             ${lockedIngredientsHtml(card)}
           </section>
           ${lockedInterpretationComparisonHtml(card)}
-          ${zodiacRangeGraphicHtml(card)}
           ${skyConnectorDetailHtml(card)}
-          ${window.RelphiSymbolCatalog?.relatedMarkup('tarot:'+card.card_id)||''}
-          ${signList(card.astrology?.sign).length === 1 && SIGN_DATA[card.astrology?.sign] ? `<p class="generated-note">${escapeHtml(dignityLine(card.astrology.sign))}</p>` : ''}
-          ${card.card_type === 'Pip' ? `<section class="ruler-interaction"><p class="eyebrow">Ruler interaction</p><p>${escapeHtml(decanRulerInteraction(card))}</p></section>` : ''}
-          ${card.card_type === 'Court' ? `<section class="ruler-interaction"><p class="eyebrow">Formula interaction</p><p>${escapeHtml(courtRulerInteraction(card))}</p></section>` : ''}
           ${relphiLayerHtml(card)}
           ${cardNotesHtml(card)}
         </div>
