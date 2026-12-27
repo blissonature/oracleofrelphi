@@ -83,11 +83,12 @@ try{
   await page.evaluate(()=>window.RelphiSkyRelationshipDisplay.setState({glyphs:true,names:false,referents:true}));
   const relation=page.locator('#skyFoundationRelationshipList .sky-foundation-relationship-row[data-relation-index]:visible').first();
   await relation.waitFor({state:'visible'});
-  await act(relation);
+  await act(relation.locator('.sky-foundation-relationship-orb'));
   const strip=relation.locator('.inline-rel-progressive-strip');
   await strip.waitFor({state:'visible'});
   const aspectCopy=strip.locator('.inline-rel-tile-copy');
   await aspectCopy.locator('svg.relphi-copy-icon use').waitFor({state:'attached'});
+  await page.evaluate(()=>window.RelphiSkyRelationshipDisplay.setState({glyphs:true,names:false,referents:true}));
   await page.waitForFunction(()=>document.querySelector('.is-inline-expanded .inline-rel-progressive-strip')?.querySelectorAll('[data-inline-progressive-token]:not([hidden])').length>=7);
   const aspectGeometry=await strip.evaluate(n=>{
     const box=x=>x.getBoundingClientRect(),contains=(a,b)=>b.left>=a.left-1&&b.right<=a.right+1&&b.top>=a.top-1&&b.bottom<=a.bottom+1;
