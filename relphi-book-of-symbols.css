@@ -5,9 +5,12 @@
 .book-collections a{text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
 .book-search{margin:var(--relphi-space-5) 0}
 .book-search label{display:block;font-weight:800;margin-bottom:var(--relphi-space-2)}
-.book-search>div{display:flex;gap:var(--relphi-space-3)}
-.book-search input{flex:1;min-width:0;font-size:1rem}
-.book-search button{min-height:44px}
+.book-search-row{display:flex;align-items:center;gap:var(--relphi-space-2)}
+.book-search-row .relphi-input{flex:1 1 0;min-width:0;font-size:1rem;min-height:44px}
+.book-search-row .relphi-button{flex:none;min-height:44px}
+.book-search .command-menu{border:1px solid var(--relphi-board-line);border-radius:var(--relphi-radius-md);background:var(--relphi-board-surface)}
+.book-search .command-menu button{border-color:var(--relphi-board-line);color:var(--relphi-board-ink);background:var(--relphi-board-surface)}
+.book-search .command-menu button:hover,.book-search .command-menu button:focus-visible{color:var(--relphi-board-red-dark);background:var(--relphi-board-soft)}
 .book-index{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:var(--relphi-space-4)}
 .book-index a{display:grid;align-content:center;gap:var(--relphi-space-2);min-height:5rem;text-decoration:none;color:var(--relphi-board-ink);border-inline-start:3px solid var(--relphi-board-red)}
 .book-index a:hover{background:var(--relphi-board-soft);color:var(--relphi-board-red-dark)}

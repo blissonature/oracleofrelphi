@@ -10,7 +10,7 @@
   <link href="relphi-design-system.css?v=1" rel="stylesheet"/>
   <link href="drawing-board-workflow-v2.css?v=20261215-paired-ritual-v2" rel="stylesheet"/>
   <link rel="stylesheet" href="relphi-copy-icon-convention-v1.css?v=3">
-  <link rel="stylesheet" href="relphi-book-of-symbols.css?v=3">
+  <link rel="stylesheet" href="relphi-book-of-symbols.css?v=4">
 </head>
 <body class="tarot-ledger-page book-of-symbols-page">
   <div id="nav-placeholder"></div>
@@ -20,24 +20,25 @@
       <p class="relphi-tool-brandline">an Oracle of Relphi tool</p>
       <p class="tarot-hero-subtitle">Browse the collections · Follow correspondences.</p>
     </section>
-    <section id="bookCatalog" class="book-catalog relphi-ui" aria-label="Book of Symbols"></section>
+    <section id="bookCatalog" class="book-catalog relphi-ui" aria-label="Book of Symbols">
+      <nav id="bookCollections" aria-label="Symbol collections" class="book-collections relphi-tabs"></nav>
+      <form id="bookSearch" class="book-search relphi-panel" role="search">
+        <label for="oracleCommand" id="bookSearchLabel">Search the Book of Symbols</label>
+        <div class="book-search-row">
+          <input id="oracleCommand" class="relphi-input" type="search" autocomplete="off"/>
+          <button id="runCommand" class="relphi-button relphi-button--primary" type="submit">Search</button>
+          <button class="relphi-button relphi-button--quiet" type="button" data-clear-search-terms>Clear</button>
+        </div>
+        <div id="commandMenu" class="command-menu" hidden></div>
+      </form>
+      <div id="bookContext"></div>
+      <div id="bookContent"></div>
+    </section>
     <div id="bookTarotWorkspace">
     <section class="tarot-home-actions" aria-label="Primary actions">
       <button id="showAllCards" type="button">Show All Cards</button>
       <a class="relphi-button relphi-button--primary" href="drawing-board.html">Open Drawing Board</a>
       <button id="clearSearch" type="button" title="Hide card results without clearing the Drawing Board">Hide Cards</button>
-    </section>
-
-    <section class="tarot-command-panel tarot-command-panel--primary" aria-label="Search Tarot Ledger">
-      <label class="command-label visually-hidden" for="oracleCommand">Search Tarot Ledger</label>
-      <div class="command-row">
-        <div class="search-input-wrap">
-          <input id="oracleCommand" type="search" placeholder="Search Tarot Ledger: cards, planets, signs, ranks, themes, or commands" autocomplete="off"/>
-        </div>
-        <button id="runCommand" type="button">Search</button>
-        <button class="clear-keywords-button" type="button" data-clear-search-terms>Clear</button>
-      </div>
-      <div id="commandMenu" class="command-menu" hidden></div>
     </section>
 
     <div class="tarot-mode-bar tarot-mode-bar--ledger" hidden aria-hidden="true">
@@ -401,10 +402,10 @@ function copyQuestionCard(card) {
   <script src="sky-chart-harmonic-orb-v1.js"></script>
   <script src="relphi-symbol-catalog-v1.js?v=20261227-reference"></script>
   <script src="relphi-sky-calculation-v1.js"></script>
-  <script src="tarot-app.js?v=20261227-ingredients"></script>
+  <script src="tarot-app.js?v=20261227-unified-search"></script>
   <script src="relphi-sky-connector-v1.js?v=9"></script>
   <script src="relphi-mythic-reference-v1.js?v=1"></script>
-  <script src="relphi-book-of-symbols-v1.js?v=3"></script>
+  <script src="relphi-book-of-symbols-v1.js?v=4"></script>
   <script src="relphi-copy-icon-convention-v1.js?v=3"></script>
 </body>
 </html>

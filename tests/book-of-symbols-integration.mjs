@@ -9,6 +9,13 @@ for(const width of [1280,390,320]){
  const page=await context.newPage();page.on('pageerror',e=>{errors.push(e.message);console.error('PAGE ERROR',e.message)});
  await page.goto(base+'tarot.html',{waitUntil:'domcontentloaded'});await page.locator('.book-index').waitFor({timeout:10000}).catch(async e=>{console.error(await page.evaluate(()=>({url:location.href,book:document.getElementById('bookCatalog')?.innerHTML,hasCatalog:!!window.RelphiSymbolCatalog})));throw e});
  assert.equal(await page.locator('.book-index a').count(),9);
+ const search=page.locator('#bookSearch'),field=search.locator('input[type=search]'),clear=search.getByRole('button',{name:'Clear'});
+ assert.equal(await page.locator('main input[type=search]').filter({visible:true}).count(),1);
+ await field.fill('Jupiter');await field.press('Enter');
+ await page.locator('#bookContent h2').filter({hasText:'Results for Jupiter'}).waitFor();
+ assert.equal(await field.inputValue(),'Jupiter');
+ await clear.click();await page.locator('.book-index').waitFor();
+ assert.equal(await field.inputValue(),'');
  assert.equal(await page.evaluate(()=>RelphiSymbolCatalog.list('tarot').length),78);
  assert.equal(await page.evaluate(()=>RelphiSymbolCatalog.list('decan').length),36);
  assert.equal(await page.evaluate(()=>RelphiSymbolCatalog.list('hebrew').length),22);
@@ -44,6 +51,14 @@ for(const width of [1280,390,320]){
  assert.equal(await page.locator('#bookContext details').evaluate(e=>e.open),false);
  assert.equal(await page.locator('#bookContext [data-sky-house-system]').isVisible(),false);
  assert.equal(await page.locator('#bookContext [data-remove-sky]').count(),3);
+ assert.equal(await page.locator('main input[type=search]').filter({visible:true}).count(),1);
+ assert.equal(await field.inputValue(),'Ace of Wands');
+ await field.fill('7D');await field.press('Enter');
+ await page.locator('#cardDetail').filter({hasText:/Seven of Pentacles/i}).waitFor();
+ await field.fill('Five of Swords');await search.getByRole('button',{name:'Search',exact:true}).click();
+ await page.locator('#cardDetail').filter({hasText:'Five of Swords'}).waitFor();
+ await clear.click();assert.equal(await field.inputValue(),'');
+ await page.locator('#showAllCards').click();assert.equal(await page.locator('main input[type=search]').filter({visible:true}).count(),1);
  assert.equal(await page.evaluate(()=>RelphiTarotSearch.search('7D')[0]?.card_id),'seven_of_pentacles');
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+5),'horizontal overflow at '+width);
  await page.goto(base+'tarot.html?entry=planet%3Ajupiter',{waitUntil:'domcontentloaded'});
