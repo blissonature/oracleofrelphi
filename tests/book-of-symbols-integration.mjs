@@ -59,7 +59,7 @@ for(const width of [1280,390,320]){
  assert.equal(await page.locator('main input[type=search]').filter({visible:true}).count(),1);
  assert.equal(await field.inputValue(),'Ace of Wands');
  assert.equal(await page.locator('#bookCollections').inputValue(),'tarot');
- if(width<=760){assert.equal(await page.locator('.tarot-list-panel').isVisible(),false);assert.ok(await page.locator('#cardDetail').evaluate(e=>e.scrollHeight<=e.clientHeight+2),'nested detail scrolling');}
+ assert.equal(await page.locator('.tarot-list-panel').isVisible(),false);assert.ok(await page.locator('#cardDetail').evaluate(e=>e.scrollHeight<=e.clientHeight+2),'nested detail scrolling');
  assert.ok(await connector.evaluate(e=>e.getBoundingClientRect().height<=48),'connector too tall');
  await field.fill('7D');await field.press('Enter');
  await page.locator('#cardDetail').filter({hasText:/Seven of Pentacles/i}).waitFor();
