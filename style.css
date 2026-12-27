@@ -16512,7 +16512,7 @@ html body.architecture-home {
 .feature-preview img {
   height: 100%;
   min-height: 19rem;
-  object-fit: cover;
+  object-fit: contain;
 }
 .feature-copy {
   display: flex;
