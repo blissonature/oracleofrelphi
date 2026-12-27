@@ -30,6 +30,8 @@ try{
   await button.waitFor({state:'visible'});
   await button.locator('svg.relphi-copy-icon use').waitFor({state:'attached'});
   assert.equal(await button.locator('svg').count(),1);
+  assert.equal(await detail.evaluate(n=>getComputedStyle(n).borderTopWidth),'1px');
+  assert.equal(await detail.locator('.inline-rel-card-art').evaluate(n=>getComputedStyle(n).borderTopWidth),'1px');
   const art=detail.locator('.sky-placement-card-link');
   await art.locator('img').waitFor({state:'visible'});
   await page.waitForFunction(()=>{const img=document.querySelector('#skyFoundationA [data-placement-detail="mercury"] .sky-placement-card-link img');return img?.complete&&img.naturalWidth>0;});
@@ -75,6 +77,34 @@ try{
   assert.match(result,/### Fixture A — Placements/);assert.match(result,/\*\*Sun\*\*/);assert.match(result,/\*\*Moon\*\*/);
   assert.equal(await ledger.evaluate(n=>n.scrollWidth>n.clientWidth+2),false);
   console.log(width,'Expanded placement copy: canonical icon, one placement, display options, retrograde, copy all, expansion and layout passed');
+  // The screenshot regression occurred at a narrow Aspects panel even on desktop.
+  const openPlacement=ledger.locator('.sky-foundation-row[aria-expanded="true"]').first();
+  if(await openPlacement.count())await act(openPlacement);
+  await page.evaluate(()=>window.RelphiSkyRelationshipDisplay.setState({glyphs:true,names:false,referents:true}));
+  const relation=page.locator('#skyFoundationRelationshipList .sky-foundation-relationship-row[data-relation-index]:visible').first();
+  await relation.waitFor({state:'visible'});
+  await act(relation);
+  const strip=relation.locator('.inline-rel-progressive-strip');
+  await strip.waitFor({state:'visible'});
+  const aspectCopy=strip.locator('.inline-rel-tile-copy');
+  await aspectCopy.locator('svg.relphi-copy-icon use').waitFor({state:'attached'});
+  await page.waitForFunction(()=>document.querySelector('.is-inline-expanded .inline-rel-progressive-strip')?.querySelectorAll('[data-inline-progressive-token]:not([hidden])').length>=7);
+  const aspectGeometry=await strip.evaluate(n=>{
+    const box=x=>x.getBoundingClientRect(),contains=(a,b)=>b.left>=a.left-1&&b.right<=a.right+1&&b.top>=a.top-1&&b.bottom<=a.bottom+1;
+    const outer=box(n),copy=n.querySelector('.inline-rel-tile-copy'),button=box(copy),icon=box(copy.querySelector('svg.relphi-copy-icon'));
+    const tokens=[...n.querySelectorAll('[data-inline-progressive-token]:not([hidden])')];
+    const entries=tokens.map(t=>({field:t.dataset.inlineProgressiveToken,rect:box(t)}));
+    const overlap=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1;
+    const collisions=entries.flatMap((x,i)=>entries.slice(i+1).filter(y=>overlap(x.rect,y.rect)).map(y=>x.field+' and '+y.field));
+    const textOverflow=tokens.flatMap(t=>[...t.querySelectorAll('[data-inline-progressive-level]:not([hidden])')].filter(x=>{const range=document.createRange();range.selectNodeContents(x);return [...range.getClientRects()].some(r=>!contains(box(t),r))}).map(x=>t.dataset.inlineProgressiveToken));
+    return {count:tokens.length,collisions,textOverflow,within:entries.every(x=>contains(outer,x.rect))&&contains(outer,button),iconCentered:contains(button,icon)&&Math.abs((icon.left+icon.right-button.left-button.right)/2)<1&&Math.abs((icon.top+icon.bottom-button.top-button.bottom)/2)<1,copyOverlap:entries.some(x=>overlap(x.rect,button)),icons:n.querySelectorAll('.inline-rel-tile-copy svg.relphi-copy-icon').length};
+  });
+  assert.deepEqual(aspectGeometry.collisions,[]);assert.deepEqual(aspectGeometry.textOverflow,[]);
+  assert.ok(aspectGeometry.within&&aspectGeometry.iconCentered&&!aspectGeometry.copyOverlap,JSON.stringify(aspectGeometry));
+  assert.equal(aspectGeometry.icons,1);
+  const aspectText=await copy(aspectCopy);assert.match(aspectText,/Tarot/);
+  assert.equal(await relation.getAttribute('aria-expanded'),'true');
+  console.log(width,'Expanded Aspects: seven readable referents, single centered SVG, text copy, and no overlap passed');
   assert.deepEqual(errors,[]);
   await context.close();
  }

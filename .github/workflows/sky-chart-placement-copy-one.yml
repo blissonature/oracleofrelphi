@@ -4,6 +4,8 @@ on:
     paths:
       - 'sky-chart-foundation-v2.js'
       - 'sky-chart-foundation-v1.css'
+      - 'sky-chart-inline-expanded-header-v1.js'
+      - 'sky-chart-inline-progressive-contract-v3.js'
       - 'sky-chart-quick-copy-v2.js'
       - 'sky-chart.html'
       - 'tests/sky-chart-placement-copy-one.mjs'
