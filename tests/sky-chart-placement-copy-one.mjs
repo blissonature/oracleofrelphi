@@ -107,6 +107,22 @@ try{
   const aspectText=await copy(aspectCopy);assert.match(aspectText,/Tarot/);
   assert.equal(await relation.getAttribute('aria-expanded'),'true');
   console.log(width,'Expanded Aspects: seven readable referents, single centered SVG, text copy, and no overlap passed');
+  await act(page.getByRole('button',{name:'Learn',exact:true}));
+  const learn=page.getByRole('button',{name:'Aries semi-sextile Pisces',exact:true});
+  await learn.waitFor({state:'visible'});
+  await act(learn);
+  await page.evaluate(()=>window.RelphiSkyRelationshipDisplay.setState({glyphs:true,names:false,referents:true}));
+  const learnCopy=learn.locator('.inline-rel-wheel > .inline-rel-tile-copy');
+  await learnCopy.waitFor({state:'visible'});
+  await page.waitForFunction(()=>document.querySelector('.is-inline-expanded .inline-rel-progressive-strip')?.querySelectorAll('[data-inline-progressive-token]:not([hidden])').length===5);
+  const learnGeometry=await learn.evaluate(row=>{
+    const box=s=>row.querySelector(s).getBoundingClientRect(),a=box('.inline-rel-progressive-side-a'),b=box('.inline-rel-progressive-side-b'),aspect=box('[data-inline-progressive-token="aspect"]'),stage=box('.inline-rel-wheel-stage'),copy=box('.inline-rel-tile-copy'),panel=row.closest('#skyFoundationRelationshipList').getBoundingClientRect(),tile=row.getBoundingClientRect();
+    return {equal:Math.abs(a.width-b.width)<2,centered:Math.abs(a.left+b.right-aspect.left-aspect.right)<2,copyBelow:copy.top>=stage.bottom-1&&Math.abs(copy.left+copy.right-stage.left-stage.right)<2,fit:tile.height<=panel.height+1, tileHeight:tile.height,panelHeight:panel.height};
+  });
+  assert.ok(learnGeometry.equal&&learnGeometry.centered&&learnGeometry.copyBelow&&learnGeometry.fit,JSON.stringify(learnGeometry));
+  assert.match(await copy(learnCopy),/Aries/);
+  assert.equal(await learn.getAttribute('aria-expanded'),'true');
+  console.log(width,'Learn Aries–Pisces: symmetric constituents, centered Copy and full tile fit',learnGeometry);
   assert.deepEqual(errors,[]);
   await context.close();
  }

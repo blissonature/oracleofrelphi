@@ -135,6 +135,7 @@ function installStyle(){
       [data-inline-progressive-token="aspect"] .inline-rel-transit-row>span{
       overflow-wrap:anywhere!important;
     }
+    .sky-foundation-relationship-row.is-inline-expanded[data-learn-relationship="true"]{--expanded-wheel-size:90px}
     /* The expanded card, its aspect referent and the isolated relationship
        should be readable together without consuming a full scrolling pane. */
     .sky-foundation-relationship-row.is-inline-expanded .inline-rel-detail{
@@ -146,7 +147,7 @@ function installStyle(){
       gap:7px!important;
     }
     .sky-foundation-relationship-row.is-inline-expanded .inline-rel-wheel-stage{
-      width:min(100%,112px)!important;
+      width:min(100%,var(--expanded-wheel-size,112px))!important;
     }
     .sky-foundation-relationship-row.is-inline-expanded:not([data-learn-relationship="true"]) .inline-rel-card-art{
       max-width:62px!important;
