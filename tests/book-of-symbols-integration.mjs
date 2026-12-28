@@ -289,6 +289,8 @@ for(const width of [1280,390,320]){
  assert.equal(await summaryMark.locator('.sky-configuration-count-chip').innerText(),'×3');
  assert.equal(await page.locator('.card-row-card [data-connected-sky-card="seven_of_wands"] .sky-configuration-count-chip').count(),0);
  // Dropping a sky updates both surfaces and crossing back to a single hit removes only the multiplier.
+ const resume=page.locator('[data-sacred-reading-resume]');
+ await resume.waitFor();await resume.click();
  const boardConnector=page.locator('#shortListPanel .relphi-sky-connector');
  await boardConnector.locator('[data-remove-sky="test-b"]').click();
  await page.waitForFunction(()=>document.querySelector('.card-row-card [data-connected-sky-card="four_of_wands"] .sky-configuration-count-chip')?.textContent==='×2');
