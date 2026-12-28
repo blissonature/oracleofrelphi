@@ -6,7 +6,7 @@ function glyph(n,size=28){return C.symbolGlyph(n,size)}
 const categoryCopy={tarot:'Cards and archetypes',planet:'What is at work?',sign:'How is it expressed?',element:'Feelings, passions, thoughts, resources',modality:'Modes of expression',house:'What area of life?',aspect:'How do things relate?',hebrew:'Letters and paths',decan:'Ten-degree divisions'};
 const chevron='<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m4 6 4 4 4-4"/></svg>';
 function tileGlyph(n){
- if(n.group==='tarot')return '<img class="book-tarot-thumb" src="assets/tarot/rws/'+e(n.key)+'.webp" alt="" width="25" height="43" loading="lazy">';
+ if(n.group==='tarot')return C.tarotThumb(n,25,43);
  return glyph(n,30);
 }
 function cardFor(n){return n.group==='tarot'?n.key:n.group==='decan'?C.related(n.id).find(r=>r.id.startsWith('tarot:'))?.id.slice(6):''}
@@ -49,7 +49,7 @@ function decanReference(n){
  const links=C.related(n.id),find=group=>C.get(links.find(r=>C.get(r.id)?.group===group&&!r.derived)?.id);
  const sign=find('sign'),ruler=find('planet'),card=find('tarot');
  // These are astrological relationships first; the card is a correspondence.
- return '<section class="book-decan-reference" aria-label="Correspondences"><dl class="book-decan-ingredients">'+(sign?'<dt>Sign</dt><dd>'+symbolLink(sign)+'</dd>':'')+(ruler?'<dt>Face ruler</dt><dd>'+symbolLink(ruler)+'</dd>':'')+(card?'<dt>Tarot</dt><dd><a class="book-symbol-link" href="'+e(C.href(card.id))+'">'+e(card.name)+'</a></dd>':'')+'</dl>'+(card?'<a class="book-decan-art" href="'+e(C.href(card.id))+'" aria-label="'+e(card.name)+'"><img src="assets/tarot/rws/'+e(card.key)+'.webp" alt="'+e(card.name)+'" width="78" height="134"></a>':'')+'</section>';
+ return '<section class="book-decan-reference" aria-label="Correspondences"><dl class="book-decan-ingredients">'+(sign?'<dt>Sign</dt><dd>'+symbolLink(sign)+'</dd>':'')+(ruler?'<dt>Face ruler</dt><dd>'+symbolLink(ruler)+'</dd>':'')+(card?'<dt>Tarot</dt><dd><a class="book-symbol-link" href="'+e(C.href(card.id))+'">'+e(card.name)+'</a></dd>':'')+'</dl>'+(card?'<a class="book-decan-art" href="'+e(C.href(card.id))+'" aria-label="'+e(card.name)+'">'+C.tarotThumb(card,78,134)+'</a>':'')+'</section>';
 }
 function symbolReference(n){
  if(n.group==='planet')return planetaryReference(n);

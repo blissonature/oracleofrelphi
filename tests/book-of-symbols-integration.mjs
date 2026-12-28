@@ -110,6 +110,22 @@ for(const width of [1280,390,320]){
  // Non-decan entries must also use direct, grouped placements; aspect
  // activation is not a Book-side approximation of the chart's filters.
  await page.goto(base+'tarot.html?entry=element%3Afire',{waitUntil:'domcontentloaded'});
+ const artGrid=page.locator('.book-correspondences .book-correspondence-cards');
+ await artGrid.waitFor();
+ const artLinks=artGrid.locator('a');
+ assert.ok(await artLinks.count()>10,'Fire must show its associated Tarot cards');
+ assert.equal(await artGrid.innerText(),'','Tarot correspondences contain thumbnails only');
+ assert.equal(await artLinks.count(),await artGrid.locator('img').count());
+ assert.equal(await artLinks.first().getAttribute('aria-label'),'Ace of Wands');
+ assert.ok(await artLinks.first().evaluate(a=>new URL(a.href).searchParams.get('card')==='ace_of_wands'));
+ await artLinks.first().scrollIntoViewIfNeeded();
+ await page.waitForFunction(()=>{const img=document.querySelector('.book-correspondence-cards img');return img?.complete&&img.naturalWidth>0});
+ assert.ok(await artGrid.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Tarot correspondence grid overflows at '+width);
+ assert.ok(await artLinks.first().evaluate(a=>a.getBoundingClientRect().width<=60),'correspondence art must stay thumbnail-sized');
+ await artLinks.first().click();
+ await page.locator('#cardDetail').waitFor({state:'visible'});
+ assert.ok((await page.locator('#cardDetail').innerText()).includes('Ace'));
+ await page.goBack({waitUntil:'domcontentloaded'});
  const matches=page.locator('.book-sky-evidence');
  await matches.locator('.book-sky-hit').first().waitFor();
  assert.equal(await matches.locator('.book-sky-group').count(),3);

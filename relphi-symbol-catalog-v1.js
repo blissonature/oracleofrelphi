@@ -50,7 +50,21 @@ function symbolGlyph(n,size=24){
  const key=n.group==='decan'?slug(n.data.sign):n.glyph||n.key;
  return window.RelphiGlyphComponent?.inlineMarkup(key,size)||'';
 }
-function relatedMarkup(id,{excludeGroups=[]}={}){const rel=related(id).filter(edge=>!excludeGroups.includes(nodes.get(edge.id)?.group));if(!rel.length)return'';return '<section class="book-correspondences"><h3>Correspondences</h3>'+grouped([...new Map(rel.map(r=>[r.id,nodes.get(r.id)])).values()]).map(g=>'<h4>'+esc(g.label)+'</h4><ul>'+g.items.map(n=>{const matches=rel.filter(r=>r.id===n.id);return '<li><a href="'+esc(href(n.id))+'">'+symbolGlyph(n,22)+esc(n.name)+'</a><small>'+esc(matches.map(r=>r.derived?'Via '+r.via.join(' → '):r.type+' · '+r.source).join('; '))+'</small></li>'}).join('')+'</ul>').join('')+'</section>'}
+function tarotThumb(n,width=60,height=103){
+ if(n?.group!=='tarot')return '';
+ return '<img class="book-tarot-thumb" src="assets/tarot/rws/'+esc(n.key)+'.webp" alt="" width="'+width+'" height="'+height+'" loading="lazy" decoding="async">';
+}
+function relatedMarkup(id,{excludeGroups=[]}={}){
+ const rel=related(id).filter(edge=>!excludeGroups.includes(nodes.get(edge.id)?.group));if(!rel.length)return '';
+ return '<section class="book-correspondences"><h3>Correspondences</h3>'+grouped([...new Map(rel.map(r=>[r.id,nodes.get(r.id)])).values()]).map(g=>{
+  const isTarot=g.items[0]?.group==='tarot';
+  return '<h4>'+esc(g.label)+'</h4><ul'+(isTarot?' class="book-correspondence-cards"':'')+'>'+g.items.map(n=>{
+   if(isTarot)return '<li><a href="'+esc(href(n.id))+'" aria-label="'+esc(n.name)+'">'+tarotThumb(n)+'</a></li>';
+   const matches=rel.filter(r=>r.id===n.id);
+   return '<li><a href="'+esc(href(n.id))+'">'+symbolGlyph(n,22)+esc(n.name)+'</a><small>'+esc(matches.map(r=>r.derived?'Via '+r.via.join(' → '):r.type+' · '+r.source).join('; '))+'</small></li>';
+  }).join('')+'</ul>';
+ }).join('')+'</section>';
+}
 function isTarotRoute(){const p=new URLSearchParams(location.search);if(p.has('card')||p.has('filter')||p.has('date')||/^#date[=:]/i.test(location.hash))return true;if(p.has('entry')||p.has('q'))return false;if(p.has('collection'))return false;return /^#tarot-(?:all|search|date|spread|chart|connectedDecans)/i.test(location.hash)}
-window.RelphiSymbolCatalog=Object.freeze({isTarotRoute,groups,list,get:id=>nodes.get(id),related,search,href,bookHref,grouped,relatedMarkup,symbolGlyph,escape:esc});
+window.RelphiSymbolCatalog=Object.freeze({isTarotRoute,groups,list,get:id=>nodes.get(id),related,search,href,bookHref,grouped,relatedMarkup,symbolGlyph,tarotThumb,escape:esc});
 })();
