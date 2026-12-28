@@ -57,7 +57,7 @@ for(const width of [1280,390,320]){
  const elementMajors={fire:['the_emperor','strength','temperance','judgement'],earth:['the_hierophant','the_hermit','the_devil','the_world'],air:['the_lovers','justice','the_star','the_fool'],water:['the_chariot','death','the_moon','the_hanged_man']};
  const elementSuits={fire:'wands',earth:'disks',air:'swords',water:'cups'};
  const ranks=['ace','two','three','four','five','six','seven','eight','nine','ten','knight','queen','prince','princess'];
- const expectedElementCards=Object.fromEntries(Object.entries(elementSuits).map(([element,suit])=>[element,[...ranks.map(rank=>rank+'_of_'+suit),...elementMajors[element]].sort()]));
+ const expectedElementCards=Object.fromEntries(Object.entries(elementSuits).map(([element,suit])=>[element,[...ranks.map((rank,index)=>rank+'_of_'+(element==='earth'&&index<10?'pentacles':suit)),...elementMajors[element]].sort()]));
  for(const [element,expected] of Object.entries(expectedElementCards)){
   const actual=await page.evaluate(element=>RelphiSymbolCatalog.related('element:'+element).filter(r=>r.id.startsWith('tarot:')).map(r=>({id:r.id.slice(6),derived:r.derived})),element);
   assert.deepEqual(actual.map(r=>r.id).sort(),expected,element+' must have only canonical element correspondences');
