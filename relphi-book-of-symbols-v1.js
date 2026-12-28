@@ -6,12 +6,17 @@ function glyph(n){const g=window.RelphiGlyphRegistry.get(n.glyph);return g?.asse
 const categoryCopy={tarot:'Cards and archetypes',planet:'What is at work?',sign:'How is it expressed?',element:'Feelings, passions, thoughts, resources',modality:'Modes of expression',house:'What area of life?',aspect:'How do things relate?',hebrew:'Letters and paths',decan:'Ten-degree divisions'};
 const chevron='<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m4 6 4 4 4-4"/></svg>';
 function tileGlyph(n){
+ const W=window.RelphiSkyWheelSpec;
  if(n.group==='tarot')return '<img class="book-tarot-thumb" src="assets/tarot/rws/'+e(n.key)+'.webp" alt="" width="25" height="43" loading="lazy">';
- if(n.group==='house')return '<span class="book-house-number">'+e(n.key)+'</span>';
- return glyph({...n,glyph:n.glyph||n.key});
+ if(n.group==='house')return '<span class="book-house-number" style="--book-symbol-color:'+e(W.COLORS[Number(n.key)-1])+'">'+e(n.key)+'</span>';
+ const key=n.group==='decan'?String(n.data?.sign||'').toLowerCase():n.glyph||n.key;
+ const g=window.RelphiGlyphRegistry.get(key);
+ const color=n.group==='planet'?W.PLANET_COLORS[key]:n.group==='aspect'?W.ASPECT_COLORS[key]:n.group==='element'?W.ELEMENT_COLORS[n.name]:W.COLORS[W.SIGNS.indexOf(key)];
+ if(g?.asset)return '<span class="book-palette-glyph'+(n.group==='planet'?' book-palette-glyph--planet':'')+'" aria-hidden="true" style="--book-symbol-color:'+e(color||'#171412')+';--book-symbol-mask:url('+e(g.asset)+')"></span>';
+ return g?.fallback?'<span aria-hidden="true">'+e(g.fallback)+'</span>':'';
 }
 function items(list){return list.map(n=>{
- const description=n.group==='planet'?V.placement[n.key]:n.group==='tarot'?'':n.summary;
+ const description=n.group==='planet'?cap(V.planetShort[n.key]||V.placement[n.key]):n.group==='tarot'?'':n.summary;
  return '<a href="'+e(C.href(n.id))+'" aria-label="'+e(n.name)+'" class="book-symbol-tile"><span class="relphi-building-symbol">'+tileGlyph(n)+'</span><span class="relphi-building-copy"><strong class="relphi-building-value">'+e(n.name)+'</strong>'+(description?'<small>'+e(description)+'</small>':'')+'</span></a>';
 }).join('')}
 function browserMarkup(found,scope,query){

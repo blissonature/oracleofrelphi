@@ -21,7 +21,9 @@
 .book-index .book-palette-heading{grid-column:1/-1;margin:.35rem .2rem 0;color:var(--relphi-board-muted);font-size:.8rem}
 .book-palette-empty{grid-column:1/-1;margin:.6rem;color:var(--relphi-board-muted)}
 .book-tarot-thumb{width:25px;height:43px;object-fit:contain}
-.book-house-number{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--relphi-board-soft);font-weight:800}
+.book-house-number{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--book-symbol-color,var(--relphi-board-soft));color:#171412;font-weight:800}
+.book-palette-glyph{display:block;width:30px;height:30px;background:var(--book-symbol-color,currentColor);mask:var(--book-symbol-mask) center/30px no-repeat}
+.book-palette-glyph--planet{mask-size:54px}
 @media(max-width:700px){
  #bookCatalog .book-index{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;gap:.4rem}
  #bookCatalog .book-index>.relphi-building-tile{grid-column:auto;grid-row:auto;min-height:64px;height:auto}
@@ -68,5 +70,5 @@
 .book-dignities h4,.book-myth-pair h4{margin:0 0 .35rem}
 .book-dignities p,.book-myth-pair p{margin:.35rem 0;line-height:1.45}
 .book-dignity-status{font-weight:750;color:var(--relphi-board-red-dark)}
-.book-entry .book-reference-section a{text-underline-offset:.15em}
+.book-entry .book-reference-section a{color:var(--relphi-board-red-dark);text-underline-offset:.15em}
 @media(max-width:560px){.book-reference-fields{grid-template-columns:1fr;gap:.25rem}.book-reference-fields dd+dt{margin-top:.55rem}}
