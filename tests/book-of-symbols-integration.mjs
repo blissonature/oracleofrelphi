@@ -90,14 +90,18 @@ for(const width of [1280,390,320]){
  await page.locator('.book-sky-evidence [data-relphi-inline-glyph]').first().waitFor();
  const hitRows=page.locator('.book-sky-hit');
  assert.ok(await hitRows.count()>0,'decan direct hits must precede aspects');
- const detail=page.locator('.book-sky-aspect-disclosure').first();
- if(await detail.count()){
-  assert.equal(await detail.evaluate(el=>el.open),false,'aspects collapsed by default');
-  await detail.locator('summary').click();
-  assert.ok(await detail.locator('.book-sky-aspect-tile').first().isVisible());
-  assert.ok(await detail.evaluate(el=>el.scrollWidth<=el.clientWidth+2),'aspect tile overflow');
-  await detail.locator('summary').click();
- }
+ assert.equal(await page.locator('.book-sky-aspect-disclosure,.book-sky-aspect-tile').count(),0,'Book must not enumerate relationships');
+ assert.deepEqual(await page.locator('.book-decan-ingredients dt').allTextContents(),['Sign','Face ruler','Tarot']);
+ assert.ok(await page.locator('.book-decan-art img').evaluate(img=>img.complete&&img.naturalWidth>0),'card thumbnail loads');
+ const aspectLink=hitRows.first().locator('.book-sky-chart-link');
+ assert.equal(await aspectLink.getAttribute('target'),'_blank');
+ const chartPopupPromise=page.waitForEvent('popup');
+ await aspectLink.click();const chartPopup=await chartPopupPromise;
+ await chartPopup.waitForFunction(()=>window.RelphiSkyFoundationInteractions?.captureFocus()?.lockedState?.kind==='placement',{},{timeout:20000});
+ assert.equal(await chartPopup.evaluate(()=>RelphiSkyFoundationInteractions.captureFocus().lockedState.value),'jupiter');
+ assert.equal(await chartPopup.evaluate(()=>JSON.parse(RelphiSkyWorkingStorage.getItem('relphiSkyChartA')).name),'Test sky');
+ assert.ok(await chartPopup.evaluate(()=>document.querySelector('#skyFoundationResults')?.dataset.resultView==='relationships'));
+ await chartPopup.close();
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+5),'decan detail overflow');
  await page.locator('#bookCollections').selectOption('tarot');
  await page.locator('.book-symbol-tile .relphi-connected-sky-mark').first().waitFor();

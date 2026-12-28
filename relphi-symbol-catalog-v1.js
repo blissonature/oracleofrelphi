@@ -28,7 +28,7 @@ for(const c of cards){const id='tarot:'+c.card_id,a=c.astrology||{},h=c.hebrew||
  const letter=G.resolve(h.letter_name||h.letter||'');if(letter?.id.startsWith('hebrew-'))edge(id,'hebrew:'+letter.id.slice(7),'Hebrew attribution','Tarot canon');
  if(c.card_type==='Pip'){const z=signs.find(n=>norm(n)===norm(a.sign)),degree=String(a.degree_span||a.decan||'').match(/\d+/),i=degree?Math.floor(Number(degree[0])/10):['first','second','third'].findIndex(n=>norm(a.decan).includes(n));
  if(z&&i>=0&&i<3){const key=slug(z)+'-'+(i+1),d='decan:'+key;if(!nodes.has(d))add('decan',key,z+' · '+i*10+'°–'+(i+1)*10+'°',a.decan||'Decan','',[z+' decan '+(i+1)],{sign:z,index:i});
- edge(d,sign(z),'Sign','Tarot decan canon');edge(d,planet(a.decan_ruler||a.planet),'Decan ruler','Tarot decan canon');edge(id,d,'Decan attribution','Tarot canon')}}
+ edge(d,sign(z),'Sign','Zodiacal division');edge(d,planet(a.decan_ruler||a.planet),'Face ruler','Traditional rulership');edge(id,d,'Decan attribution','Tarot canon')}}
 }
 function direct(id){return edges.filter(e=>e.a===id||e.b===id).map(e=>({...e,id:e.a===id?e.b:e.a,derived:false}))}
 function related(id){const own=nodes.get(id);if(!own)return [];const out=direct(id),seen=new Set(out.map(e=>e.id));

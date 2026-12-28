@@ -1209,7 +1209,19 @@
     }else if(renderedRelationshipSignature!==nextSignature||!relationshipRowsIntact(relations)){
       await renderRows(relations);renderedRelationshipSignature=nextSignature;
     }
-    bind();applyState();
+    bind();
+    // Consume incoming placement focus exactly once, after canonical records
+    // exist. Normal interaction state continues to own filtering and isolation.
+    if(!isLearn&&preparedA.list.length){
+      const requested=window.RelphiSkyStartupMode?.takeConnectorFocus?.();
+      const entry=requested?canonical(requested,{name:requested}):null;
+      if(entry&&current.listA.some(record=>record.id===entry.id)){
+        const node=[...document.querySelectorAll('#skyFoundationA .sky-foundation-row[data-interactive="placement"]')].find(row=>row.dataset.placement===entry.id);
+        if(node){toggleInteractiveNode(node);showResultsView('relationships')}
+        else{lockedState={kind:'placement',sky:'A',value:entry.id};selectionOrigin=originFromExternal({source:'Book of Symbols'},lockedState);wheelOnlyExternal=false;showResultsView('relationships')}
+      }
+    }
+    applyState();
     if(lockedState?.kind==='aspect')requestAnimationFrame(()=>revealSelectedRelationship(lockedState));
     window.dispatchEvent(new Event('relphi:sky-foundation-interactions-ready'));
   }

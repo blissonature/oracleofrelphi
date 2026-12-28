@@ -45,8 +45,15 @@ function planetaryReference(n){
  const tarotSection=locked?referenceSection('In Tarot',rows([['Symbolic operation',locked.operation],['Interpretive question',cap(locked.question)],['Contribution',sentence(locked.contribution)]])):'';
  return functionSection+motionSection+dignitySection(n)+mythSection+tarotSection;
 }
+function decanReference(n){
+ const links=C.related(n.id),find=group=>C.get(links.find(r=>C.get(r.id)?.group===group&&!r.derived)?.id);
+ const sign=find('sign'),ruler=find('planet'),card=find('tarot');
+ // These are astrological relationships first; the card is a correspondence.
+ return '<section class="book-decan-reference" aria-label="Correspondences"><dl class="book-decan-ingredients">'+(sign?'<dt>Sign</dt><dd>'+symbolLink(sign)+'</dd>':'')+(ruler?'<dt>Face ruler</dt><dd>'+symbolLink(ruler)+'</dd>':'')+(card?'<dt>Tarot</dt><dd><a class="book-symbol-link" href="'+e(C.href(card.id))+'">'+e(card.name)+'</a></dd>':'')+'</dl>'+(card?'<a class="book-decan-art" href="'+e(C.href(card.id))+'" aria-label="'+e(card.name)+'"><img src="assets/tarot/rws/'+e(card.key)+'.webp" alt="'+e(card.name)+'" width="78" height="134"></a>':'')+'</section>';
+}
 function symbolReference(n){
  if(n.group==='planet')return planetaryReference(n);
+ if(n.group==='decan')return decanReference(n);
  const numbers=['','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'];
  const ref=n.group==='element'?{air:'air_swords',fire:'fire_wands',water:'water_cups',earth:'earth_pentacles_disks'}[n.key]:n.group==='house'?'house_'+numbers[Number(n.key)]:n.group==='aspect'?'aspect_'+n.key.replace(/-/g,''):n.key;
  const item=['sign','element','house','aspect','hebrew'].includes(n.group)?L[ref]:null;
@@ -68,7 +75,7 @@ if(!showTarot){
 }
 const out=root.querySelector('#bookContent');workspace.hidden=!showTarot;
 if(showTarot){out.innerHTML=''}
-else if(n){const list=C.list(n.group),i=list.findIndex(x=>x.id===id);out.innerHTML='<article class="relphi-panel book-entry"><p>'+link(C.groups[n.group],{collection:n.group})+'</p><h2>'+glyph(n)+e(n.name)+'</h2>'+symbolReference(n)+C.relatedMarkup(id,{excludeGroups:n.group==='planet'?['sign']:[]})+(n.group==='planet'?'<p class="book-tool-link"><a class="relphi-button relphi-button--quiet" href="'+e(location.origin)+'/planetaryhours.html?body='+encodeURIComponent(n.name)+'">'+glyph(n,22)+'Where’s the Wanderer · '+e(n.name)+'</a></p>':'')+'<nav class="book-collections" aria-label="Adjacent symbols">'+(i>0?'<a href="'+e(C.href(list[i-1].id))+'">← '+glyph(list[i-1],22)+e(list[i-1].name)+'</a>':'')+(i+1<list.length?'<a href="'+e(C.href(list[i+1].id))+'">'+glyph(list[i+1],22)+e(list[i+1].name)+' →</a>':'')+'</nav></article>'}
+else if(n){const list=C.list(n.group),i=list.findIndex(x=>x.id===id);out.innerHTML='<article class="relphi-panel book-entry">'+(n.group==='decan'?'':'<p>'+link(C.groups[n.group],{collection:n.group})+'</p>')+'<h2>'+glyph(n)+e(n.name)+'</h2>'+symbolReference(n)+(n.group==='decan'?'':C.relatedMarkup(id,{excludeGroups:n.group==='planet'?['sign']:[]}))+(n.group==='planet'?'<p class="book-tool-link"><a class="relphi-button relphi-button--quiet" href="'+e(location.origin)+'/planetaryhours.html?body='+encodeURIComponent(n.name)+'">'+glyph(n,22)+'Where’s the Wanderer · '+e(n.name)+'</a></p>':'')+'<nav class="book-collections" aria-label="Adjacent symbols">'+(i>0?'<a href="'+e(C.href(list[i-1].id))+'">← '+glyph(list[i-1],22)+e(list[i-1].name)+'</a>':'')+(i+1<list.length?'<a href="'+e(C.href(list[i+1].id))+'">'+glyph(list[i+1],22)+e(list[i+1].name)+' →</a>':'')+'</nav></article>'}
 else if(q){const found=C.search(q).filter(item=>!scope||item.group===scope);out.innerHTML='<h2>Results for '+e(q)+'</h2>'+browserMarkup(found,scope,q)}
 else out.innerHTML=browserMarkup(scope?C.list(scope):[],scope,'');
 function refreshSkyEvidence(){
@@ -79,17 +86,15 @@ function refreshSkyEvidence(){
   slots.forEach(slot=>{const html=mark?.(slot.dataset.bookCard,activations.get(slot.dataset.bookCard)||[])||'';if(slot.innerHTML!==html)slot.innerHTML=html;});
  }
  const prior=out.querySelector('.book-sky-evidence');
- const expanded=new Set(Array.from(prior?.querySelectorAll('details[open]')||[],d=>d.dataset.hit));
  prior?.remove();
  if(!id&&!q)return;
- const hits=connector?.evidence(q,id)||[];if(!hits.length)return;
+ const hits=connector?.evidence(q,id,{includeAspects:n?.group!=='decan'})||[];if(!hits.length)return;
  const section=document.createElement('section');section.className='book-sky-evidence';
  if(n?.group==='decan'){
   const direct=hits.filter(h=>h.placement&&!h.aspect);
-  const aspects=hits.filter(h=>h.aspect);
-  section.innerHTML='<h3>Sky Connector · '+direct.length+' decan '+(direct.length===1?'hit':'hits')+'</h3><div class="book-sky-hits">'+direct.map(h=>{
-   const a=h.placement,key=a.i+':'+a.p,related=aspects.filter(r=>r.left===a||r.right===a);
-   return '<article class="book-sky-hit"><div class="book-sky-placement-row">'+connector.placementTileMarkup(a)+'</div><small class="book-sky-hit-referent">'+e(h.detail)+'</small>'+(related.length?'<details class="book-sky-aspect-disclosure" data-hit="'+e(key)+'" '+(expanded.has(key)?'open':'')+'><summary>Aspect activations <span>'+related.length+'</span></summary><div class="book-sky-aspects">'+related.map(r=>'<div class="book-sky-aspect-tile" style="--book-aspect-color:'+e(window.RelphiHarmonicOrb?.byId(r.aspect)?.color||'transparent')+'">'+connector.aspectTileMarkup(r)+'</div>').join('')+'</div></details>':'')+'</article>';
+  section.innerHTML='<h3>Sky Connector · '+direct.length+' '+(direct.length===1?'hit':'hits')+'</h3><div class="book-sky-hits">'+direct.map(h=>{
+   const a=h.placement,url=connector.skyChartHref(a);
+   return '<article class="book-sky-hit"><div class="book-sky-placement-row">'+connector.placementTileMarkup(a)+'</div><small class="book-sky-hit-referent">'+e(h.detail)+'</small><a class="relphi-button relphi-button--quiet book-sky-chart-link" target="_blank" rel="noopener" href="'+e(url)+'">View aspects in Sky Chart</a></article>';
   }).join('')+'</div>';
  }else section.innerHTML='<h3>Sky Connector matches</h3><ul>'+hits.slice(0,40).map(h=>'<li><strong>'+(connector.evidenceMarkup(h))+'</strong><small>'+e(h.detail)+'</small></li>').join('')+'</ul>';
  (out.querySelector('.book-entry')||out).append(section);
