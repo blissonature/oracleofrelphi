@@ -51,6 +51,20 @@ for(const width of [1280,390,320]){
  assert.equal(await page.evaluate(()=>RelphiSymbolCatalog.list('decan').length),36);
  assert.equal(await page.evaluate(()=>RelphiSymbolCatalog.list('hebrew').length),22);
  assert.equal(await page.evaluate(()=>RelphiSymbolCatalog.related('modality:mutable').filter(r=>r.id.startsWith('sign:')).length),4);
+ // Element correspondences are the fourteen cards of the suit plus the
+ // sign-attributed and explicitly element-attributed majors, not courts
+ // of another suit that happen to span a sign of this element.
+ const elementMajors={fire:['the_emperor','strength','temperance','judgement'],earth:['the_hierophant','the_hermit','the_devil','the_world'],air:['the_lovers','justice','the_star','the_fool'],water:['the_chariot','death','the_moon','the_hanged_man']};
+ const elementSuits={fire:'wands',earth:'disks',air:'swords',water:'cups'};
+ const ranks=['ace','two','three','four','five','six','seven','eight','nine','ten','knight','queen','prince','princess'];
+ const expectedElementCards=Object.fromEntries(Object.entries(elementSuits).map(([element,suit])=>[element,[...ranks.map(rank=>rank+'_of_'+suit),...elementMajors[element]].sort()]));
+ for(const [element,expected] of Object.entries(expectedElementCards)){
+  const actual=await page.evaluate(element=>RelphiSymbolCatalog.related('element:'+element).filter(r=>r.id.startsWith('tarot:')).map(r=>({id:r.id.slice(6),derived:r.derived})),element);
+  assert.deepEqual(actual.map(r=>r.id).sort(),expected,element+' must have only canonical element correspondences');
+  assert.ok(actual.every(r=>!r.derived),element+' must not include indirect Tarot matches');
+  assert.equal(await page.evaluate(element=>RelphiSymbolCatalog.related('element:'+element).filter(r=>r.id.startsWith('decan:')).length,element),9);
+ }
+
  await page.locator('#bookCollections').selectOption('modality');
  await page.locator('.book-symbol-list a').filter({hasText:'Mutable'}).click();
  await page.locator('.book-correspondences a').filter({hasText:/^Gemini$/}).waitFor();
@@ -113,7 +127,7 @@ for(const width of [1280,390,320]){
  const artGrid=page.locator('.book-correspondences .book-correspondence-cards');
  await artGrid.waitFor();
  const artLinks=artGrid.locator('a');
- assert.ok(await artLinks.count()>10,'Fire must show its associated Tarot cards');
+ assert.deepEqual(await artLinks.evaluateAll(links=>links.map(a=>new URL(a.href).searchParams.get('card')).sort()),expectedElementCards.fire,'Fire gallery must contain exactly the canonical Fire cards');
  assert.equal(await artGrid.innerText(),'','Tarot correspondences contain thumbnails only');
  assert.equal(await artLinks.count(),await artGrid.locator('img').count());
  assert.equal(await artLinks.first().getAttribute('aria-label'),'Ace of Wands');
