@@ -4910,7 +4910,7 @@
   }
   const CARD_NOTES_KEY = 'relphiTarotCardNotesV1';
   function readCardNotesStore() {
-    try { const parsed = JSON.parse(localStorage.getItem(CARD_NOTES_KEY) || '{}'); return parsed && typeof parsed === 'object' ? parsed : {}; }
+    try { const parsed = JSON.parse(localStorage.getItem(CARD_NOTES_KEY) || '{}'); if (!parsed || typeof parsed !== 'object') return {}; return Object.fromEntries(Object.entries(parsed).filter(([id]) => id===canonicalId(id)||!Object.hasOwn(parsed,canonicalId(id))).map(([id,note])=>[canonicalId(id),note])); }
     catch (error) { return {}; }
   }
   function writeCardNotesStore(notes) { localStorage.setItem(CARD_NOTES_KEY, JSON.stringify(notes || {})); }
