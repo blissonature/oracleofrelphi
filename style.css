@@ -7057,7 +7057,6 @@ body:has(.suggested-questions) main {
     gap: .9rem !important;
   }
   #browsePanel .or-card-grid {
-    grid-template-columns: repeat(auto-fit, minmax(6.7rem, 1fr)) !important;
     gap: .72rem !important;
     justify-items: stretch !important;
   }
@@ -7236,7 +7235,6 @@ body:has(.suggested-questions) main {
     gap: .95rem !important;
   }
   #browsePanel .or-card-grid {
-    grid-template-columns: repeat(auto-fit, minmax(7.8rem, 1fr)) !important;
     gap: .82rem !important;
   }
 }
@@ -7442,14 +7440,12 @@ html body .chart-house-grid .or-card .or-placement-list li {
     min-width: 0 !important;
   }
   #browsePanel .or-card-grid {
-    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)) !important;
     gap: .95rem !important;
     align-items: start !important;
   }
 }
 @media (max-width: 1079px) {
   #browsePanel .or-card-grid {
-    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)) !important;
     gap: .85rem !important;
   }
 }
@@ -7993,7 +7989,6 @@ html body .chart-house-grid .or-card .or-placement-list li {
     gap: 1.1rem !important;
   }
   #browsePanel .or-card-grid {
-    grid-template-columns: repeat(auto-fit, minmax(12.4rem, 1fr)) !important;
     gap: 1rem !important;
   }
 }
@@ -8309,14 +8304,10 @@ textarea::placeholder {
     gap: 1.05rem !important;
   }
   #browsePanel .or-card-grid {
-    grid-template-columns: repeat(3, minmax(10.5rem, 1fr)) !important;
     gap: 1rem !important;
   }
 }
 @media (min-width: 1520px) {
-  #browsePanel .or-card-grid {
-    grid-template-columns: repeat(4, minmax(10.25rem, 1fr)) !important;
-  }
 }
 #browsePanel .or-card.tarot-card-surface.relphi-surface--card {
   min-height: auto !important;
@@ -8582,7 +8573,6 @@ textarea::placeholder {
   overflow-y: auto !important;
 }
 #browsePanel .or-card-grid {
-  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)) !important;
   width: 100% !important;
   overflow: visible !important;
   justify-items: stretch !important;
@@ -10010,7 +10000,6 @@ html body #browsePanel .or-card.relphi-surface.is-detail-selected::after {
 }
 
 html body #browsePanel .or-card-grid {
-  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 12.5rem)) !important;
   justify-content: start !important;
   justify-items: stretch !important;
   align-items: start !important;
@@ -14030,9 +14019,6 @@ label {
   max-width: 2rem !important;
   max-height: 2rem !important;
 }
-#browsePanel .or-card-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-}
 #browsePanel .or-card.tarot-card-surface.relphi-surface--card {
   max-width: none !important;
 }
@@ -14057,15 +14043,16 @@ label {
 .tarot-layout { align-items: start !important; }
 .tarot-list-panel { max-height: calc(100vh - 6rem); overflow-y: auto; overscroll-behavior: contain; }
 .tarot-detail { max-height: calc(100vh - 6rem); overflow-y: auto; overscroll-behavior: contain; }
-/* A single matched symbol is a reference page, not a two-pane browser. */
-.book-of-symbols-page #browsePanel[data-result-count="1"]:not([hidden]) { display: block; }
-.book-of-symbols-page #browsePanel[data-result-count="1"] .tarot-list-panel { display: none; }
-.book-of-symbols-page #browsePanel[data-result-count="1"] .tarot-detail { max-height: none; overflow: visible; }
+/* Explicit card links show the reference entry; searches start with the full results grid. */
+.book-of-symbols-page #browsePanel[data-linked-entry="true"]:not([hidden]),
+.book-of-symbols-page #browsePanel:has(> #cardDetail[hidden]):not([hidden]) { display: block; }
+.book-of-symbols-page #browsePanel[data-linked-entry="true"] .tarot-list-panel { display: none; }
+.book-of-symbols-page #browsePanel[data-linked-entry="true"] .tarot-detail { max-height: none; overflow: visible; }
 @media (max-width: 760px) {
   .book-of-symbols-page .tarot-detail { max-height: none; overflow: visible; padding: .75rem; }
-  .book-of-symbols-page .tarot-list-panel { max-height: 45vh; }
+  .book-of-symbols-page .tarot-list-panel { max-height: none; }
 }
-@media (max-width: 760px) { #browsePanel .or-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+@media (max-width: 760px) { }
 
 
 /* v306 Tarot Ledger: Command/Search + Drawing Board unified panel, scalable visual results, and full-entry tightening. */

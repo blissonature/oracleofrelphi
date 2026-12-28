@@ -146,9 +146,39 @@ for(const width of [1280,390,320]){
  assert.equal(await page.locator('#bookCollections').inputValue(),'tarot');
  assert.equal(await page.locator('.tarot-list-panel').isVisible(),false);assert.ok(await page.locator('#cardDetail').evaluate(e=>e.scrollHeight<=e.clientHeight+2),'nested detail scrolling');
  assert.ok(await connector.evaluate(e=>e.getBoundingClientRect().height<=48),'connector too tall');
+ const detail=page.locator('#cardDetail'), visualGrid=page.locator('.tarot-result-grid'), visualCards=visualGrid.locator('article.or-card[data-id]');
+ const selectCard=async id=>{
+   const card=visualCards.filter({has:page.locator('[data-card-id="'+id+'"]')});
+   await card.hover();
+   await card.locator('[data-card-id="'+id+'"]').click();
+   assert.equal(await detail.isVisible(),true);
+ };
+ await field.fill('/chart');await field.press('Enter');
+ await visualGrid.waitFor();
+ assert.ok(await visualCards.count()>1,'connected skies should have multiple thumbnail results');
+ assert.equal(await detail.isVisible(),false,'first chart result opened without selection');
+ assert.equal(await page.locator('.tarot-list-panel').isVisible(),true);
+ assert.equal(await page.locator('[data-result-zoom]').inputValue(),width<=760?'0.6':'1');
+ assert.ok(await visualCards.first().locator('img.or-card-art').evaluate(img=>img.complete&&img.naturalWidth>0),'illustrated thumbnail missing');
+ if(width<=760){
+   const first=await visualCards.nth(0).boundingBox(),second=await visualCards.nth(1).boundingBox();
+   assert.ok(first.width<=110 && Math.abs(first.y-second.y)<2,'mobile default does not fit two small thumbnails');
+ }
+ await page.locator('[data-result-glyph-toggle]').click();
+ assert.equal(await visualGrid.getAttribute('data-result-glyphs'),'on');
+ await page.locator('[data-result-layout]').selectOption('2');
+ assert.equal(await visualGrid.getAttribute('data-result-layout'),'2');
+ await page.locator('[data-result-zoom-step="0.1"]').click();
+ assert.equal(await page.locator('[data-result-zoom]').inputValue(),width<=760?'0.7':'1.1');
+ assert.equal(await detail.isVisible(),false);
+ await selectCard(await visualCards.first().getAttribute('data-id'));
  await field.fill('7D');await field.press('Enter');
+ assert.equal(await detail.isVisible(),false,'new search retained selected entry');
+ await selectCard('seven_of_pentacles');
  await page.locator('#cardDetail').filter({hasText:/Seven of Pentacles/i}).waitFor();
  await field.fill('Five of Swords');await search.getByRole('button',{name:'Search',exact:true}).click();
+ assert.equal(await detail.isVisible(),false);
+ await selectCard('five_of_swords');
  await page.locator('#cardDetail').filter({hasText:'Five of Swords'}).waitFor();
  await clear.click();assert.equal(await field.inputValue(),'');
  await page.locator('#browsePanel[data-result-count="78"]').waitFor();assert.equal(await page.locator('main input[type=search]').filter({visible:true}).count(),1);
