@@ -59,10 +59,34 @@ for(const width of [1280,390,320]){
  await page.evaluate(()=>{localStorage.setItem('relphiSkyLibraryV1',JSON.stringify([{id:'test-a',name:'Test sky',pinned:true,placements:{Jupiter:{name:'Jupiter',longitude:25},Sun:{name:'Sun',longitude:115}}},{id:'test-b',name:'Second sky',pinned:true,placements:{Mars:{name:'Mars',longitude:25}}},{id:'test-c',name:'Third sky',pinned:true,placements:{Moon:{name:'Moon',longitude:28}}}]));});
  await page.reload({waitUntil:'domcontentloaded'});
  const connector=page.locator('#bookContext'), disclosure=connector.locator('.connector-picker'), summary=disclosure.locator('summary'), gear=connector.locator('.connector-settings summary');
- assert.equal(await disclosure.evaluate(e=>e.open),false);
+ const pickerField=connector.locator('[data-sky-find]');
+ const assertClosed=async()=>{
+   assert.equal(await disclosure.evaluate(e=>e.open),false);
+   assert.equal(await connector.locator('.connector-picker .connector-popover').isVisible(),false);
+   assert.equal(await connector.locator('.connector-settings .connector-popover').isVisible(),false);
+   assert.ok(await connector.evaluate(e=>e.getBoundingClientRect().height<=48),'collapsed connector remains expanded');
+   await field.scrollIntoViewIfNeeded();
+   assert.ok(await field.evaluate(e=>{const r=e.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===e}),'closed connector intercepts book search');
+ };
+ await assertClosed();
+ await summary.click();
+ await pickerField.click();
+ await pickerField.fill('Test');
+ assert.equal(await field.inputValue(),'','connector search is independent of book search');
+ assert.equal(await connector.locator('[data-add-sky]').count(),1);
+ await pickerField.fill('');
+ const assertMobileFlow=async menu=>{
+   if(width>720)return;
+   const popover=await menu.boundingBox(),bar=await search.boundingBox();
+   assert.ok(popover&&bar&&popover.y+popover.height<=bar.y+1,'mobile popover overlaps book search');
+ };
+ await assertMobileFlow(connector.locator('.connector-picker .connector-popover'));
+ await summary.click();
+ await assertClosed();
  await summary.click();
  await page.locator('#tarotLedgerTitle').click();
  assert.equal(await disclosure.evaluate(e=>e.open),false,'outside click dismisses picker');
+ await assertClosed();
  await gear.click();
  await page.locator('#tarotLedgerTitle').click();
  assert.equal(await gear.evaluate(e=>e.parentElement.open),false,'outside click dismisses settings');
@@ -73,9 +97,11 @@ for(const width of [1280,390,320]){
  await page.locator('[data-add-sky="test-c"]').click();
  await gear.click();
  assert.equal(await connector.locator('[data-sky-house-system]').isVisible(),true);
+ await assertMobileFlow(connector.locator('.connector-settings .connector-popover'));
  assert.equal(await disclosure.evaluate(e=>e.open),false);
  await gear.click();
  assert.equal(await connector.locator('[data-sky-house-system]').isVisible(),false);
+ await assertClosed();
  assert.equal(await connector.locator('[data-remove-sky]').count(),3);
  assert.ok(await connector.evaluate(e=>e.scrollWidth<=e.clientWidth+1),'connector overflows at '+width);
  assert.equal(await page.evaluate(()=>RelphiSkyConnector.connected().length),3);
@@ -131,6 +157,9 @@ for(const width of [1280,390,320]){
  await page.goto(base+'tarot.html?entry=planet%3Ajupiter',{waitUntil:'domcontentloaded'});
  await page.locator('.connector-picker summary').click();await page.locator('[data-moment="capture"]').click();
  await page.waitForFunction(()=>RelphiSkyConnector.connected().length===4);
+ await assertMobileFlow(connector.locator('.connector-picker .connector-popover'));
+ await summary.click();
+ await assertClosed();
  const present=await page.evaluate(()=>Object.keys(RelphiSkyConnector.state().moment.sky.placements));
  for(const point of ['North Node','South Node','Chiron','Lilith','Part of Fortune','Vertex','Anti-Vertex','Descendant','Imum Coeli'])assert.ok(present.includes(point),'live sky missing '+point);
  const complete=await page.evaluate(()=>RelphiSkyConnector.state().moment.sky.placements);

@@ -6,13 +6,13 @@
 .book-collections a:hover,.book-tool-link a:hover{border-color:var(--relphi-board-red);color:var(--relphi-board-red-dark)}
 .book-symbol-link{display:inline-flex;align-items:center;gap:.25rem;color:var(--relphi-board-red-dark);text-decoration:none}
 .book-symbol-link:hover{text-decoration:underline}
-.book-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"search sky";align-items:center;gap:var(--relphi-space-3);margin-bottom:var(--relphi-space-4)}
-.book-search{grid-area:search;min-width:0;margin:0;padding:var(--relphi-space-1);background:var(--relphi-board-surface)}
+.book-toolbar{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"search sky";align-items:center;gap:var(--relphi-space-3);margin-bottom:var(--relphi-space-4)}
+.book-search{grid-area:search;position:relative;z-index:0;min-width:0;margin:0;padding:var(--relphi-space-1);background:var(--relphi-board-surface)}
 .book-search-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:var(--relphi-space-1)}
 .book-search-row .relphi-select{width:auto;max-width:12rem;border:0;border-right:1px solid var(--relphi-board-line);border-radius:0;min-height:40px}
 .book-search-row .relphi-input{min-width:0;border:0;font-size:1rem;font-weight:500;min-height:40px}
 .book-search-row .relphi-button{min-height:40px}
-#bookContext{grid-area:sky;justify-self:end;min-width:0}
+#bookContext{grid-area:sky;position:relative;z-index:1;justify-self:end;min-width:0;max-width:100%}
 @media(max-width:720px){.book-toolbar{grid-template-columns:minmax(0,1fr);grid-template-areas:"sky" "search";gap:var(--relphi-space-2)}.book-search-row{grid-template-columns:minmax(0,1fr) auto auto}.book-search-row .relphi-select{grid-column:1/-1;max-width:none;width:100%;border-right:0;border-bottom:1px solid var(--relphi-board-line)}}
 .book-search .command-menu{border:1px solid var(--relphi-board-line);border-radius:var(--relphi-radius-md);background:var(--relphi-board-surface)}
 .book-search .command-menu button{border-color:var(--relphi-board-line);color:var(--relphi-board-ink);background:var(--relphi-board-surface)}
@@ -54,8 +54,21 @@
 .book-catalog .connector-picker>summary::after{content:"";width:.42rem;height:.42rem;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin-bottom:.22rem;flex:none}
 .book-catalog .connector-picker>summary::-webkit-details-marker,.book-catalog .connector-settings>summary::-webkit-details-marker{display:none}
 .book-catalog .connector-settings>summary{width:40px;min-width:40px}
-.book-catalog .connector-popover{position:absolute;z-index:20;right:0;top:calc(100% + .35rem);width:min(20rem,calc(100vw - 2rem));max-height:min(65vh,28rem);overflow-y:auto;box-shadow:0 6px 18px rgba(23,20,18,.12);display:grid;gap:var(--relphi-space-3)}
-.book-catalog details:not([open])>.connector-popover{display:none}
+.book-catalog .connector-popover{display:none;position:absolute;right:0;top:calc(100% + .35rem);width:min(20rem,calc(100vw - 2rem));max-height:min(65vh,28rem);overflow-y:auto;background:var(--relphi-board-paper);box-shadow:0 6px 18px rgba(23,20,18,.12);gap:var(--relphi-space-3)}
+.book-catalog details[open]>.connector-popover{display:grid}
+/* On narrow screens, keep the expanded disclosure in document flow. The search
+   and picker must never overlap or occupy separate scrolling paint layers. */
+@media(max-width:720px){
+ #bookContext:has(details[open]){justify-self:stretch}
+ .book-catalog .relphi-sky-connector:has(details[open]){display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:start;justify-items:end}
+ .book-catalog .connector-picker{grid-area:1/1}
+ .book-catalog .connector-settings{grid-area:1/2}
+ .book-catalog .relphi-sky-connector>details[open]{grid-area:1/1/2/3;width:100%;min-width:0}
+ .book-catalog .relphi-sky-connector>details:not([open]){position:relative;z-index:1}
+ .book-catalog .connector-picker[open]>summary{width:max-content;max-width:calc(100% - 40px - var(--relphi-space-1));margin-inline-start:auto;margin-inline-end:calc(40px + var(--relphi-space-1))}
+ .book-catalog .connector-settings[open]>summary{margin-inline-start:auto}
+ .book-catalog .connector-popover{position:static;width:100%;max-height:none;overflow:visible;margin-top:.35rem;box-shadow:none}
+}
 .book-catalog .connector-summary,.book-catalog [data-sky-options]{display:flex;align-items:center;flex-wrap:wrap;gap:var(--relphi-space-2)}
 .book-catalog .connector-summary button{border-radius:999px}
 .book-catalog .connector-popover select,.book-catalog .connector-popover input{max-width:100%}
