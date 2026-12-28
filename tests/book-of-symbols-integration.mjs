@@ -42,6 +42,7 @@ for(const width of [1280,390,320]){
  assert.ok(await tarotGallery.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Tarot gallery overflow');
  const artBounds=await tarotGallery.locator('.book-tarot-tile').evaluateAll(tiles=>tiles.slice(0,2).map(t=>{const r=t.getBoundingClientRect();return {top:r.top,width:r.width}}));
  assert.ok(Math.abs(artBounds[0].top-artBounds[1].top)<2&&artBounds[0].width<130,'gallery should fit multiple thumbnails per row');
+ assert.ok(await tarotGallery.evaluate(el=>{const cards=[...el.querySelectorAll('.book-tarot-tile')].map(t=>t.getBoundingClientRect()),first=cards[0],next=cards.find(r=>r.top>first.top+2);return next&&next.top>=first.bottom-1&&cards.every(r=>r.height>=r.width*1.65)}),'gallery rows must fit complete, non-overlapping tarot art');
  const majorOrder=['the_fool','the_magician','the_high_priestess','the_empress','the_emperor','the_hierophant','the_lovers','the_chariot','strength','the_hermit','wheel_of_fortune','justice','the_hanged_man','death','temperance','the_devil','the_tower','the_star','the_moon','the_sun','judgement','the_world'];
  const suitOrder=['wands','cups','swords','pentacles'];
  const rankOrder=['ace','two','three','four','five','six','seven','eight','nine','ten','princess','prince','queen','knight'];
