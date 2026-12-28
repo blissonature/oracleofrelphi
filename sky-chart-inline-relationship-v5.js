@@ -119,14 +119,14 @@ function serializeExpandedRelationship(row,rel){
   return lines.join('\n');
 }
 function bindInlineTileCopy(row,detail,rel){
-  let button=detail.querySelector(':scope>.inline-rel-tile-copy');
+  let button=detail.querySelector('.inline-rel-tile-copy');
   if(!button){
     button=document.createElement('button');
     button.type='button';
     button.className='inline-rel-tile-copy';
     button.textContent='Copy';
     button.setAttribute('aria-label','Copy this expanded relationship');
-    detail.prepend(button);
+    detail.querySelector('.inline-rel-wheel').appendChild(button);
   }
   if(button.dataset.bound)return;
   button.dataset.bound='true';
@@ -139,9 +139,10 @@ function bindInlineTileCopy(row,detail,rel){
     button.__copyTimer=setTimeout(()=>{if(button.isConnected)button.textContent='Copy'},1100);
   });
 }
+function revealExpandedRow(row){requestAnimationFrame(()=>{if(!row.isConnected||!row.classList.contains("is-inline-expanded"))return;const list=row.closest("#skyFoundationRelationshipList");if(!list||list.scrollHeight<=list.clientHeight+1)return;const item=row.getBoundingClientRect(),panel=list.getBoundingClientRect();if(item.top<panel.top||item.bottom>panel.bottom){const delta=item.height>list.clientHeight?item.top-panel.top:item.top<panel.top?item.top-panel.top:item.bottom-panel.bottom;list.scrollBy({top:delta,behavior:"instant"})}})}
 function close(row){clearReveal(row);if(!row?.dataset.configurationAspect)window.RelphiSkyFoundationInteractions?.clearRelationshipRow?.(row);const detail=row?.querySelector(':scope>.inline-rel-detail');if(detail)detail.hidden=true;row?.classList.remove('is-inline-expanded');row?.setAttribute('aria-expanded','false')}
 function playRelationshipSound(rel){if(rel?.left.learn)void window.RelphiSkyCoreTones?.playRelationship(Math.floor(norm(rel.left.value)/30),Math.floor(norm(rel.right.value)/30))}
-function open(row,audible=false,fromWheel=false){if(row?.classList.contains('is-inline-expanded')){close(row);openRow=null;return}if(openRow&&openRow!==row)close(openRow);const rel=relation(row);if(!rel)return;openRow=row;row.classList.add('is-inline-expanded');row.setAttribute('aria-expanded','true');if(audible){if(!fromWheel&&!row.dataset.configurationAspect)window.RelphiSkyFoundationInteractions?.selectRelationshipRow?.(row);playRelationshipSound(rel)}decorateTopReveal(row);const signature=`${rel.left.sky}:${rel.left.id}@${rel.left.value.toFixed(7)}|${rel.aspect}|${rel.right.sky}:${rel.right.id}@${rel.right.value.toFixed(7)}`;let detail=row.querySelector(':scope>.inline-rel-detail');if(detail&&detail.dataset.inlineRelationshipSignature===signature){detail.hidden=false;const previousScore=detail.querySelector('.sky-relationship-compatibility');if(previousScore)previousScore.outerHTML=compatibilityMarkup(row);else detail.insertAdjacentHTML('beforeend',compatibilityMarkup(row));bindInlineTileCopy(row,detail,rel);document.getElementById('skySelectedRelationship')?.setAttribute('hidden','');return}detail?.remove();detail=document.createElement('div');detail.className='inline-rel-detail';detail.dataset.inlineRelationshipSignature=signature;const ca=card(rel.left),cb=card(rel.right);warmCardArt(ca.image);warmCardArt(cb.image);detail.innerHTML=`<div class="inline-rel-top-reveal" role="status" aria-live="polite" hidden></div><div class="inline-rel-visual">${cardMarkup(rel.left.sky,ca,rel.left.learn?rel.left.entry.name:undefined,endpointColor(rel.left))}${wheelMarkup(rel)}${cardMarkup(rel.right.sky,cb,rel.right.learn?rel.right.entry.name:undefined,endpointColor(rel.right))}</div>${contextMarkup(rel)}${compatibilityMarkup(row)}`;row.appendChild(detail);bindInlineTileCopy(row,detail,rel);document.getElementById('skySelectedRelationship')?.setAttribute('hidden','')}
+function open(row,audible=false,fromWheel=false){if(row?.classList.contains('is-inline-expanded')){close(row);openRow=null;return}if(openRow&&openRow!==row)close(openRow);const rel=relation(row);if(!rel)return;openRow=row;row.classList.add('is-inline-expanded');row.setAttribute('aria-expanded','true');if(audible){if(!fromWheel&&!row.dataset.configurationAspect)window.RelphiSkyFoundationInteractions?.selectRelationshipRow?.(row);playRelationshipSound(rel)}decorateTopReveal(row);const signature=`${rel.left.sky}:${rel.left.id}@${rel.left.value.toFixed(7)}|${rel.aspect}|${rel.right.sky}:${rel.right.id}@${rel.right.value.toFixed(7)}`;let detail=row.querySelector(':scope>.inline-rel-detail');if(detail&&detail.dataset.inlineRelationshipSignature===signature){detail.hidden=false;const previousScore=detail.querySelector('.sky-relationship-compatibility');if(previousScore)previousScore.outerHTML=compatibilityMarkup(row);else detail.insertAdjacentHTML('beforeend',compatibilityMarkup(row));bindInlineTileCopy(row,detail,rel);revealExpandedRow(row);document.getElementById('skySelectedRelationship')?.setAttribute('hidden','');return}detail?.remove();detail=document.createElement('div');detail.className='inline-rel-detail';detail.dataset.inlineRelationshipSignature=signature;const ca=card(rel.left),cb=card(rel.right);warmCardArt(ca.image);warmCardArt(cb.image);detail.innerHTML=`<div class="inline-rel-top-reveal" role="status" aria-live="polite" hidden></div><div class="inline-rel-visual">${cardMarkup(rel.left.sky,ca,rel.left.learn?rel.left.entry.name:undefined,endpointColor(rel.left))}${wheelMarkup(rel)}${cardMarkup(rel.right.sky,cb,rel.right.learn?rel.right.entry.name:undefined,endpointColor(rel.right))}</div>${contextMarkup(rel)}${compatibilityMarkup(row)}`;row.appendChild(detail);bindInlineTileCopy(row,detail,rel);revealExpandedRow(row);document.getElementById('skySelectedRelationship')?.setAttribute('hidden','')}
 function rowFromTarget(target){return target?.closest?.('.sky-foundation-relationship-row:is([data-relation-index],[data-configuration-aspect])')||null}
 function touchPointer(event){return event.pointerType==='touch'||event.pointerType==='pen'}
 function onPointerDown(event){pendingTouchClick=false;if(!touchPointer(event)||event.target.closest?.('.inline-rel-tile-copy,.sky-relationship-compatibility'))return;const row=rowFromTarget(event.target);if(!row)return;touchGesture={id:event.pointerId,row,x:event.clientX,y:event.clientY,moved:false}}
@@ -176,7 +177,7 @@ window.RelphiInlineRelationship=Object.freeze({
     // A single controller owns expansion even when selection originates on the wheel.
     if(openRow&&openRow!==row)close(openRow);
     if(!row.classList.contains('is-inline-expanded'))open(row,audible,true);
-    else {openRow=row;if(audible)playRelationshipSound(relation(row))}
+    else {openRow=row;if(audible){playRelationshipSound(relation(row));revealExpandedRow(row)}}
     return row.classList.contains('is-inline-expanded');
   },
   collapse(){

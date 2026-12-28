@@ -28,7 +28,7 @@ for(const c of cards){const id='tarot:'+c.card_id,a=c.astrology||{},h=c.hebrew||
  const letter=G.resolve(h.letter_name||h.letter||'');if(letter?.id.startsWith('hebrew-'))edge(id,'hebrew:'+letter.id.slice(7),'Hebrew attribution','Tarot canon');
  if(c.card_type==='Pip'){const z=signs.find(n=>norm(n)===norm(a.sign)),degree=String(a.degree_span||a.decan||'').match(/\d+/),i=degree?Math.floor(Number(degree[0])/10):['first','second','third'].findIndex(n=>norm(a.decan).includes(n));
  if(z&&i>=0&&i<3){const key=slug(z)+'-'+(i+1),d='decan:'+key;if(!nodes.has(d))add('decan',key,z+' · '+i*10+'°–'+(i+1)*10+'°',a.decan||'Decan','',[z+' decan '+(i+1)],{sign:z,index:i});
- edge(d,sign(z),'Sign','Tarot decan canon');edge(d,planet(a.decan_ruler||a.planet),'Decan ruler','Tarot decan canon');edge(id,d,'Decan attribution','Tarot canon')}}
+ edge(d,sign(z),'Sign','Zodiacal division');edge(d,planet(a.decan_ruler||a.planet),'Face ruler','Traditional rulership');edge(id,d,'Decan attribution','Tarot canon')}}
 }
 function direct(id){return edges.filter(e=>e.a===id||e.b===id).map(e=>({...e,id:e.a===id?e.b:e.a,derived:false}))}
 function related(id){const own=nodes.get(id);if(!own)return [];const out=direct(id),seen=new Set(out.map(e=>e.id));
@@ -41,10 +41,16 @@ function search(q){const query=norm(q),terms=query.split(/\s+/).filter(Boolean);
  for(const n of nodes.values()){if(n.group==='tarot')continue;const g=G.get(n.glyph),aliases=[...n.aliases,...(g?.aliases||[]),g?.fallback].filter(Boolean).map(norm),exact=norm(n.name)===query||aliases.includes(query),hay=norm([n.name,n.summary,groups[n.group],...aliases].join(' '));if(exact||terms.every(t=>hay.includes(t)))score.set(n.id,exact?100:20);if(exact)for(const r of related(n.id))score.set(r.id,Math.max(score.get(r.id)||0,r.derived?3:8))}
  T.search(q).forEach((c,i)=>score.set('tarot:'+c.card_id,Math.max(score.get('tarot:'+c.card_id)||0,70-i/100)));
  return [...score].sort((a,b)=>b[1]-a[1]).map(([id])=>nodes.get(id)).filter(Boolean)}
-function bookHref(params={}){const p=new URLSearchParams(params),r=new URLSearchParams(location.search).get('ref');if(/\/drawing-board-preview\/tarot\.html$/.test(location.pathname)&&r){p.set('ref',r);return location.origin+location.pathname+'?'+p}return 'tarot.html'+(p.size?'?'+p:'')}
+function bookHref(params={}){const p=new URLSearchParams(params),r=new URLSearchParams(location.search).get('ref');if(/\/tarot\.html$/.test(location.pathname)){if(r)p.set('ref',r);return location.origin+location.pathname+(p.size?'?'+p:'')}return 'tarot.html'+(p.size?'?'+p:'')}
 function href(id){const n=nodes.get(id);return bookHref(n?.group==='tarot'?{card:n.key}:{entry:id})}
 function grouped(items){return Object.keys(groups).map(group=>({group,label:groups[group],items:items.filter(n=>n.group===group)})).filter(g=>g.items.length)}
-function relatedMarkup(id){const rel=related(id);if(!rel.length)return'';return '<section class="book-correspondences"><h3>Correspondences</h3>'+grouped([...new Map(rel.map(r=>[r.id,nodes.get(r.id)])).values()]).map(g=>'<h4>'+esc(g.label)+'</h4><ul>'+g.items.map(n=>{const matches=rel.filter(r=>r.id===n.id);return '<li><a href="'+esc(href(n.id))+'">'+esc(n.name)+'</a><small>'+esc(matches.map(r=>r.derived?'Via '+r.via.join(' → '):r.type+' · '+r.source).join('; '))+'</small></li>'}).join('')+'</ul>').join('')+'</section>'}
-function isTarotRoute(){const p=new URLSearchParams(location.search);if(p.has('card')||p.has('filter')||p.has('date')||/^#date[=:]/i.test(location.hash))return true;if(p.has('entry')||p.has('q'))return false;if(p.has('collection'))return p.get('collection')==='tarot';return /^#tarot-(?:all|search|date|spread|chart|connectedDecans)/i.test(location.hash)}
-window.RelphiSymbolCatalog=Object.freeze({isTarotRoute,groups,list,get:id=>nodes.get(id),related,search,href,bookHref,grouped,relatedMarkup,escape:esc});
+function symbolGlyph(n,size=24){
+ if(!n)return '';
+ if(n.group==='house')return window.RelphiHouseMedallion?.create(Number(n.key))?.outerHTML||'';
+ const key=n.group==='decan'?slug(n.data.sign):n.glyph||n.key;
+ return window.RelphiGlyphComponent?.inlineMarkup(key,size)||'';
+}
+function relatedMarkup(id,{excludeGroups=[]}={}){const rel=related(id).filter(edge=>!excludeGroups.includes(nodes.get(edge.id)?.group));if(!rel.length)return'';return '<section class="book-correspondences"><h3>Correspondences</h3>'+grouped([...new Map(rel.map(r=>[r.id,nodes.get(r.id)])).values()]).map(g=>'<h4>'+esc(g.label)+'</h4><ul>'+g.items.map(n=>{const matches=rel.filter(r=>r.id===n.id);return '<li><a href="'+esc(href(n.id))+'">'+symbolGlyph(n,22)+esc(n.name)+'</a><small>'+esc(matches.map(r=>r.derived?'Via '+r.via.join(' → '):r.type+' · '+r.source).join('; '))+'</small></li>'}).join('')+'</ul>').join('')+'</section>'}
+function isTarotRoute(){const p=new URLSearchParams(location.search);if(p.has('card')||p.has('filter')||p.has('date')||/^#date[=:]/i.test(location.hash))return true;if(p.has('entry')||p.has('q'))return false;if(p.has('collection'))return false;return /^#tarot-(?:all|search|date|spread|chart|connectedDecans)/i.test(location.hash)}
+window.RelphiSymbolCatalog=Object.freeze({isTarotRoute,groups,list,get:id=>nodes.get(id),related,search,href,bookHref,grouped,relatedMarkup,symbolGlyph,escape:esc});
 })();

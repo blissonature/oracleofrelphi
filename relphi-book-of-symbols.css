@@ -1,33 +1,112 @@
 /* Book layout uses the existing Relphi design-system tokens and controls. */
 #bookTarotWorkspace[hidden]{display:none}
 .book-catalog{width:100%;min-width:0;margin:var(--relphi-space-5) auto;color:var(--relphi-board-ink)}
-.book-collections{flex-wrap:wrap;margin:0 0 var(--relphi-space-5)}
-.book-collections a{text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
-.book-search{margin:var(--relphi-space-5) 0}
-.book-search label{display:block;font-weight:800;margin-bottom:var(--relphi-space-2)}
-.book-search>div{display:flex;gap:var(--relphi-space-3)}
-.book-search input{flex:1;min-width:0;font-size:1rem}
-.book-search button{min-height:44px}
-.book-index{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:var(--relphi-space-4)}
-.book-index a{display:grid;align-content:center;gap:var(--relphi-space-2);min-height:5rem;text-decoration:none;color:var(--relphi-board-ink);border-inline-start:3px solid var(--relphi-board-red)}
-.book-index a:hover{background:var(--relphi-board-soft);color:var(--relphi-board-red-dark)}
-.book-index strong{font-size:1.05rem}
+.book-collections{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--relphi-space-3);margin:var(--relphi-space-5) 0 0}
+.book-collections a,.book-tool-link a{display:inline-flex;align-items:center;gap:var(--relphi-space-2);min-height:40px;padding:.4rem .7rem;border:1px solid var(--relphi-board-line);border-radius:var(--relphi-radius-md);color:var(--relphi-board-ink);background:var(--relphi-board-surface);font-weight:750;text-decoration:none}
+.book-collections a:hover,.book-tool-link a:hover{border-color:var(--relphi-board-red);color:var(--relphi-board-red-dark)}
+.book-symbol-link{display:inline-flex;align-items:center;gap:.25rem;color:var(--relphi-board-red-dark);text-decoration:none}
+.book-symbol-link:hover{text-decoration:underline}
+.book-toolbar{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"search sky";align-items:center;gap:var(--relphi-space-3);margin-bottom:var(--relphi-space-4)}
+.book-search{grid-area:search;position:relative;z-index:0;min-width:0;margin:0;padding:var(--relphi-space-1);background:var(--relphi-board-surface)}
+.book-search-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:var(--relphi-space-1)}
+.book-search-row .relphi-select{width:auto;max-width:12rem;border:0;border-right:1px solid var(--relphi-board-line);border-radius:0;min-height:40px}
+.book-search-row .relphi-input{min-width:0;border:0;font-size:1rem;font-weight:500;min-height:40px}
+.book-search-row .relphi-button{min-height:40px}
+#bookContext{grid-area:sky;position:relative;z-index:1;justify-self:end;min-width:0;max-width:100%}
+@media(max-width:720px){.book-toolbar{grid-template-columns:minmax(0,1fr);grid-template-areas:"sky" "search";gap:var(--relphi-space-2)}.book-search-row{grid-template-columns:minmax(0,1fr) auto auto}.book-search-row .relphi-select{grid-column:1/-1;max-width:none;width:100%;border-right:0;border-bottom:1px solid var(--relphi-board-line)}}
+.book-search .command-menu{border:1px solid var(--relphi-board-line);border-radius:var(--relphi-radius-md);background:var(--relphi-board-surface)}
+.book-search .command-menu button{border-color:var(--relphi-board-line);color:var(--relphi-board-ink);background:var(--relphi-board-surface)}
+.book-search .command-menu button:hover,.book-search .command-menu button:focus-visible{color:var(--relphi-board-red-dark);background:var(--relphi-board-soft)}
+.book-index{--building-rows:5;--building-row-height:5rem;--building-palette-row:minmax(3.85rem,auto)}
+#bookCatalog .book-index .relphi-building-category-copy strong,#bookCatalog .book-index .relphi-building-value{font-size:.92rem}
+#bookCatalog .book-index .relphi-building-category-copy small,#bookCatalog .book-index .relphi-building-copy small{font-size:.76rem}
+.book-index .relphi-building-palette{margin:0}
+.book-index .book-palette-heading{grid-column:1/-1;margin:.35rem .2rem 0;color:var(--relphi-board-muted);font-size:.8rem}
+.book-palette-empty{grid-column:1/-1;margin:.6rem;color:var(--relphi-board-muted)}
+.book-tarot-thumb{width:25px;height:43px;object-fit:contain}
+#bookCatalog .book-index--collections{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:5rem}
+#bookCatalog .book-index--collections>.relphi-building-tile{grid-column:auto;grid-row:auto}
+#bookCatalog .book-symbol-tile:has(.book-activation-slot:not(:empty)){grid-template-columns:30px minmax(0,1fr) 24px}
+.book-activation-slot:empty{display:none}
+.book-activation-slot .relphi-connected-sky-mark{position:static;width:24px;height:24px}
+.book-entry h2 .relphi-house-medallion{--house-medallion-size:28px}
+@media(max-width:700px){
+ #bookCatalog .book-index{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;gap:.4rem}
+ #bookCatalog .book-index>.relphi-building-tile{grid-column:auto;grid-row:auto;min-height:64px;height:auto}
+ #bookCatalog .book-index>.relphi-building-palette{grid-column:1/-1;grid-row:auto;height:auto;overflow:visible;scrollbar-gutter:auto;grid-template-columns:minmax(0,1fr)}
+ #bookCatalog .book-index--focused>.relphi-building-tile{display:none}
+ #bookCatalog .book-index:not(.book-index--focused)>.relphi-building-palette{display:none}
+}
 .book-catalog h2{margin:var(--relphi-space-5) 0 var(--relphi-space-4)}
 .book-entry h2{display:flex;align-items:center;gap:var(--relphi-space-3)}
 .book-entry>p{line-height:1.55}
-.book-symbol-list,.book-correspondences ul{padding:0;list-style:none;margin:var(--relphi-space-2) 0 var(--relphi-space-5)}
-.book-symbol-list li,.book-correspondences li{padding:var(--relphi-space-3) var(--relphi-space-4);border-bottom:1px solid var(--relphi-board-line);overflow-wrap:anywhere;background:var(--relphi-board-paper)}
-.book-symbol-list a,.book-correspondences a{display:inline-flex;align-items:center;gap:var(--relphi-space-3);min-height:36px;color:var(--relphi-board-red-dark);font-weight:750}
-.book-symbol-list small,.book-index small,.book-correspondences small,.book-sky-evidence small{display:block;color:var(--relphi-board-muted);line-height:1.45}
+.book-correspondences ul{padding:0;list-style:none;margin:var(--relphi-space-2) 0 var(--relphi-space-5)}
+.book-correspondences li{padding:var(--relphi-space-3) var(--relphi-space-4);border-bottom:1px solid var(--relphi-board-line);overflow-wrap:anywhere;background:var(--relphi-board-paper)}
+.book-correspondences a{display:inline-flex;align-items:center;gap:var(--relphi-space-3);min-height:36px;color:var(--relphi-board-red-dark);font-weight:750}
+.book-correspondences small,.book-sky-evidence small{display:block;color:var(--relphi-board-muted);line-height:1.45}
 .book-correspondences h4{color:var(--relphi-board-muted);margin:var(--relphi-space-5) 0 var(--relphi-space-2)}
 .book-catalog a:focus-visible,.book-catalog button:focus-visible,.book-catalog input:focus-visible{outline:2px solid var(--relphi-board-red);outline-offset:3px}
-.book-catalog .relphi-sky-connector{display:block;border:1px solid var(--relphi-board-line);background:var(--relphi-board-paper);border-radius:var(--relphi-radius-xl);padding:var(--relphi-space-4);margin:var(--relphi-space-5) 0}
-.book-catalog .connector-summary{display:flex;align-items:center;flex-wrap:wrap;gap:var(--relphi-space-2)}
-.book-catalog .connector-picker{margin:var(--relphi-space-2) 0}
-.book-catalog .connector-picker summary{cursor:pointer;min-height:36px;font-weight:750}
-.book-catalog .connector-picker input{max-width:100%;min-height:44px;font:inherit}
-.book-catalog .connector-picker fieldset{margin:var(--relphi-space-3) 0;min-width:0;border:1px solid var(--relphi-board-line);border-radius:var(--relphi-radius-md)}
-.book-catalog .connector-picker button,.book-catalog .connector-summary button{min-height:36px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
-.book-catalog .connector-picker [data-sky-options]{display:flex;flex-wrap:wrap;gap:var(--relphi-space-2);margin:var(--relphi-space-3) 0}
+.book-catalog .relphi-sky-connector{display:flex;align-items:center;gap:var(--relphi-space-1);position:relative}
+.book-catalog .connector-picker,.book-catalog .connector-settings{margin:0}
+.book-catalog .connector-picker>summary,.book-catalog .connector-settings>summary{list-style:none;cursor:pointer;min-height:40px;border-radius:999px;white-space:nowrap}
+.book-catalog .connector-picker>summary{display:flex;align-items:center;gap:.5rem;max-width:14rem}
+.book-catalog .connector-picker>summary span{overflow:hidden;text-overflow:ellipsis}
+.book-catalog .connector-picker>summary::after{content:"";width:.42rem;height:.42rem;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin-bottom:.22rem;flex:none}
+.book-catalog .connector-picker>summary::-webkit-details-marker,.book-catalog .connector-settings>summary::-webkit-details-marker{display:none}
+.book-catalog .connector-settings>summary{width:40px;min-width:40px}
+.book-catalog .connector-popover{display:none;position:absolute;right:0;top:calc(100% + .35rem);width:min(20rem,calc(100vw - 2rem));max-height:min(65vh,28rem);overflow-y:auto;background:var(--relphi-board-paper);box-shadow:0 6px 18px rgba(23,20,18,.12);gap:var(--relphi-space-3)}
+.book-catalog details[open]>.connector-popover{display:grid}
+/* On narrow screens, keep the expanded disclosure in document flow. The search
+   and picker must never overlap or occupy separate scrolling paint layers. */
+@media(max-width:720px){
+ #bookContext:has(details[open]){justify-self:stretch}
+ .book-catalog .relphi-sky-connector:has(details[open]){display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:start;justify-items:end}
+ .book-catalog .connector-picker{grid-area:1/1}
+ .book-catalog .connector-settings{grid-area:1/2}
+ .book-catalog .relphi-sky-connector>details[open]{grid-area:1/1/2/3;width:100%;min-width:0}
+ .book-catalog .relphi-sky-connector>details:not([open]){position:relative;z-index:1}
+ .book-catalog .connector-picker[open]>summary{width:max-content;max-width:calc(100% - 40px - var(--relphi-space-1));margin-inline-start:auto;margin-inline-end:calc(40px + var(--relphi-space-1))}
+ .book-catalog .connector-settings[open]>summary{margin-inline-start:auto}
+ .book-catalog .connector-popover{position:static;width:100%;max-height:none;overflow:visible;margin-top:.35rem;box-shadow:none}
+}
+.book-catalog .connector-summary,.book-catalog [data-sky-options]{display:flex;align-items:center;flex-wrap:wrap;gap:var(--relphi-space-2)}
+.book-catalog .connector-summary button{border-radius:999px}
+.book-catalog .connector-popover select,.book-catalog .connector-popover input{max-width:100%}
+.book-catalog .connector-popover fieldset{margin:0;min-width:0}
+.book-catalog .connector-popover button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.book-catalog .connector-popover p[data-sky-status]:empty{display:none}
+.book-catalog .connector-popover p[data-sky-status]{margin:0;font-size:.8rem}
 .book-sky-evidence li{padding:var(--relphi-space-3) 0}
-@media(max-width:480px){.book-index{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--relphi-space-3)}.book-index a{padding:var(--relphi-space-4);overflow-wrap:anywhere}.book-collections a{padding-inline:var(--relphi-space-3)}}
+.book-sky-evidence strong{font-weight:750;line-height:1.6;overflow-wrap:anywhere}
+@media(max-width:480px){.book-collections a{padding-inline:var(--relphi-space-3)}}
+
+.book-reference-section{margin:1.2rem 0;min-width:0}
+.book-reference-section h3{margin:0 0 .55rem}
+.book-reference-fields{display:grid;grid-template-columns:minmax(7rem,11rem) minmax(0,1fr);gap:.55rem .9rem;margin:0;padding:.85rem;border:1px solid var(--relphi-board-line);border-radius:var(--relphi-radius-md);background:var(--relphi-board-paper)}
+.book-reference-fields dt{font-weight:750;color:var(--relphi-board-muted);margin:0}
+.book-reference-fields dd{margin:0;line-height:1.45;overflow-wrap:anywhere}
+.book-dignities,.book-myth-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.6rem}
+.book-dignities article,.book-myth-pair article{padding:.8rem;border:1px solid var(--relphi-board-line);border-radius:var(--relphi-radius-md);min-width:0;background:var(--relphi-board-paper)}
+.book-dignities h4,.book-myth-pair h4{margin:0 0 .35rem}
+.book-dignities p,.book-myth-pair p{margin:.35rem 0;line-height:1.45}
+.book-dignity-status{font-weight:750;color:var(--relphi-board-red-dark)}
+.book-entry .book-reference-section a{color:var(--relphi-board-red-dark);text-underline-offset:.15em}
+@media(max-width:560px){.book-reference-fields{grid-template-columns:1fr;gap:.25rem}.book-reference-fields dd+dt{margin-top:.55rem}}
+
+/* Compact decan reference and Sky Card placement hierarchy. */
+.book-decan-reference{display:flex;align-items:center;justify-content:flex-start;gap:1rem;min-width:0;margin:.55rem 0 1rem}
+.book-decan-ingredients{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:.45rem .8rem;margin:0;min-width:0}
+.book-decan-ingredients dt{font-weight:700;color:var(--relphi-board-muted)}
+.book-decan-ingredients dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.book-decan-ingredients a{display:inline-flex;align-items:center;gap:.35rem;font-weight:750;color:var(--relphi-board-red-dark)}
+.book-decan-art{display:block;flex:0 0 auto}
+.book-decan-art img{display:block;width:78px;height:auto;max-height:134px;object-fit:contain;border-radius:3px}
+.book-sky-hits{display:grid;gap:.5rem;min-width:0}
+.book-sky-hit{background:var(--relphi-board-paper);border:1px solid var(--relphi-board-line);border-radius:var(--relphi-radius-md);min-width:0;padding:.55rem .7rem}
+.book-sky-placement-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.25rem .6rem}
+.book-sky-placement-body,.book-sky-placement-coordinate{display:flex;align-items:center;gap:.25rem;min-width:0;font-weight:750}
+.book-sky-placement-coordinate{font-size:.84rem;color:var(--relphi-board-muted);flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.book-sky-placement-sky{grid-column:1/-1;font-weight:650;color:var(--relphi-board-muted)}
+.book-sky-hit-referent{display:block;margin:.25rem 0;color:var(--relphi-board-muted)}
+.book-sky-chart-link{display:inline-flex;align-items:center;margin-top:.35rem;font-size:.8rem}
+@media(max-width:480px){.book-decan-reference{gap:.6rem}.book-decan-ingredients{gap:.35rem .5rem}.book-decan-art img{width:58px}.book-sky-hit{padding:.5rem}.book-sky-placement-body{flex-wrap:wrap}}

@@ -1,0 +1,26 @@
+name: Sky Chart single placement copy
+on:
+  pull_request:
+    paths:
+      - 'sky-chart-foundation-v2.js'
+      - 'sky-chart-foundation-v1.css'
+      - 'sky-chart-inline-expanded-header-v1.js'
+      - 'sky-chart-inline-progressive-contract-v3.js'
+      - 'sky-chart-quick-copy-v2.js'
+      - 'sky-chart.html'
+      - 'tests/sky-chart-placement-copy-one.mjs'
+      - '.github/workflows/sky-chart-placement-copy-one.yml'
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save playwright@1.55.0 suncalc@1.9.0 luxon@3
+      - run: npx playwright install --with-deps chromium
+      - name: Verify placement copy on desktop and mobile
+        run: |
+          python3 -m http.server 8000 >/tmp/relphi-test-server.log 2>&1 &
+          trap 'kill $!' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8000/sky-chart.html >/dev/null && break; sleep 1; done
+          node tests/sky-chart-placement-copy-one.mjs
+          node --test tests/sky-chart-placements-copy-rx.test.mjs

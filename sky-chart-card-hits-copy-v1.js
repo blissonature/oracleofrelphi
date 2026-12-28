@@ -1,15 +1,3 @@
-// Load the structural Card Hits refinement. Visual styling lives in sky-chart-card-hits-visual-hierarchy-v1.js.
-(function(){
-  'use strict';
-  if(!/(^|\/)sky-chart\.html$/.test(location.pathname))return;
-  if(document.querySelector('script[data-card-hits-inplace-loader]'))return;
-  const script=document.createElement('script');
-  script.src='sky-chart-card-hits-inplace-v1.js?v=14-shared-glyph-size';
-  script.async=false;
-  script.dataset.cardHitsInplaceLoader='true';
-  document.head.appendChild(script);
-})();
-
 // Copy every Card Hit and its associated placements as clean Markdown.
 (function(){
   'use strict';
@@ -86,6 +74,69 @@
     return chunks.join('\n\n\n');
   }
 
+  function majorLine(detail){return '- '+detail.role+': '+detail.name+(detail.cardLabel?' · '+detail.cardLabel:'')+(detail.meaning?' — '+detail.meaning:'')}
+  function markdownForHouses(section){
+    const houses=window.RelphiSkyCardHitsInplace.houseSnapshot(section);
+    if(!houses.length)return '';
+    const lines=['# Houses',''],hits=count=>count+' '+(count===1?'hit':'hits');
+    for(const house of houses){
+      lines.push('## House '+house.house+' — '+house.range+' · '+hits(house.count),'');
+      if(house.meaning)lines.push(house.meaning,'');
+      if(house.legs[0])lines.push(majorLine(house.legs[0].ruler),'');
+      for(const [index,leg] of house.legs.entries()){
+        lines.push('### '+leg.range);
+        if(index)lines.push(majorLine(leg.ruler));
+        lines.push(majorLine(leg.signDetail));
+        for(const decan of leg.decans){
+          lines.push('- Decan: '+decan.cardLabel+' · '+decan.range+' '+leg.signDetail.name+' · '+hits(decan.placements.length));
+          for(const p of decan.placements)lines.push('  - '+p.name+' · '+p.coordinate);
+          if(decan.faceLord)lines.push('  - Face lord: '+decan.faceLord+(decan.faceMeaning?' — '+decan.faceMeaning:''));
+        }
+        if(!leg.decans.length)lines.push('- Decan hits: No placements');
+        lines.push('');
+      }
+    }
+    return lines.join('\n').trim();
+  }
+  function markdownForRulers(section){
+    const data=window.RelphiSkyCardHitsStructure?.rulerSnapshot(section.dataset.cardHitsStructureSlot);
+    if(!data)return '';
+    const lines=['# Rulers','',data.chart?'Chart ruler: '+data.chart:'Chart ruler: Unknown (exact time required)',''];
+    const position=p=>p.coordinate+(p.house?' · House '+p.house:'');
+    for(const entry of data.rulers){
+      lines.push('## '+entry.ruler+' · '+entry.card+(entry.ruler===data.chart?' (Chart ruler)':''),'');
+      lines.push('- Placement: '+(entry.position?position(entry.position):'Not placed'));
+      const chain=data.disposition.chains.find(c=>c.name===entry.ruler);
+      lines.push('- Direct dispositor: '+(chain?.direct||'Unavailable'));
+      lines.push('- Dispositor chain: '+window.RelphiSkyCardHitsStructure.dispositorLabel(chain));
+      lines.push('- Signs ruled: '+entry.signs.join(', '));
+      lines.push('- Houses ruled: '+(data.unknown?'Unavailable (exact time required)':entry.houses.map(h=>'House '+h.house+' ('+h.sign+' cusp)').join(', ')||'None'));
+      lines.push('- Placements in ruled houses:');
+      if(data.unknown)lines.push('  - Unavailable (exact time required)');else if(entry.housePlacements.length)for(const p of entry.housePlacements)lines.push('  - '+p.name+' · '+position(p));else lines.push('  - None');
+      lines.push('- Placements in ruled signs:');
+      if(entry.placements.length)for(const p of entry.placements)lines.push('  - '+p.name+' · '+position(p));else lines.push('  - None');
+      lines.push('');
+    }
+    lines.push('## Other placement dispositor chains','');
+    for(const chain of data.disposition.chains.filter(c=>c.placed&&!data.rulers.some(r=>r.ruler===c.name)))lines.push('- '+window.RelphiSkyCardHitsStructure.dispositorLabel(chain));
+    return lines.join('\n').trim();
+  }
+  async function copyStructure(button){
+    const root=button.closest('.sky-card-hits-structure'),view=button.dataset.copyCardHitsView;
+    if(!root)return;
+    const text=view==='houses'?markdownForHouses(root):markdownForRulers(root);
+    if(!text)return;
+    try{await writeClipboard(text);setCopied(button)}catch(error){console.error('[Sky Chart] '+view+' copy failed',error);button.textContent='Copy failed';setTimeout(()=>{if(button.isConnected)button.textContent=COPY_LABEL},1600)}
+  }
+  function installStructureButton(section){
+    const header=section.querySelector(':scope > .sky-card-hits-structure-toolbar');
+    if(!header||header.querySelector('[data-copy-card-hits-view]'))return;
+    const view=header.querySelector('[data-card-hits-view][aria-selected="true"]')?.dataset.cardHitsView;
+    if(view==='houses'&&!section.querySelector('.sky-card-house-toggle'))return;
+    if(view!=='houses'&&view!=='rulers')return;
+    const label=view==='houses'?'Copy all Houses and decan hits':'Copy all Rulers and their rulerships';
+    const button=document.createElement('button');button.type='button';button.className='sky-card-hits-copy-all';button.dataset.copyCardHitsView=view;button.textContent=COPY_LABEL;button.setAttribute('aria-label',label);button.title=label;header.append(button);
+  }
   async function writeClipboard(text){
     if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);return}
     const area=document.createElement('textarea');
@@ -129,13 +180,14 @@
 
   function hydrate(){
     document.querySelectorAll('.sky-card-hits-tab[data-card-hits-slot]').forEach(installButton);
+    document.querySelectorAll('.sky-card-hits-structure').forEach(installStructureButton);
   }
 
   function start(){
     installStyles();hydrate();
     const root=document.getElementById('skyFoundationRoot')||document.body;
     observer=new MutationObserver(()=>hydrate());observer.observe(root,{childList:true,subtree:true});
-    document.addEventListener('click',event=>{const button=event.target.closest('[data-copy-all-card-hits]');if(button){event.preventDefault();event.stopPropagation();copyAll(button)}},false);
+    document.addEventListener('click',event=>{const structure=event.target.closest('[data-copy-card-hits-view]');if(structure){event.preventDefault();event.stopPropagation();void copyStructure(structure);return}const button=event.target.closest('[data-copy-all-card-hits]');if(button){event.preventDefault();event.stopPropagation();copyAll(button)}},false);
   }
 
   document.readyState==='loading'?document.addEventListener('DOMContentLoaded',start,{once:true}):start();

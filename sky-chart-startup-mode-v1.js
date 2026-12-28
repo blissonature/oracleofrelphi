@@ -58,6 +58,13 @@ if(tarotPreviewRequested){
 if(!/(^|\/)sky-chart\.html$/.test(location.pathname)||window.__relphiSkyStartupModeV1)return;
 window.__relphiSkyStartupModeV1=true;
 
+// A Book link requests a one-time import into this tab's working sky;
+ // it never changes another tab's chart or the shared library.
+const requestedIndex=params.get('connectorSky'),requestedPlacement=params.get('focusPlacement');
+const connectorRequest=requestedIndex!==null&&/^\d+$/.test(requestedIndex)&&requestedPlacement&&requestedPlacement.length<=80?Object.freeze({index:Number(requestedIndex),placement:requestedPlacement}):null;
+let pendingConnectorFocus=null;
+function connectorLoaded(){if(!connectorRequest)return;pendingConnectorFocus=connectorRequest.placement;const url=new URL(location.href);url.searchParams.delete('connectorSky');url.searchParams.delete('focusPlacement');history.replaceState(history.state,'',url.href);}
+function takeConnectorFocus(){const value=pendingConnectorFocus;pendingConnectorFocus=null;return value;}
 const MODE_KEY='relphiSkyChartLastModeV1';
 const SKY_B_KEY='relphiSkyChartB';
 const html=document.documentElement;
@@ -237,7 +244,7 @@ function hasComparisonSky(){return compareMode()&&hasStoredSkyB()}
 function slotLabel(slot){return hasComparisonSky()?'Sky '+slot:'Sky'}
 function scopeTitle(title){return hasComparisonSky()?title:'Intrasky'}
 function placementPrefix(slot,possessive=false){return hasComparisonSky()?'Sky '+slot+(possessive?"'s ":' '):''}
-window.RelphiSkyStartupMode=Object.freeze({compareMode,hasComparisonSky,slotLabel,scopeTitle,placementPrefix,read,readMode,usesSignAspects,writeMode,syncRoot,hasStoredSkyA,hasStoredSkyB,recoverTransientState,readLearnAscendant,setLearnAscendant,readLearnGeometry,readLearnHouse,setLearnGeometry,readLearnRelationshipMode,setLearnRelationshipMode,readLearnAngleRecords,readLearnAngleRelationships,learnLatitudeLimit:LEARN_LATITUDE_LIMIT,learnPrecision:LEARN_PRECISION,readLearnError:()=>learnGeometryError});
+window.RelphiSkyStartupMode=Object.freeze({compareMode,hasComparisonSky,slotLabel,scopeTitle,placementPrefix,connectorRequest,connectorLoaded,takeConnectorFocus,read,readMode,usesSignAspects,writeMode,syncRoot,hasStoredSkyA,hasStoredSkyB,recoverTransientState,readLearnAscendant,setLearnAscendant,readLearnGeometry,readLearnHouse,setLearnGeometry,readLearnRelationshipMode,setLearnRelationshipMode,readLearnAngleRecords,readLearnAngleRelationships,learnLatitudeLimit:LEARN_LATITUDE_LIMIT,learnPrecision:LEARN_PRECISION,readLearnError:()=>learnGeometryError});
 
 // Fail closed into the ordinary single-sky view before the body can paint.
 syncRoot();
