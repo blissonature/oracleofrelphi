@@ -51,6 +51,20 @@ for(const width of [1280,390,320]){
  assert.equal(await page.evaluate(()=>RelphiSymbolCatalog.list('decan').length),36);
  assert.equal(await page.evaluate(()=>RelphiSymbolCatalog.list('hebrew').length),22);
  assert.equal(await page.evaluate(()=>RelphiSymbolCatalog.related('modality:mutable').filter(r=>r.id.startsWith('sign:')).length),4);
+ // Element correspondences are the fourteen cards of the suit plus the
+ // sign-attributed and explicitly element-attributed majors, not courts
+ // of another suit that happen to span a sign of this element.
+ const elementMajors={fire:['the_emperor','strength','temperance','judgement'],earth:['the_hierophant','the_hermit','the_devil','the_world'],air:['the_lovers','justice','the_star','the_fool'],water:['the_chariot','death','the_moon','the_hanged_man']};
+ const elementSuits={fire:'wands',earth:'pentacles',air:'swords',water:'cups'};
+ const ranks=['ace','two','three','four','five','six','seven','eight','nine','ten','knight','queen','prince','princess'];
+ const expectedElementCards=Object.fromEntries(Object.entries(elementSuits).map(([element,suit])=>[element,[...ranks.map(rank=>rank+'_of_'+suit),...elementMajors[element]].sort()]));
+ for(const [element,expected] of Object.entries(expectedElementCards)){
+  const actual=await page.evaluate(element=>RelphiSymbolCatalog.related('element:'+element).filter(r=>r.id.startsWith('tarot:')).map(r=>({id:r.id.slice(6),derived:r.derived})),element);
+  assert.deepEqual(actual.map(r=>r.id).sort(),expected,element+' must have only canonical element correspondences');
+  assert.ok(actual.every(r=>!r.derived),element+' must not include indirect Tarot matches');
+  assert.equal(await page.evaluate(element=>RelphiSymbolCatalog.related('element:'+element).filter(r=>r.id.startsWith('decan:')).length,element),9);
+ }
+
  await page.locator('#bookCollections').selectOption('modality');
  await page.locator('.book-symbol-list a').filter({hasText:'Mutable'}).click();
  await page.locator('.book-correspondences a').filter({hasText:/^Gemini$/}).waitFor();
@@ -107,10 +121,54 @@ for(const width of [1280,390,320]){
  assert.equal(await page.evaluate(()=>RelphiSkyConnector.connected().length),3);
  assert.deepEqual(await page.evaluate(()=>RelphiSymbolCatalog.search('Jupiter').map(n=>n.id)),before);
  assert.ok(await page.evaluate(()=>RelphiSkyConnector.evidence('Jupiter').length>0));
+ // Non-decan entries must also use direct, grouped placements; aspect
+ // activation is not a Book-side approximation of the chart's filters.
+ await page.goto(base+'tarot.html?entry=element%3Afire',{waitUntil:'domcontentloaded'});
+ const artGrid=page.locator('.book-correspondences .book-correspondence-cards');
+ await artGrid.waitFor();
+ const artLinks=artGrid.locator('a');
+ assert.deepEqual(await artLinks.evaluateAll(links=>links.map(a=>new URL(a.href).searchParams.get('card')).sort()),expectedElementCards.fire,'Fire gallery must contain exactly the canonical Fire cards');
+ assert.equal(await artGrid.innerText(),'','Tarot correspondences contain thumbnails only');
+ assert.equal(await artLinks.count(),await artGrid.locator('img').count());
+ assert.equal(await artLinks.first().getAttribute('aria-label'),'Ace of Wands');
+ assert.ok(await artLinks.first().evaluate(a=>new URL(a.href).searchParams.get('card')==='ace_of_wands'));
+ await artLinks.first().scrollIntoViewIfNeeded();
+ await page.waitForFunction(()=>{const img=document.querySelector('.book-correspondence-cards img');return img?.complete&&img.naturalWidth>0});
+ assert.ok(await artGrid.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Tarot correspondence grid overflows at '+width);
+ assert.ok(await artLinks.first().evaluate(a=>a.getBoundingClientRect().width<=60),'correspondence art must stay thumbnail-sized');
+ await artLinks.first().click();
+ await page.locator('#cardDetail').waitFor({state:'visible'});
+ assert.ok((await page.locator('#cardDetail').innerText()).includes('Ace'));
+ await page.goBack({waitUntil:'domcontentloaded'});
+ const matches=page.locator('.book-sky-evidence');
+ await matches.locator('.book-sky-hit').first().waitFor();
+ assert.equal(await matches.locator('.book-sky-group').count(),3);
+ assert.equal(await matches.locator('.book-sky-group h4').allTextContents().then(names=>new Set(names).size),3);
+ assert.equal(await matches.locator('.book-sky-hit').count(),3);
+ assert.equal(await matches.locator('.book-sky-placement-sky').count(),0,'do not repeat sky names on rows');
+ assert.ok(!(await matches.innerText()).match(/harmonic error|Within sky|Intersky/i),'Book should not enumerate relationships');
+ assert.equal(await matches.locator('.book-sky-hit .book-sky-chart-link').count(),3);
+ assert.ok(await matches.locator('.book-sky-hit .book-sky-chart-link').first().evaluate(a=>new URL(a.href).searchParams.get('focusPlacement')==='Jupiter'));
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+5),'element placement overflow');
+ await page.goto(base+'tarot.html?entry=aspect%3Aopposition',{waitUntil:'domcontentloaded'});
+ await matches.locator('.book-sky-aspect-handoff').first().waitFor();
+ assert.equal(await matches.locator('.book-sky-aspect-handoff').count(),3);
+ assert.equal(await matches.locator('.book-sky-hit').count(),0);
+ const genericLink=matches.locator('.book-sky-aspect-handoff a').first();
+ assert.equal(await genericLink.evaluate(a=>new URL(a.href).searchParams.has('focusPlacement')),false);
+ const genericPopupPromise=page.waitForEvent('popup');await genericLink.click();const genericPopup=await genericPopupPromise;
+ await genericPopup.waitForFunction(()=>window.RelphiSkyWorkingStorage&&JSON.parse(RelphiSkyWorkingStorage.getItem('relphiSkyChartA')||'null')?.name==='Test sky',{},{timeout:20000});
+ await genericPopup.close();
  await page.locator('#bookCollections').selectOption('decan');
  await page.locator('.book-symbol-tile').first().waitFor();
  assert.equal(await page.locator('.book-symbol-tile').count(),36);
  assert.ok(await page.locator('.book-symbol-tile .relphi-connected-sky-mark').count()>0,'connected decans marked before opening card');
+ const multiMark=page.locator('.book-symbol-tile [data-connected-sky-card="four_of_wands"]');
+ const oneMark=page.locator('.book-symbol-tile [data-connected-sky-card="seven_of_wands"]');
+ assert.equal(await multiMark.locator('.sky-configuration-count-chip').innerText(),'×3');
+ assert.equal(await oneMark.locator('.sky-configuration-count-chip').count(),0);
+ assert.equal(await multiMark.getAttribute('aria-label'),'3 connected sky activations');
+ assert.ok(await multiMark.evaluate(el=>{const r=el.getBoundingClientRect(),tile=el.closest('.book-symbol-tile').getBoundingClientRect();return r.left>=tile.left&&r.right<=tile.right&&r.bottom<=tile.bottom}),'multiplier must fit its tile');
  const marked=page.locator('.book-symbol-tile').filter({has:page.locator('.relphi-connected-sky-mark')}).first();
  await marked.click();
  await page.locator('.book-sky-evidence [data-relphi-inline-glyph]').first().waitFor();
@@ -132,6 +190,7 @@ for(const width of [1280,390,320]){
  await page.locator('#bookCollections').selectOption('tarot');
  await page.locator('.book-symbol-tile .relphi-connected-sky-mark').first().waitFor();
  assert.ok(await page.locator('.book-symbol-tile .relphi-connected-sky-mark').count()>0,'Tarot palette uses same decan markers');
+ assert.equal(await page.locator('.book-symbol-tile [data-connected-sky-card="four_of_wands"] .sky-configuration-count-chip').innerText(),'×3');
  await page.locator('#menuButton').waitFor();await page.locator('#menuButton').click();await page.locator('#relphiUniversalSearch').fill('Jupiter');
  const result=page.locator('[data-relphi-nav-results] a').filter({hasText:/^Jupiter$/}).first();await result.waitFor();
  assert.equal(await result.getAttribute('target'),'_blank');
@@ -157,6 +216,7 @@ for(const width of [1280,390,320]){
  await visualGrid.waitFor();
  assert.ok(await visualCards.count()>1,'connected skies should have multiple thumbnail results');
  assert.equal(await detail.isVisible(),false,'first chart result opened without selection');
+ assert.equal(await visualGrid.locator('[data-connected-sky-card="four_of_wands"] .sky-configuration-count-chip').innerText(),'×3');
  assert.equal(await page.locator('.tarot-list-panel').isVisible(),true);
  assert.equal(await page.locator('[data-result-zoom]').inputValue(),width<=760?'0.6':'1');
  assert.ok(await visualCards.first().locator('img.or-card-art').evaluate(img=>img.complete&&img.naturalWidth>0),'illustrated thumbnail missing');
@@ -186,6 +246,20 @@ for(const width of [1280,390,320]){
  await page.locator('#browsePanel[data-result-count="78"]').waitFor();assert.equal(await page.locator('main input[type=search]').filter({visible:true}).count(),1);
  assert.equal(await page.evaluate(()=>RelphiTarotSearch.search('7D')[0]?.card_id),'seven_of_pentacles');
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+5),'horizontal overflow at '+width);
+ // New canonical identifiers, with old URLs and notes still resolving to the same card.
+ assert.equal(await page.evaluate(()=>RELPHI_TAROT_CARDS.length),78);
+ assert.equal(await page.evaluate(()=>RELPHI_TAROT_CARDS.filter(c=>c.suit==='Pentacles').every(c=>c.card_id.endsWith('_of_pentacles')&&!/Disks/.test(RelphiTarotSearch.title(c)))),true);
+ assert.equal(await page.evaluate(()=>RelphiTarotSearch.search('Knight of Disks')[0].card_id),'knight_of_pentacles');
+ await page.evaluate(()=>localStorage.setItem('relphiTarotCardNotesV1',JSON.stringify({knight_of_disks:'Preserved legacy note'})));
+ await page.goto(base+'tarot.html?card=knight_of_disks',{waitUntil:'domcontentloaded'});
+ await page.locator('#cardDetail').filter({hasText:'King/Knight of Pentacles'}).waitFor();
+ assert.equal(await page.locator('[data-card-note="knight_of_pentacles"]').inputValue(),'Preserved legacy note');
+ assert.ok(await page.locator('#cardDetail img').first().evaluate(img=>img.complete&&img.naturalWidth>0));
+ assert.ok(!(await page.locator('#cardDetail').innerText()).includes('Disks'));
+ await page.goto(base+'tarot.html?card=prince_of_pentacles',{waitUntil:'domcontentloaded'});
+ await page.locator('#cardDetail').filter({hasText:'Knight/Prince of Pentacles'}).waitFor();
+ assert.ok(!(await page.locator('#cardDetail').innerText()).includes('Disks'));
+
  await page.goto(base+'tarot.html?entry=planet%3Ajupiter',{waitUntil:'domcontentloaded'});
  await page.locator('.connector-picker summary').click();await page.locator('[data-moment="capture"]').click();
  await page.waitForFunction(()=>RelphiSkyConnector.connected().length===4);
@@ -202,8 +276,29 @@ for(const width of [1280,390,320]){
  assert.equal(await page.evaluate(()=>RelphiSkyConnector.connected().length),3);
  await page.goto(base+'index.html',{waitUntil:'domcontentloaded'});await page.locator('#menuButton').waitFor();await page.locator('#menuButton').click();await page.locator('#relphiUniversalSearch').fill('Drawing Board');
  await page.locator('[data-relphi-nav-results] a').filter({hasText:'Drawing Board'}).first().waitFor();
+ await page.evaluate(()=>localStorage.setItem('relphiDrawingBoardSessionV1',JSON.stringify({version:1,shortList:['knight_of_disks','prince_of_disks','four_of_wands','seven_of_wands'],rowSacredMethod:'free',rowCardFaceDown:[false,false,false,false]})));
  await page.goto(base+'drawing-board.html',{waitUntil:'domcontentloaded'});await page.locator('#shortListPanel').waitFor();await page.locator('.relphi-sky-connector').waitFor();
  assert.equal(await page.evaluate(()=>RelphiSkyConnector.connected().length),3);
+ await page.waitForFunction(()=>RelphiTarotLedgerBridge.drawingBoardReadingEntries().length===4);
+ assert.deepEqual(await page.evaluate(()=>RelphiTarotLedgerBridge.drawingBoardReadingEntries().map(e=>e.cardId)),['knight_of_pentacles','prince_of_pentacles','four_of_wands','seven_of_wands']);
+ const boardMark=page.locator('.card-row-card [data-connected-sky-card="four_of_wands"]');
+ const summaryMark=page.locator('.relphi-reading-text-card-title [data-connected-sky-card="four_of_wands"]');
+ await boardMark.waitFor();
+ await summaryMark.waitFor();
+ assert.equal(await boardMark.locator('.sky-configuration-count-chip').innerText(),'×3');
+ assert.equal(await summaryMark.locator('.sky-configuration-count-chip').innerText(),'×3');
+ assert.equal(await page.locator('.card-row-card [data-connected-sky-card="seven_of_wands"] .sky-configuration-count-chip').count(),0);
+ // Dropping a sky updates both surfaces and crossing back to a single hit removes only the multiplier.
+ const resume=page.locator('[data-sacred-reading-resume]');
+ await resume.waitFor();await resume.click();
+ const boardConnector=page.locator('#shortListPanel .relphi-sky-connector');
+ await boardConnector.locator('[data-remove-sky="test-b"]').click();
+ await page.waitForFunction(()=>document.querySelector('.card-row-card [data-connected-sky-card="four_of_wands"] .sky-configuration-count-chip')?.textContent==='×2');
+ await summaryMark.locator('.sky-configuration-count-chip').filter({hasText:'×2'}).waitFor();
+ await boardConnector.locator('[data-remove-sky="test-c"]').click();
+ await page.waitForFunction(()=>document.querySelector('.card-row-card [data-connected-sky-card="four_of_wands"]')?.getAttribute('aria-label')==='1 connected sky activation');
+ assert.equal(await boardMark.locator('.sky-configuration-count-chip').count(),0);
+ await summaryMark.locator('.sky-configuration-count-chip').waitFor({state:'detached'});
  console.log('Passed: catalog, correspondences, three skies, independent results, new tab, legacy Tarot, home, board at '+width);
  await context.close();
 }

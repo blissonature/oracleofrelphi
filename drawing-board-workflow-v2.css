@@ -2634,12 +2634,15 @@ body.relphi-attune-open{overflow:hidden!important}
 
 /* One connected-sky activation marker, with placement owned by each host. */
 .relphi-connected-sky-mark{
-  display:block;width:24px;height:24px;flex:0 0 24px;border-radius:50%;
-  background:white;box-shadow:0 0 0 1px white,0 1px 4px #0005;
+  display:inline-flex;align-items:center;gap:.2rem;flex:0 0 auto;
   pointer-events:none
 }
 .or-card>.relphi-connected-sky-mark{position:absolute;z-index:30;right:.32rem;top:.32rem}
-.relphi-connected-sky-mark>svg{display:block;width:100%;height:100%}
+.or-card>.or-hit-badge+.relphi-connected-sky-mark{top:1.8rem}
+.relphi-connected-sky-mark>svg{
+  display:block;width:24px;height:24px;flex:0 0 24px;border-radius:50%;
+  background:white;box-shadow:0 0 0 1px white,0 1px 4px #0005
+}
 #shortListPanel .relphi-reading-text-card-title{display:flex;align-items:center;gap:.4rem;min-width:0}
 #shortListPanel .relphi-reading-text-card-title>.relphi-summary-focus{min-width:0;overflow-wrap:anywhere}
 #shortListPanel .relphi-reading-text-card-title>.relphi-connected-sky-mark{margin-inline-start:auto}

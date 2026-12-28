@@ -71,6 +71,7 @@ const LOCKED_INTERPRETATION_DATA=window.RELPHI_LOCKED_INTERPRETATIONS||{cards:[]
   })();
   function lockedCardData(card) {
     if (!card) return null;
+    if(card.suit==='Pentacles'&&card.card_type==='Court')return LOCKED_INTERPRETATION_DATA.cards.find(item=>item.card_id===card.card_id)||null;
     const candidates = [];
     if (card.card_type === 'Court') {
       const suit = card.suit || (card.thoth_suit === 'Disks' ? 'Pentacles' : card.thoth_suit) || '';
@@ -111,11 +112,13 @@ const LOCKED_INTERPRETATION_DATA=window.RELPHI_LOCKED_INTERPRETATIONS||{cards:[]
     if (rankShort && suitLetter) aliases.push(rankShort + suitLetter, suitLetter + rankShort, (rankShort + suitLetter).toLowerCase(), (suitLetter + rankShort).toLowerCase());
     if (rankShort && suitAltLetter) aliases.push(rankShort + suitAltLetter, suitAltLetter + rankShort, (rankShort + suitAltLetter).toLowerCase(), (suitAltLetter + rankShort).toLowerCase());
     if (card?.card_type === 'Ace') aliases.push('one', '1', 'I');
-    if (card?.suit === 'Pentacles') aliases.push('Disks', 'Pentacles/Disks');
+    if (card?.suit === 'Pentacles') aliases.push('Disks', thothName.replace(/Pentacles/g,'Disks'));
     return aliases.filter(Boolean).join(' ');
   }
 
 function search(rawQuery,options={}){
+const input=String(rawQuery||'').trim();const oldId=window.RelphiTarotIdentity.canonicalId(input);if(oldId!==input)return cards.filter(card=>card.card_id===oldId);
+const oldTitle=cards.find(card=>card.suit==='Pentacles'&&normalizeSearch(card.systems?.thoth?.display_name?.replace(/Pentacles/g,'Disks'))===normalizeSearch(input));if(oldTitle)return [oldTitle];
 const safeSearchStatement=options.statement||lockedRelphiInterpretation;
 const sortCardsForDisplay=options.sort||(items=>items.slice().sort((a,b)=>searchDisplayOrder(a)-searchDisplayOrder(b)));
   function cardTypeBucket(card) {

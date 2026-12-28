@@ -48,10 +48,10 @@
     queen_of_swords: 'Water of Air stops holding a judgment as an enduring emotional truth. Grief-informed discernment can become fresh perception, allowing a person or situation to be seen without the old verdict governing every detail.',
     prince_of_swords: 'Air of Air multiplies distinctions until the ruling theory dismantles itself. What seemed like a decisive intellectual strategy becomes several incompatible claims, exposing assumptions that need testing rather than another clever conclusion.',
     princess_of_swords: 'Earth of Air refuses to turn a suspicion into an established fact. Observation stays provisional, evidence is sought, and a boundary or accusation is withheld until language has sufficient ground beneath it.',
-    knight_of_disks: 'Fire of Earth reaches the point where perseverance no longer means progress. The cultivator stops tending an unresponsive field and redirects labor toward what can actually grow; endurance gives way to an assessment of yield.',
-    queen_of_disks: 'Water of Earth distinguishes nourishment from possession. Care that once protected by holding resources close can become provision that permits independence, releasing someone from the obligation to remain inside the caregiver\'s shelter.',
-    prince_of_disks: 'Air of Earth breaks a dependable production cycle into its component decisions. The builder questions efficiency, ownership, and purpose separately, replacing automatic continuation with a redesigned material process.',
-    princess_of_disks: 'Earth of Earth reveals that a formed possibility is not yet an obligation to produce. The seed may be stored, transplanted, or deliberately left dormant; the reversal protects potential from premature commitment.'
+    knight_of_pentacles: 'Fire of Earth reaches the point where perseverance no longer means progress. The cultivator stops tending an unresponsive field and redirects labor toward what can actually grow; endurance gives way to an assessment of yield.',
+    queen_of_pentacles: 'Water of Earth distinguishes nourishment from possession. Care that once protected by holding resources close can become provision that permits independence, releasing someone from the obligation to remain inside the caregiver\'s shelter.',
+    prince_of_pentacles: 'Air of Earth breaks a dependable production cycle into its component decisions. The builder questions efficiency, ownership, and purpose separately, replacing automatic continuation with a redesigned material process.',
+    princess_of_pentacles: 'Earth of Earth reveals that a formed possibility is not yet an obligation to produce. The seed may be stored, transplanted, or deliberately left dormant; the reversal protects potential from premature commitment.'
   });
 
   const PIP_SPECIFIC_REVERSED = Object.freeze({

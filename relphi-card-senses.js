@@ -164,7 +164,7 @@ window.RELPHI_CARD_SENSES = {
     },
     {
       "card_id": "ace_of_pentacles",
-      "name": "Ace of Pentacles / Disks",
+      "name": "Ace of Pentacles",
       "group": "Aces",
       "panel_prompt": "Select a sense",
       "allow_free_note": true,
@@ -177,7 +177,7 @@ window.RELPHI_CARD_SENSES = {
         },
         {
           "ref": "earth_pentacles_disks",
-          "name": "Earth / Pentacles / Disks",
+          "name": "Earth / Pentacles",
           "operation": "embodiment, stabilization, storage, boundary, materialization, endurance, and consequence"
         }
       ],
@@ -826,8 +826,8 @@ window.RELPHI_CARD_SENSES = {
       ]
     },
     {
-      "card_id": "page_of_pentacles",
-      "name": "Page of Pentacles / Princess of Disks",
+      "card_id": "princess_of_pentacles",
+      "name": "Page/Princess of Pentacles",
       "group": "Courts",
       "panel_prompt": "Select a sense",
       "allow_free_note": true,
@@ -840,7 +840,7 @@ window.RELPHI_CARD_SENSES = {
         },
         {
           "ref": "earth_pentacles_disks",
-          "name": "Earth / Pentacles / Disks",
+          "name": "Earth / Pentacles",
           "operation": "embodiment, stabilization, storage, boundary, materialization, endurance, and consequence"
         }
       ],
@@ -877,8 +877,8 @@ window.RELPHI_CARD_SENSES = {
       ]
     },
     {
-      "card_id": "prince_of_disks",
-      "name": "Knight of Pentacles / Prince of Disks",
+      "card_id": "prince_of_pentacles",
+      "name": "Knight/Prince of Pentacles",
       "group": "Courts",
       "panel_prompt": "Select a sense",
       "allow_free_note": true,
@@ -891,7 +891,7 @@ window.RELPHI_CARD_SENSES = {
         },
         {
           "ref": "earth_pentacles_disks",
-          "name": "Earth / Pentacles / Disks",
+          "name": "Earth / Pentacles",
           "operation": "embodiment, stabilization, storage, boundary, materialization, endurance, and consequence"
         }
       ],
@@ -929,7 +929,7 @@ window.RELPHI_CARD_SENSES = {
     },
     {
       "card_id": "queen_of_pentacles",
-      "name": "Queen of Pentacles / Queen of Disks",
+      "name": "Queen of Pentacles",
       "group": "Courts",
       "panel_prompt": "Select a sense",
       "allow_free_note": true,
@@ -942,7 +942,7 @@ window.RELPHI_CARD_SENSES = {
         },
         {
           "ref": "earth_pentacles_disks",
-          "name": "Earth / Pentacles / Disks",
+          "name": "Earth / Pentacles",
           "operation": "embodiment, stabilization, storage, boundary, materialization, endurance, and consequence"
         }
       ],
@@ -979,8 +979,8 @@ window.RELPHI_CARD_SENSES = {
       ]
     },
     {
-      "card_id": "king_of_pentacles",
-      "name": "King of Pentacles / Knight of Disks",
+      "card_id": "knight_of_pentacles",
+      "name": "King/Knight of Pentacles",
       "group": "Courts",
       "panel_prompt": "Select a sense",
       "allow_free_note": true,
@@ -993,7 +993,7 @@ window.RELPHI_CARD_SENSES = {
         },
         {
           "ref": "earth_pentacles_disks",
-          "name": "Earth / Pentacles / Disks",
+          "name": "Earth / Pentacles",
           "operation": "embodiment, stabilization, storage, boundary, materialization, endurance, and consequence"
         }
       ],
@@ -2678,8 +2678,8 @@ window.RELPHI_CARD_SENSES = {
     },
     {
       "card_id": "two_of_pentacles",
-      "name": "Two of Pentacles / Disks",
-      "group": "Pentacles / Disks 2-10",
+      "name": "Two of Pentacles",
+      "group": "Pentacles 2-10",
       "panel_prompt": "Select a sense",
       "allow_free_note": true,
       "default_sense_key": "juggling",
@@ -2691,7 +2691,7 @@ window.RELPHI_CARD_SENSES = {
         },
         {
           "ref": "earth_pentacles_disks",
-          "name": "Earth / Pentacles / Disks",
+          "name": "Earth / Pentacles",
           "operation": "embodiment, stabilization, storage, boundary, materialization, endurance, and consequence"
         },
         {
@@ -2705,42 +2705,42 @@ window.RELPHI_CARD_SENSES = {
           "operation": "structure, ascent, obligation, discipline, cardinal earth"
         }
       ],
-      "locked_relphi_interpretation": "The Two of Pentacles / Disks is material relation under expansion and structure: resources are placed into motion between poles, growth meets obligation, and form must adjust while carrying weight.",
+      "locked_relphi_interpretation": "The Two of Pentacles is material relation under expansion and structure: resources are placed into motion between poles, growth meets obligation, and form must adjust while carrying weight.",
       "senses": [
         {
           "key": "juggling",
           "label": "Managing flux",
           "panel_phrase": "Managing flux",
           "relationship_phrase": "Resources are moving between poles.",
-          "ingredient_justification": "Two supplies polarity, division, relation, first axis; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Jupiter supplies expansion, increase, confidence, blessing, enlargement; Capricorn supplies structure, ascent, obligation, discipline, cardinal earth. This sense emphasizes the card's derived field: The Two of Pentacles / Disks is material relation under expansion and structure: resources are placed into motion between poles, growth meets obligation, and form must adjust while carrying weight."
+          "ingredient_justification": "Two supplies polarity, division, relation, first axis; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Jupiter supplies expansion, increase, confidence, blessing, enlargement; Capricorn supplies structure, ascent, obligation, discipline, cardinal earth. This sense emphasizes the card's derived field: The Two of Pentacles is material relation under expansion and structure: resources are placed into motion between poles, growth meets obligation, and form must adjust while carrying weight."
         },
         {
           "key": "obligation_growth",
           "label": "Growth meets obligation",
           "panel_phrase": "Growth meets obligation",
           "relationship_phrase": "Expansion must answer to structure.",
-          "ingredient_justification": "Two supplies polarity, division, relation, first axis; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Jupiter supplies expansion, increase, confidence, blessing, enlargement; Capricorn supplies structure, ascent, obligation, discipline, cardinal earth. This sense emphasizes the card's derived field: The Two of Pentacles / Disks is material relation under expansion and structure: resources are placed into motion between poles, growth meets obligation, and form must adjust while carrying weight."
+          "ingredient_justification": "Two supplies polarity, division, relation, first axis; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Jupiter supplies expansion, increase, confidence, blessing, enlargement; Capricorn supplies structure, ascent, obligation, discipline, cardinal earth. This sense emphasizes the card's derived field: The Two of Pentacles is material relation under expansion and structure: resources are placed into motion between poles, growth meets obligation, and form must adjust while carrying weight."
         },
         {
           "key": "practical_balance",
           "label": "Practical balance",
           "panel_phrase": "Practical balance",
           "relationship_phrase": "The material situation needs rhythm and proportion.",
-          "ingredient_justification": "Two supplies polarity, division, relation, first axis; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Jupiter supplies expansion, increase, confidence, blessing, enlargement; Capricorn supplies structure, ascent, obligation, discipline, cardinal earth. This sense emphasizes the card's derived field: The Two of Pentacles / Disks is material relation under expansion and structure: resources are placed into motion between poles, growth meets obligation, and form must adjust while carrying weight."
+          "ingredient_justification": "Two supplies polarity, division, relation, first axis; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Jupiter supplies expansion, increase, confidence, blessing, enlargement; Capricorn supplies structure, ascent, obligation, discipline, cardinal earth. This sense emphasizes the card's derived field: The Two of Pentacles is material relation under expansion and structure: resources are placed into motion between poles, growth meets obligation, and form must adjust while carrying weight."
         },
         {
           "key": "two_realities",
           "label": "Two real realities",
           "panel_phrase": "Two real realities",
           "relationship_phrase": "Both sides have practical weight.",
-          "ingredient_justification": "Two supplies polarity, division, relation, first axis; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Jupiter supplies expansion, increase, confidence, blessing, enlargement; Capricorn supplies structure, ascent, obligation, discipline, cardinal earth. This sense emphasizes the card's derived field: The Two of Pentacles / Disks is material relation under expansion and structure: resources are placed into motion between poles, growth meets obligation, and form must adjust while carrying weight."
+          "ingredient_justification": "Two supplies polarity, division, relation, first axis; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Jupiter supplies expansion, increase, confidence, blessing, enlargement; Capricorn supplies structure, ascent, obligation, discipline, cardinal earth. This sense emphasizes the card's derived field: The Two of Pentacles is material relation under expansion and structure: resources are placed into motion between poles, growth meets obligation, and form must adjust while carrying weight."
         }
       ]
     },
     {
       "card_id": "three_of_pentacles",
-      "name": "Three of Pentacles / Disks",
-      "group": "Pentacles / Disks 2-10",
+      "name": "Three of Pentacles",
+      "group": "Pentacles 2-10",
       "panel_prompt": "Select a sense",
       "allow_free_note": true,
       "default_sense_key": "skilled_work",
@@ -2752,7 +2752,7 @@ window.RELPHI_CARD_SENSES = {
         },
         {
           "ref": "earth_pentacles_disks",
-          "name": "Earth / Pentacles / Disks",
+          "name": "Earth / Pentacles",
           "operation": "embodiment, stabilization, storage, boundary, materialization, endurance, and consequence"
         },
         {
@@ -2766,42 +2766,42 @@ window.RELPHI_CARD_SENSES = {
           "operation": "structure, ascent, obligation, discipline, cardinal earth"
         }
       ],
-      "locked_relphi_interpretation": "The Three of Pentacles / Disks is material form under active construction: effort enters structure, action presses into disciplined earth, and work begins to show a stable pattern.",
+      "locked_relphi_interpretation": "The Three of Pentacles is material form under active construction: effort enters structure, action presses into disciplined earth, and work begins to show a stable pattern.",
       "senses": [
         {
           "key": "skilled_work",
           "label": "Skilled work",
           "panel_phrase": "Skilled work",
           "relationship_phrase": "Effort is taking form.",
-          "ingredient_justification": "Three supplies emergence, growth, triangulation, first pattern; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Mars supplies action, assertion, friction, cutting force; Capricorn supplies structure, ascent, obligation, discipline, cardinal earth. This sense emphasizes the card's derived field: The Three of Pentacles / Disks is material form under active construction: effort enters structure, action presses into disciplined earth, and work begins to show a stable pattern."
+          "ingredient_justification": "Three supplies emergence, growth, triangulation, first pattern; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Mars supplies action, assertion, friction, cutting force; Capricorn supplies structure, ascent, obligation, discipline, cardinal earth. This sense emphasizes the card's derived field: The Three of Pentacles is material form under active construction: effort enters structure, action presses into disciplined earth, and work begins to show a stable pattern."
         },
         {
           "key": "construction",
           "label": "Active construction",
           "panel_phrase": "Active construction",
           "relationship_phrase": "Action presses into disciplined earth.",
-          "ingredient_justification": "Three supplies emergence, growth, triangulation, first pattern; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Mars supplies action, assertion, friction, cutting force; Capricorn supplies structure, ascent, obligation, discipline, cardinal earth. This sense emphasizes the card's derived field: The Three of Pentacles / Disks is material form under active construction: effort enters structure, action presses into disciplined earth, and work begins to show a stable pattern."
+          "ingredient_justification": "Three supplies emergence, growth, triangulation, first pattern; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Mars supplies action, assertion, friction, cutting force; Capricorn supplies structure, ascent, obligation, discipline, cardinal earth. This sense emphasizes the card's derived field: The Three of Pentacles is material form under active construction: effort enters structure, action presses into disciplined earth, and work begins to show a stable pattern."
         },
         {
           "key": "collaboration",
           "label": "Work with others",
           "panel_phrase": "Work with others",
           "relationship_phrase": "The pattern develops through shared structure.",
-          "ingredient_justification": "Three supplies emergence, growth, triangulation, first pattern; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Mars supplies action, assertion, friction, cutting force; Capricorn supplies structure, ascent, obligation, discipline, cardinal earth. This sense emphasizes the card's derived field: The Three of Pentacles / Disks is material form under active construction: effort enters structure, action presses into disciplined earth, and work begins to show a stable pattern."
+          "ingredient_justification": "Three supplies emergence, growth, triangulation, first pattern; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Mars supplies action, assertion, friction, cutting force; Capricorn supplies structure, ascent, obligation, discipline, cardinal earth. This sense emphasizes the card's derived field: The Three of Pentacles is material form under active construction: effort enters structure, action presses into disciplined earth, and work begins to show a stable pattern."
         },
         {
           "key": "visible_craft",
           "label": "Visible craft",
           "panel_phrase": "Visible craft",
           "relationship_phrase": "The work can now be seen and evaluated.",
-          "ingredient_justification": "Three supplies emergence, growth, triangulation, first pattern; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Mars supplies action, assertion, friction, cutting force; Capricorn supplies structure, ascent, obligation, discipline, cardinal earth. This sense emphasizes the card's derived field: The Three of Pentacles / Disks is material form under active construction: effort enters structure, action presses into disciplined earth, and work begins to show a stable pattern."
+          "ingredient_justification": "Three supplies emergence, growth, triangulation, first pattern; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Mars supplies action, assertion, friction, cutting force; Capricorn supplies structure, ascent, obligation, discipline, cardinal earth. This sense emphasizes the card's derived field: The Three of Pentacles is material form under active construction: effort enters structure, action presses into disciplined earth, and work begins to show a stable pattern."
         }
       ]
     },
     {
       "card_id": "four_of_pentacles",
-      "name": "Four of Pentacles / Disks",
-      "group": "Pentacles / Disks 2-10",
+      "name": "Four of Pentacles",
+      "group": "Pentacles 2-10",
       "panel_prompt": "Select a sense",
       "allow_free_note": true,
       "default_sense_key": "guarding",
@@ -2813,7 +2813,7 @@ window.RELPHI_CARD_SENSES = {
         },
         {
           "ref": "earth_pentacles_disks",
-          "name": "Earth / Pentacles / Disks",
+          "name": "Earth / Pentacles",
           "operation": "embodiment, stabilization, storage, boundary, materialization, endurance, and consequence"
         },
         {
@@ -2827,49 +2827,49 @@ window.RELPHI_CARD_SENSES = {
           "operation": "structure, ascent, obligation, discipline, cardinal earth"
         }
       ],
-      "locked_relphi_interpretation": "The Four of Pentacles / Disks is material identity held in structure: form is stabilized, the center is made visible, and disciplined earth gives identity a container.",
+      "locked_relphi_interpretation": "The Four of Pentacles is material identity held in structure: form is stabilized, the center is made visible, and disciplined earth gives identity a container.",
       "senses": [
         {
           "key": "guarding",
           "label": "Guarding resources",
           "panel_phrase": "Guarding resources",
           "relationship_phrase": "Someone is protecting what they have.",
-          "ingredient_justification": "Four supplies stability, container, form; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Sun supplies illumination, identity, vitality, central radiance; Capricorn supplies structure, ascent, obligation, discipline, cardinal earth. This sense emphasizes the card's derived field: The Four of Pentacles / Disks is material identity held in structure: form is stabilized, the center is made visible, and disciplined earth gives identity a container."
+          "ingredient_justification": "Four supplies stability, container, form; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Sun supplies illumination, identity, vitality, central radiance; Capricorn supplies structure, ascent, obligation, discipline, cardinal earth. This sense emphasizes the card's derived field: The Four of Pentacles is material identity held in structure: form is stabilized, the center is made visible, and disciplined earth gives identity a container."
         },
         {
           "key": "clinging",
           "label": "Clinging",
           "panel_phrase": "Clinging",
           "relationship_phrase": "Holding becomes tight because security feels central.",
-          "ingredient_justification": "Four supplies stability, container, form; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Sun supplies illumination, identity, vitality, central radiance; Capricorn supplies structure, ascent, obligation, discipline, cardinal earth. This sense emphasizes the card's derived field: The Four of Pentacles / Disks is material identity held in structure: form is stabilized, the center is made visible, and disciplined earth gives identity a container."
+          "ingredient_justification": "Four supplies stability, container, form; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Sun supplies illumination, identity, vitality, central radiance; Capricorn supplies structure, ascent, obligation, discipline, cardinal earth. This sense emphasizes the card's derived field: The Four of Pentacles is material identity held in structure: form is stabilized, the center is made visible, and disciplined earth gives identity a container."
         },
         {
           "key": "withholding",
           "label": "Withholding",
           "panel_phrase": "Withholding",
           "relationship_phrase": "Access is controlled or restricted.",
-          "ingredient_justification": "Four supplies stability, container, form; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Sun supplies illumination, identity, vitality, central radiance; Capricorn supplies structure, ascent, obligation, discipline, cardinal earth. This sense emphasizes the card's derived field: The Four of Pentacles / Disks is material identity held in structure: form is stabilized, the center is made visible, and disciplined earth gives identity a container."
+          "ingredient_justification": "Four supplies stability, container, form; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Sun supplies illumination, identity, vitality, central radiance; Capricorn supplies structure, ascent, obligation, discipline, cardinal earth. This sense emphasizes the card's derived field: The Four of Pentacles is material identity held in structure: form is stabilized, the center is made visible, and disciplined earth gives identity a container."
         },
         {
           "key": "conserving",
           "label": "Conserving",
           "panel_phrase": "Conserving",
           "relationship_phrase": "Energy, money, time, or attention is being preserved.",
-          "ingredient_justification": "Four supplies stability, container, form; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Sun supplies illumination, identity, vitality, central radiance; Capricorn supplies structure, ascent, obligation, discipline, cardinal earth. This sense emphasizes the card's derived field: The Four of Pentacles / Disks is material identity held in structure: form is stabilized, the center is made visible, and disciplined earth gives identity a container."
+          "ingredient_justification": "Four supplies stability, container, form; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Sun supplies illumination, identity, vitality, central radiance; Capricorn supplies structure, ascent, obligation, discipline, cardinal earth. This sense emphasizes the card's derived field: The Four of Pentacles is material identity held in structure: form is stabilized, the center is made visible, and disciplined earth gives identity a container."
         },
         {
           "key": "security_control",
           "label": "Security as control",
           "panel_phrase": "Security as control",
           "relationship_phrase": "The need for safety may become controlling.",
-          "ingredient_justification": "Four supplies stability, container, form; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Sun supplies illumination, identity, vitality, central radiance; Capricorn supplies structure, ascent, obligation, discipline, cardinal earth. This sense emphasizes the card's derived field: The Four of Pentacles / Disks is material identity held in structure: form is stabilized, the center is made visible, and disciplined earth gives identity a container."
+          "ingredient_justification": "Four supplies stability, container, form; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Sun supplies illumination, identity, vitality, central radiance; Capricorn supplies structure, ascent, obligation, discipline, cardinal earth. This sense emphasizes the card's derived field: The Four of Pentacles is material identity held in structure: form is stabilized, the center is made visible, and disciplined earth gives identity a container."
         }
       ]
     },
     {
       "card_id": "five_of_pentacles",
-      "name": "Five of Pentacles / Disks",
-      "group": "Pentacles / Disks 2-10",
+      "name": "Five of Pentacles",
+      "group": "Pentacles 2-10",
       "panel_prompt": "Select a sense",
       "allow_free_note": true,
       "default_sense_key": "lack",
@@ -2881,7 +2881,7 @@ window.RELPHI_CARD_SENSES = {
         },
         {
           "ref": "earth_pentacles_disks",
-          "name": "Earth / Pentacles / Disks",
+          "name": "Earth / Pentacles",
           "operation": "embodiment, stabilization, storage, boundary, materialization, endurance, and consequence"
         },
         {
@@ -2895,49 +2895,49 @@ window.RELPHI_CARD_SENSES = {
           "operation": "possession, embodiment, value, persistence, fixed earth"
         }
       ],
-      "locked_relphi_interpretation": "The Five of Pentacles / Disks is material value under disruptive thought: what is held steady is disturbed by movement, interpretation, and pressure on the body of value.",
+      "locked_relphi_interpretation": "The Five of Pentacles is material value under disruptive thought: what is held steady is disturbed by movement, interpretation, and pressure on the body of value.",
       "senses": [
         {
           "key": "lack",
           "label": "Lack",
           "panel_phrase": "Lack",
           "relationship_phrase": "A real need or shortage is present.",
-          "ingredient_justification": "Five supplies disturbance, pressure, disruption, instability; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Mercury supplies language, exchange, translation, movement, connection; Taurus supplies possession, embodiment, value, persistence, fixed earth. This sense emphasizes the card's derived field: The Five of Pentacles / Disks is material value under disruptive thought: what is held steady is disturbed by movement, interpretation, and pressure on the body of value."
+          "ingredient_justification": "Five supplies disturbance, pressure, disruption, instability; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Mercury supplies language, exchange, translation, movement, connection; Taurus supplies possession, embodiment, value, persistence, fixed earth. This sense emphasizes the card's derived field: The Five of Pentacles is material value under disruptive thought: what is held steady is disturbed by movement, interpretation, and pressure on the body of value."
         },
         {
           "key": "unsupported",
           "label": "Unsupported",
           "panel_phrase": "Unsupported",
           "relationship_phrase": "Someone lacks practical, bodily, or emotional support.",
-          "ingredient_justification": "Five supplies disturbance, pressure, disruption, instability; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Mercury supplies language, exchange, translation, movement, connection; Taurus supplies possession, embodiment, value, persistence, fixed earth. This sense emphasizes the card's derived field: The Five of Pentacles / Disks is material value under disruptive thought: what is held steady is disturbed by movement, interpretation, and pressure on the body of value."
+          "ingredient_justification": "Five supplies disturbance, pressure, disruption, instability; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Mercury supplies language, exchange, translation, movement, connection; Taurus supplies possession, embodiment, value, persistence, fixed earth. This sense emphasizes the card's derived field: The Five of Pentacles is material value under disruptive thought: what is held steady is disturbed by movement, interpretation, and pressure on the body of value."
         },
         {
           "key": "excluded",
           "label": "Left out",
           "panel_phrase": "Left out",
           "relationship_phrase": "A person is outside the place of help or value.",
-          "ingredient_justification": "Five supplies disturbance, pressure, disruption, instability; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Mercury supplies language, exchange, translation, movement, connection; Taurus supplies possession, embodiment, value, persistence, fixed earth. This sense emphasizes the card's derived field: The Five of Pentacles / Disks is material value under disruptive thought: what is held steady is disturbed by movement, interpretation, and pressure on the body of value."
+          "ingredient_justification": "Five supplies disturbance, pressure, disruption, instability; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Mercury supplies language, exchange, translation, movement, connection; Taurus supplies possession, embodiment, value, persistence, fixed earth. This sense emphasizes the card's derived field: The Five of Pentacles is material value under disruptive thought: what is held steady is disturbed by movement, interpretation, and pressure on the body of value."
         },
         {
           "key": "worry",
           "label": "Worry",
           "panel_phrase": "Worry",
           "relationship_phrase": "Material pressure becomes mental pressure.",
-          "ingredient_justification": "Five supplies disturbance, pressure, disruption, instability; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Mercury supplies language, exchange, translation, movement, connection; Taurus supplies possession, embodiment, value, persistence, fixed earth. This sense emphasizes the card's derived field: The Five of Pentacles / Disks is material value under disruptive thought: what is held steady is disturbed by movement, interpretation, and pressure on the body of value."
+          "ingredient_justification": "Five supplies disturbance, pressure, disruption, instability; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Mercury supplies language, exchange, translation, movement, connection; Taurus supplies possession, embodiment, value, persistence, fixed earth. This sense emphasizes the card's derived field: The Five of Pentacles is material value under disruptive thought: what is held steady is disturbed by movement, interpretation, and pressure on the body of value."
         },
         {
           "key": "access_problem",
           "label": "Access problem",
           "panel_phrase": "Access problem",
           "relationship_phrase": "Help may exist, but access is blocked or unclear.",
-          "ingredient_justification": "Five supplies disturbance, pressure, disruption, instability; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Mercury supplies language, exchange, translation, movement, connection; Taurus supplies possession, embodiment, value, persistence, fixed earth. This sense emphasizes the card's derived field: The Five of Pentacles / Disks is material value under disruptive thought: what is held steady is disturbed by movement, interpretation, and pressure on the body of value."
+          "ingredient_justification": "Five supplies disturbance, pressure, disruption, instability; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Mercury supplies language, exchange, translation, movement, connection; Taurus supplies possession, embodiment, value, persistence, fixed earth. This sense emphasizes the card's derived field: The Five of Pentacles is material value under disruptive thought: what is held steady is disturbed by movement, interpretation, and pressure on the body of value."
         }
       ]
     },
     {
       "card_id": "six_of_pentacles",
-      "name": "Six of Pentacles / Disks",
-      "group": "Pentacles / Disks 2-10",
+      "name": "Six of Pentacles",
+      "group": "Pentacles 2-10",
       "panel_prompt": "Select a sense",
       "allow_free_note": true,
       "default_sense_key": "redistribution",
@@ -2949,7 +2949,7 @@ window.RELPHI_CARD_SENSES = {
         },
         {
           "ref": "earth_pentacles_disks",
-          "name": "Earth / Pentacles / Disks",
+          "name": "Earth / Pentacles",
           "operation": "embodiment, stabilization, storage, boundary, materialization, endurance, and consequence"
         },
         {
@@ -2963,42 +2963,42 @@ window.RELPHI_CARD_SENSES = {
           "operation": "possession, embodiment, value, persistence, fixed earth"
         }
       ],
-      "locked_relphi_interpretation": "The Six of Pentacles / Disks is material value brought into rhythm and proportion: resources are held steadily, bodily continuity is protected, and form finds functional balance.",
+      "locked_relphi_interpretation": "The Six of Pentacles is material value brought into rhythm and proportion: resources are held steadily, bodily continuity is protected, and form finds functional balance.",
       "senses": [
         {
           "key": "redistribution",
           "label": "Resource redistributed",
           "panel_phrase": "Resource redistributed",
           "relationship_phrase": "Support moves between people.",
-          "ingredient_justification": "Six supplies coordination, balance, integration, restored relation; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Moon supplies rhythm, memory, instinct, mood, protection, recurrence; Taurus supplies possession, embodiment, value, persistence, fixed earth. This sense emphasizes the card's derived field: The Six of Pentacles / Disks is material value brought into rhythm and proportion: resources are held steadily, bodily continuity is protected, and form finds functional balance."
+          "ingredient_justification": "Six supplies coordination, balance, integration, restored relation; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Moon supplies rhythm, memory, instinct, mood, protection, recurrence; Taurus supplies possession, embodiment, value, persistence, fixed earth. This sense emphasizes the card's derived field: The Six of Pentacles is material value brought into rhythm and proportion: resources are held steadily, bodily continuity is protected, and form finds functional balance."
         },
         {
           "key": "proportion",
           "label": "Fair proportion",
           "panel_phrase": "Fair proportion",
           "relationship_phrase": "Resources need balance and measure.",
-          "ingredient_justification": "Six supplies coordination, balance, integration, restored relation; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Moon supplies rhythm, memory, instinct, mood, protection, recurrence; Taurus supplies possession, embodiment, value, persistence, fixed earth. This sense emphasizes the card's derived field: The Six of Pentacles / Disks is material value brought into rhythm and proportion: resources are held steadily, bodily continuity is protected, and form finds functional balance."
+          "ingredient_justification": "Six supplies coordination, balance, integration, restored relation; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Moon supplies rhythm, memory, instinct, mood, protection, recurrence; Taurus supplies possession, embodiment, value, persistence, fixed earth. This sense emphasizes the card's derived field: The Six of Pentacles is material value brought into rhythm and proportion: resources are held steadily, bodily continuity is protected, and form finds functional balance."
         },
         {
           "key": "giving_receiving",
           "label": "Giving and receiving",
           "panel_phrase": "Giving and receiving",
           "relationship_phrase": "The relationship depends on the rhythm of support.",
-          "ingredient_justification": "Six supplies coordination, balance, integration, restored relation; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Moon supplies rhythm, memory, instinct, mood, protection, recurrence; Taurus supplies possession, embodiment, value, persistence, fixed earth. This sense emphasizes the card's derived field: The Six of Pentacles / Disks is material value brought into rhythm and proportion: resources are held steadily, bodily continuity is protected, and form finds functional balance."
+          "ingredient_justification": "Six supplies coordination, balance, integration, restored relation; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Moon supplies rhythm, memory, instinct, mood, protection, recurrence; Taurus supplies possession, embodiment, value, persistence, fixed earth. This sense emphasizes the card's derived field: The Six of Pentacles is material value brought into rhythm and proportion: resources are held steadily, bodily continuity is protected, and form finds functional balance."
         },
         {
           "key": "protected_continuity",
           "label": "Protected continuity",
           "panel_phrase": "Protected continuity",
           "relationship_phrase": "Care keeps practical life steady.",
-          "ingredient_justification": "Six supplies coordination, balance, integration, restored relation; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Moon supplies rhythm, memory, instinct, mood, protection, recurrence; Taurus supplies possession, embodiment, value, persistence, fixed earth. This sense emphasizes the card's derived field: The Six of Pentacles / Disks is material value brought into rhythm and proportion: resources are held steadily, bodily continuity is protected, and form finds functional balance."
+          "ingredient_justification": "Six supplies coordination, balance, integration, restored relation; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Moon supplies rhythm, memory, instinct, mood, protection, recurrence; Taurus supplies possession, embodiment, value, persistence, fixed earth. This sense emphasizes the card's derived field: The Six of Pentacles is material value brought into rhythm and proportion: resources are held steadily, bodily continuity is protected, and form finds functional balance."
         }
       ]
     },
     {
       "card_id": "seven_of_pentacles",
-      "name": "Seven of Pentacles / Disks",
-      "group": "Pentacles / Disks 2-10",
+      "name": "Seven of Pentacles",
+      "group": "Pentacles 2-10",
       "panel_prompt": "Select a sense",
       "allow_free_note": true,
       "default_sense_key": "waiting_yield",
@@ -3010,7 +3010,7 @@ window.RELPHI_CARD_SENSES = {
         },
         {
           "ref": "earth_pentacles_disks",
-          "name": "Earth / Pentacles / Disks",
+          "name": "Earth / Pentacles",
           "operation": "embodiment, stabilization, storage, boundary, materialization, endurance, and consequence"
         },
         {
@@ -3024,42 +3024,42 @@ window.RELPHI_CARD_SENSES = {
           "operation": "possession, embodiment, value, persistence, fixed earth"
         }
       ],
-      "locked_relphi_interpretation": "The Seven of Pentacles / Disks is material value tested by limit: what is held steady meets weight, delay, and consequence, and the body of value must endure pressure on its position.",
+      "locked_relphi_interpretation": "The Seven of Pentacles is material value tested by limit: what is held steady meets weight, delay, and consequence, and the body of value must endure pressure on its position.",
       "senses": [
         {
           "key": "waiting_yield",
           "label": "Waiting on yield",
           "panel_phrase": "Waiting on yield",
           "relationship_phrase": "Value is tested by delay.",
-          "ingredient_justification": "Seven supplies test, threshold, defense, asymmetry, pressure on position; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Saturn supplies limit, compression, boundary, weight, consequence; Taurus supplies possession, embodiment, value, persistence, fixed earth. This sense emphasizes the card's derived field: The Seven of Pentacles / Disks is material value tested by limit: what is held steady meets weight, delay, and consequence, and the body of value must endure pressure on its position."
+          "ingredient_justification": "Seven supplies test, threshold, defense, asymmetry, pressure on position; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Saturn supplies limit, compression, boundary, weight, consequence; Taurus supplies possession, embodiment, value, persistence, fixed earth. This sense emphasizes the card's derived field: The Seven of Pentacles is material value tested by limit: what is held steady meets weight, delay, and consequence, and the body of value must endure pressure on its position."
         },
         {
           "key": "investment_test",
           "label": "Investment test",
           "panel_phrase": "Investment test",
           "relationship_phrase": "What has been built must prove itself.",
-          "ingredient_justification": "Seven supplies test, threshold, defense, asymmetry, pressure on position; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Saturn supplies limit, compression, boundary, weight, consequence; Taurus supplies possession, embodiment, value, persistence, fixed earth. This sense emphasizes the card's derived field: The Seven of Pentacles / Disks is material value tested by limit: what is held steady meets weight, delay, and consequence, and the body of value must endure pressure on its position."
+          "ingredient_justification": "Seven supplies test, threshold, defense, asymmetry, pressure on position; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Saturn supplies limit, compression, boundary, weight, consequence; Taurus supplies possession, embodiment, value, persistence, fixed earth. This sense emphasizes the card's derived field: The Seven of Pentacles is material value tested by limit: what is held steady meets weight, delay, and consequence, and the body of value must endure pressure on its position."
         },
         {
           "key": "endurance",
           "label": "Material endurance",
           "panel_phrase": "Material endurance",
           "relationship_phrase": "The resource must hold under weight.",
-          "ingredient_justification": "Seven supplies test, threshold, defense, asymmetry, pressure on position; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Saturn supplies limit, compression, boundary, weight, consequence; Taurus supplies possession, embodiment, value, persistence, fixed earth. This sense emphasizes the card's derived field: The Seven of Pentacles / Disks is material value tested by limit: what is held steady meets weight, delay, and consequence, and the body of value must endure pressure on its position."
+          "ingredient_justification": "Seven supplies test, threshold, defense, asymmetry, pressure on position; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Saturn supplies limit, compression, boundary, weight, consequence; Taurus supplies possession, embodiment, value, persistence, fixed earth. This sense emphasizes the card's derived field: The Seven of Pentacles is material value tested by limit: what is held steady meets weight, delay, and consequence, and the body of value must endure pressure on its position."
         },
         {
           "key": "slow_assessment",
           "label": "Slow assessment",
           "panel_phrase": "Slow assessment",
           "relationship_phrase": "The situation asks whether the labor is worth continuing.",
-          "ingredient_justification": "Seven supplies test, threshold, defense, asymmetry, pressure on position; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Saturn supplies limit, compression, boundary, weight, consequence; Taurus supplies possession, embodiment, value, persistence, fixed earth. This sense emphasizes the card's derived field: The Seven of Pentacles / Disks is material value tested by limit: what is held steady meets weight, delay, and consequence, and the body of value must endure pressure on its position."
+          "ingredient_justification": "Seven supplies test, threshold, defense, asymmetry, pressure on position; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Saturn supplies limit, compression, boundary, weight, consequence; Taurus supplies possession, embodiment, value, persistence, fixed earth. This sense emphasizes the card's derived field: The Seven of Pentacles is material value tested by limit: what is held steady meets weight, delay, and consequence, and the body of value must endure pressure on its position."
         }
       ]
     },
     {
       "card_id": "eight_of_pentacles",
-      "name": "Eight of Pentacles / Disks",
-      "group": "Pentacles / Disks 2-10",
+      "name": "Eight of Pentacles",
+      "group": "Pentacles 2-10",
       "panel_prompt": "Select a sense",
       "allow_free_note": true,
       "default_sense_key": "practice",
@@ -3071,7 +3071,7 @@ window.RELPHI_CARD_SENSES = {
         },
         {
           "ref": "earth_pentacles_disks",
-          "name": "Earth / Pentacles / Disks",
+          "name": "Earth / Pentacles",
           "operation": "embodiment, stabilization, storage, boundary, materialization, endurance, and consequence"
         },
         {
@@ -3085,42 +3085,42 @@ window.RELPHI_CARD_SENSES = {
           "operation": "refinement, sorting, repair, service, mutable earth"
         }
       ],
-      "locked_relphi_interpretation": "The Eight of Pentacles / Disks is material form moving through refinement: repeated action reveals useful detail, and earth is organized through careful correction.",
+      "locked_relphi_interpretation": "The Eight of Pentacles is material form moving through refinement: repeated action reveals useful detail, and earth is organized through careful correction.",
       "senses": [
         {
           "key": "practice",
           "label": "Repeated craft",
           "panel_phrase": "Repeated craft",
           "relationship_phrase": "Repeated action improves the form.",
-          "ingredient_justification": "Eight supplies motion through system, rhythm, repetition, circulation, momentum; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Sun supplies illumination, identity, vitality, central radiance; Virgo supplies refinement, sorting, repair, service, mutable earth. This sense emphasizes the card's derived field: The Eight of Pentacles / Disks is material form moving through refinement: repeated action reveals useful detail, and earth is organized through careful correction."
+          "ingredient_justification": "Eight supplies motion through system, rhythm, repetition, circulation, momentum; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Sun supplies illumination, identity, vitality, central radiance; Virgo supplies refinement, sorting, repair, service, mutable earth. This sense emphasizes the card's derived field: The Eight of Pentacles is material form moving through refinement: repeated action reveals useful detail, and earth is organized through careful correction."
         },
         {
           "key": "refinement",
           "label": "Useful refinement",
           "panel_phrase": "Useful refinement",
           "relationship_phrase": "Detail and correction make the work better.",
-          "ingredient_justification": "Eight supplies motion through system, rhythm, repetition, circulation, momentum; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Sun supplies illumination, identity, vitality, central radiance; Virgo supplies refinement, sorting, repair, service, mutable earth. This sense emphasizes the card's derived field: The Eight of Pentacles / Disks is material form moving through refinement: repeated action reveals useful detail, and earth is organized through careful correction."
+          "ingredient_justification": "Eight supplies motion through system, rhythm, repetition, circulation, momentum; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Sun supplies illumination, identity, vitality, central radiance; Virgo supplies refinement, sorting, repair, service, mutable earth. This sense emphasizes the card's derived field: The Eight of Pentacles is material form moving through refinement: repeated action reveals useful detail, and earth is organized through careful correction."
         },
         {
           "key": "skill_building",
           "label": "Skill building",
           "panel_phrase": "Skill building",
           "relationship_phrase": "Value grows through practice, not luck.",
-          "ingredient_justification": "Eight supplies motion through system, rhythm, repetition, circulation, momentum; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Sun supplies illumination, identity, vitality, central radiance; Virgo supplies refinement, sorting, repair, service, mutable earth. This sense emphasizes the card's derived field: The Eight of Pentacles / Disks is material form moving through refinement: repeated action reveals useful detail, and earth is organized through careful correction."
+          "ingredient_justification": "Eight supplies motion through system, rhythm, repetition, circulation, momentum; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Sun supplies illumination, identity, vitality, central radiance; Virgo supplies refinement, sorting, repair, service, mutable earth. This sense emphasizes the card's derived field: The Eight of Pentacles is material form moving through refinement: repeated action reveals useful detail, and earth is organized through careful correction."
         },
         {
           "key": "repair",
           "label": "Repair through detail",
           "panel_phrase": "Repair through detail",
           "relationship_phrase": "Small corrections restore usefulness.",
-          "ingredient_justification": "Eight supplies motion through system, rhythm, repetition, circulation, momentum; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Sun supplies illumination, identity, vitality, central radiance; Virgo supplies refinement, sorting, repair, service, mutable earth. This sense emphasizes the card's derived field: The Eight of Pentacles / Disks is material form moving through refinement: repeated action reveals useful detail, and earth is organized through careful correction."
+          "ingredient_justification": "Eight supplies motion through system, rhythm, repetition, circulation, momentum; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Sun supplies illumination, identity, vitality, central radiance; Virgo supplies refinement, sorting, repair, service, mutable earth. This sense emphasizes the card's derived field: The Eight of Pentacles is material form moving through refinement: repeated action reveals useful detail, and earth is organized through careful correction."
         }
       ]
     },
     {
       "card_id": "nine_of_pentacles",
-      "name": "Nine of Pentacles / Disks",
-      "group": "Pentacles / Disks 2-10",
+      "name": "Nine of Pentacles",
+      "group": "Pentacles 2-10",
       "panel_prompt": "Select a sense",
       "allow_free_note": true,
       "default_sense_key": "self_possession",
@@ -3132,7 +3132,7 @@ window.RELPHI_CARD_SENSES = {
         },
         {
           "ref": "earth_pentacles_disks",
-          "name": "Earth / Pentacles / Disks",
+          "name": "Earth / Pentacles",
           "operation": "embodiment, stabilization, storage, boundary, materialization, endurance, and consequence"
         },
         {
@@ -3146,42 +3146,42 @@ window.RELPHI_CARD_SENSES = {
           "operation": "refinement, sorting, repair, service, mutable earth"
         }
       ],
-      "locked_relphi_interpretation": "The Nine of Pentacles / Disks is refined value held in reserve: material detail is corrected into coherence, value is concentrated, and useful form approaches fullness.",
+      "locked_relphi_interpretation": "The Nine of Pentacles is refined value held in reserve: material detail is corrected into coherence, value is concentrated, and useful form approaches fullness.",
       "senses": [
         {
           "key": "self_possession",
           "label": "Self-possession",
           "panel_phrase": "Self-possession",
           "relationship_phrase": "Someone is secure in their own cultivated space.",
-          "ingredient_justification": "Nine supplies concentration, culmination, inner reserve, completion before release; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Venus supplies attraction, value, pleasure, coherence, joining; Virgo supplies refinement, sorting, repair, service, mutable earth. This sense emphasizes the card's derived field: The Nine of Pentacles / Disks is refined value held in reserve: material detail is corrected into coherence, value is concentrated, and useful form approaches fullness."
+          "ingredient_justification": "Nine supplies concentration, culmination, inner reserve, completion before release; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Venus supplies attraction, value, pleasure, coherence, joining; Virgo supplies refinement, sorting, repair, service, mutable earth. This sense emphasizes the card's derived field: The Nine of Pentacles is refined value held in reserve: material detail is corrected into coherence, value is concentrated, and useful form approaches fullness."
         },
         {
           "key": "cultivated_value",
           "label": "Cultivated value",
           "panel_phrase": "Cultivated value",
           "relationship_phrase": "Refined work has become reserve.",
-          "ingredient_justification": "Nine supplies concentration, culmination, inner reserve, completion before release; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Venus supplies attraction, value, pleasure, coherence, joining; Virgo supplies refinement, sorting, repair, service, mutable earth. This sense emphasizes the card's derived field: The Nine of Pentacles / Disks is refined value held in reserve: material detail is corrected into coherence, value is concentrated, and useful form approaches fullness."
+          "ingredient_justification": "Nine supplies concentration, culmination, inner reserve, completion before release; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Venus supplies attraction, value, pleasure, coherence, joining; Virgo supplies refinement, sorting, repair, service, mutable earth. This sense emphasizes the card's derived field: The Nine of Pentacles is refined value held in reserve: material detail is corrected into coherence, value is concentrated, and useful form approaches fullness."
         },
         {
           "key": "secure_alone",
           "label": "Secure alone",
           "panel_phrase": "Secure alone",
           "relationship_phrase": "Independence is strong and may create distance.",
-          "ingredient_justification": "Nine supplies concentration, culmination, inner reserve, completion before release; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Venus supplies attraction, value, pleasure, coherence, joining; Virgo supplies refinement, sorting, repair, service, mutable earth. This sense emphasizes the card's derived field: The Nine of Pentacles / Disks is refined value held in reserve: material detail is corrected into coherence, value is concentrated, and useful form approaches fullness."
+          "ingredient_justification": "Nine supplies concentration, culmination, inner reserve, completion before release; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Venus supplies attraction, value, pleasure, coherence, joining; Virgo supplies refinement, sorting, repair, service, mutable earth. This sense emphasizes the card's derived field: The Nine of Pentacles is refined value held in reserve: material detail is corrected into coherence, value is concentrated, and useful form approaches fullness."
         },
         {
           "key": "gardened_life",
           "label": "Gardened life",
           "panel_phrase": "Gardened life",
           "relationship_phrase": "The environment reflects patient care and taste.",
-          "ingredient_justification": "Nine supplies concentration, culmination, inner reserve, completion before release; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Venus supplies attraction, value, pleasure, coherence, joining; Virgo supplies refinement, sorting, repair, service, mutable earth. This sense emphasizes the card's derived field: The Nine of Pentacles / Disks is refined value held in reserve: material detail is corrected into coherence, value is concentrated, and useful form approaches fullness."
+          "ingredient_justification": "Nine supplies concentration, culmination, inner reserve, completion before release; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Venus supplies attraction, value, pleasure, coherence, joining; Virgo supplies refinement, sorting, repair, service, mutable earth. This sense emphasizes the card's derived field: The Nine of Pentacles is refined value held in reserve: material detail is corrected into coherence, value is concentrated, and useful form approaches fullness."
         }
       ]
     },
     {
       "card_id": "ten_of_pentacles",
-      "name": "Ten of Pentacles / Disks",
-      "group": "Pentacles / Disks 2-10",
+      "name": "Ten of Pentacles",
+      "group": "Pentacles 2-10",
       "panel_prompt": "Select a sense",
       "allow_free_note": true,
       "default_sense_key": "whole_structure",
@@ -3193,7 +3193,7 @@ window.RELPHI_CARD_SENSES = {
         },
         {
           "ref": "earth_pentacles_disks",
-          "name": "Earth / Pentacles / Disks",
+          "name": "Earth / Pentacles",
           "operation": "embodiment, stabilization, storage, boundary, materialization, endurance, and consequence"
         },
         {
@@ -3207,35 +3207,35 @@ window.RELPHI_CARD_SENSES = {
           "operation": "refinement, sorting, repair, service, mutable earth"
         }
       ],
-      "locked_relphi_interpretation": "The Ten of Pentacles / Disks is material form completed through ordered exchange: detail, value, and resource reach total structure, and the whole system of usefulness is made manifest.",
+      "locked_relphi_interpretation": "The Ten of Pentacles is material form completed through ordered exchange: detail, value, and resource reach total structure, and the whole system of usefulness is made manifest.",
       "senses": [
         {
           "key": "whole_structure",
           "label": "Whole resource structure",
           "panel_phrase": "Whole resource structure",
           "relationship_phrase": "The full system of value is visible.",
-          "ingredient_justification": "Ten supplies completion, totalization, full manifestation, burden of the whole; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Mercury supplies language, exchange, translation, movement, connection; Virgo supplies refinement, sorting, repair, service, mutable earth. This sense emphasizes the card's derived field: The Ten of Pentacles / Disks is material form completed through ordered exchange: detail, value, and resource reach total structure, and the whole system of usefulness is made manifest."
+          "ingredient_justification": "Ten supplies completion, totalization, full manifestation, burden of the whole; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Mercury supplies language, exchange, translation, movement, connection; Virgo supplies refinement, sorting, repair, service, mutable earth. This sense emphasizes the card's derived field: The Ten of Pentacles is material form completed through ordered exchange: detail, value, and resource reach total structure, and the whole system of usefulness is made manifest."
         },
         {
           "key": "inheritance",
           "label": "Inheritance",
           "panel_phrase": "Inheritance",
           "relationship_phrase": "Resources, family, work, or tradition continue through a structure.",
-          "ingredient_justification": "Ten supplies completion, totalization, full manifestation, burden of the whole; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Mercury supplies language, exchange, translation, movement, connection; Virgo supplies refinement, sorting, repair, service, mutable earth. This sense emphasizes the card's derived field: The Ten of Pentacles / Disks is material form completed through ordered exchange: detail, value, and resource reach total structure, and the whole system of usefulness is made manifest."
+          "ingredient_justification": "Ten supplies completion, totalization, full manifestation, burden of the whole; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Mercury supplies language, exchange, translation, movement, connection; Virgo supplies refinement, sorting, repair, service, mutable earth. This sense emphasizes the card's derived field: The Ten of Pentacles is material form completed through ordered exchange: detail, value, and resource reach total structure, and the whole system of usefulness is made manifest."
         },
         {
           "key": "shared_reality",
           "label": "Shared reality",
           "panel_phrase": "Shared reality",
           "relationship_phrase": "The relationship has practical architecture.",
-          "ingredient_justification": "Ten supplies completion, totalization, full manifestation, burden of the whole; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Mercury supplies language, exchange, translation, movement, connection; Virgo supplies refinement, sorting, repair, service, mutable earth. This sense emphasizes the card's derived field: The Ten of Pentacles / Disks is material form completed through ordered exchange: detail, value, and resource reach total structure, and the whole system of usefulness is made manifest."
+          "ingredient_justification": "Ten supplies completion, totalization, full manifestation, burden of the whole; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Mercury supplies language, exchange, translation, movement, connection; Virgo supplies refinement, sorting, repair, service, mutable earth. This sense emphasizes the card's derived field: The Ten of Pentacles is material form completed through ordered exchange: detail, value, and resource reach total structure, and the whole system of usefulness is made manifest."
         },
         {
           "key": "completed_use",
           "label": "Completed usefulness",
           "panel_phrase": "Completed usefulness",
           "relationship_phrase": "Detail and exchange have become a working whole.",
-          "ingredient_justification": "Ten supplies completion, totalization, full manifestation, burden of the whole; Earth / Pentacles / Disks supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Mercury supplies language, exchange, translation, movement, connection; Virgo supplies refinement, sorting, repair, service, mutable earth. This sense emphasizes the card's derived field: The Ten of Pentacles / Disks is material form completed through ordered exchange: detail, value, and resource reach total structure, and the whole system of usefulness is made manifest."
+          "ingredient_justification": "Ten supplies completion, totalization, full manifestation, burden of the whole; Earth / Pentacles supplies embodiment, stabilization, storage, boundary, materialization, endurance, and consequence; Mercury supplies language, exchange, translation, movement, connection; Virgo supplies refinement, sorting, repair, service, mutable earth. This sense emphasizes the card's derived field: The Ten of Pentacles is material form completed through ordered exchange: detail, value, and resource reach total structure, and the whole system of usefulness is made manifest."
         }
       ]
     },

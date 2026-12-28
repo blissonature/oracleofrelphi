@@ -76,7 +76,7 @@
   let catalogPromise;
   window.RelphiLoadSymbolCatalog=function(){
     if(window.RelphiSymbolCatalog&&window.RelphiSkyConnector&&window.RelphiSkyCalculation)return Promise.resolve(window.RelphiSymbolCatalog);
-    if(!catalogPromise)catalogPromise=(async()=>{for(const [src,key] of [["tarot-cards.js","RELPHI_TAROT_CARDS"],["relphi-symbolic-reference.js?v=3","RELPHI_SYMBOLIC_REFERENCE"],["relphi-locked-interpretations.js?v=207","RELPHI_LOCKED_INTERPRETATIONS"],["relphi-placement-vocab-v1.js?v=3","RelphiPlacementVocab"],["relphi-glyph-registry-v1.js?v=30","RelphiGlyphRegistry"],["sky-chart-harmonic-orb-v1.js","RelphiHarmonicOrb"],["relphi-tarot-search-v1.js","RelphiTarotSearch"],["relphi-symbol-catalog-v1.js","RelphiSymbolCatalog"],["vendor/astronomy-engine/astronomy.browser.min.js","Astronomy"],["relphi-house-systems.js?v=317","RelphiHouseSystems"],["relphi-sky-calculation-v1.js","RelphiSkyCalculation"],["relphi-sky-connector-v1.js?v=11","RelphiSkyConnector"]]){if(window[key])continue;await new Promise((resolve,reject)=>appendScript(src,()=>window[key]?resolve():reject(Error('Missing '+key)),reject));}return window.RelphiSymbolCatalog;})().catch(error=>{catalogPromise=null;throw error});
+    if(!catalogPromise)catalogPromise=(async()=>{for(const [src,key] of [["tarot-cards.js?v=pentacles-canon","RELPHI_TAROT_CARDS"],["relphi-symbolic-reference.js?v=3","RELPHI_SYMBOLIC_REFERENCE"],["relphi-locked-interpretations.js?v=pentacles-canon","RELPHI_LOCKED_INTERPRETATIONS"],["relphi-placement-vocab-v1.js?v=3","RelphiPlacementVocab"],["relphi-glyph-registry-v1.js?v=30","RelphiGlyphRegistry"],["sky-chart-harmonic-orb-v1.js","RelphiHarmonicOrb"],["relphi-tarot-search-v1.js?v=pentacles-canon","RelphiTarotSearch"],["relphi-symbol-catalog-v1.js?v=pentacles-canon","RelphiSymbolCatalog"],["vendor/astronomy-engine/astronomy.browser.min.js","Astronomy"],["relphi-house-systems.js?v=317","RelphiHouseSystems"],["relphi-sky-calculation-v1.js","RelphiSkyCalculation"],["relphi-sky-connector-v1.js?v=11","RelphiSkyConnector"]]){if(window[key])continue;await new Promise((resolve,reject)=>appendScript(src,()=>window[key]?resolve():reject(Error('Missing '+key)),reject));}return window.RelphiSymbolCatalog;})().catch(error=>{catalogPromise=null;throw error});
     return catalogPromise;
   };
   function initMenu() {
@@ -209,15 +209,15 @@
         appendScript('tarot-date-sky-bridge-v1.js?v=4');
         appendScript('tarot-search-list-v1.js?v=1');
       }
-      appendScript('tarot-reversed-copy-v1.js?v=3');
-      appendScript('tarot-custom-subpacks-v1.js?v=2');
+      appendScript('tarot-reversed-copy-v1.js?v=pentacles-canon');
+      appendScript('tarot-custom-subpacks-v1.js?v=pentacles-canon');
       if (isTarotContext()) appendScript('tarot-card-selection-scroll-v1.js?v=20261202-ledger-history', function () {
         requestAnimationFrame(function () { window.RelphiTarotCardSelectionScroll?.scrollFromLocation(); });
       });
       if (isTarotContext() && !isDrawingBoardContext() && !window.RelphiSkyConnector) appendScript('relphi-sky-connector-v1.js?v=11');
-      if (isDrawingBoardContext()) appendScript('drawing-board-workflow-v2.js?v=20261223-integration', function () {
+      if (isDrawingBoardContext()) appendScript('drawing-board-workflow-v2.js?v=pentacles-canon', function () {
         appendScript('relphi-sky-connector-v1.js?v=11');
-        appendScript('drawing-board-crowley-harmonic-v1.js?v=19', function () {
+        appendScript('drawing-board-crowley-harmonic-v1.js?v=pentacles-canon', function () {
           window.dispatchEvent(new Event('relphi:tarot-enhancements-ready'));
         });
       });

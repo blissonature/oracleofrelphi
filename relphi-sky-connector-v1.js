@@ -18,8 +18,9 @@ function skyChartHref(hit){
  const revision=new URLSearchParams(location.search).get('ref'),preview=/^[0-9a-f]{40}$/i.test(revision||'');
  const url=new URL(preview?'/sky-chart-preview/sky-chart.html':'/sky-chart.html',location.origin);
  if(preview)url.searchParams.set('ref',revision);
- url.searchParams.set('connectorSky',String(hit.i));
- url.searchParams.set('focusPlacement',String(hit.p));
+ url.searchParams.set('connectorSky',String(hit.i??hit.skyIndex));
+ const placement=hit.p||hit.planet;
+ if(placement)url.searchParams.set('focusPlacement',String(placement));
  return url.href;
 }
 const selected=s=>connected(s)[0]||null;
