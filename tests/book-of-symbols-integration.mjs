@@ -166,8 +166,10 @@ for(const width of [1280,390,320]){
  }
  await page.locator('[data-result-glyph-toggle]').click();
  assert.equal(await visualGrid.getAttribute('data-result-glyphs'),'on');
- await page.locator('[data-result-layout]').selectOption('2');
+ await page.locator('select[data-result-layout]').selectOption('2');
  assert.equal(await visualGrid.getAttribute('data-result-layout'),'2');
+ const arranged=await visualCards.evaluateAll(cards=>cards.slice(0,3).map(card=>card.getBoundingClientRect().y));
+ assert.ok(arranged.length>=2&&Math.abs(arranged[0]-arranged[1])<2&&(arranged.length<3||arranged[2]>arranged[0]+2),'two-column arrangement must actually fit two cards');
  await page.locator('[data-result-zoom-step="0.1"]').click();
  assert.equal(await page.locator('[data-result-zoom]').inputValue(),width<=760?'0.7':'1.1');
  assert.equal(await detail.isVisible(),false);

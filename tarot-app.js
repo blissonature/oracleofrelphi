@@ -4303,8 +4303,6 @@
       if (!grid) return;
       const widthRem = Math.max(3.5, Math.min(48, 10 * (Number(state.resultZoom) || 1)));
       const width = widthRem.toFixed(2) + 'rem';
-      const layoutCount = Number(state.resultLayout);
-      const gapRem = 0.28;
       const zoom = Math.max(0.35, Math.min(4.8, Number(state.resultZoom) || 1));
       const density = zoom < 0.56 ? 'tiny' : (zoom < 0.78 ? 'compact' : 'normal');
       const glyphLaneRem = 0;
@@ -4316,7 +4314,6 @@
       grid.style.setProperty('--result-card-glyph-lane', glyphLaneRem.toFixed(2) + 'rem');
       grid.style.setProperty('--result-card-control-lane', controlLaneRem.toFixed(2) + 'rem');
       grid.dataset.resultDensity = density;
-      grid.style.maxWidth = layoutCount ? ((widthRem * layoutCount) + gapRem * (layoutCount - 1)).toFixed(2) + 'rem' : '';
       grid.querySelectorAll('.or-card.tarot-card-surface').forEach(cardEl => {
         cardEl.style.setProperty('width', width, 'important');
         cardEl.style.setProperty('min-width', width, 'important');
