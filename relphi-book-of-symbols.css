@@ -54,7 +54,7 @@
 .book-catalog .connector-picker>summary::after{content:"";width:.42rem;height:.42rem;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin-bottom:.22rem;flex:none}
 .book-catalog .connector-picker>summary::-webkit-details-marker,.book-catalog .connector-settings>summary::-webkit-details-marker{display:none}
 .book-catalog .connector-settings>summary{width:40px;min-width:40px}
-.book-catalog .connector-popover{position:absolute;z-index:20;right:0;top:calc(100% + .35rem);width:min(20rem,calc(100vw - 2rem));box-shadow:0 6px 18px rgba(23,20,18,.12);display:grid;gap:var(--relphi-space-3)}
+.book-catalog .connector-popover{position:absolute;z-index:20;right:0;top:calc(100% + .35rem);width:min(20rem,calc(100vw - 2rem));max-height:min(65vh,28rem);overflow-y:auto;box-shadow:0 6px 18px rgba(23,20,18,.12);display:grid;gap:var(--relphi-space-3)}
 .book-catalog details:not([open])>.connector-popover{display:none}
 .book-catalog .connector-summary,.book-catalog [data-sky-options]{display:flex;align-items:center;flex-wrap:wrap;gap:var(--relphi-space-2)}
 .book-catalog .connector-summary button{border-radius:999px}

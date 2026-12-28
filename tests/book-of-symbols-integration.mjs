@@ -61,10 +61,10 @@ for(const width of [1280,390,320]){
  const connector=page.locator('#bookContext'), disclosure=connector.locator('.connector-picker'), summary=disclosure.locator('summary'), gear=connector.locator('.connector-settings summary');
  assert.equal(await disclosure.evaluate(e=>e.open),false);
  await summary.click();
- await page.locator('#oracleCommand').click();
+ await page.locator('#tarotLedgerTitle').click();
  assert.equal(await disclosure.evaluate(e=>e.open),false,'outside click dismisses picker');
  await gear.click();
- await page.locator('#oracleCommand').click();
+ await page.locator('#tarotLedgerTitle').click();
  assert.equal(await gear.evaluate(e=>e.parentElement.open),false,'outside click dismisses settings');
  await summary.click();
  await page.locator('[data-add-sky="test-a"]').click();
