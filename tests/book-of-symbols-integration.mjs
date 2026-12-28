@@ -35,6 +35,12 @@ for(const width of [1280,390,320]){
  await page.locator('#bookCollections').selectOption('tarot');
  await page.locator('.book-symbol-tile').first().waitFor();
  assert.equal(await page.locator('.book-symbol-tile').count(),78);
+ const majorOrder=['the_fool','the_magician','the_high_priestess','the_empress','the_emperor','the_hierophant','the_lovers','the_chariot','strength','the_hermit','wheel_of_fortune','justice','the_hanged_man','death','temperance','the_devil','the_tower','the_star','the_moon','the_sun','judgement','the_world'];
+ const suitOrder=['wands','cups','swords','pentacles'];
+ const rankOrder=['ace','two','three','four','five','six','seven','eight','nine','ten','princess','prince','queen','knight'];
+ const traditionalOrder=[...majorOrder,...suitOrder.flatMap(suit=>rankOrder.map(rank=>rank+'_of_'+suit))];
+ assert.deepEqual(await page.locator('.book-symbol-tile').evaluateAll(tiles=>tiles.map(t=>new URL(t.href).searchParams.get('card'))),traditionalOrder);
+ assert.deepEqual(await page.evaluate(()=>RelphiSymbolCatalog.list('tarot').map(n=>n.key)),traditionalOrder);
  await page.locator('.book-symbol-tile[aria-label="Five of Swords"]').click();
  await page.locator('#cardDetail h2').filter({hasText:'Five of Swords'}).waitFor();
  await page.locator('#bookCollections').selectOption('');
@@ -167,6 +173,9 @@ for(const width of [1280,390,320]){
  const oneMark=page.locator('.book-symbol-tile [data-connected-sky-card="seven_of_wands"]');
  assert.equal(await multiMark.locator('.sky-configuration-count-chip').innerText(),'×3');
  assert.equal(await oneMark.locator('.sky-configuration-count-chip').count(),0);
+ const offsets=await Promise.all([multiMark,oneMark].map(mark=>mark.evaluate(el=>el.closest('.book-symbol-tile').getBoundingClientRect().right-el.querySelector('svg').getBoundingClientRect().right)));
+ assert.ok(Math.abs(offsets[0]-offsets[1])<1,'wheel must stay at the same right inset regardless of count');
+ assert.ok(await multiMark.evaluate(el=>el.querySelector('.sky-configuration-count-chip').getBoundingClientRect().right<=el.querySelector('svg').getBoundingClientRect().left),'count chip must precede wheel');
  assert.equal(await multiMark.getAttribute('aria-label'),'3 connected sky activations');
  assert.ok(await multiMark.evaluate(el=>{const r=el.getBoundingClientRect(),tile=el.closest('.book-symbol-tile').getBoundingClientRect();return r.left>=tile.left&&r.right<=tile.right&&r.bottom<=tile.bottom}),'multiplier must fit its tile');
  const marked=page.locator('.book-symbol-tile').filter({has:page.locator('.relphi-connected-sky-mark')}).first();
@@ -287,6 +296,8 @@ for(const width of [1280,390,320]){
  await summaryMark.waitFor();
  assert.equal(await boardMark.locator('.sky-configuration-count-chip').innerText(),'×3');
  assert.equal(await summaryMark.locator('.sky-configuration-count-chip').innerText(),'×3');
+ for(const mark of [boardMark,summaryMark])assert.ok(await mark.evaluate(el=>el.querySelector('.sky-configuration-count-chip').getBoundingClientRect().right<=el.querySelector('svg').getBoundingClientRect().left),'board count must precede wheel');
+ const boardWheelRight=await boardMark.evaluate(el=>el.closest('.or-card').getBoundingClientRect().right-el.querySelector('svg').getBoundingClientRect().right);
  assert.equal(await page.locator('.card-row-card [data-connected-sky-card="seven_of_wands"] .sky-configuration-count-chip').count(),0);
  // Dropping a sky updates both surfaces and crossing back to a single hit removes only the multiplier.
  const resume=page.locator('[data-sacred-reading-resume]');
@@ -298,6 +309,7 @@ for(const width of [1280,390,320]){
  await boardConnector.locator('[data-remove-sky="test-c"]').click();
  await page.waitForFunction(()=>document.querySelector('.card-row-card [data-connected-sky-card="four_of_wands"]')?.getAttribute('aria-label')==='1 connected sky activation');
  assert.equal(await boardMark.locator('.sky-configuration-count-chip').count(),0);
+ assert.ok(Math.abs(await boardMark.evaluate(el=>el.closest('.or-card').getBoundingClientRect().right-el.querySelector('svg').getBoundingClientRect().right)-boardWheelRight)<1,'board wheel shifts when count disappears');
  await summaryMark.locator('.sky-configuration-count-chip').waitFor({state:'detached'});
  console.log('Passed: catalog, correspondences, three skies, independent results, new tab, legacy Tarot, home, board at '+width);
  await context.close();
