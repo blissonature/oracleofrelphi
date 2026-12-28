@@ -171,8 +171,9 @@ for(const width of [1280,390,320]){
  assert.equal(await page.locator('.book-symbol-tile').count(),36);
  assert.ok(await page.locator('.book-symbol-tile .relphi-connected-sky-mark').count()>0,'connected decans marked before opening card');
  const multiMark=page.locator('.book-symbol-tile [data-connected-sky-card="four_of_wands"]');
- const oneMark=page.locator('.book-symbol-tile [data-connected-sky-card="seven_of_wands"]');
+ const oneMark=page.locator('.book-symbol-tile [data-connected-sky-card="four_of_cups"]');
  assert.equal(await multiMark.locator('.sky-configuration-count-chip').innerText(),'×3');
+ assert.equal(await oneMark.getAttribute('aria-label'),'1 connected sky activation');
  assert.equal(await oneMark.locator('.sky-configuration-count-chip').count(),0);
  const offsets=await Promise.all([multiMark,oneMark].map(mark=>mark.evaluate(el=>el.closest('.book-symbol-tile').getBoundingClientRect().right-el.querySelector('svg').getBoundingClientRect().right)));
  assert.ok(Math.abs(offsets[0]-offsets[1])<1,'wheel must stay at the same right inset regardless of count');
@@ -286,11 +287,11 @@ for(const width of [1280,390,320]){
  assert.equal(await page.evaluate(()=>RelphiSkyConnector.connected().length),3);
  await page.goto(base+'index.html',{waitUntil:'domcontentloaded'});await page.locator('#menuButton').waitFor();await page.locator('#menuButton').click();await page.locator('#relphiUniversalSearch').fill('Drawing Board');
  await page.locator('[data-relphi-nav-results] a').filter({hasText:'Drawing Board'}).first().waitFor();
- await page.evaluate(()=>localStorage.setItem('relphiDrawingBoardSessionV1',JSON.stringify({version:1,shortList:['knight_of_disks','prince_of_disks','four_of_wands','seven_of_wands'],rowSacredMethod:'free',rowCardFaceDown:[false,false,false,false]})));
+ await page.evaluate(()=>localStorage.setItem('relphiDrawingBoardSessionV1',JSON.stringify({version:1,shortList:['knight_of_disks','prince_of_disks','four_of_wands','four_of_cups'],rowSacredMethod:'free',rowCardFaceDown:[false,false,false,false]})));
  await page.goto(base+'drawing-board.html',{waitUntil:'domcontentloaded'});await page.locator('#shortListPanel').waitFor();await page.locator('.relphi-sky-connector').waitFor();
  assert.equal(await page.evaluate(()=>RelphiSkyConnector.connected().length),3);
  await page.waitForFunction(()=>RelphiTarotLedgerBridge.drawingBoardReadingEntries().length===4);
- assert.deepEqual(await page.evaluate(()=>RelphiTarotLedgerBridge.drawingBoardReadingEntries().map(e=>e.cardId)),['knight_of_pentacles','prince_of_pentacles','four_of_wands','seven_of_wands']);
+ assert.deepEqual(await page.evaluate(()=>RelphiTarotLedgerBridge.drawingBoardReadingEntries().map(e=>e.cardId)),['knight_of_pentacles','prince_of_pentacles','four_of_wands','four_of_cups']);
  const boardMark=page.locator('.card-row-card [data-connected-sky-card="four_of_wands"]');
  const summaryMark=page.locator('.relphi-reading-text-card-title [data-connected-sky-card="four_of_wands"]');
  await boardMark.waitFor();
@@ -299,7 +300,8 @@ for(const width of [1280,390,320]){
  assert.equal(await summaryMark.locator('.sky-configuration-count-chip').innerText(),'×3');
  for(const mark of [boardMark,summaryMark])assert.ok(await mark.evaluate(el=>el.querySelector('.sky-configuration-count-chip').getBoundingClientRect().right<=el.querySelector('svg').getBoundingClientRect().left),'board count must precede wheel');
  const boardWheelRight=await boardMark.evaluate(el=>el.closest('.or-card').getBoundingClientRect().right-el.querySelector('svg').getBoundingClientRect().right);
- assert.equal(await page.locator('.card-row-card [data-connected-sky-card="seven_of_wands"] .sky-configuration-count-chip').count(),0);
+ assert.equal(await page.locator('.card-row-card [data-connected-sky-card="four_of_cups"]').getAttribute('aria-label'),'1 connected sky activation');
+ assert.equal(await page.locator('.card-row-card [data-connected-sky-card="four_of_cups"] .sky-configuration-count-chip').count(),0);
  // Dropping a sky updates both surfaces and crossing back to a single hit removes only the multiplier.
  const resume=page.locator('[data-sacred-reading-resume]');
  await resume.waitFor();await resume.click();
