@@ -319,5 +319,24 @@
     return { root, circle, entry, ready };
   }
 
-  window.RelphiGlyphComponent = Object.freeze({ draw, createBubble, fit, recolor });
+  // Inline symbols use the same artwork, fitting and palette as wheel and board glyphs.
+  function inlineMarkup(identity, size=24) {
+    const registry=window.RelphiGlyphRegistry, entry=registry?.get(identity)||registry?.resolve(identity);
+    if(!entry)return '';
+    const W=window.RelphiSkyWheelSpec, key=entry.id;
+    const color=W?.PLANET_COLORS[key]||W?.ASPECT_COLORS[key]||W?.ELEMENT_COLORS[entry.name]||W?.COLORS[W.SIGNS.indexOf(key)]||'#171412';
+    const pixels=Math.max(12,Math.min(48,Number(size)||24));
+    return '<svg class="relphi-inline-glyph" data-relphi-inline-glyph="'+key+'" viewBox="-19 -19 38 38" width="'+pixels+'" height="'+pixels+'" style="color:'+color+';display:inline-block;vertical-align:middle;flex:none" aria-hidden="true" focusable="false"></svg>';
+  }
+  function hydrateInline(root) {
+    if(!root)return;
+    root.querySelectorAll('[data-relphi-inline-glyph]:not([data-inline-glyph-started])').forEach(host=>{
+      host.dataset.inlineGlyphStarted='true';
+      draw(host,host.dataset.relphiInlineGlyph,{radius:15,padding:.75,color:host.style.color||'currentColor'}).catch(error=>{
+        delete host.dataset.inlineGlyphStarted;
+        console.error('[Relphi inline glyph]',error);
+      });
+    });
+  }
+  window.RelphiGlyphComponent = Object.freeze({ draw, createBubble, fit, recolor, inlineMarkup, hydrateInline });
 })();

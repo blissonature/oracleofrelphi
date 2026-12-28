@@ -44,7 +44,13 @@ function search(q){const query=norm(q),terms=query.split(/\s+/).filter(Boolean);
 function bookHref(params={}){const p=new URLSearchParams(params),r=new URLSearchParams(location.search).get('ref');if(/\/tarot\.html$/.test(location.pathname)){if(r)p.set('ref',r);return location.origin+location.pathname+(p.size?'?'+p:'')}return 'tarot.html'+(p.size?'?'+p:'')}
 function href(id){const n=nodes.get(id);return bookHref(n?.group==='tarot'?{card:n.key}:{entry:id})}
 function grouped(items){return Object.keys(groups).map(group=>({group,label:groups[group],items:items.filter(n=>n.group===group)})).filter(g=>g.items.length)}
-function relatedMarkup(id,{excludeGroups=[]}={}){const rel=related(id).filter(edge=>!excludeGroups.includes(nodes.get(edge.id)?.group));if(!rel.length)return'';return '<section class="book-correspondences"><h3>Correspondences</h3>'+grouped([...new Map(rel.map(r=>[r.id,nodes.get(r.id)])).values()]).map(g=>'<h4>'+esc(g.label)+'</h4><ul>'+g.items.map(n=>{const matches=rel.filter(r=>r.id===n.id);return '<li><a href="'+esc(href(n.id))+'">'+esc(n.name)+'</a><small>'+esc(matches.map(r=>r.derived?'Via '+r.via.join(' → '):r.type+' · '+r.source).join('; '))+'</small></li>'}).join('')+'</ul>').join('')+'</section>'}
+function symbolGlyph(n,size=24){
+ if(!n)return '';
+ if(n.group==='house')return window.RelphiHouseMedallion?.create(Number(n.key))?.outerHTML||'';
+ const key=n.group==='decan'?slug(n.data.sign):n.glyph||n.key;
+ return window.RelphiGlyphComponent?.inlineMarkup(key,size)||'';
+}
+function relatedMarkup(id,{excludeGroups=[]}={}){const rel=related(id).filter(edge=>!excludeGroups.includes(nodes.get(edge.id)?.group));if(!rel.length)return'';return '<section class="book-correspondences"><h3>Correspondences</h3>'+grouped([...new Map(rel.map(r=>[r.id,nodes.get(r.id)])).values()]).map(g=>'<h4>'+esc(g.label)+'</h4><ul>'+g.items.map(n=>{const matches=rel.filter(r=>r.id===n.id);return '<li><a href="'+esc(href(n.id))+'">'+symbolGlyph(n,22)+esc(n.name)+'</a><small>'+esc(matches.map(r=>r.derived?'Via '+r.via.join(' → '):r.type+' · '+r.source).join('; '))+'</small></li>'}).join('')+'</ul>').join('')+'</section>'}
 function isTarotRoute(){const p=new URLSearchParams(location.search);if(p.has('card')||p.has('filter')||p.has('date')||/^#date[=:]/i.test(location.hash))return true;if(p.has('entry')||p.has('q'))return false;if(p.has('collection'))return false;return /^#tarot-(?:all|search|date|spread|chart|connectedDecans)/i.test(location.hash)}
-window.RelphiSymbolCatalog=Object.freeze({isTarotRoute,groups,list,get:id=>nodes.get(id),related,search,href,bookHref,grouped,relatedMarkup,escape:esc});
+window.RelphiSymbolCatalog=Object.freeze({isTarotRoute,groups,list,get:id=>nodes.get(id),related,search,href,bookHref,grouped,relatedMarkup,symbolGlyph,escape:esc});
 })();

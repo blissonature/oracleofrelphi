@@ -2,25 +2,22 @@
 const C=window.RelphiSymbolCatalog,root=document.getElementById('bookCatalog'),workspace=document.getElementById('bookTarotWorkspace');if(!root||!C)return;
 const e=C.escape,p=new URLSearchParams(location.search),id=p.get('entry'),q=p.get('q'),collection=p.get('collection'),n=C.get(id),showTarot=C.isTarotRoute();
 function link(label,params){const active=params.collection==='tarot'?showTarot:params.collection?collection===params.collection:!collection&&!id&&!q&&!showTarot;return '<a class="relphi-tab'+(active?' is-active':'')+'" '+(active?'aria-current="page" ':'')+'href="'+e(C.bookHref(params))+'">'+e(label)+'</a>'}
-function glyph(n){const g=window.RelphiGlyphRegistry.get(n.glyph);return g?.asset?'<img src="'+e(g.asset)+'" alt="" width="28" height="28">':g?.fallback?'<span aria-hidden="true">'+e(g.fallback)+'</span>':''}
+function glyph(n,size=28){return C.symbolGlyph(n,size)}
 const categoryCopy={tarot:'Cards and archetypes',planet:'What is at work?',sign:'How is it expressed?',element:'Feelings, passions, thoughts, resources',modality:'Modes of expression',house:'What area of life?',aspect:'How do things relate?',hebrew:'Letters and paths',decan:'Ten-degree divisions'};
 const chevron='<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m4 6 4 4 4-4"/></svg>';
 function tileGlyph(n){
- const W=window.RelphiSkyWheelSpec;
  if(n.group==='tarot')return '<img class="book-tarot-thumb" src="assets/tarot/rws/'+e(n.key)+'.webp" alt="" width="25" height="43" loading="lazy">';
- if(n.group==='house')return '<span class="book-house-number" style="--book-symbol-color:'+e(W.COLORS[Number(n.key)-1])+'">'+e(n.key)+'</span>';
- const key=n.group==='decan'?String(n.data?.sign||'').toLowerCase():n.glyph||n.key;
- const g=window.RelphiGlyphRegistry.get(key);
- const color=n.group==='planet'?W.PLANET_COLORS[key]:n.group==='aspect'?W.ASPECT_COLORS[key]:n.group==='element'?W.ELEMENT_COLORS[n.name]:W.COLORS[W.SIGNS.indexOf(key)];
- if(g?.asset)return '<span class="book-palette-glyph'+(n.group==='planet'?' book-palette-glyph--planet':'')+'" aria-hidden="true" style="--book-symbol-color:'+e(color||'#171412')+';--book-symbol-mask:url('+e(g.asset)+')"></span>';
- return g?.fallback?'<span aria-hidden="true">'+e(g.fallback)+'</span>':'';
+ return glyph(n,30);
 }
+function cardFor(n){return n.group==='tarot'?n.key:n.group==='decan'?C.related(n.id).find(r=>r.id.startsWith('tarot:'))?.id.slice(6):''}
 function items(list){return list.map(n=>{
  const description=n.group==='planet'?cap(V.planetShort[n.key]||V.placement[n.key]):n.group==='tarot'?'':n.summary;
- return '<a href="'+e(C.href(n.id))+'" aria-label="'+e(n.name)+'" class="book-symbol-tile"><span class="relphi-building-symbol">'+tileGlyph(n)+'</span><span class="relphi-building-copy"><strong class="relphi-building-value">'+e(n.name)+'</strong>'+(description?'<small>'+e(description)+'</small>':'')+'</span></a>';
+ const card=cardFor(n);
+ return '<a href="'+e(C.href(n.id))+'" aria-label="'+e(n.name)+'" class="book-symbol-tile"><span class="relphi-building-symbol">'+tileGlyph(n)+'</span><span class="relphi-building-copy"><strong class="relphi-building-value">'+e(n.name)+'</strong>'+(description?'<small>'+e(description)+'</small>':'')+'</span>'+(card?'<span class="book-activation-slot" data-book-card="'+e(card)+'"></span>':'')+'</a>';
 }).join('')}
 function browserMarkup(found,scope,query){
  const cats=Object.entries(C.groups).map(([k,v],i)=>'<a class="relphi-building-tile" style="--building-col:'+((i%2)+1)+';--building-row:'+(Math.floor(i/2)+1)+'" href="'+e(C.bookHref({collection:k,...query&&{q:query}}))+'" '+(scope===k?'aria-current="page"':'')+'><span class="relphi-building-category-copy"><strong>'+e(v)+'</strong><small>'+e(categoryCopy[k])+'</small></span><span aria-hidden="true"></span>'+chevron+'</a>').join('');
+ if(!scope&&!query)return '<div class="book-index relphi-building-grid book-index--collections">'+cats+'</div>';
  const palette=scope?items(found):C.grouped(found).map(g=>'<h3 class="book-palette-heading">'+e(g.label)+'</h3>'+items(g.items)).join('');
  return '<div class="book-index relphi-building-grid'+(scope||query?' book-index--focused':'')+'">'+cats+'<section class="book-symbol-list relphi-building-palette" aria-label="'+e(scope?C.groups[scope]:'All symbols')+'">'+(palette||'<p class="book-palette-empty">No matching symbols.</p>')+'</section></div>';
 }
@@ -28,7 +25,7 @@ function browserMarkup(found,scope,query){
 const R=window.RELPHI_SYMBOLIC_REFERENCE,L=window.RELPHI_LOCKED_INTERPRETATIONS?.ingredient_definitions||{},V=window.RelphiPlacementVocab;
 const cap=value=>String(value||'').replace(/^./,c=>c.toUpperCase());
 const sentence=value=>{const t=cap(value);return t&&/[.!?]$/.test(t)?t:t+'.'};
-const symbolLink=node=>'<a href="'+e(C.href(node.id))+'">'+e(node.name)+'</a>';
+const symbolLink=node=>'<a class="book-symbol-link" href="'+e(C.href(node.id))+'">'+glyph(node,22)+e(node.name)+'</a>';
 function referenceSection(title,body){return body?'<section class="book-reference-section"><h3>'+e(title)+'</h3>'+body+'</section>':''}
 function rows(entries){return '<dl class="book-reference-fields">'+entries.filter(([,value])=>value).map(([label,value])=>'<dt>'+e(label)+'</dt><dd>'+e(value)+'</dd>').join('')+'</dl>'}
 function dignitySection(n){
@@ -71,10 +68,25 @@ if(!showTarot){
 }
 const out=root.querySelector('#bookContent');workspace.hidden=!showTarot;
 if(showTarot){out.innerHTML=''}
-else if(n){const list=C.list(n.group),i=list.findIndex(x=>x.id===id);out.innerHTML='<article class="relphi-panel book-entry"><p>'+link(C.groups[n.group],{collection:n.group})+'</p><h2>'+glyph(n)+e(n.name)+'</h2>'+symbolReference(n)+C.relatedMarkup(id,{excludeGroups:n.group==='planet'?['sign']:[]})+(n.group==='planet'?'<p><a href="planetaryhours.html?body='+encodeURIComponent(n.name)+'">Where’s the Wanderer · '+e(n.name)+'</a></p>':'')+'<nav class="book-collections" aria-label="Adjacent symbols">'+(i>0?'<a href="'+e(C.href(list[i-1].id))+'">← '+e(list[i-1].name)+'</a>':'')+(i+1<list.length?'<a href="'+e(C.href(list[i+1].id))+'">'+e(list[i+1].name)+' →</a>':'')+'</nav></article>'}
+else if(n){const list=C.list(n.group),i=list.findIndex(x=>x.id===id);out.innerHTML='<article class="relphi-panel book-entry"><p>'+link(C.groups[n.group],{collection:n.group})+'</p><h2>'+glyph(n)+e(n.name)+'</h2>'+symbolReference(n)+C.relatedMarkup(id,{excludeGroups:n.group==='planet'?['sign']:[]})+(n.group==='planet'?'<p class="book-tool-link"><a class="relphi-button relphi-button--quiet" href="planetaryhours.html?body='+encodeURIComponent(n.name)+'">'+glyph(n,22)+'Where’s the Wanderer · '+e(n.name)+'</a></p>':'')+'<nav class="book-collections" aria-label="Adjacent symbols">'+(i>0?'<a href="'+e(C.href(list[i-1].id))+'">← '+glyph(list[i-1],22)+e(list[i-1].name)+'</a>':'')+(i+1<list.length?'<a href="'+e(C.href(list[i+1].id))+'">'+glyph(list[i+1],22)+e(list[i+1].name)+' →</a>':'')+'</nav></article>'}
 else if(q){const found=C.search(q).filter(item=>!scope||item.group===scope);out.innerHTML='<h2>Results for '+e(q)+'</h2>'+browserMarkup(found,scope,q)}
-else out.innerHTML=browserMarkup(C.list(scope||undefined),scope,'');
-function showEvidence(){const previous=out.querySelector('.book-sky-evidence');previous?.remove();if(!id&&!q)return;const hits=window.RelphiSkyConnector?.evidence(q,id)||[];if(!hits.length)return;const section=document.createElement('section');section.className='book-sky-evidence';section.innerHTML='<h3>Sky Connector matches</h3><ul>'+hits.slice(0,40).map(h=>'<li><strong>'+e(h.name)+'</strong><small>'+e(h.detail)+'</small></li>').join('')+'</ul>';out.append(section)}
-window.RelphiSkyConnector?.install();showEvidence();window.addEventListener('relphi:sky-context-change',showEvidence);
+else out.innerHTML=browserMarkup(scope?C.list(scope):[],scope,'');
+function refreshSkyEvidence(){
+ const connector=window.RelphiSkyConnector, slots=out.querySelectorAll('[data-book-card]');
+ if(slots.length){
+  const activations=new Map((connector?.tarotActivations()||[]).map(a=>[a.cardId,a.hits.filter(h=>h.kind==='decan-card')]));
+  const mark=window.RelphiTarotLedgerBridge?.connectedSkyMarkMarkup;
+  slots.forEach(slot=>{const html=mark?.(slot.dataset.bookCard,activations.get(slot.dataset.bookCard)||[])||'';if(slot.innerHTML!==html)slot.innerHTML=html;});
+ }
+ out.querySelector('.book-sky-evidence')?.remove();
+ if(!id&&!q)return;
+ const hits=connector?.evidence(q,id)||[];if(!hits.length)return;
+ const section=document.createElement('section');section.className='book-sky-evidence';
+ section.innerHTML='<h3>Sky Connector matches</h3><ul>'+hits.slice(0,40).map(h=>'<li><strong>'+(connector.evidenceMarkup(h))+'</strong><small>'+e(h.detail)+'</small></li>').join('')+'</ul>';
+ (out.querySelector('.book-entry')||out).append(section);
+ window.RelphiGlyphComponent?.hydrateInline(section);
+}
+window.RelphiGlyphComponent?.hydrateInline(out);
+window.RelphiSkyConnector?.install();refreshSkyEvidence();window.addEventListener('relphi:sky-context-change',refreshSkyEvidence);
 
 }if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init()})();

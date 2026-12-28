@@ -1472,7 +1472,7 @@
         const minutes=Math.floor((hit.degree%1)*60+1e-8);
         const placement=(hit.skyName?hit.skyName+' · ':'')+hit.planet+' · '+hit.sign+' '+Math.floor(hit.degree)+'°'+String(minutes).padStart(2,'0')+'′'+(hit.house?' · H'+hit.house:'');
         const referents=[window.RelphiPlacementVocab.phrase(hit.planet,hit.sign,hit.house)];
-        return {placement,referents};
+        return {placement,referents,hit};
       });
   }
   function drawingBoardReadingEntries() {
@@ -4982,6 +4982,7 @@
   function bindCardEntry(root) {
     if (!root) return;
     bindCardNoteEditor(root);
+    window.RelphiGlyphComponent?.hydrateInline(root);
     if (root.dataset.cardEntryInteractionsReady === 'true') return;
     root.dataset.cardEntryInteractionsReady = 'true';
     root.addEventListener('click', event => {
@@ -5016,7 +5017,7 @@
     if (!sky) return '';
     const hits = readingSkyHits(card);
     if (!hits.length) return '';
-    return `<section class="system-card"><h3>Sky Connector</h3><p>${escapeHtml(sky.name || sky.metadata?.savedSkyName || 'Connected sky')}</p><ul>${hits.map(hit => `<li>${escapeHtml(hit.placement)}${hit.referents.length?'<br><small>'+escapeHtml(hit.referents.join(' · '))+'</small>':''}</li>`).join('')}</ul></section>`;
+    return `<section class="system-card"><h3>Sky Connector</h3><ul>${hits.map(hit => `<li>${connector.placementMarkup?.(hit.hit)||escapeHtml(hit.placement)}${hit.referents.length?'<br><small>'+escapeHtml(hit.referents.join(' · '))+'</small>':''}</li>`).join('')}</ul></section>`;
   }
   function cardDetailHtml(card, eyebrow = 'Selected card') {
     if (!card) return '<h2>No card selected</h2><p>Search, show all, or draw a spread to inspect cards.</p>';

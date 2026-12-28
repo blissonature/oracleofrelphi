@@ -88,6 +88,18 @@ function mount(host){
  });
  render();
 }
+// Native details remains the disclosure state owner. Outside clicks only close
+// currently open connector controls; clicks inside their content are untouched.
+document.addEventListener('click',event=>{
+  document.querySelectorAll('.relphi-sky-connector details[open]').forEach(disclosure=>{
+    if(!disclosure.contains(event.target))disclosure.open=false;
+  });
+},true);
+document.addEventListener('keydown',event=>{
+  if(event.key!=='Escape')return;
+  const disclosure=event.target.closest?.('.relphi-sky-connector details[open]');
+  if(disclosure){disclosure.open=false;disclosure.querySelector('summary')?.focus();}
+});
 function install(){const root=document.getElementById('shortListPanel'),host=root?.querySelector('.relphi-board-sky-row')||root?.querySelector('.drawing-board-top-actions');if(host)mount(host);const book=document.getElementById('bookContext');if(book)mount(book);syncLive()}
 function identity(s){return JSON.stringify([s.enabled,s.source,s.savedSkyId,s.skyIds,s.ascendantSign,s.houseSystem,s.moment?.mode])}
 window.addEventListener('storage',e=>{if(e.key===KEY||e.key===LIB){let structural=e.key===LIB;try{structural=structural||identity(JSON.parse(e.oldValue||'{}'))!==identity(JSON.parse(e.newValue||'{}'))}catch(_){structural=true}if(structural){document.querySelectorAll('.relphi-sky-connector').forEach(n=>n.remove());install()}changed()}});
@@ -133,6 +145,22 @@ function rangeFocus(start,end,s=state()){
   return{start:Number(start),end:Number(end),placements:placementsInRange,aspects,configurations};
 }
 
+// Structured placement labels are shared by Tarot detail and symbol evidence.
+// Plain text remains available for copy/export, rather than serializing glyph DOM.
+function placementMarkup(hit,{includeSky=true}={}){
+  const glyph=(identity)=>window.RelphiGlyphComponent?.inlineMarkup(identity,22)||'';
+  const planet=hit.planet||hit.p||'',sign=hit.sign||SIGNS[Math.floor(hit.lon/30)]||'',degree=Number(hit.degree??(hit.lon%30)),house=Number(hit.house);
+  const minutes=Math.floor((degree%1)*60+1e-8);
+  const coordinate=Number.isFinite(degree)?Math.floor(degree)+'°'+String(minutes).padStart(2,'0')+'′':'';
+  const badge=house>=1&&house<=12?window.RelphiHouseMedallion?.create(house)?.outerHTML||'':'';
+  return (includeSky&& (hit.skyName||hit.name)?esc(hit.skyName||hit.name)+' · ':'')+
+    glyph(planet)+esc(planet)+(sign?' · '+glyph(sign)+esc(sign)+' '+esc(coordinate):'')+(badge?' · '+badge:'');
+}
+function evidenceMarkup(hit){
+  if(hit.aspect)return placementMarkup(hit.left)+' · '+(window.RelphiGlyphComponent?.inlineMarkup(hit.aspect,22)||'')+esc(hit.aspect)+' · '+placementMarkup(hit.right);
+  if(hit.placement)return (hit.cardName?esc(hit.cardName)+' · ':'')+placementMarkup(hit.placement);
+  return esc(hit.name);
+}
 function evidence(query,entryId){
  const C=window.RelphiSymbolCatalog,H=window.RelphiHarmonicOrb,V=window.RelphiPlacementVocab,R=window.RELPHI_SYMBOLIC_REFERENCE;
  if(!C||!H)return[];
@@ -144,16 +172,16 @@ function evidence(query,entryId){
    if(String(key).startsWith('_')||!item||typeof item!=='object'||Array.isArray(item))continue;
    const lon=longitude(item);if(!Number.isFinite(lon))continue;const p=placementName(key,item),sign=SIGNS[Math.floor(lon/30)],house=Number(item.house||item.houseNumber),d=Math.floor(lon%30/10)+1,affairs=R?.signAffairs?.[sign];
    const ids=['planet:'+slug(p),'sign:'+slug(sign),'element:'+slug(affairs?.element),'modality:'+slug(affairs?.mode),'decan:'+slug(sign)+'-'+d];if(house>=1&&house<=12)ids.push('house:'+house);
-   const a={p,lon,i,name,ids};all.push(a);
-   if(ids.some(id=>matches.has(id)))out.push({name:name+' · '+p+' in '+sign+' '+(lon%30).toFixed(2)+'°',detail:V?.phrase(p,sign,house)||'',score:3,skyIndex:i});
+   const a={p,lon,i,name,ids,sign,house};all.push(a);
+   if(ids.some(id=>matches.has(id)))out.push({name:name+' · '+p+' in '+sign+' '+(lon%30).toFixed(2)+'°',detail:V?.phrase(p,sign,house)||'',score:3,skyIndex:i,placement:a});
   }
  }
- for(const card of tarotActivations())if(matches.has('tarot:'+card.cardId))for(const hit of card.hits)out.push({name:hit.skyName+' · '+card.cardName,detail:hit.reason,score:hit.kind==='decan-card'?4:2,skyIndex:hit.skyIndex});
+ for(const card of tarotActivations())if(matches.has('tarot:'+card.cardId))for(const hit of card.hits)out.push({name:hit.skyName+' · '+card.cardName,detail:hit.reason,score:hit.kind==='decan-card'?4:2,skyIndex:hit.skyIndex,placement:hit,cardName:card.cardName});
  for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){
   const a=all[i],b=all[j],cross=a.i!==b.i,luminary=['Sun','Moon'].includes(a.p)||['Sun','Moon'].includes(b.p),limit=cross&&skies.length>2&&!luminary?Math.min(H.getWindow(),4):H.getWindow(),distance=Math.min(Math.abs(a.lon-b.lon),360-Math.abs(a.lon-b.lon));
-  for(const aspect of H.aspects){if(!matches.has('aspect:'+aspect.id)&&![...a.ids,...b.ids].some(id=>matches.has(id)))continue;const m=H.metrics(distance,aspect,limit);if(m.active)out.push({name:a.name+' · '+a.p+' '+aspect.id+' '+b.name+' · '+b.p,detail:(cross?'Intersky':'Within sky')+' · '+m.ordinaryOrb.toFixed(2)+'° orb · '+m.phaseError.toFixed(2)+'° harmonic error',score:5+m.coherence,skyIndex:a.i,otherSkyIndex:b.i})}
+  for(const aspect of H.aspects){if(!matches.has('aspect:'+aspect.id)&&![...a.ids,...b.ids].some(id=>matches.has(id)))continue;const m=H.metrics(distance,aspect,limit);if(m.active)out.push({name:a.name+' · '+a.p+' '+aspect.id+' '+b.name+' · '+b.p,detail:(cross?'Intersky':'Within sky')+' · '+m.ordinaryOrb.toFixed(2)+'° orb · '+m.phaseError.toFixed(2)+'° harmonic error',score:5+m.coherence,skyIndex:a.i,otherSkyIndex:b.i,aspect:aspect.id,left:a,right:b})}
  }
  return out.sort((a,b)=>b.score-a.score);
 }
-window.RelphiSkyConnector=Object.freeze({state:()=>({...state()}),context,houseReference,houseSystem,setHouseSystem,tarotActivations,rangeFocus,install,mount,connected,evidence});install();
+window.RelphiSkyConnector=Object.freeze({state:()=>({...state()}),context,houseReference,houseSystem,setHouseSystem,tarotActivations,rangeFocus,install,mount,connected,evidence,placementMarkup,evidenceMarkup});install();
 })();

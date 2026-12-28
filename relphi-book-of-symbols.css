@@ -1,8 +1,11 @@
 /* Book layout uses the existing Relphi design-system tokens and controls. */
 #bookTarotWorkspace[hidden]{display:none}
 .book-catalog{width:100%;min-width:0;margin:var(--relphi-space-5) auto;color:var(--relphi-board-ink)}
-.book-collections{flex-wrap:wrap;margin:0 0 var(--relphi-space-5)}
-.book-collections a{text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+.book-collections{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--relphi-space-3);margin:var(--relphi-space-5) 0 0}
+.book-collections a,.book-tool-link a{display:inline-flex;align-items:center;gap:var(--relphi-space-2);min-height:40px;padding:.4rem .7rem;border:1px solid var(--relphi-board-line);border-radius:var(--relphi-radius-md);color:var(--relphi-board-ink);background:var(--relphi-board-surface);font-weight:750;text-decoration:none}
+.book-collections a:hover,.book-tool-link a:hover{border-color:var(--relphi-board-red);color:var(--relphi-board-red-dark)}
+.book-symbol-link{display:inline-flex;align-items:center;gap:.25rem;color:var(--relphi-board-red-dark);text-decoration:none}
+.book-symbol-link:hover{text-decoration:underline}
 .book-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"search sky";align-items:center;gap:var(--relphi-space-3);margin-bottom:var(--relphi-space-4)}
 .book-search{grid-area:search;min-width:0;margin:0;padding:var(--relphi-space-1);background:var(--relphi-board-surface)}
 .book-search-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:var(--relphi-space-1)}
@@ -21,9 +24,12 @@
 .book-index .book-palette-heading{grid-column:1/-1;margin:.35rem .2rem 0;color:var(--relphi-board-muted);font-size:.8rem}
 .book-palette-empty{grid-column:1/-1;margin:.6rem;color:var(--relphi-board-muted)}
 .book-tarot-thumb{width:25px;height:43px;object-fit:contain}
-.book-house-number{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--book-symbol-color,var(--relphi-board-soft));color:#171412;font-weight:800}
-.book-palette-glyph{display:block;width:30px;height:30px;background:var(--book-symbol-color,currentColor);mask:var(--book-symbol-mask) center/30px no-repeat}
-.book-palette-glyph--planet{mask-size:54px}
+#bookCatalog .book-index--collections{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:5rem}
+#bookCatalog .book-index--collections>.relphi-building-tile{grid-column:auto;grid-row:auto}
+#bookCatalog .book-symbol-tile:has(.book-activation-slot:not(:empty)){grid-template-columns:30px minmax(0,1fr) 24px}
+.book-activation-slot:empty{display:none}
+.book-activation-slot .relphi-connected-sky-mark{position:static;width:24px;height:24px}
+.book-entry h2 .relphi-house-medallion{--house-medallion-size:28px}
 @media(max-width:700px){
  #bookCatalog .book-index{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;gap:.4rem}
  #bookCatalog .book-index>.relphi-building-tile{grid-column:auto;grid-row:auto;min-height:64px;height:auto}
@@ -58,6 +64,7 @@
 .book-catalog .connector-popover p[data-sky-status]:empty{display:none}
 .book-catalog .connector-popover p[data-sky-status]{margin:0;font-size:.8rem}
 .book-sky-evidence li{padding:var(--relphi-space-3) 0}
+.book-sky-evidence strong{font-weight:750;line-height:1.6;overflow-wrap:anywhere}
 @media(max-width:480px){.book-collections a{padding-inline:var(--relphi-space-3)}}
 
 .book-reference-section{margin:1.2rem 0;min-width:0}
