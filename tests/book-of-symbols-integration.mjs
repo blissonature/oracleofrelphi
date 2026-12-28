@@ -55,9 +55,9 @@ for(const width of [1280,390,320]){
  // sign-attributed and explicitly element-attributed majors, not courts
  // of another suit that happen to span a sign of this element.
  const elementMajors={fire:['the_emperor','strength','temperance','judgement'],earth:['the_hierophant','the_hermit','the_devil','the_world'],air:['the_lovers','justice','the_star','the_fool'],water:['the_chariot','death','the_moon','the_hanged_man']};
- const elementSuits={fire:'wands',earth:'disks',air:'swords',water:'cups'};
+ const elementSuits={fire:'wands',earth:'pentacles',air:'swords',water:'cups'};
  const ranks=['ace','two','three','four','five','six','seven','eight','nine','ten','knight','queen','prince','princess'];
- const expectedElementCards=Object.fromEntries(Object.entries(elementSuits).map(([element,suit])=>[element,[...ranks.map((rank,index)=>rank+'_of_'+(element==='earth'&&index<10?'pentacles':suit)),...elementMajors[element]].sort()]));
+ const expectedElementCards=Object.fromEntries(Object.entries(elementSuits).map(([element,suit])=>[element,[...ranks.map(rank=>rank+'_of_'+suit),...elementMajors[element]].sort()]));
  for(const [element,expected] of Object.entries(expectedElementCards)){
   const actual=await page.evaluate(element=>RelphiSymbolCatalog.related('element:'+element).filter(r=>r.id.startsWith('tarot:')).map(r=>({id:r.id.slice(6),derived:r.derived})),element);
   assert.deepEqual(actual.map(r=>r.id).sort(),expected,element+' must have only canonical element correspondences');
@@ -238,6 +238,20 @@ for(const width of [1280,390,320]){
  await page.locator('#browsePanel[data-result-count="78"]').waitFor();assert.equal(await page.locator('main input[type=search]').filter({visible:true}).count(),1);
  assert.equal(await page.evaluate(()=>RelphiTarotSearch.search('7D')[0]?.card_id),'seven_of_pentacles');
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+5),'horizontal overflow at '+width);
+ // New canonical identifiers, with old URLs and notes still resolving to the same card.
+ assert.equal(await page.evaluate(()=>RELPHI_TAROT_CARDS.length),78);
+ assert.equal(await page.evaluate(()=>RELPHI_TAROT_CARDS.filter(c=>c.suit==='Pentacles').every(c=>c.card_id.endsWith('_of_pentacles')&&!/Disks/.test(RelphiTarotSearch.title(c)))),true);
+ assert.equal(await page.evaluate(()=>RelphiTarotSearch.search('Knight of Disks')[0].card_id),'knight_of_pentacles');
+ await page.evaluate(()=>localStorage.setItem('relphiTarotCardNotesV1',JSON.stringify({knight_of_disks:'Preserved legacy note'})));
+ await page.goto(base+'tarot.html?card=knight_of_disks',{waitUntil:'domcontentloaded'});
+ await page.locator('#cardDetail').filter({hasText:'King/Knight of Pentacles'}).waitFor();
+ assert.equal(await page.locator('[data-card-note="knight_of_pentacles"]').inputValue(),'Preserved legacy note');
+ assert.ok(await page.locator('#cardDetail img').first().evaluate(img=>img.complete&&img.naturalWidth>0));
+ assert.ok(!(await page.locator('#cardDetail').innerText()).includes('Disks'));
+ await page.goto(base+'tarot.html?card=prince_of_pentacles',{waitUntil:'domcontentloaded'});
+ await page.locator('#cardDetail').filter({hasText:'Knight/Prince of Pentacles'}).waitFor();
+ assert.ok(!(await page.locator('#cardDetail').innerText()).includes('Disks'));
+
  await page.goto(base+'tarot.html?entry=planet%3Ajupiter',{waitUntil:'domcontentloaded'});
  await page.locator('.connector-picker summary').click();await page.locator('[data-moment="capture"]').click();
  await page.waitForFunction(()=>RelphiSkyConnector.connected().length===4);
@@ -254,8 +268,11 @@ for(const width of [1280,390,320]){
  assert.equal(await page.evaluate(()=>RelphiSkyConnector.connected().length),3);
  await page.goto(base+'index.html',{waitUntil:'domcontentloaded'});await page.locator('#menuButton').waitFor();await page.locator('#menuButton').click();await page.locator('#relphiUniversalSearch').fill('Drawing Board');
  await page.locator('[data-relphi-nav-results] a').filter({hasText:'Drawing Board'}).first().waitFor();
+ await page.evaluate(()=>localStorage.setItem('relphiDrawingBoardSessionV1',JSON.stringify({version:1,shortList:['knight_of_disks','prince_of_disks'],rowSacredMethod:'free',rowCardFaceDown:[false,false]})));
  await page.goto(base+'drawing-board.html',{waitUntil:'domcontentloaded'});await page.locator('#shortListPanel').waitFor();await page.locator('.relphi-sky-connector').waitFor();
  assert.equal(await page.evaluate(()=>RelphiSkyConnector.connected().length),3);
+ await page.waitForFunction(()=>RelphiTarotLedgerBridge.drawingBoardReadingEntries().length===2);
+ assert.deepEqual(await page.evaluate(()=>RelphiTarotLedgerBridge.drawingBoardReadingEntries().map(e=>e.cardId)),['knight_of_pentacles','prince_of_pentacles']);
  console.log('Passed: catalog, correspondences, three skies, independent results, new tab, legacy Tarot, home, board at '+width);
  await context.close();
 }

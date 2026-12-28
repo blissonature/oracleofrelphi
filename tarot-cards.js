@@ -171,7 +171,7 @@ window.RELPHI_TAROT_CARDS = [
     "card_type": "Ace",
     "arcana": "Minor",
     "suit": "Pentacles",
-    "thoth_suit": "Disks",
+    "thoth_suit": "Pentacles",
     "rank": "Ace",
     "element": "Earth",
     "polarity": "Passive",
@@ -214,7 +214,7 @@ window.RELPHI_TAROT_CARDS = [
         "notes": "Ace as the seed or root of the suit."
       },
       "thoth": {
-        "display_name": "Ace of Disks",
+        "display_name": "Ace of Pentacles",
         "title": "Root of the Powers of Earth",
         "notes": "Thoth treats the Ace as the pure elemental source of the suit."
       }
@@ -1796,7 +1796,7 @@ window.RELPHI_TAROT_CARDS = [
     "card_type": "Pip",
     "arcana": "Minor",
     "suit": "Pentacles",
-    "thoth_suit": "Disks",
+    "thoth_suit": "Pentacles",
     "rank": "Two",
     "element": "Earth",
     "polarity": "Passive",
@@ -1839,7 +1839,7 @@ window.RELPHI_TAROT_CARDS = [
         "notes": "Jupiter in Capricorn; 0 degrees Capricorn through 10 degrees Capricorn."
       },
       "thoth": {
-        "display_name": "Two of Disks",
+        "display_name": "Two of Pentacles",
         "title": "Change",
         "notes": "Thoth title: Change. Jupiter in Capricorn."
       }
@@ -1853,7 +1853,7 @@ window.RELPHI_TAROT_CARDS = [
     "card_type": "Pip",
     "arcana": "Minor",
     "suit": "Pentacles",
-    "thoth_suit": "Disks",
+    "thoth_suit": "Pentacles",
     "rank": "Three",
     "element": "Earth",
     "polarity": "Passive",
@@ -1898,7 +1898,7 @@ window.RELPHI_TAROT_CARDS = [
         "notes": "Mars in Capricorn; 10 degrees Capricorn through 20 degrees Capricorn."
       },
       "thoth": {
-        "display_name": "Three of Disks",
+        "display_name": "Three of Pentacles",
         "title": "Works",
         "notes": "Thoth title: Works. Mars in Capricorn."
       }
@@ -1912,7 +1912,7 @@ window.RELPHI_TAROT_CARDS = [
     "card_type": "Pip",
     "arcana": "Minor",
     "suit": "Pentacles",
-    "thoth_suit": "Disks",
+    "thoth_suit": "Pentacles",
     "rank": "Four",
     "element": "Earth",
     "polarity": "Passive",
@@ -1955,7 +1955,7 @@ window.RELPHI_TAROT_CARDS = [
         "notes": "Sun in Capricorn; 20 degrees Capricorn through 30 degrees Capricorn."
       },
       "thoth": {
-        "display_name": "Four of Disks",
+        "display_name": "Four of Pentacles",
         "title": "Power",
         "notes": "Thoth title: Power. Sun in Capricorn."
       }
@@ -1969,7 +1969,7 @@ window.RELPHI_TAROT_CARDS = [
     "card_type": "Pip",
     "arcana": "Minor",
     "suit": "Pentacles",
-    "thoth_suit": "Disks",
+    "thoth_suit": "Pentacles",
     "rank": "Five",
     "element": "Earth",
     "polarity": "Passive",
@@ -2013,7 +2013,7 @@ window.RELPHI_TAROT_CARDS = [
         "notes": "Mercury in Taurus; 0 degrees Taurus through 10 degrees Taurus."
       },
       "thoth": {
-        "display_name": "Five of Disks",
+        "display_name": "Five of Pentacles",
         "title": "Worry",
         "notes": "Thoth title: Worry. Mercury in Taurus."
       }
@@ -2027,7 +2027,7 @@ window.RELPHI_TAROT_CARDS = [
     "card_type": "Pip",
     "arcana": "Minor",
     "suit": "Pentacles",
-    "thoth_suit": "Disks",
+    "thoth_suit": "Pentacles",
     "rank": "Six",
     "element": "Earth",
     "polarity": "Passive",
@@ -2071,7 +2071,7 @@ window.RELPHI_TAROT_CARDS = [
         "notes": "Moon in Taurus; 10 degrees Taurus through 20 degrees Taurus."
       },
       "thoth": {
-        "display_name": "Six of Disks",
+        "display_name": "Six of Pentacles",
         "title": "Success",
         "notes": "Thoth title: Success. Moon in Taurus."
       }
@@ -2085,7 +2085,7 @@ window.RELPHI_TAROT_CARDS = [
     "card_type": "Pip",
     "arcana": "Minor",
     "suit": "Pentacles",
-    "thoth_suit": "Disks",
+    "thoth_suit": "Pentacles",
     "rank": "Seven",
     "element": "Earth",
     "polarity": "Passive",
@@ -2128,7 +2128,7 @@ window.RELPHI_TAROT_CARDS = [
         "notes": "Saturn in Taurus; 20 degrees Taurus through 30 degrees Taurus."
       },
       "thoth": {
-        "display_name": "Seven of Disks",
+        "display_name": "Seven of Pentacles",
         "title": "Failure",
         "notes": "Thoth title: Failure. Saturn in Taurus."
       }
@@ -2142,7 +2142,7 @@ window.RELPHI_TAROT_CARDS = [
     "card_type": "Pip",
     "arcana": "Minor",
     "suit": "Pentacles",
-    "thoth_suit": "Disks",
+    "thoth_suit": "Pentacles",
     "rank": "Eight",
     "element": "Earth",
     "polarity": "Passive",
@@ -2186,7 +2186,7 @@ window.RELPHI_TAROT_CARDS = [
         "notes": "Sun in Virgo; 0 degrees Virgo through 10 degrees Virgo."
       },
       "thoth": {
-        "display_name": "Eight of Disks",
+        "display_name": "Eight of Pentacles",
         "title": "Prudence",
         "notes": "Thoth title: Prudence. Sun in Virgo."
       }
@@ -2200,7 +2200,7 @@ window.RELPHI_TAROT_CARDS = [
     "card_type": "Pip",
     "arcana": "Minor",
     "suit": "Pentacles",
-    "thoth_suit": "Disks",
+    "thoth_suit": "Pentacles",
     "rank": "Nine",
     "element": "Earth",
     "polarity": "Passive",
@@ -2242,7 +2242,7 @@ window.RELPHI_TAROT_CARDS = [
         "notes": "Venus in Virgo; 10 degrees Virgo through 20 degrees Virgo."
       },
       "thoth": {
-        "display_name": "Nine of Disks",
+        "display_name": "Nine of Pentacles",
         "title": "Gain",
         "notes": "Thoth title: Gain. Venus in Virgo."
       }
@@ -2256,7 +2256,7 @@ window.RELPHI_TAROT_CARDS = [
     "card_type": "Pip",
     "arcana": "Minor",
     "suit": "Pentacles",
-    "thoth_suit": "Disks",
+    "thoth_suit": "Pentacles",
     "rank": "Ten",
     "element": "Earth",
     "polarity": "Passive",
@@ -2303,7 +2303,7 @@ window.RELPHI_TAROT_CARDS = [
         "notes": "Mercury in Virgo; 20 degrees Virgo through 30 degrees Virgo."
       },
       "thoth": {
-        "display_name": "Ten of Disks",
+        "display_name": "Ten of Pentacles",
         "title": "Wealth",
         "notes": "Thoth title: Wealth. Mercury in Virgo."
       }
@@ -3005,12 +3005,12 @@ window.RELPHI_TAROT_CARDS = [
     "stable_symbol_kind": "card"
   },
   {
-    "card_id": "knight_of_disks",
-    "name": "Knight of Disks",
+    "card_id": "knight_of_pentacles",
+    "name": "Knight of Pentacles",
     "card_type": "Court",
     "arcana": "Minor",
     "suit": "Pentacles",
-    "thoth_suit": "Disks",
+    "thoth_suit": "Pentacles",
     "rank": "Knight",
     "rws_rank": "King",
     "element": "Earth",
@@ -3053,21 +3053,21 @@ window.RELPHI_TAROT_CARDS = [
         "notes": "RWS practical equivalent shown as King of Pentacles; range: 20° Leo–20° Virgo."
       },
       "thoth": {
-        "display_name": "Knight of Disks",
+        "display_name": "Knight of Pentacles",
         "title": "Fire of Earth",
         "notes": "Thoth court formula: Fire of Earth. Range logic: 20° Leo–20° Virgo."
       }
     },
-    "stable_symbol_id": "knight_of_disks",
+    "stable_symbol_id": "knight_of_pentacles",
     "stable_symbol_kind": "card"
   },
   {
-    "card_id": "queen_of_disks",
-    "name": "Queen of Disks",
+    "card_id": "queen_of_pentacles",
+    "name": "Queen of Pentacles",
     "card_type": "Court",
     "arcana": "Minor",
     "suit": "Pentacles",
-    "thoth_suit": "Disks",
+    "thoth_suit": "Pentacles",
     "rank": "Queen",
     "rws_rank": "Queen",
     "element": "Earth",
@@ -3111,21 +3111,21 @@ window.RELPHI_TAROT_CARDS = [
         "notes": "RWS practical equivalent shown as Queen of Pentacles; range: 20° Sagittarius–20° Capricorn."
       },
       "thoth": {
-        "display_name": "Queen of Disks",
+        "display_name": "Queen of Pentacles",
         "title": "Water of Earth",
         "notes": "Thoth court formula: Water of Earth. Range logic: 20° Sagittarius–20° Capricorn."
       }
     },
-    "stable_symbol_id": "queen_of_disks",
+    "stable_symbol_id": "queen_of_pentacles",
     "stable_symbol_kind": "card"
   },
   {
-    "card_id": "prince_of_disks",
-    "name": "Prince of Disks",
+    "card_id": "prince_of_pentacles",
+    "name": "Prince of Pentacles",
     "card_type": "Court",
     "arcana": "Minor",
     "suit": "Pentacles",
-    "thoth_suit": "Disks",
+    "thoth_suit": "Pentacles",
     "rank": "Prince",
     "rws_rank": "Knight",
     "element": "Earth",
@@ -3168,21 +3168,21 @@ window.RELPHI_TAROT_CARDS = [
         "notes": "RWS practical equivalent shown as Knight of Pentacles; range: 20° Aries–20° Taurus."
       },
       "thoth": {
-        "display_name": "Prince of Disks",
+        "display_name": "Prince of Pentacles",
         "title": "Air of Earth",
         "notes": "Thoth court formula: Air of Earth. Range logic: 20° Aries–20° Taurus."
       }
     },
-    "stable_symbol_id": "prince_of_disks",
+    "stable_symbol_id": "prince_of_pentacles",
     "stable_symbol_kind": "card"
   },
   {
-    "card_id": "princess_of_disks",
-    "name": "Princess of Disks",
+    "card_id": "princess_of_pentacles",
+    "name": "Princess of Pentacles",
     "card_type": "Court",
     "arcana": "Minor",
     "suit": "Pentacles",
-    "thoth_suit": "Disks",
+    "thoth_suit": "Pentacles",
     "rank": "Princess",
     "rws_rank": "Page",
     "element": "Earth",
@@ -3228,12 +3228,12 @@ window.RELPHI_TAROT_CARDS = [
         "notes": "RWS practical equivalent shown as Page of Pentacles. In the Thoth date field, this Princess/Page has no solar-date zodiac attribution."
       },
       "thoth": {
-        "display_name": "Princess of Disks",
+        "display_name": "Princess of Pentacles",
         "title": "Earth of Earth",
         "notes": "Thoth court formula: Earth of Earth. Princesses have no solar-date zodiac attribution in the Thoth date field; read this as elemental presence, not a dated court range."
       }
     },
-    "stable_symbol_id": "princess_of_disks",
+    "stable_symbol_id": "princess_of_pentacles",
     "stable_symbol_kind": "card"
   },
   {
@@ -5746,3 +5746,23 @@ window.RELPHI_TAROT_CARDS = [
     }
   }
 ];
+
+// Canonical Earth court identities preserve the Golden Dawn court ranks used by the deck.
+// Accept the previous identifiers only when importing old links or persisted readings.
+window.RelphiTarotIdentity = Object.freeze((function(){
+  const aliases = Object.freeze({knight_of_disks:'knight_of_pentacles',queen_of_disks:'queen_of_pentacles',prince_of_disks:'prince_of_pentacles',princess_of_disks:'princess_of_pentacles'});
+  const canonicalId = id => typeof id === 'string' && Object.hasOwn(aliases,id) ? aliases[id] : id;
+  function migrateReferences(value) {
+    if (typeof value === 'string') return canonicalId(value);
+    if (Array.isArray(value)) return value.map(migrateReferences);
+    if (!value || typeof value !== 'object') return value;
+    const migrated=Object.create(null);
+    for (const [key,item] of Object.entries(value)) {
+      const canonical=canonicalId(key);
+      if (key!==canonical && Object.hasOwn(value,canonical)) continue;
+      migrated[canonical]=/notes|name|label|question/i.test(key)?item:migrateReferences(item);
+    }
+    return Object.fromEntries(Object.entries(migrated));
+  }
+  return {canonicalId,migrateReferences};
+})());

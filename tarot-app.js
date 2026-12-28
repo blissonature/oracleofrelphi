@@ -1,6 +1,7 @@
 (function () {
   const {longitudeToPlacement,zodiacSignedDelta,astronomyBodyForName,astronomyLongitude,calculatedMotionForBody,localSiderealDegrees,trueObliquityDegrees,ascendantLongitude,midheavenLongitude,wholeSignHouseNumber,normalizeSkyHouseSystem,skyHouseSystemLabel,forwardArc,interpZodiac,computedHouseCusps,houseFromCusps,resolveReadingSkyHouses,assignCalculatedHouses,calculateSkyWithAstronomy,calculateReadingSky,intlTimeZoneOffsetMs,dateFromLocalDateTimeInZone,localDateTimeValueInZone,localDateTimeInputValue} = window.RelphiSkyCalculation;
   const cards = Array.isArray(window.RELPHI_TAROT_CARDS) ? window.RELPHI_TAROT_CARDS : [];
+  const {canonicalId,migrateReferences}=window.RelphiTarotIdentity;
 
 
   const $ = (id) => document.getElementById(id);
@@ -128,9 +129,9 @@
     { id: 'knight_of_swords', start: 'Taurus', startDegree: 20, end: 'Gemini', endDegree: 20 },
     { id: 'queen_of_swords', start: 'Virgo', startDegree: 20, end: 'Libra', endDegree: 20 },
     { id: 'prince_of_swords', start: 'Capricorn', startDegree: 20, end: 'Aquarius', endDegree: 20 },
-    { id: 'knight_of_disks', start: 'Leo', startDegree: 20, end: 'Virgo', endDegree: 20 },
-    { id: 'queen_of_disks', start: 'Sagittarius', startDegree: 20, end: 'Capricorn', endDegree: 20 },
-    { id: 'prince_of_disks', start: 'Aries', startDegree: 20, end: 'Taurus', endDegree: 20 }
+    { id: 'knight_of_pentacles', start: 'Leo', startDegree: 20, end: 'Virgo', endDegree: 20 },
+    { id: 'queen_of_pentacles', start: 'Sagittarius', startDegree: 20, end: 'Capricorn', endDegree: 20 },
+    { id: 'prince_of_pentacles', start: 'Aries', startDegree: 20, end: 'Taurus', endDegree: 20 }
   ];
   const CELTIC_CROSS_POSITIONS = [
     { title: 'What covers', meaning: 'The matter as it stands.' },
@@ -336,6 +337,7 @@
   })();
   function relphiCardSenseEntry(card) {
     if(!card)return null;
+    if(card.suit==='Pentacles'&&card.card_type==='Court')return RELPHI_CARD_SENSE_DATA.cards.find(item=>item.card_id===card.card_id)||null;
     const candidates=[
       card.card_id,
       card.name,
@@ -375,6 +377,7 @@
   })();
   function lockedCardData(card) {
     if (!card) return null;
+    if(card.suit==='Pentacles'&&card.card_type==='Court')return LOCKED_INTERPRETATION_DATA.cards.find(item=>item.card_id===card.card_id)||null;
     const candidates = [];
     if (card.card_type === 'Court') {
       const suit = card.suit || (card.thoth_suit === 'Disks' ? 'Pentacles' : card.thoth_suit) || '';
@@ -511,7 +514,7 @@
   }
   const CUSTOM_CARD_ART_KEY = 'relphiCustomCardArtV1';
   function readCustomCardArtStore() {
-    try { const parsed = JSON.parse(localStorage.getItem(CUSTOM_CARD_ART_KEY) || '{}'); return parsed && typeof parsed === 'object' ? parsed : {}; }
+    try { const parsed = JSON.parse(localStorage.getItem(CUSTOM_CARD_ART_KEY) || '{}'); return parsed && typeof parsed === 'object' ? migrateReferences(parsed) : {}; }
     catch (error) { return {}; }
   }
   function writeCustomCardArtStore(store) {
@@ -629,11 +632,11 @@
     'eight_of_cups': 4.07, 'eight_of_pentacles': 2.1, 'eight_of_swords': 1.86, 'eight_of_wands': 1.86,
     'five_of_cups': 1.99, 'five_of_pentacles': 1.39, 'five_of_swords': 1.85, 'five_of_wands': 1.73,
     'four_of_cups': 2.33, 'four_of_pentacles': 2.31, 'four_of_swords': 2.21, 'judgement': 1.86,
-    'justice': 2.21, 'knight_of_cups': 1.99, 'knight_of_disks': 3.46, 'knight_of_swords': 3.03,
+    'justice': 2.21, 'knight_of_cups': 1.99, 'knight_of_pentacles': 3.46, 'knight_of_swords': 3.03,
     'knight_of_wands': 2.18, 'nine_of_cups': 3.14, 'nine_of_pentacles': 4.27, 'nine_of_swords': 1.63,
-    'nine_of_wands': 1.63, 'prince_of_cups': 2.54, 'prince_of_disks': 1.74, 'prince_of_swords': 2.2,
-    'prince_of_wands': 2.32, 'princess_of_cups': 2.32, 'princess_of_disks': 1.85, 'princess_of_swords': 1.5,
-    'princess_of_wands': 2.54, 'queen_of_cups': 2.44, 'queen_of_disks': 2.31, 'queen_of_swords': 2.18,
+    'nine_of_wands': 1.63, 'prince_of_cups': 2.54, 'prince_of_pentacles': 1.74, 'prince_of_swords': 2.2,
+    'prince_of_wands': 2.32, 'princess_of_cups': 2.32, 'princess_of_pentacles': 1.85, 'princess_of_swords': 1.5,
+    'princess_of_wands': 2.54, 'queen_of_cups': 2.44, 'queen_of_pentacles': 2.31, 'queen_of_swords': 2.18,
     'queen_of_wands': 2.33, 'seven_of_cups': 1.62, 'seven_of_pentacles': 2.44, 'seven_of_swords': 2.56,
     'seven_of_wands': 2.31, 'six_of_cups': 1.39, 'six_of_pentacles': 2.89, 'six_of_swords': 4.17,
     'six_of_wands': 3.03, 'strength': 1.97, 'temperance': 2.42, 'ten_of_cups': 2.54,
@@ -645,26 +648,7 @@
     'three_of_swords': 2.3, 'two_of_cups': 2.08, 'two_of_pentacles': 2.78, 'two_of_swords': 3.04,
     'two_of_wands': 2.79, 'wheel_of_fortune': 2.41
   };
-  function combineParallelTitles(left, right) {
-    if (!left || !right || left === right) return left || right || '';
-    const ofMatchLeft = left.match(/^(.+?) of (.+)$/);
-    const ofMatchRight = right.match(/^(.+?) of (.+)$/);
-    if (ofMatchLeft && ofMatchRight && ofMatchLeft[2] === ofMatchRight[2]) return `${ofMatchLeft[1]}/${ofMatchRight[1]} of ${ofMatchLeft[2]}`;
-    if (ofMatchLeft && ofMatchRight && ofMatchLeft[1] === ofMatchRight[1]) return `${ofMatchLeft[1]} of ${ofMatchLeft[2]}/${ofMatchRight[2]}`;
-    if (left === 'The High Priestess' && right === 'The Priestess') return 'The (High) Priestess';
-    if (left === 'The Priestess' && right === 'The High Priestess') return 'The (High) Priestess';
-    if (left.startsWith('The ') && right.startsWith('The ')) return `The ${left.slice(4)}/${right.slice(4)}`;
-    if (left === 'Wheel of Fortune' && right === 'Fortune') return '(Wheel of) Fortune';
-    if (left === 'Fortune' && right === 'Wheel of Fortune') return '(Wheel of) Fortune';
-    if (right.startsWith('The ') && left && !left.startsWith('The ')) return `${left}/${right}`;
-    return `${left}/${right}`;
-  }
-  function title(card) {
-    if (!card) return '';
-    const rwsName = card.systems?.golden_dawn_rws?.display_name || card.name || '';
-    const thothName = card.systems?.thoth?.display_name || card.name || '';
-    return combineParallelTitles(rwsName || card.name, thothName || card.name);
-  }
+  function title(card) { return window.RelphiTarotSearch.title(card); }
   function rwsTitle(card) {
     if (!card) return '';
     return card.systems?.golden_dawn_rws?.display_name || card.name || '';
@@ -689,7 +673,7 @@
     return layerInterpretationForOrientation(card, rowCardIsReversed(index));
   }
   function thothTitle(card) { return card?.systems?.thoth?.display_name || card?.name || ''; }
-  function cardById(id) { return cards.find(card => card.card_id === id) || null; }
+  function cardById(id) { return cards.find(card => card.card_id === canonicalId(id)) || null; }
   function cardByThothDisplay(name) { return cards.find(card => card.systems?.thoth?.display_name === name || card.name === name) || null; }
   function cardBySignMajor(sign) { return cards.find(card => card.card_type === 'Major' && card.astrology?.sign === sign) || null; }
   function cardByPlanetMajor(planet) {
@@ -748,13 +732,13 @@
   function swordSvg(label='Swords') {
     return glyphSvg(label, '<path d="M50 8 L58 60 L50 76 L42 60 Z"/><path d="M30 62 H70"/><path d="M50 62 V91"/><path d="M43 91 H57"/>', 'sword-svg');
   }
-  function suitDisplay(card) { return card?.suit === 'Pentacles' ? 'Pentacles/Disks' : (card?.suit || ''); }
+  function suitDisplay(card) { return card?.suit || ''; }
   function suitGlyph(card) {
     const suit = card?.suit || '';
     if (suit === 'Wands') return wandSvg('Wands');
     if (suit === 'Cups') return cupSvg('Cups');
     if (suit === 'Swords') return swordSvg('Swords');
-    if (suit === 'Pentacles') return pentacleSvg('Pentacles/Disks');
+    if (suit === 'Pentacles') return pentacleSvg('Pentacles');
     return '';
   }
   function cardGlyphItems(card) {
@@ -1069,6 +1053,7 @@
     return ids;
   }
   function restoreBoardSnapshot(snapshot) {
+    snapshot=migrateReferences(snapshot);
     if (Array.isArray(snapshot)) {
       state.shortList = snapshot.slice().filter(id => cardById(id));
       state.rowCardFaceDown=[];
@@ -2199,7 +2184,7 @@
     ['wands','Wands', card => card?.suit === 'Wands'],
     ['cups','Cups', card => card?.suit === 'Cups'],
     ['swords','Swords', card => card?.suit === 'Swords'],
-    ['pentacles','Pentacles / Disks', card => card?.suit === 'Pentacles']
+    ['pentacles','Pentacles', card => card?.suit === 'Pentacles']
   ];
 
   function splitCanonicalTagValue(value) {
@@ -2706,7 +2691,7 @@
   function placeCardInRow(cardId, targetIndex) {
     if(window.RelphiDrawingBoardFlow?.canDraw?.() === false)return;
     if (state.rowLayoutDesignMode) return;
-    cardId = String(cardId || '').trim();
+    cardId = canonicalId(String(cardId || '').trim());
     if (!cardById(cardId)) return;
     const next = state.shortList.slice();
     const reversals = rowCardReversalArray(next.length);
@@ -2726,7 +2711,7 @@
     return `<button class="card-position-art-sticker" type="button" data-position-card="${escapeHtml(card.card_id)}" data-position-index="${index}" title="${escapeHtml(title(card))} position sticker"><img src="${escapeHtml(rwsImagePath(card))}" alt="${escapeHtml(title(card))} position sticker art" loading="lazy"><span>${escapeHtml(title(card))}</span><b aria-hidden="true">×</b></button>`;
   }
   function setPositionStickerCard(cardId, targetIndex, options = {}) {
-    cardId = String(cardId || '').trim();
+    cardId = canonicalId(String(cardId || '').trim());
     if (!cardById(cardId)) return;
     const index = Math.max(0, Number(targetIndex) || 0);
     pushBoardUndo();
@@ -3836,7 +3821,7 @@
     const optionsOpen = !!(optionsWasOpen || state.cardRowSettingsOpen);
     const boardStatsHtml = !crowleyOpeningActive()&&items.length&&!rowCardFaceDownArray().some(Boolean) ? rowStatsHtml(items, selectedItems) : '';
     const boardHtml = `<div class="card-row-workspace" style="${cardRowWorkspaceStyle(displaySlots)}" aria-label="Pan-and-zoom Drawing Board workspace"><div class="card-row-workspace-toolbar"><label class="card-row-zoom-label" title="Zoom the board">Zoom <input id="rowZoom" type="range" min="${CARD_ROW_ZOOM_MIN}" max="${CARD_ROW_ZOOM_MAX}" step="0.01" value="${rowZoom}"><span id="rowZoomValue">${Math.round(rowZoom * 100)}%</span></label><button type="button" id="resetCardRowPan" title="Center the Drawing Board">Center</button><span class="card-row-pan-note">Drag the table background to pan. Position stickers appear only when you add a placeholder or type a sticker.</span></div><div class="short-list-row card-row-board" style="${cardRowBoardStyle(displaySlots)}" aria-label="Movable Drawing Board">${polarityAxesHtml()}${Array.from({ length: displaySlots }).map((_, i) => { const card = items[i]; const envelopeArt = rowEnvelopeArtFor(i); const panel = rowPositionPanelHtml(i, { force: !card }); if (card) { return rowCardEnvelopeHtml(card, i, panel); } return `<div class="card-row-item card-row-placeholder-item" data-row-index="${i}" data-row-placeholder="${i}" style="${cardRowItemStyle(i)}">${panel}<div class="card-row-drop-card${envelopeArt ? ' has-custom-envelope-art' : ''}" tabindex="0">${envelopeArt ? `<img src="${escapeHtml(envelopeArt)}" alt="Custom placeholder art for position ${i + 1}">` : '<span class="card-row-drop-card-inner">Position placeholder</span>'}</div></div>`; }).join('')}</div></div>${boardStatsHtml}`;
-    const moreOptionsHtml = `<details class="card-row-more-options card-row-settings-panel"><summary>More Board Options</summary><div class="card-row-tools card-row-composer"><label class="card-row-name-label">Name <input id="rowName" type="text" value="${escapeHtml(rowName)}" placeholder="Reading name"></label><label class="card-row-position-label">Position stickers <input id="rowPositionLabels" type="text" list="rowStickerPresetList" value="${escapeHtml(positionValue)}" placeholder="Type stickers, or choose a spread…"><datalist id="rowStickerPresetList">${STICKER_PRESETS.map(preset => `<option value="${escapeHtml(stickerPresetDisplay(preset))}">${escapeHtml(preset.labels.join(', '))}</option>`).join('')}</datalist></label><label class="card-row-draw-scope-label">Pack <select id="rowDrawScope">${option('full','Full Pack')}${option('shown','Shown cards')}${option('uhn','Universal Human Needs')}${option('majors','Majors')}${option('primordial-majors','Primordial Element Majors')}${option('planetary-majors','Planetary Majors')}${option('zodiac-majors','Zodiac Majors')}${option('aces','Aces')}${option('courts','Courts')}${option('pips','Pips')}${option('decans','Decan pips')}${option('wands','Wands')}${option('cups','Cups')}${option('swords','Swords')}${option('pentacles','Pentacles / Disks')}${option('tags','Keywords / Tags')}</select></label>${keywordSubpackHtml()}<label class="spread-toggle"><input id="rowAllowRepeats" type="checkbox" ${state.rowAllowRepeats ? 'checked' : ''}> Repeats</label><label class="spread-toggle"><input id="rowSnapEnabled" type="checkbox" ${state.rowSnapEnabled ? 'checked' : ''}> Align</label><label class="spread-toggle"><input id="rowRotationSnapEnabled" type="checkbox" ${state.rowRotationSnapEnabled ? 'checked' : ''}> Rotation snap</label><span class="card-row-snap-steppers"><button type="button" id="rowSnapGridMinus" aria-label="Smaller alignment snap">−</button><span id="rowSnapGridValue">${escapeHtml(rowSnapGrid().label)}</span><button type="button" id="rowSnapGridPlus" aria-label="Larger alignment snap">+</button><button type="button" id="rowRotationSnapMinus" aria-label="Smaller rotation snap">−</button><span id="rowRotationSnapValue">${rowRotationSnapDegrees()}°</span><button type="button" id="rowRotationSnapPlus" aria-label="Larger rotation snap">+</button></span><label class="card-row-color-label">Placeholder color <input id="rowEnvelopeColor" type="color" value="${escapeHtml(state.rowEnvelopeColor || '#f3f0ea')}"></label><label class="card-row-table-color-label">Table <input id="rowTableColor" type="color" value="${escapeHtml(state.rowTableColor || '#7d1f28')}"></label><button type="button" id="rowTableImageUpload">Upload table image</button><button type="button" id="rowTableImageReset" ${state.rowTableImage ? '' : 'disabled'}>Reset table</button><button type="button" id="resetCardRowLayout" ${displaySlots ? '' : 'disabled'}>Reset layout</button><button type="button" id="resetRowCardTransform" ${displaySlots ? '' : 'disabled'}>Reset selected card</button><button type="button" id="selectAllRow" ${items.length ? '' : 'disabled'}>Select all</button><button type="button" id="clearRowSelection" ${state.shortListSelection.length ? '' : 'disabled'}>Clear selection</button><button type="button" id="snapshotCardRowArrangement" ${displaySlots ? '' : 'disabled'}>Snapshot</button><button type="button" id="downloadRowHtml" ${items.length ? '' : 'disabled'}>Board with art</button><button type="button" id="downloadRowTextHtml" ${items.length ? '' : 'disabled'}>Text only</button><button type="button" id="downloadRowJson" ${items.length ? '' : 'disabled'}>Board data</button><button type="button" id="printCardRowImage" ${items.length ? '' : 'disabled'}>Image</button><label class="card-row-notes-label">Notes <textarea id="rowNotes" rows="1" placeholder="Board notes">${escapeHtml(rowNotes)}</textarea></label><input id="rowTableImageFile" type="file" accept="image/*" hidden></div></details>`;
+    const moreOptionsHtml = `<details class="card-row-more-options card-row-settings-panel"><summary>More Board Options</summary><div class="card-row-tools card-row-composer"><label class="card-row-name-label">Name <input id="rowName" type="text" value="${escapeHtml(rowName)}" placeholder="Reading name"></label><label class="card-row-position-label">Position stickers <input id="rowPositionLabels" type="text" list="rowStickerPresetList" value="${escapeHtml(positionValue)}" placeholder="Type stickers, or choose a spread…"><datalist id="rowStickerPresetList">${STICKER_PRESETS.map(preset => `<option value="${escapeHtml(stickerPresetDisplay(preset))}">${escapeHtml(preset.labels.join(', '))}</option>`).join('')}</datalist></label><label class="card-row-draw-scope-label">Pack <select id="rowDrawScope">${option('full','Full Pack')}${option('shown','Shown cards')}${option('uhn','Universal Human Needs')}${option('majors','Majors')}${option('primordial-majors','Primordial Element Majors')}${option('planetary-majors','Planetary Majors')}${option('zodiac-majors','Zodiac Majors')}${option('aces','Aces')}${option('courts','Courts')}${option('pips','Pips')}${option('decans','Decan pips')}${option('wands','Wands')}${option('cups','Cups')}${option('swords','Swords')}${option('pentacles','Pentacles')}${option('tags','Keywords / Tags')}</select></label>${keywordSubpackHtml()}<label class="spread-toggle"><input id="rowAllowRepeats" type="checkbox" ${state.rowAllowRepeats ? 'checked' : ''}> Repeats</label><label class="spread-toggle"><input id="rowSnapEnabled" type="checkbox" ${state.rowSnapEnabled ? 'checked' : ''}> Align</label><label class="spread-toggle"><input id="rowRotationSnapEnabled" type="checkbox" ${state.rowRotationSnapEnabled ? 'checked' : ''}> Rotation snap</label><span class="card-row-snap-steppers"><button type="button" id="rowSnapGridMinus" aria-label="Smaller alignment snap">−</button><span id="rowSnapGridValue">${escapeHtml(rowSnapGrid().label)}</span><button type="button" id="rowSnapGridPlus" aria-label="Larger alignment snap">+</button><button type="button" id="rowRotationSnapMinus" aria-label="Smaller rotation snap">−</button><span id="rowRotationSnapValue">${rowRotationSnapDegrees()}°</span><button type="button" id="rowRotationSnapPlus" aria-label="Larger rotation snap">+</button></span><label class="card-row-color-label">Placeholder color <input id="rowEnvelopeColor" type="color" value="${escapeHtml(state.rowEnvelopeColor || '#f3f0ea')}"></label><label class="card-row-table-color-label">Table <input id="rowTableColor" type="color" value="${escapeHtml(state.rowTableColor || '#7d1f28')}"></label><button type="button" id="rowTableImageUpload">Upload table image</button><button type="button" id="rowTableImageReset" ${state.rowTableImage ? '' : 'disabled'}>Reset table</button><button type="button" id="resetCardRowLayout" ${displaySlots ? '' : 'disabled'}>Reset layout</button><button type="button" id="resetRowCardTransform" ${displaySlots ? '' : 'disabled'}>Reset selected card</button><button type="button" id="selectAllRow" ${items.length ? '' : 'disabled'}>Select all</button><button type="button" id="clearRowSelection" ${state.shortListSelection.length ? '' : 'disabled'}>Clear selection</button><button type="button" id="snapshotCardRowArrangement" ${displaySlots ? '' : 'disabled'}>Snapshot</button><button type="button" id="downloadRowHtml" ${items.length ? '' : 'disabled'}>Board with art</button><button type="button" id="downloadRowTextHtml" ${items.length ? '' : 'disabled'}>Text only</button><button type="button" id="downloadRowJson" ${items.length ? '' : 'disabled'}>Board data</button><button type="button" id="printCardRowImage" ${items.length ? '' : 'disabled'}>Image</button><label class="card-row-notes-label">Notes <textarea id="rowNotes" rows="1" placeholder="Board notes">${escapeHtml(rowNotes)}</textarea></label><input id="rowTableImageFile" type="file" accept="image/*" hidden></div></details>`;
     wrap.innerHTML = `<details class="short-list-drawer card-row-drawing-board"><summary><strong>Drawing Board <span class="card-row-count">${items.length}</span></strong></summary><div class="drawing-board-board-mode" aria-label="Free Draw"><div class="drawing-board-top-actions" aria-label="Board actions"><button type="button" id="drawRandomRowCard" title="Draw random card" aria-label="Draw random card">Draw</button><button type="button" id="undoShortList" class="board-history-icon" ${state.shortListUndo.length ? '' : 'disabled'} title="Undo" aria-label="Undo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7 4 12l5 5"></path><path d="M4 12h9a7 7 0 0 1 7 7"></path></svg></button><button type="button" id="redoShortList" class="board-history-icon" ${state.shortListRedo.length ? '' : 'disabled'} title="Redo" aria-label="Redo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="m15 7 5 5-5 5"></path><path d="M20 12h-9a7 7 0 0 0-7 7"></path></svg></button><button type="button" id="clearShortListCardsOnly" ${items.length ? '' : 'disabled'} title="Remove drawn cards and keep the spread positions" aria-label="Clear cards and keep spread positions">Clear Cards</button></div><span class="short-list-actions card-row-icon-toolbar card-row-action-staging" aria-label="Drawing Board staging controls" hidden><button type="button" id="addCardPlaceholder" title="Add placeholder" aria-label="Add placeholder">Add placeholder</button><label class="quick-reversal-toggle" title="Allow reversed cards in future draws"><input id="rowAllowReversalsQuick" type="checkbox" ${state.rowAllowReversals ? 'checked' : ''}> Reversals</label><button type="button" id="clearShortList" ${displaySlots ? '' : 'disabled'} title="Clear board" aria-label="Clear Drawing Board">Clear</button></span>${moreOptionsHtml}${boardHtml}</div></details>`;
     // The method owns its guide; native board re-renders replace only board chrome.
     if (retainedOpeningGuide) wrap.querySelector('.card-row-workspace')?.before(retainedOpeningGuide);
@@ -4377,7 +4362,7 @@
       Wands: { label: 'Cancer 0° through Virgo 30°', startSign: 'Cancer', startDegree: 0, endSign: 'Virgo', endDegree: 30, note: 'Ace of Wands and Princess/Page of Wands share the Cancer–Leo–Virgo quadrant.' },
       Cups: { label: 'Libra 0° through Sagittarius 30°', startSign: 'Libra', startDegree: 0, endSign: 'Sagittarius', endDegree: 30, note: 'Ace of Cups and Princess/Page of Cups share the Libra–Scorpio–Sagittarius quadrant.' },
       Swords: { label: 'Capricorn 0° through Pisces 30°', startSign: 'Capricorn', startDegree: 0, endSign: 'Pisces', endDegree: 30, note: 'Ace of Swords and Princess/Page of Swords share the Capricorn–Aquarius–Pisces quadrant.' },
-      Pentacles: { label: 'Aries 0° through Gemini 30°', startSign: 'Aries', startDegree: 0, endSign: 'Gemini', endDegree: 30, note: 'Ace of Disks/Pentacles and Princess/Page of Disks/Pentacles share the Aries–Taurus–Gemini quadrant.' }
+      Pentacles: { label: 'Aries 0° through Gemini 30°', startSign: 'Aries', startDegree: 0, endSign: 'Gemini', endDegree: 30, note: 'Ace of Pentacles and Princess/Page of Pentacles share the Aries–Taurus–Gemini quadrant.' }
     }[s] || null;
   }
   function acePrincessRangeForCard(card) {
@@ -4395,7 +4380,7 @@
   function subline(card) {
     const parts = [];
     if (card.card_type) parts.push(card.card_type);
-    if (card.suit) parts.push(card.suit === 'Pentacles' ? 'Pentacles / Disks' : card.suit);
+    if (card.suit) parts.push(card.suit);
     if (card.element) parts.push(card.element);
     if (isPrincessCourt(card)) parts.push('no solar-date range');
     else if (card.astrology?.sign) parts.push(card.astrology.sign);
@@ -4404,7 +4389,7 @@
     return parts.filter(Boolean).join(' · ');
   }
   function selectCard(id) {
-    state.selected = cards.find(card => card.card_id === id) || null;
+    state.selected = cardById(id);
     renderBrowse();
   }
   function field(label, value) {
@@ -5117,7 +5102,7 @@
       return true;
     },
     openingKeyDeck(significatorCardId) {
-      const id=String(significatorCardId||'').trim();
+      const id=canonicalId(String(significatorCardId||'').trim());
       const pool=rowDrawPool('full',{ignoreUsed:true});
       if(!id||!pool.some(card=>card.card_id===id))return null;
       // One shuffle establishes the deck order for Operation I. Cutting must
@@ -5263,7 +5248,7 @@
     },
     addCardToBoard(cardId, scope = 'full') {
       if(crowleyOpeningActive() || window.RelphiDrawingBoardFlow?.canDraw?.() === false)return false;
-      const id=String(cardId || '').trim();
+      const id=canonicalId(String(cardId || '').trim());
       if (!cardById(id)) return false;
       if (!rowDrawPool(scope || 'full',{ignoreUsed:true}).some(card=>card.card_id===id)) return false;
       if (!state.rowAllowRepeats && state.shortList.includes(id)) return false;
@@ -5761,7 +5746,7 @@
     const genericThemeTags = new Set(['sign','planet','major','minor','pip','court','ace','zodiac','decan','ruler','card']);
     items.forEach(item => {
       const c = item.card || item;
-      inc('suits', c.suit === 'Pentacles' ? 'Pentacles / Disks' : c.suit);
+      inc('suits', c.suit);
       inc('ranks', rankKey(c));
       inc('elements', c.element);
       (c.astrology?.sign || '').split(',').map(s => s.trim()).forEach(s => inc('signs', s));
@@ -10639,7 +10624,7 @@ ${notes || ''}`;
 
   function applyHistory(snapshot) {
     state.suppressHistory = true;
-    state.linkedCardId = snapshot?.linkedCardId || null;
+    state.linkedCardId = canonicalId(snapshot?.linkedCardId) || null;
     if ($('bookSearch')) state.selected = state.linkedCardId ? cardById(state.linkedCardId) : null;
     const mode = snapshot?.mode || 'idle';
     if (mode === 'all') { state.mode = 'all'; state.query = ''; $('oracleCommand').value = ''; showPanel('browsePanel'); setVisible('visibilityPanel', false); renderBrowse(); }
