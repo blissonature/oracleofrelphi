@@ -174,9 +174,9 @@ function placementMarkup(hit,{includeSky=true}={}){
   const p=placementParts(hit);
   return (includeSky&&p.sky?p.sky+' · ':'')+p.body+(p.sign?' · '+p.sign+' '+esc(p.coordinate):'')+(p.badge?' · '+p.badge:'');
 }
-function placementTileMarkup(hit,{includeSky=true}={}){
+function placementTileMarkup(hit,{includeSky=true,includeSign=true,includeHouse=true,referent=''}={}){
   const p=placementParts(hit);
-  return '<span class="book-sky-placement-body">'+p.body+'</span><span class="book-sky-placement-coordinate">'+p.sign+' '+esc(p.coordinate)+' '+p.badge+'</span>'+(includeSky&&p.sky?'<small class="book-sky-placement-sky">'+p.sky+'</small>':'');
+  return '<span class="book-sky-placement-body">'+(referent?'<strong class="book-sky-placement-name">'+p.body+'</strong><span class="book-sky-placement-meaning"> represents '+esc(referent)+'.</span>':p.body)+'</span><span class="book-sky-placement-coordinate">'+[includeSign?p.sign:'',esc(p.coordinate),includeHouse?p.badge:''].filter(Boolean).join(' ')+'</span>'+(includeSky&&p.sky?'<small class="book-sky-placement-sky">'+p.sky+'</small>':'');
 }
 function evidenceMarkup(hit){
   if(hit.aspect)return placementMarkup(hit.left)+' · '+(window.RelphiGlyphComponent?.inlineMarkup(hit.aspect,22)||'')+esc(hit.aspect)+' · '+placementMarkup(hit.right);

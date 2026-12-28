@@ -26,7 +26,7 @@
 .book-symbol-tile .book-tarot-thumb{width:25px;height:43px;object-fit:contain}
 #bookCatalog .book-index--collections{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:5rem}
 #bookCatalog .book-index--collections>.relphi-building-tile{grid-column:auto;grid-row:auto}
-#bookCatalog .book-symbol-tile:has(.book-activation-slot:not(:empty)){grid-template-columns:30px minmax(0,1fr) auto}
+#bookCatalog .book-symbol-tile:not(.book-tarot-tile):has(.book-activation-slot:not(:empty)){grid-template-columns:30px minmax(0,1fr) auto}
 .book-activation-slot:empty{display:none}
 .book-activation-slot .relphi-connected-sky-mark{position:static}
 .book-entry h2 .relphi-house-medallion{--house-medallion-size:28px}
@@ -37,6 +37,11 @@
  #bookCatalog .book-index--focused>.relphi-building-tile{display:none}
  #bookCatalog .book-index:not(.book-index--focused)>.relphi-building-palette{display:none}
 }
+/* The Tarot collection is an art gallery, not a text-based symbol palette. */
+#bookCatalog .book-index>.book-tarot-palette{grid-template-columns:repeat(auto-fill,minmax(min(100%,76px),1fr));grid-auto-rows:auto;gap:.5rem}
+#bookCatalog .book-tarot-palette>.book-tarot-tile{display:block;position:relative;padding:0;border:0;border-radius:3px;background:transparent;height:auto;align-self:start}
+#bookCatalog .book-tarot-palette .book-tarot-thumb{display:block;width:100%;height:auto;aspect-ratio:60/103;object-fit:contain;border-radius:3px}
+.book-tarot-tile>.book-activation-slot{position:absolute;right:.2rem;top:.2rem;pointer-events:none}
 .book-catalog h2{margin:var(--relphi-space-5) 0 var(--relphi-space-4)}
 .book-entry h2{display:flex;align-items:center;gap:var(--relphi-space-3)}
 .book-entry>p{line-height:1.55}
@@ -105,18 +110,28 @@
 .book-decan-ingredients a{display:inline-flex;align-items:center;gap:.35rem;font-weight:750;color:var(--relphi-board-red-dark)}
 .book-decan-art{display:block;flex:0 0 auto}
 .book-decan-art img{display:block;width:78px;height:auto;max-height:134px;object-fit:contain;border-radius:3px}
-/* One shared placement list for all reference entries, grouped by sky. */
+/* One shared placement list for all reference entries: sky, house, sign, placement. */
 .book-sky-handoff-hint{font-size:.8rem;color:var(--relphi-board-muted);margin:-.2rem 0 .6rem}
 .book-sky-groups{display:grid;gap:var(--relphi-space-4);min-width:0}
 .book-sky-group{border:1px solid var(--relphi-board-line);border-radius:var(--relphi-radius-md);min-width:0;overflow:hidden;background:var(--relphi-board-paper)}
 .book-sky-group h4{font-size:.86rem;margin:0;padding:.55rem .7rem;background:var(--relphi-board-soft);overflow-wrap:anywhere}
+.book-sky-house{min-width:0;border-top:1px solid var(--relphi-board-line)}
+.book-sky-house h5{display:flex;align-items:center;flex-wrap:wrap;gap:.3rem;margin:0;padding:.55rem .7rem;font-size:.88rem;font-weight:750}
+.book-sky-house h5 .relphi-house-medallion{--house-medallion-size:24px}
+.book-sky-sign h6{margin:0;padding:.3rem .7rem .45rem;font-size:.82rem;font-weight:400;line-height:1.45;color:var(--relphi-board-muted)}
+.book-sky-sign h6 strong{color:var(--relphi-board-ink)}
+.book-sky-sign h6 [data-relphi-inline-glyph]{vertical-align:middle;margin-inline-end:.25rem}
+.book-sky-sign+.book-sky-sign{border-top:1px solid var(--relphi-board-line)}
 .book-sky-hits{display:grid;min-width:0}
 .book-sky-hit{min-width:0;padding:0 .7rem;border-top:1px solid var(--relphi-board-line)}
 .book-sky-placement-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content) .4rem;align-items:center;gap:.25rem .5rem;min-height:44px;padding:.4rem 0;min-width:0}
 .book-sky-chevron{width:.36rem;height:.36rem;border-top:1.5px solid currentColor;border-right:1.5px solid currentColor;transform:rotate(45deg);color:var(--relphi-board-muted)}
 .book-sky-placement-body,.book-sky-placement-coordinate{display:flex;align-items:center;gap:.25rem;min-width:0;font-weight:750;overflow-wrap:anywhere}
+.book-sky-placement-body:has(.book-sky-placement-name){display:block;line-height:1.45}
+.book-sky-placement-name{font-weight:750}
+.book-sky-placement-name [data-relphi-inline-glyph]{vertical-align:middle;margin-inline-end:.25rem}
+.book-sky-placement-meaning{font-weight:400;color:var(--relphi-board-muted)}
 .book-sky-placement-coordinate{font-size:.84rem;color:var(--relphi-board-muted);flex-wrap:wrap;font-variant-numeric:tabular-nums}
-.book-sky-hit-referent{display:block;margin:0 0 .55rem;color:var(--relphi-board-muted);font-size:.8rem}
 .book-sky-chart-link{color:var(--relphi-board-ink);text-decoration:none;font-size:.88rem}
 .book-sky-chart-link:hover,.book-sky-chart-link:focus-visible{color:var(--relphi-board-red-dark)}
 .book-sky-card-hits{font-size:.8rem;margin:0 0 .5rem;color:var(--relphi-board-muted)}

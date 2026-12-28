@@ -10,7 +10,8 @@ function tileGlyph(n){
  return glyph(n,30);
 }
 function cardFor(n){return n.group==='tarot'?n.key:n.group==='decan'?C.related(n.id).find(r=>r.id.startsWith('tarot:'))?.id.slice(6):''}
-function items(list){return list.map(n=>{
+function items(list,{artOnly=false}={}){return list.map(n=>{
+ if(artOnly&&n.group==='tarot')return '<a href="'+e(C.href(n.id))+'" aria-label="'+e(n.name)+'" class="book-symbol-tile book-tarot-tile">'+C.tarotThumb(n,86,148)+'<span class="book-activation-slot" data-book-card="'+e(n.key)+'"></span></a>';
  const description=n.group==='planet'?cap(V.planetShort[n.key]||V.placement[n.key]):n.group==='tarot'?'':n.summary;
  const card=cardFor(n);
  return '<a href="'+e(C.href(n.id))+'" aria-label="'+e(n.name)+'" class="book-symbol-tile"><span class="relphi-building-symbol">'+tileGlyph(n)+'</span><span class="relphi-building-copy"><strong class="relphi-building-value">'+e(n.name)+'</strong>'+(description?'<small>'+e(description)+'</small>':'')+'</span>'+(card?'<span class="book-activation-slot" data-book-card="'+e(card)+'"></span>':'')+'</a>';
@@ -18,8 +19,8 @@ function items(list){return list.map(n=>{
 function browserMarkup(found,scope,query){
  const cats=Object.entries(C.groups).map(([k,v],i)=>'<a class="relphi-building-tile" style="--building-col:'+((i%2)+1)+';--building-row:'+(Math.floor(i/2)+1)+'" href="'+e(C.bookHref({collection:k,...query&&{q:query}}))+'" '+(scope===k?'aria-current="page"':'')+'><span class="relphi-building-category-copy"><strong>'+e(v)+'</strong><small>'+e(categoryCopy[k])+'</small></span><span aria-hidden="true"></span>'+chevron+'</a>').join('');
  if(!scope&&!query)return '<div class="book-index relphi-building-grid book-index--collections">'+cats+'</div>';
- const palette=scope?items(found):C.grouped(found).map(g=>'<h3 class="book-palette-heading">'+e(g.label)+'</h3>'+items(g.items)).join('');
- return '<div class="book-index relphi-building-grid'+(scope||query?' book-index--focused':'')+'">'+cats+'<section class="book-symbol-list relphi-building-palette" aria-label="'+e(scope?C.groups[scope]:'All symbols')+'">'+(palette||'<p class="book-palette-empty">No matching symbols.</p>')+'</section></div>';
+ const palette=scope?items(found,{artOnly:scope==='tarot'}):C.grouped(found).map(g=>'<h3 class="book-palette-heading">'+e(g.label)+'</h3>'+items(g.items)).join('');
+ return '<div class="book-index relphi-building-grid'+(scope||query?' book-index--focused':'')+'">'+cats+'<section class="book-symbol-list relphi-building-palette'+(scope==='tarot'?' book-tarot-palette':'')+'" aria-label="'+e(scope?C.groups[scope]:'All symbols')+'">'+(palette||'<p class="book-palette-empty">No matching symbols.</p>')+'</section></div>';
 }
 // Full entries reuse the shared reference sources rather than a parallel symbol database.
 const R=window.RELPHI_SYMBOLIC_REFERENCE,L=window.RELPHI_LOCKED_INTERPRETATIONS?.ingredient_definitions||{},V=window.RelphiPlacementVocab;
@@ -111,12 +112,27 @@ function refreshSkyEvidence(){
   });
   const count=[...groups.values()].reduce((sum,g)=>sum+g.placements.size,0);
   section.innerHTML='<h3>Sky Connector · '+count+' '+(count===1?'placement':'placements')+'</h3><p class="book-sky-handoff-hint">Select a placement for aspects in Sky Chart.</p><div class="book-sky-groups">'+[...groups.entries()].sort((a,b)=>a[0]-b[0]).map(([index,group])=>{
-   return '<section class="book-sky-group" data-sky-index="'+e(index)+'"><h4>'+e(group.name)+'</h4><div class="book-sky-hits">'+[...group.placements.values()].map(({placement:p,evidence})=>{
-    const url=connector.skyChartHref(p),direct=evidence.find(hit=>!hit.cardName);
-    const related=evidence.filter(hit=>hit.cardName);
-    const notes=related.length?'<details class="book-sky-card-hits"><summary>Card correspondences · '+new Set(related.map(hit=>hit.cardName)).size+'</summary><ul>'+related.map(hit=>'<li>'+e(hit.cardName)+' — '+e(hit.detail)+'</li>').join('')+'</ul></details>':'';
-    return '<article class="book-sky-hit"><a class="book-sky-placement-row book-sky-chart-link" title="Open placement in Sky Chart" target="_blank" rel="noopener" href="'+e(url)+'">'+connector.placementTileMarkup(p,{includeSky:false})+'<span class="book-sky-chevron" aria-hidden="true"></span></a>'+(n?.group==='decan'&&direct?.detail?'<small class="book-sky-hit-referent">'+e(direct.detail)+'</small>':'')+notes+'</article>';
-   }).join('')+'</div></section>';
+   const houses=new Map();
+   for(const item of group.placements.values()){
+    const p=item.placement,h=Number(p.house),house=Number.isInteger(h)&&h>=1&&h<=12?h:0,sign=p.sign||'';
+    if(!houses.has(house))houses.set(house,new Map());
+    const signs=houses.get(house);
+    if(!signs.has(sign))signs.set(sign,[]);
+    signs.get(sign).push(item);
+   }
+   const houseMarkup=[...houses.entries()].sort(([a],[b])=>(a||13)-(b||13)).map(([house,signs])=>{
+    const medallion=house?window.RelphiHouseMedallion?.create(house)?.outerHTML||e(house):'';
+    const houseHeading=house?'House '+medallion+(V.house[house]?' · '+e(cap(V.house[house])):''):'House unavailable';
+    return '<section class="book-sky-house" data-house="'+house+'"><h5>'+houseHeading+'</h5>'+[...signs.entries()].map(([sign,placements])=>{
+     const signMeaning=V.sign[sign],signHeading=sign?glyph(C.get('sign:'+sign.toLowerCase()),22)+'<strong>'+e(sign)+'</strong>'+(signMeaning?' emphasizes '+e(signMeaning)+'.':''):'Sign unavailable';
+     return '<section class="book-sky-sign"><h6>'+signHeading+'</h6><div class="book-sky-hits">'+placements.map(({placement:p,evidence})=>{
+      const url=connector.skyChartHref(p),related=evidence.filter(hit=>hit.cardName);
+      const notes=related.length?'<details class="book-sky-card-hits"><summary>Card correspondences · '+new Set(related.map(hit=>hit.cardName)).size+'</summary><ul>'+related.map(hit=>'<li>'+e(hit.cardName)+' — '+e(hit.detail)+'</li>').join('')+'</ul></details>':'';
+      return '<article class="book-sky-hit"><a class="book-sky-placement-row book-sky-chart-link" title="Open placement in Sky Chart" target="_blank" rel="noopener" href="'+e(url)+'">'+connector.placementTileMarkup(p,{includeSky:false,includeSign:false,includeHouse:false,referent:V.placementReferent(p.p||p.planet)})+'<span class="book-sky-chevron" aria-hidden="true"></span></a>'+notes+'</article>';
+     }).join('')+'</div></section>';
+    }).join('')+'</section>';
+   }).join('');
+   return '<section class="book-sky-group" data-sky-index="'+e(index)+'"><h4>'+e(group.name)+'</h4>'+houseMarkup+'</section>';
   }).join('')+'</div>';
  }
  (out.querySelector('.book-entry')||out).append(section);

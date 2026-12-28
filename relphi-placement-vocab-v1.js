@@ -63,11 +63,16 @@ const ASPECT_REFERENTS={
 const ELEMENT_REFERENTS=Object.freeze({Fire:'action and desire',Water:'feeling and attachment',Air:'thought and language',Earth:'material resources'});
 const leads=Object.freeze({sign:' is in ',house:' in '});
 const capitalizeStart=value=>String(value||'').replace(/[A-Za-z]/,letter=>letter.toUpperCase());
+function placementReferent(placement){
+ const key=String(placement||'').trim().toLowerCase().replace(/[\s_]+/g,'-');
+ const canonical={ascendant:'asc',rising:'asc',descendant:'dsc',midheaven:'mc','medium-coeli':'mc','imum-coeli':'ic',antivertex:'anti-vertex',avx:'anti-vertex'}[key]||key;
+ return PLACEMENT_REFERENTS[canonical]||'';
+}
 function phrase(placement,sign,house){
- const p=PLACEMENT_REFERENTS[String(placement||'').toLowerCase()]||String(placement||'').toLowerCase();
+ const p=placementReferent(placement)||String(placement||'').toLowerCase();
  const z=SIGN_REFERENTS[sign]||'zodiacal setting';
  const h=house?(HOUSE_MENU_DESCRIPTIONS[Number(house)]||'life area'):'';
  return capitalizeStart(p)+leads.sign+z+(h?leads.house+h:'')+'.';
 }
-window.RelphiPlacementVocab=Object.freeze({placement:Object.freeze(PLACEMENT_REFERENTS),planetShort:PLANET_SHORT,sign:Object.freeze(SIGN_REFERENTS),house:Object.freeze(HOUSE_MENU_DESCRIPTIONS),aspect:Object.freeze(ASPECT_REFERENTS),element:ELEMENT_REFERENTS,leads,capitalizeStart,phrase});
+window.RelphiPlacementVocab=Object.freeze({placement:Object.freeze(PLACEMENT_REFERENTS),planetShort:PLANET_SHORT,sign:Object.freeze(SIGN_REFERENTS),house:Object.freeze(HOUSE_MENU_DESCRIPTIONS),aspect:Object.freeze(ASPECT_REFERENTS),element:ELEMENT_REFERENTS,leads,capitalizeStart,placementReferent,phrase});
 })();

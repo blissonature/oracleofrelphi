@@ -35,6 +35,13 @@ for(const width of [1280,390,320]){
  await page.locator('#bookCollections').selectOption('tarot');
  await page.locator('.book-symbol-tile').first().waitFor();
  assert.equal(await page.locator('.book-symbol-tile').count(),78);
+ const tarotGallery=page.locator('.book-tarot-palette');
+ assert.equal(await tarotGallery.innerText(),'','Tarot collection is card art only');
+ assert.equal(await tarotGallery.locator('img.book-tarot-thumb').count(),78);
+ assert.equal(await tarotGallery.locator('.book-tarot-tile[aria-label]').count(),78);
+ assert.ok(await tarotGallery.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Tarot gallery overflow');
+ const artBounds=await tarotGallery.locator('.book-tarot-tile').evaluateAll(tiles=>tiles.slice(0,2).map(t=>{const r=t.getBoundingClientRect();return {top:r.top,width:r.width}}));
+ assert.ok(Math.abs(artBounds[0].top-artBounds[1].top)<2&&artBounds[0].width<130,'gallery should fit multiple thumbnails per row');
  const majorOrder=['the_fool','the_magician','the_high_priestess','the_empress','the_emperor','the_hierophant','the_lovers','the_chariot','strength','the_hermit','wheel_of_fortune','justice','the_hanged_man','death','temperance','the_devil','the_tower','the_star','the_moon','the_sun','judgement','the_world'];
  const suitOrder=['wands','cups','swords','pentacles'];
  const rankOrder=['ace','two','three','four','five','six','seven','eight','nine','ten','princess','prince','queen','knight'];
@@ -202,6 +209,8 @@ for(const width of [1280,390,320]){
  await page.locator('.book-symbol-tile .relphi-connected-sky-mark').first().waitFor();
  assert.ok(await page.locator('.book-symbol-tile .relphi-connected-sky-mark').count()>0,'Tarot palette uses same decan markers');
  assert.equal(await page.locator('.book-symbol-tile [data-connected-sky-card="four_of_wands"] .sky-configuration-count-chip').innerText(),'×3');
+ assert.equal(await page.locator('.book-tarot-tile .relphi-building-copy').count(),0);
+ assert.ok(await page.locator('.book-tarot-tile [data-connected-sky-card="four_of_wands"]').evaluate(mark=>{const r=mark.getBoundingClientRect(),tile=mark.closest('.book-tarot-tile').getBoundingClientRect();return r.left>=tile.left&&r.right<=tile.right&&r.bottom<=tile.bottom}),'marker must fit art thumbnail');
  await page.locator('#menuButton').waitFor();await page.locator('#menuButton').click();await page.locator('#relphiUniversalSearch').fill('Jupiter');
  const result=page.locator('[data-relphi-nav-results] a').filter({hasText:/^Jupiter$/}).first();await result.waitFor();
  assert.equal(await result.getAttribute('target'),'_blank');
@@ -314,7 +323,28 @@ for(const width of [1280,390,320]){
  assert.equal(await boardMark.locator('.sky-configuration-count-chip').count(),0);
  assert.ok(Math.abs(await boardMark.evaluate(el=>el.closest('.or-card').getBoundingClientRect().right-el.querySelector('svg').getBoundingClientRect().right)-boardWheelRight)<1,'board wheel shifts when count disappears');
  await summaryMark.locator('.sky-configuration-count-chip').waitFor({state:'detached'});
- console.log('Passed: catalog, correspondences, three skies, independent results, new tab, legacy Tarot, home, board at '+width);
+ // The user's example: two placements in a single house and sign.
+ await page.evaluate(()=>{
+  localStorage.setItem('relphiSkyLibraryV1',JSON.stringify([{id:'grouped',name:'Grouped sky',placements:{Ascendant:{name:'Ascendant',longitude:60},Saturn:{name:'Saturn',longitude:8.22},Neptune:{name:'Neptune',longitude:1.68}}}]));
+  localStorage.setItem('relphiDrawingBoardSkyConnectorV1',JSON.stringify({enabled:true,source:'saved',skyIds:['grouped'],savedSkyId:'grouped',houseSystem:'whole-sign'}));
+ });
+ await page.goto(base+'tarot.html?entry=decan%3Aaries-1',{waitUntil:'domcontentloaded'});
+ const grouped=page.locator('.book-sky-evidence');
+ await grouped.locator('.book-sky-hit').first().waitFor();
+ assert.equal(await grouped.locator('.book-sky-group').count(),1);
+ assert.equal(await grouped.locator('.book-sky-house').count(),1);
+ assert.equal(await grouped.locator('.book-sky-house[data-house="11"] .relphi-house-medallion[data-house="11"]').count(),1);
+ assert.equal(await grouped.locator('.book-sky-sign').count(),1);
+ assert.equal(await grouped.locator('.book-sky-hit').count(),2);
+ assert.match(await grouped.locator('.book-sky-house h5').innerText(),/Friends, groups, hopes/);
+ assert.match(await grouped.locator('.book-sky-sign h6').innerText(),/Aries emphasizes initiative, directness, courage, impulse, and beginning\./);
+ assert.deepEqual((await grouped.locator('.book-sky-placement-name').allTextContents()).map(t=>t.trim()).sort(),['Neptune','Saturn']);
+ assert.deepEqual((await grouped.locator('.book-sky-placement-meaning').allTextContents()).map(t=>t.trim()).sort(),['represents imagination, ideals, permeability, and surrender.','represents structure, limits, responsibility, and time.']);
+ assert.deepEqual(await grouped.locator('.book-sky-chart-link').evaluateAll(links=>links.map(a=>new URL(a.href).searchParams.get('focusPlacement')).sort()),['Neptune','Saturn']);
+ assert.equal(await grouped.locator('.book-sky-hit .relphi-house-medallion').count(),0);
+ assert.equal(await grouped.locator('.book-sky-hit .book-sky-placement-coordinate').evaluateAll(rows=>rows.every(r=>/^\d+°\d+′$/.test(r.textContent.trim()))),true);
+ assert.ok(await grouped.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'grouped placements overflow');
+ console.log('Passed: catalog, art-only collection, consolidated placement groups, correspondences, three skies, independent results, new tab, legacy Tarot, home, board at '+width);
  await context.close();
 }
 assert.deepEqual(errors,[]);
