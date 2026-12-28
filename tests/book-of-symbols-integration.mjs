@@ -163,6 +163,12 @@ for(const width of [1280,390,320]){
  await page.locator('.book-symbol-tile').first().waitFor();
  assert.equal(await page.locator('.book-symbol-tile').count(),36);
  assert.ok(await page.locator('.book-symbol-tile .relphi-connected-sky-mark').count()>0,'connected decans marked before opening card');
+ const multiMark=page.locator('.book-symbol-tile [data-connected-sky-card="four_of_wands"]');
+ const oneMark=page.locator('.book-symbol-tile [data-connected-sky-card="seven_of_wands"]');
+ assert.equal(await multiMark.locator('.sky-configuration-count-chip').innerText(),'×3');
+ assert.equal(await oneMark.locator('.sky-configuration-count-chip').count(),0);
+ assert.equal(await multiMark.getAttribute('aria-label'),'3 connected sky activations');
+ assert.ok(await multiMark.evaluate(el=>{const r=el.getBoundingClientRect(),tile=el.closest('.book-symbol-tile').getBoundingClientRect();return r.left>=tile.left&&r.right<=tile.right&&r.bottom<=tile.bottom}),'multiplier must fit its tile');
  const marked=page.locator('.book-symbol-tile').filter({has:page.locator('.relphi-connected-sky-mark')}).first();
  await marked.click();
  await page.locator('.book-sky-evidence [data-relphi-inline-glyph]').first().waitFor();
@@ -184,6 +190,7 @@ for(const width of [1280,390,320]){
  await page.locator('#bookCollections').selectOption('tarot');
  await page.locator('.book-symbol-tile .relphi-connected-sky-mark').first().waitFor();
  assert.ok(await page.locator('.book-symbol-tile .relphi-connected-sky-mark').count()>0,'Tarot palette uses same decan markers');
+ assert.equal(await page.locator('.book-symbol-tile [data-connected-sky-card="four_of_wands"] .sky-configuration-count-chip').innerText(),'×3');
  await page.locator('#menuButton').waitFor();await page.locator('#menuButton').click();await page.locator('#relphiUniversalSearch').fill('Jupiter');
  const result=page.locator('[data-relphi-nav-results] a').filter({hasText:/^Jupiter$/}).first();await result.waitFor();
  assert.equal(await result.getAttribute('target'),'_blank');
@@ -209,6 +216,7 @@ for(const width of [1280,390,320]){
  await visualGrid.waitFor();
  assert.ok(await visualCards.count()>1,'connected skies should have multiple thumbnail results');
  assert.equal(await detail.isVisible(),false,'first chart result opened without selection');
+ assert.equal(await visualGrid.locator('[data-connected-sky-card="four_of_wands"] .sky-configuration-count-chip').innerText(),'×3');
  assert.equal(await page.locator('.tarot-list-panel').isVisible(),true);
  assert.equal(await page.locator('[data-result-zoom]').inputValue(),width<=760?'0.6':'1');
  assert.ok(await visualCards.first().locator('img.or-card-art').evaluate(img=>img.complete&&img.naturalWidth>0),'illustrated thumbnail missing');
@@ -268,11 +276,27 @@ for(const width of [1280,390,320]){
  assert.equal(await page.evaluate(()=>RelphiSkyConnector.connected().length),3);
  await page.goto(base+'index.html',{waitUntil:'domcontentloaded'});await page.locator('#menuButton').waitFor();await page.locator('#menuButton').click();await page.locator('#relphiUniversalSearch').fill('Drawing Board');
  await page.locator('[data-relphi-nav-results] a').filter({hasText:'Drawing Board'}).first().waitFor();
- await page.evaluate(()=>localStorage.setItem('relphiDrawingBoardSessionV1',JSON.stringify({version:1,shortList:['knight_of_disks','prince_of_disks'],rowSacredMethod:'free',rowCardFaceDown:[false,false]})));
+ await page.evaluate(()=>localStorage.setItem('relphiDrawingBoardSessionV1',JSON.stringify({version:1,shortList:['knight_of_disks','prince_of_disks','four_of_wands','seven_of_wands'],rowSacredMethod:'free',rowCardFaceDown:[false,false,false,false]})));
  await page.goto(base+'drawing-board.html',{waitUntil:'domcontentloaded'});await page.locator('#shortListPanel').waitFor();await page.locator('.relphi-sky-connector').waitFor();
  assert.equal(await page.evaluate(()=>RelphiSkyConnector.connected().length),3);
- await page.waitForFunction(()=>RelphiTarotLedgerBridge.drawingBoardReadingEntries().length===2);
- assert.deepEqual(await page.evaluate(()=>RelphiTarotLedgerBridge.drawingBoardReadingEntries().map(e=>e.cardId)),['knight_of_pentacles','prince_of_pentacles']);
+ await page.waitForFunction(()=>RelphiTarotLedgerBridge.drawingBoardReadingEntries().length===4);
+ assert.deepEqual(await page.evaluate(()=>RelphiTarotLedgerBridge.drawingBoardReadingEntries().map(e=>e.cardId)),['knight_of_pentacles','prince_of_pentacles','four_of_wands','seven_of_wands']);
+ const boardMark=page.locator('.card-row-card [data-connected-sky-card="four_of_wands"]');
+ const summaryMark=page.locator('.relphi-reading-text-card-title [data-connected-sky-card="four_of_wands"]');
+ await boardMark.waitFor();
+ await summaryMark.waitFor();
+ assert.equal(await boardMark.locator('.sky-configuration-count-chip').innerText(),'×3');
+ assert.equal(await summaryMark.locator('.sky-configuration-count-chip').innerText(),'×3');
+ assert.equal(await page.locator('.card-row-card [data-connected-sky-card="seven_of_wands"] .sky-configuration-count-chip').count(),0);
+ // Dropping a sky updates both surfaces and crossing back to a single hit removes only the multiplier.
+ const boardConnector=page.locator('#shortListPanel .relphi-sky-connector');
+ await boardConnector.locator('[data-remove-sky="test-b"]').click();
+ await page.waitForFunction(()=>document.querySelector('.card-row-card [data-connected-sky-card="four_of_wands"] .sky-configuration-count-chip')?.textContent==='×2');
+ await summaryMark.locator('.sky-configuration-count-chip').filter({hasText:'×2'}).waitFor();
+ await boardConnector.locator('[data-remove-sky="test-c"]').click();
+ await page.waitForFunction(()=>document.querySelector('.card-row-card [data-connected-sky-card="four_of_wands"]')?.getAttribute('aria-label')==='1 connected sky activation');
+ assert.equal(await boardMark.locator('.sky-configuration-count-chip').count(),0);
+ await summaryMark.locator('.sky-configuration-count-chip').waitFor({state:'detached'});
  console.log('Passed: catalog, correspondences, three skies, independent results, new tab, legacy Tarot, home, board at '+width);
  await context.close();
 }

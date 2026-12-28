@@ -26,9 +26,9 @@
 .book-symbol-tile .book-tarot-thumb{width:25px;height:43px;object-fit:contain}
 #bookCatalog .book-index--collections{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:5rem}
 #bookCatalog .book-index--collections>.relphi-building-tile{grid-column:auto;grid-row:auto}
-#bookCatalog .book-symbol-tile:has(.book-activation-slot:not(:empty)){grid-template-columns:30px minmax(0,1fr) 24px}
+#bookCatalog .book-symbol-tile:has(.book-activation-slot:not(:empty)){grid-template-columns:30px minmax(0,1fr) auto}
 .book-activation-slot:empty{display:none}
-.book-activation-slot .relphi-connected-sky-mark{position:static;width:24px;height:24px}
+.book-activation-slot .relphi-connected-sky-mark{position:static}
 .book-entry h2 .relphi-house-medallion{--house-medallion-size:28px}
 @media(max-width:700px){
  #bookCatalog .book-index{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;gap:.4rem}
