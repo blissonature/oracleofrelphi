@@ -332,7 +332,7 @@
     if(!root)return;
     root.querySelectorAll('[data-relphi-inline-glyph]:not([data-inline-glyph-started])').forEach(host=>{
       host.dataset.inlineGlyphStarted='true';
-      draw(host,host.dataset.relphiInlineGlyph,{radius:15,padding:.75,color:host.style.color||'currentColor'}).catch(error=>{
+      draw(host,host.dataset.relphiInlineGlyph,{radius:18,padding:.75,color:host.style.color||'currentColor'}).catch(error=>{
         delete host.dataset.inlineGlyphStarted;
         console.error('[Relphi inline glyph]',error);
       });

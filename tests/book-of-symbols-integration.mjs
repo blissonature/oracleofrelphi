@@ -88,6 +88,9 @@ for(const width of [1280,390,320]){
  const marked=page.locator('.book-symbol-tile').filter({has:page.locator('.relphi-connected-sky-mark')}).first();
  await marked.click();
  await page.locator('.book-sky-evidence [data-relphi-inline-glyph]').first().waitFor();
+ await page.locator('#bookCollections').selectOption('tarot');
+ await page.locator('.book-symbol-tile .relphi-connected-sky-mark').first().waitFor();
+ assert.ok(await page.locator('.book-symbol-tile .relphi-connected-sky-mark').count()>0,'Tarot palette uses same decan markers');
  await page.locator('#menuButton').waitFor();await page.locator('#menuButton').click();await page.locator('#relphiUniversalSearch').fill('Jupiter');
  const result=page.locator('[data-relphi-nav-results] a').filter({hasText:/^Jupiter$/}).first();await result.waitFor();
  assert.equal(await result.getAttribute('target'),'_blank');
