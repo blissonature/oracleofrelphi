@@ -107,7 +107,7 @@
     return source==='where-when-v1'||source==='where-when-v2'||source==='where-when-v3'||source==='here-and-now';
   }
 
-  function enrich(payload){
+  function enrich(payload,{reading=false}={}){
     if(!payload||!hasBaseSky(payload))return false;
     const before=JSON.stringify(payload),profile=payload.calcProfile&&typeof payload.calcProfile==='object'?payload.calcProfile:{};
     const timeUnknown=profile.timeUnknown===true||payload.timeUnknown===true;
@@ -133,7 +133,7 @@
 
     if(asc&&Number.isFinite(Number(asc.longitude))&&!find(placements,['Descendant','DSC']))placements.Descendant=placement('Descendant',Number(asc.longitude)+180,'derived-angle');
     if(mc&&Number.isFinite(Number(mc.longitude))&&!find(placements,['IC','Imum Coeli']))placements['Imum Coeli']=placement('Imum Coeli',Number(mc.longitude)+180,'derived-angle');
-    if(hasExplicitInstant&&!find(placements,['North Node','True Node','Mean Node']))placements['North Node']=placement('North Node',meanNode(instant),'mean-node');
+    if((hasExplicitInstant||!reading)&&!find(placements,['North Node','True Node','Mean Node']))placements['North Node']=placement('North Node',meanNode(instant),'mean-node');
     if(find(placements,['North Node','True Node','Mean Node'])&&!find(placements,['South Node']))placements['South Node']=placement('South Node',Number(find(placements,['North Node','True Node','Mean Node']).longitude)+180,'mean-node-opposition');
 
     const lilithEntry=findEntry(placements,['Lilith','Black Moon Lilith','BML']);
@@ -156,13 +156,13 @@
     const vertexWasDerived=!!(vertex&&['prime-vertical','prime-vertical-swiss'].includes(vertex.source));
     const latitude=profile.latitude==null||profile.latitude===''?NaN:Number(profile.latitude),longitude=profile.longitude==null||profile.longitude===''?NaN:Number(profile.longitude);
     const hasVertexInputs=!timeUnknown&&hasExplicitInstant&&Number.isFinite(latitude)&&Number.isFinite(longitude)&&!!window.Astronomy;
-    if(hasVertexInputs){
+    if(hasVertexInputs&&(!reading||calculatedSky||!vertex)){
       const value=vertexLongitude(explicitInstant,latitude,longitude);
       if(Number.isFinite(value)){
         const key=vertexEntry?.[0]||'Vertex';
         placements[key]=placement('Vertex',value,'prime-vertical-swiss');
       }
-    }else if(vertexWasDerived&&vertexEntry){
+    }else if(!hasVertexInputs&&vertexWasDerived&&vertexEntry){
       delete placements[vertexEntry[0]];
     }
 
@@ -203,7 +203,7 @@
       vertex:finalVertex?(finalVertex.source==='prime-vertical-swiss'?'calculated':'provided'):'not-provided',
       antiVertex:finalVertex?'derived-opposition':'not-provided',
       partOfFortune:find(placements,['Part of Fortune'])?'calculated':'not-provided',
-      chiron:(()=>{const item=find(placements,['Chiron']);return item?(item.source==='swiss-ephemeris-chiron'?'calculated':'provided'):'not-provided'})()
+      chiron:(()=>{const item=find(placements,['Chiron']);return item?(['swiss-ephemeris-chiron','jpl-horizons-local-ephemeris'].includes(item.source)?'calculated':'provided'):'not-provided'})()
     };
     payload.calcProfile=profile;
     return before!==JSON.stringify(payload);

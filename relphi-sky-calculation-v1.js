@@ -310,7 +310,7 @@ if(window.RelphiSkyCalculation)return;
       }
     }
     // The shared owner preserves imported ephemeris points and derives missing ones.
-    window.RelphiSkyExtraPoints?.enrich(snapshot);
+    window.RelphiSkyExtraPoints?.enrich(snapshot,{reading:true});
     return snapshot;
   }
   // Reading-only sky calculation: no DOM form, Sky Chart slot, or library
