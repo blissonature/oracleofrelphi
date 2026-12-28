@@ -58,7 +58,7 @@ try{
       for(const i of [1,2])await row(i).press('Enter');
       await page.waitForFunction(()=>document.querySelectorAll('#drawing-board-reading-text .relphi-reading-text-card').length===3);
       assert.equal(await markers.count(),1);
-      const geometry=await markers.first().evaluate(el=>{const r=el.getBoundingClientRect(),h=el.parentElement.getBoundingClientRect(),wheel=el.querySelector('svg').getBoundingClientRect(),chip=el.querySelector('.sky-configuration-count-chip').getBoundingClientRect();return {wheelWidth:wheel.width,wheelHeight:wheel.height,inside:r.left>=h.left&&r.right<=h.right+1,align:Math.abs(r.right-h.right)<1,chipFits:chip.left>=wheel.right&&chip.right<=r.right+1};});
+      const geometry=await markers.first().evaluate(el=>{const r=el.getBoundingClientRect(),h=el.parentElement.getBoundingClientRect(),wheel=el.querySelector('svg').getBoundingClientRect(),chip=el.querySelector('.sky-configuration-count-chip').getBoundingClientRect();return {wheelWidth:wheel.width,wheelHeight:wheel.height,inside:r.left>=h.left&&r.right<=h.right+1,align:Math.abs(r.right-h.right)<1,chipFits:chip.right<=wheel.left&&chip.left>=r.left-1&&Math.abs(wheel.right-r.right)<1};});
       assert.deepEqual(geometry,{wheelWidth:24,wheelHeight:24,inside:true,align:true,chipFits:true});
       assert.equal(await markers.first().locator('.sky-configuration-count-chip').innerText(),'×2');
       assert.equal(await row(0).locator('.relphi-connected-sky-mark .sky-configuration-count-chip').innerText(),'×2');

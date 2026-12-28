@@ -136,13 +136,14 @@ for(const width of [1280,390,320]){
  assert.deepEqual(await artLinks.evaluateAll(links=>links.map(a=>new URL(a.href).searchParams.get('card')).sort()),expectedElementCards.fire,'Fire gallery must contain exactly the canonical Fire cards');
  assert.equal(await artGrid.innerText(),'','Tarot correspondences contain thumbnails only');
  assert.equal(await artLinks.count(),await artGrid.locator('img').count());
- assert.equal(await artLinks.first().getAttribute('aria-label'),'Ace of Wands');
- assert.ok(await artLinks.first().evaluate(a=>new URL(a.href).searchParams.get('card')==='ace_of_wands'));
+ assert.deepEqual(await artLinks.evaluateAll(links=>links.map(a=>new URL(a.href).searchParams.get('card'))),traditionalOrder.filter(id=>expectedElementCards.fire.includes(id)));
+ const aceLink=artLinks.filter({has:page.locator('img[src$="/ace_of_wands.webp"]')});
+ assert.equal(await aceLink.getAttribute('aria-label'),'Ace of Wands');
  await artLinks.first().scrollIntoViewIfNeeded();
  await page.waitForFunction(()=>{const img=document.querySelector('.book-correspondence-cards img');return img?.complete&&img.naturalWidth>0});
  assert.ok(await artGrid.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Tarot correspondence grid overflows at '+width);
  assert.ok(await artLinks.first().evaluate(a=>a.getBoundingClientRect().width<=60),'correspondence art must stay thumbnail-sized');
- await artLinks.first().click();
+ await aceLink.click();
  await page.locator('#cardDetail').waitFor({state:'visible'});
  assert.ok((await page.locator('#cardDetail').innerText()).includes('Ace'));
  await page.goBack({waitUntil:'domcontentloaded'});
