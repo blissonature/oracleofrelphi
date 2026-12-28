@@ -414,36 +414,36 @@
 #shortListPanel .relphi-bulk-referents textarea,#shortListPanel .relphi-suggestion-row input[type="text"]{width:100%!important;box-sizing:border-box!important;margin:0!important;padding:.45rem .52rem!important;border:1px solid #bfb5ac!important;border-radius:7px!important;background:#fff!important;color:#111!important;font:inherit!important;font-size:.76rem!important;line-height:1.35!important}
 #shortListPanel #relphiParseReferents,#shortListPanel #relphiAcceptSuggestions,#shortListPanel .relphi-surface-actions button{min-height:2.15rem!important;margin:0!important;padding:.42rem .62rem!important;border:1px solid #bfb5ac!important;border-radius:7px!important;background:#fff!important;color:#111!important;font:inherit!important;font-size:.72rem!important;font-weight:850!important}
 /* Building Blocks uses the existing neutral selector language. */
-#shortListPanel .relphi-building-picker,#shortListPanel .relphi-suggestions-review{display:grid;gap:.5rem;min-width:0}
+:is(#shortListPanel,#bookCatalog) .relphi-building-picker,#shortListPanel .relphi-suggestions-review{display:grid;gap:.5rem;min-width:0}
 #shortListPanel .relphi-block-section-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem;min-width:0}
 #shortListPanel .relphi-block-section-heading>div{min-width:0}
 #shortListPanel .relphi-block-section-heading h3{margin:0;font-size:.88rem;line-height:1.25;color:#211c18}
 #shortListPanel .relphi-block-section-heading p{margin:.14rem 0 0;color:#655d56;font-size:.65rem;line-height:1.35}
 #shortListPanel .relphi-block-section-heading>span{flex:0 0 auto;color:#655d56;font-size:.7rem;font-weight:800;font-variant-numeric:tabular-nums}
-#shortListPanel .relphi-building-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,2.2fr);grid-template-rows:repeat(3,6.5rem);gap:.4rem .65rem;min-width:0;align-items:start}
-#shortListPanel .relphi-building-tile{grid-column:var(--building-col);grid-row:var(--building-row);display:grid;grid-template-columns:minmax(0,1fr) 1.5rem 12px;gap:.35rem;align-items:center;min-width:0;width:100%;min-height:0;height:100%;margin:0;padding:.65rem .65rem;border:1px solid var(--relphi-board-line);border-radius:8px;background:#fff;color:var(--relphi-board-ink);text-align:left;cursor:pointer;box-sizing:border-box}
-#shortListPanel .relphi-building-tile[aria-expanded="true"]{border-color:var(--relphi-board-red);background:#fbf3ef}
-#shortListPanel .relphi-building-category-copy{display:grid;gap:.12rem;min-width:0}
-#shortListPanel .relphi-building-category-copy strong{font-size:.76rem;line-height:1.2}
-#shortListPanel .relphi-building-category-copy small{font-size:.65rem;line-height:1.25;font-weight:500;color:#655d56}
-#shortListPanel .relphi-building-tile>svg{width:12px;height:12px;transform:rotate(-90deg)}
-#shortListPanel .relphi-building-tile[aria-expanded="true"]>svg{transform:none}
-#shortListPanel .relphi-building-chip{display:grid;place-items:center;min-width:1.25rem;height:1.25rem;padding:0 .2rem;box-sizing:border-box;border-radius:999px;background:var(--relphi-board-red);color:#fff;font-size:.65rem;font-weight:800}
-#shortListPanel .relphi-building-palette,#shortListPanel .relphi-building-empty{grid-column:3;grid-row:1/4;min-width:0;min-height:0;height:100%;box-sizing:border-box;align-self:stretch}
-#shortListPanel .relphi-building-palette{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:3.85rem;align-content:start;overflow-y:auto;scrollbar-gutter:stable;gap:.35rem;padding:.45rem;border:1px solid var(--relphi-board-line);border-radius:8px;background:#fff}
-#shortListPanel .relphi-building-empty{margin:0;padding:.7rem;font-size:.72rem;color:#655d56}
-#shortListPanel .relphi-building-palette>button{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;justify-items:start;gap:.4rem;min-width:0;width:100%;height:100%;min-height:0;margin:0;padding:.35rem;border:1px solid var(--relphi-board-line);border-radius:6px;background:#fff;color:var(--relphi-board-ink);text-align:left;cursor:pointer;box-sizing:border-box}
-#shortListPanel .relphi-building-palette>button[aria-pressed="true"]{border-color:var(--relphi-board-red);background:#fbf3ef;color:var(--relphi-board-ink);box-shadow:inset 0 0 0 1px var(--relphi-board-red)}
-#shortListPanel .relphi-building-copy{display:grid;gap:.1rem;min-width:0;text-align:left}
-#shortListPanel .relphi-building-copy small{font-size:.65rem;line-height:1.25;font-weight:500;color:inherit;overflow-wrap:anywhere}
-#shortListPanel .relphi-building-symbol{display:grid;place-items:center;width:30px;height:30px;color:var(--building-symbol-color,currentColor)}
-#shortListPanel .relphi-building-symbol>svg{display:block;width:100%;height:100%;overflow:visible}
-#shortListPanel .relphi-building-symbol [data-building-house]{display:grid;place-items:center}
-#shortListPanel .relphi-building-symbol .relphi-house-medallion{width:30px;height:30px}
-#shortListPanel .relphi-building-value{font-size:.75rem;font-weight:750;line-height:1.2;overflow-wrap:anywhere;min-width:0}
-#shortListPanel .relphi-building-tile:focus-visible,#shortListPanel .relphi-building-palette>button:focus-visible{outline:2px solid var(--relphi-board-red);outline-offset:2px}
-#shortListPanel .relphi-building-palette[hidden],#shortListPanel .relphi-building-empty[hidden]{display:none}
-#shortListPanel .relphi-building-chip[hidden]{visibility:hidden;display:grid}
+:is(#shortListPanel,#bookCatalog) .relphi-building-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,2.2fr);grid-template-rows:repeat(var(--building-rows,3),var(--building-row-height,6.5rem));gap:.4rem .65rem;min-width:0;align-items:start}
+:is(#shortListPanel,#bookCatalog) .relphi-building-tile{grid-column:var(--building-col);grid-row:var(--building-row);display:grid;grid-template-columns:minmax(0,1fr) 1.5rem 12px;gap:.35rem;align-items:center;min-width:0;width:100%;min-height:0;height:100%;margin:0;padding:.65rem .65rem;border:1px solid var(--relphi-board-line);border-radius:8px;background:#fff;color:var(--relphi-board-ink);text-align:left;cursor:pointer;box-sizing:border-box;text-decoration:none}
+:is(#shortListPanel,#bookCatalog) .relphi-building-tile:is([aria-expanded="true"],[aria-current="page"]){border-color:var(--relphi-board-red);background:#fbf3ef}
+:is(#shortListPanel,#bookCatalog) .relphi-building-category-copy{display:grid;gap:.12rem;min-width:0}
+:is(#shortListPanel,#bookCatalog) .relphi-building-category-copy strong{font-size:.76rem;line-height:1.2}
+:is(#shortListPanel,#bookCatalog) .relphi-building-category-copy small{font-size:.65rem;line-height:1.25;font-weight:500;color:#655d56}
+:is(#shortListPanel,#bookCatalog) .relphi-building-tile>svg{width:12px;height:12px;transform:rotate(-90deg)}
+:is(#shortListPanel,#bookCatalog) .relphi-building-tile:is([aria-expanded="true"],[aria-current="page"])>svg{transform:none}
+:is(#shortListPanel,#bookCatalog) .relphi-building-chip{display:grid;place-items:center;min-width:1.25rem;height:1.25rem;padding:0 .2rem;box-sizing:border-box;border-radius:999px;background:var(--relphi-board-red);color:#fff;font-size:.65rem;font-weight:800}
+:is(#shortListPanel,#bookCatalog) .relphi-building-palette,:is(#shortListPanel,#bookCatalog) .relphi-building-empty{grid-column:3;grid-row:1/-1;min-width:0;min-height:0;height:100%;box-sizing:border-box;align-self:stretch}
+:is(#shortListPanel,#bookCatalog) .relphi-building-palette{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:var(--building-palette-row,3.85rem);align-content:start;overflow-y:auto;scrollbar-gutter:stable;gap:.35rem;padding:.45rem;border:1px solid var(--relphi-board-line);border-radius:8px;background:#fff}
+:is(#shortListPanel,#bookCatalog) .relphi-building-empty{margin:0;padding:.7rem;font-size:.72rem;color:#655d56}
+:is(#shortListPanel,#bookCatalog) .relphi-building-palette>:is(button,a){display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;justify-items:start;gap:.4rem;min-width:0;width:100%;height:100%;min-height:0;margin:0;padding:.35rem;border:1px solid var(--relphi-board-line);border-radius:6px;background:#fff;color:var(--relphi-board-ink);text-align:left;cursor:pointer;box-sizing:border-box}
+:is(#shortListPanel,#bookCatalog) .relphi-building-palette>:is(button,a)[aria-pressed="true"]{border-color:var(--relphi-board-red);background:#fbf3ef;color:var(--relphi-board-ink);box-shadow:inset 0 0 0 1px var(--relphi-board-red)}
+:is(#shortListPanel,#bookCatalog) .relphi-building-copy{display:grid;gap:.1rem;min-width:0;text-align:left}
+:is(#shortListPanel,#bookCatalog) .relphi-building-copy small{font-size:.65rem;line-height:1.25;font-weight:500;color:inherit;overflow-wrap:anywhere}
+:is(#shortListPanel,#bookCatalog) .relphi-building-symbol{display:grid;place-items:center;width:30px;height:30px;color:var(--building-symbol-color,currentColor)}
+:is(#shortListPanel,#bookCatalog) .relphi-building-symbol>svg{display:block;width:100%;height:100%;overflow:visible}
+:is(#shortListPanel,#bookCatalog) .relphi-building-symbol [data-building-house]{display:grid;place-items:center}
+:is(#shortListPanel,#bookCatalog) .relphi-building-symbol .relphi-house-medallion{width:30px;height:30px}
+:is(#shortListPanel,#bookCatalog) .relphi-building-value{font-size:.75rem;font-weight:750;line-height:1.2;overflow-wrap:anywhere;min-width:0}
+:is(#shortListPanel,#bookCatalog) .relphi-building-tile:focus-visible,:is(#shortListPanel,#bookCatalog) .relphi-building-palette>:is(button,a):focus-visible{outline:2px solid var(--relphi-board-red);outline-offset:2px}
+:is(#shortListPanel,#bookCatalog) .relphi-building-palette[hidden],:is(#shortListPanel,#bookCatalog) .relphi-building-empty[hidden]{display:none}
+:is(#shortListPanel,#bookCatalog) .relphi-building-chip[hidden]{visibility:hidden;display:grid}
 #shortListPanel .relphi-suggestions-review[hidden]{display:none}
 #shortListPanel .relphi-building-focus{display:grid;gap:.35rem;padding:.65rem;border:1px solid var(--relphi-board-line);border-radius:8px;background:#fff}
 #shortListPanel .relphi-building-focus>strong,#shortListPanel .relphi-building-author>label{font-size:.75rem;font-weight:800}
