@@ -61,7 +61,7 @@ window.__relphiSkyStartupModeV1=true;
 // A Book link requests a one-time import into this tab's working sky;
  // it never changes another tab's chart or the shared library.
 const requestedIndex=params.get('connectorSky'),requestedPlacement=params.get('focusPlacement');
-const connectorRequest=requestedIndex!==null&&/^\d+$/.test(requestedIndex)&&requestedPlacement&&requestedPlacement.length<=80?Object.freeze({index:Number(requestedIndex),placement:requestedPlacement}):null;
+const connectorRequest=requestedIndex!==null&&/^\d+$/.test(requestedIndex)&&(!requestedPlacement||requestedPlacement.length<=80)?Object.freeze({index:Number(requestedIndex),placement:requestedPlacement||null}):null;
 let pendingConnectorFocus=null;
 function connectorLoaded(){if(!connectorRequest)return;pendingConnectorFocus=connectorRequest.placement;const url=new URL(location.href);url.searchParams.delete('connectorSky');url.searchParams.delete('focusPlacement');history.replaceState(history.state,'',url.href);}
 function takeConnectorFocus(){const value=pendingConnectorFocus;pendingConnectorFocus=null;return value;}

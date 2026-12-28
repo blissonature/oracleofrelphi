@@ -107,6 +107,28 @@ for(const width of [1280,390,320]){
  assert.equal(await page.evaluate(()=>RelphiSkyConnector.connected().length),3);
  assert.deepEqual(await page.evaluate(()=>RelphiSymbolCatalog.search('Jupiter').map(n=>n.id)),before);
  assert.ok(await page.evaluate(()=>RelphiSkyConnector.evidence('Jupiter').length>0));
+ // Non-decan entries must also use direct, grouped placements; aspect
+ // activation is not a Book-side approximation of the chart's filters.
+ await page.goto(base+'tarot.html?entry=element%3Afire',{waitUntil:'domcontentloaded'});
+ const matches=page.locator('.book-sky-evidence');
+ await matches.locator('.book-sky-hit').first().waitFor();
+ assert.equal(await matches.locator('.book-sky-group').count(),3);
+ assert.equal(await matches.locator('.book-sky-group h4').allTextContents().then(names=>new Set(names).size),3);
+ assert.equal(await matches.locator('.book-sky-hit').count(),3);
+ assert.equal(await matches.locator('.book-sky-placement-sky').count(),0,'do not repeat sky names on rows');
+ assert.ok(!(await matches.innerText()).match(/harmonic error|Within sky|Intersky/i),'Book should not enumerate relationships');
+ assert.equal(await matches.locator('.book-sky-hit .book-sky-chart-link').count(),3);
+ assert.ok(await matches.locator('.book-sky-hit .book-sky-chart-link').first().evaluate(a=>new URL(a.href).searchParams.get('focusPlacement')==='Jupiter'));
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+5),'element placement overflow');
+ await page.goto(base+'tarot.html?entry=aspect%3Aopposition',{waitUntil:'domcontentloaded'});
+ await matches.locator('.book-sky-aspect-handoff').first().waitFor();
+ assert.equal(await matches.locator('.book-sky-aspect-handoff').count(),3);
+ assert.equal(await matches.locator('.book-sky-hit').count(),0);
+ const genericLink=matches.locator('.book-sky-aspect-handoff a').first();
+ assert.equal(await genericLink.evaluate(a=>new URL(a.href).searchParams.has('focusPlacement')),false);
+ const genericPopupPromise=page.waitForEvent('popup');await genericLink.click();const genericPopup=await genericPopupPromise;
+ await genericPopup.waitForFunction(()=>window.RelphiSkyWorkingStorage&&JSON.parse(RelphiSkyWorkingStorage.getItem('relphiSkyChartA')||'null')?.name==='Test sky',{},{timeout:20000});
+ await genericPopup.close();
  await page.locator('#bookCollections').selectOption('decan');
  await page.locator('.book-symbol-tile').first().waitFor();
  assert.equal(await page.locator('.book-symbol-tile').count(),36);

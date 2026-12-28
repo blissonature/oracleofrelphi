@@ -88,15 +88,37 @@ function refreshSkyEvidence(){
  const prior=out.querySelector('.book-sky-evidence');
  prior?.remove();
  if(!id&&!q)return;
- const hits=connector?.evidence(q,id,{includeAspects:n?.group!=='decan'})||[];if(!hits.length)return;
+ if(!connector)return;
  const section=document.createElement('section');section.className='book-sky-evidence';
- if(n?.group==='decan'){
-  const direct=hits.filter(h=>h.placement&&!h.aspect);
-  section.innerHTML='<h3>Sky Connector · '+direct.length+' '+(direct.length===1?'hit':'hits')+'</h3><div class="book-sky-hits">'+direct.map(h=>{
-   const a=h.placement,url=connector.skyChartHref(a);
-   return '<article class="book-sky-hit"><div class="book-sky-placement-row">'+connector.placementTileMarkup(a)+'</div><small class="book-sky-hit-referent">'+e(h.detail)+'</small><a class="relphi-button relphi-button--quiet book-sky-chart-link" target="_blank" rel="noopener" href="'+e(url)+'">View aspects in Sky Chart</a></article>';
+ // Aspects belong to Sky Chart, where the active harmonic window, scopes,
+ // and Inevitable setting are authoritative. Do not compute a parallel list.
+ if(n?.group==='aspect'){
+  const skies=connector.connectedEntries();if(!skies.length)return;
+  section.innerHTML='<h3>Sky Connector</h3><div class="book-sky-groups">'+skies.map((entry,i)=>{
+   const name=entry.sky.name||entry.sky.metadata?.savedSkyName||'Saved sky';
+   return '<div class="book-sky-group book-sky-aspect-handoff"><h4>'+e(name)+'</h4><a class="relphi-button relphi-button--quiet book-sky-chart-link" target="_blank" rel="noopener" href="'+e(connector.skyChartHref({i}))+'">Explore in Sky Chart</a></div>';
   }).join('')+'</div>';
- }else section.innerHTML='<h3>Sky Connector matches</h3><ul>'+hits.slice(0,40).map(h=>'<li><strong>'+(connector.evidenceMarkup(h))+'</strong><small>'+e(h.detail)+'</small></li>').join('')+'</ul>';
+ }else{
+  const hits=connector.evidence(q,id,{includeAspects:false}).filter(h=>h.placement);
+  if(!hits.length)return;
+  const groups=new Map();
+  hits.forEach(hit=>{
+   const p=hit.placement,index=p.i??p.skyIndex??hit.skyIndex;
+   if(!groups.has(index))groups.set(index,{name:p.skyName||p.name||'Saved sky',placements:new Map()});
+   const group=groups.get(index),key=p.p||p.planet;
+   if(!group.placements.has(key))group.placements.set(key,{placement:p,evidence:[]});
+   group.placements.get(key).evidence.push(hit);
+  });
+  const count=[...groups.values()].reduce((sum,g)=>sum+g.placements.size,0);
+  section.innerHTML='<h3>Sky Connector · '+count+' '+(count===1?'placement':'placements')+'</h3><p class="book-sky-handoff-hint">Select a placement for aspects in Sky Chart.</p><div class="book-sky-groups">'+[...groups.entries()].sort((a,b)=>a[0]-b[0]).map(([index,group])=>{
+   return '<section class="book-sky-group" data-sky-index="'+e(index)+'"><h4>'+e(group.name)+'</h4><div class="book-sky-hits">'+[...group.placements.values()].map(({placement:p,evidence})=>{
+    const url=connector.skyChartHref(p),direct=evidence.find(hit=>!hit.cardName);
+    const related=evidence.filter(hit=>hit.cardName);
+    const notes=related.length?'<details class="book-sky-card-hits"><summary>Card correspondences · '+new Set(related.map(hit=>hit.cardName)).size+'</summary><ul>'+related.map(hit=>'<li>'+e(hit.cardName)+' — '+e(hit.detail)+'</li>').join('')+'</ul></details>':'';
+    return '<article class="book-sky-hit"><a class="book-sky-placement-row book-sky-chart-link" title="Open placement in Sky Chart" target="_blank" rel="noopener" href="'+e(url)+'">'+connector.placementTileMarkup(p,{includeSky:false})+'<span class="book-sky-chevron" aria-hidden="true"></span></a>'+(n?.group==='decan'&&direct?.detail?'<small class="book-sky-hit-referent">'+e(direct.detail)+'</small>':'')+notes+'</article>';
+   }).join('')+'</div></section>';
+  }).join('')+'</div>';
+ }
  (out.querySelector('.book-entry')||out).append(section);
  window.RelphiGlyphComponent?.hydrateInline(section);
 }
