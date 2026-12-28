@@ -78,11 +78,20 @@ function refreshSkyEvidence(){
   const mark=window.RelphiTarotLedgerBridge?.connectedSkyMarkMarkup;
   slots.forEach(slot=>{const html=mark?.(slot.dataset.bookCard,activations.get(slot.dataset.bookCard)||[])||'';if(slot.innerHTML!==html)slot.innerHTML=html;});
  }
- out.querySelector('.book-sky-evidence')?.remove();
+ const prior=out.querySelector('.book-sky-evidence');
+ const expanded=new Set(Array.from(prior?.querySelectorAll('details[open]')||[],d=>d.dataset.hit));
+ prior?.remove();
  if(!id&&!q)return;
  const hits=connector?.evidence(q,id)||[];if(!hits.length)return;
  const section=document.createElement('section');section.className='book-sky-evidence';
- section.innerHTML='<h3>Sky Connector matches</h3><ul>'+hits.slice(0,40).map(h=>'<li><strong>'+(connector.evidenceMarkup(h))+'</strong><small>'+e(h.detail)+'</small></li>').join('')+'</ul>';
+ if(n?.group==='decan'){
+  const direct=hits.filter(h=>h.placement&&!h.aspect);
+  const aspects=hits.filter(h=>h.aspect);
+  section.innerHTML='<h3>Sky Connector · '+direct.length+' decan '+(direct.length===1?'hit':'hits')+'</h3><div class="book-sky-hits">'+direct.map(h=>{
+   const a=h.placement,key=a.i+':'+a.p,related=aspects.filter(r=>r.left===a||r.right===a);
+   return '<article class="book-sky-hit"><div class="book-sky-placement-row">'+connector.placementTileMarkup(a)+'</div><small class="book-sky-hit-referent">'+e(h.detail)+'</small>'+(related.length?'<details class="book-sky-aspect-disclosure" data-hit="'+e(key)+'" '+(expanded.has(key)?'open':'')+'><summary>Aspect activations <span>'+related.length+'</span></summary><div class="book-sky-aspects">'+related.map(r=>'<div class="book-sky-aspect-tile">'+connector.aspectTileMarkup(r)+'</div>').join('')+'</div></details>':'')+'</article>';
+  }).join('')+'</div>';
+ }else section.innerHTML='<h3>Sky Connector matches</h3><ul>'+hits.slice(0,40).map(h=>'<li><strong>'+(connector.evidenceMarkup(h))+'</strong><small>'+e(h.detail)+'</small></li>').join('')+'</ul>';
  (out.querySelector('.book-entry')||out).append(section);
  window.RelphiGlyphComponent?.hydrateInline(section);
 }

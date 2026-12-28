@@ -286,14 +286,42 @@ if(window.RelphiSkyCalculation)return;
     };
     return assignCalculatedHouses(placements, houseSystem);
   }
+  // Complete a reading snapshot with the same derived-point and Chiron owners
+  // as Sky Chart. Do not mutate saved-library records or invent a chart instant.
+  function completeReadingSky(record){
+    if(!record)return record;
+    const raw=record.placements||record.positions||record.points||record.bodies||{};
+    const placements=Array.isArray(raw)?Object.fromEntries(raw.map((item,i)=>[String(item?.name||item?.label||item?.body||i),cloneBoardValue(item,{})])):cloneBoardValue(raw,{});
+    const profile={...(record.calcProfile||record.metadata?.calcProfile||record.metadata||{})};
+    const ctx=placements._houseContext||{};
+    const date=profile.instant||profile.dateISO||ctx.dateISO;
+    if(date)profile.dateISO=date;
+    else if(profile.dateTime&&profile.timeZone) {
+      const dt=dateFromLocalDateTimeInZone(profile.dateTime,profile.timeZone);
+      if(Number.isFinite(dt.getTime()))profile.dateISO=dt.toISOString();
+    }
+    if(profile.latitude==null&&ctx.latitude!=null)profile.latitude=ctx.latitude;
+    if(profile.longitude==null&&ctx.longitude!=null)profile.longitude=ctx.longitude;
+    const snapshot={...record,placements,calcProfile:profile};
+    const pointNames=new Set(Object.entries(placements).map(([key,item])=>String(item?.name||item?.label||key).toLowerCase().replace(/[^a-z0-9]/g,'')));
+    if(!pointNames.has('chiron')&&profile.dateISO&&window.RelphiChironEphemeris){
+      try{placements.Chiron=window.RelphiChironEphemeris.calculate(new Date(profile.dateISO))}catch(error){
+        if(!/outside the local ephemeris range|ephemeris data are unavailable/.test(String(error?.message||'')))throw error;
+      }
+    }
+    // The shared owner preserves imported ephemeris points and derives missing ones.
+    window.RelphiSkyExtraPoints?.enrich(snapshot);
+    return snapshot;
+  }
   // Reading-only sky calculation: no DOM form, Sky Chart slot, or library
   // mutation. Use the same astronomy and house owners as Sky Chart.
   function calculateReadingSky({date=new Date(),latitude,longitude,timeZone='',location='',houseSystem='whole-sign',name='Here & Now'}={}) {
     if(latitude==null||longitude==null||String(latitude).trim()===''||String(longitude).trim()==='')throw new Error('Set Where and When before using Here & Now.');
     const system=normalizeSkyHouseSystem(houseSystem);
     const placements=calculateSkyWithAstronomy(date,String(latitude),String(longitude),system);
-    return {name,placements,calcProfile:{dateTime:localDateTimeValueInZone(date,timeZone),dateISO:date.toISOString(),latitude:String(latitude),longitude:String(longitude),timeZone,location,name,houseSystem:system,source:'here-and-now'}};
+    const snapshot=completeReadingSky({name,placements,calcProfile:{dateTime:localDateTimeValueInZone(date,timeZone),dateISO:date.toISOString(),latitude:String(latitude),longitude:String(longitude),timeZone,location,name,houseSystem:system,source:'here-and-now'}});
+    return resolveReadingSkyHouses(snapshot,system);
   }
 
-window.RelphiSkyCalculation=Object.freeze({longitudeToPlacement,zodiacSignedDelta,astronomyBodyForName,astronomyLongitude,calculatedMotionForBody,localSiderealDegrees,trueObliquityDegrees,ascendantLongitude,midheavenLongitude,wholeSignHouseNumber,normalizeSkyHouseSystem,skyHouseSystemLabel,forwardArc,interpZodiac,computedHouseCusps,houseFromCusps,resolveReadingSkyHouses,assignCalculatedHouses,calculateSkyWithAstronomy,calculateReadingSky,intlTimeZoneOffsetMs,dateFromLocalDateTimeInZone,localDateTimeValueInZone,localDateTimeInputValue});
+window.RelphiSkyCalculation=Object.freeze({longitudeToPlacement,zodiacSignedDelta,astronomyBodyForName,astronomyLongitude,calculatedMotionForBody,localSiderealDegrees,trueObliquityDegrees,ascendantLongitude,midheavenLongitude,wholeSignHouseNumber,normalizeSkyHouseSystem,skyHouseSystemLabel,forwardArc,interpZodiac,computedHouseCusps,houseFromCusps,resolveReadingSkyHouses,assignCalculatedHouses,calculateSkyWithAstronomy,calculateReadingSky,completeReadingSky,intlTimeZoneOffsetMs,dateFromLocalDateTimeInZone,localDateTimeValueInZone,localDateTimeInputValue});
 })();

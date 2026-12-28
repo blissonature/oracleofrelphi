@@ -9,7 +9,7 @@ function ascendantFrom(r){const p=placements(r),x=p.Ascendant||p.ascendant||p.AS
 function connected(s=state()){
  if(!s.enabled||s.source!=='saved')return[];
  const ids=[...new Set([s.savedSkyId,...(s.skyIds||[])].filter(Boolean))];
- return ids.map(id=>id==='__moment__'?s.moment?.sky:library().find(r=>ref(r)===id)).filter(Boolean);
+ return ids.map(id=>id==='__moment__'?s.moment?.sky:library().find(r=>ref(r)===id)).filter(Boolean).map(sky=>window.RelphiSkyCalculation?.completeReadingSky?.(sky)||sky);
 }
 const selected=s=>connected(s)[0]||null;
 function selectIds(ids,moment){
@@ -108,7 +108,7 @@ window.addEventListener('relphi:sky-context-change',()=>{document.querySelectorA
 let queued=false;new MutationObserver(mutations=>{const needsInstall=mutations.some(m=>Array.from(m.addedNodes||[]).some(node=>node.nodeType===1&&(node.classList?.contains('drawing-board-top-actions')||node.querySelector?.('.drawing-board-top-actions'))));if(!needsInstall||queued)return;queued=true;requestAnimationFrame(()=>{queued=false;install()})}).observe(document.documentElement,{childList:true,subtree:true});window.addEventListener('relphi:tarot-enhancements-ready',()=>{install();changed()});const SIGN_RULERS=['Mars','Venus','Mercury','Moon','Sun','Mercury','Venus','Mars','Jupiter','Saturn','Saturn','Jupiter'];
 const EXALTATIONS=['Sun','Moon',null,'Jupiter',null,'Mercury','Saturn',null,null,'Mars',null,'Venus'];
 const DECAN_RULERS=[['Mars','Sun','Venus'],['Mercury','Moon','Saturn'],['Jupiter','Mars','Sun'],['Venus','Mercury','Moon'],['Saturn','Jupiter','Mars'],['Sun','Venus','Mercury'],['Moon','Saturn','Jupiter'],['Mars','Sun','Venus'],['Mercury','Moon','Saturn'],['Jupiter','Mars','Sun'],['Venus','Mercury','Moon'],['Saturn','Jupiter','Mars']];
-const PLANET_ALIASES={asc:'Ascendant',dsc:'Descendant',mc:'Midheaven',ic:'Imum Coeli'};
+const PLANET_ALIASES={asc:'Ascendant',rising:'Ascendant',dsc:'Descendant',mc:'Midheaven','medium coeli':'Midheaven',ic:'Imum Coeli','true node':'North Node','mean node':'North Node','black moon lilith':'Lilith',bml:'Lilith','anti vertex':'Anti-Vertex',antivertex:'Anti-Vertex',avx:'Anti-Vertex'};
 function placementEntries(payload){const known=[payload?.placements,payload?.positions,payload?.points,payload?.bodies].find(v=>v&&typeof v==='object'),raw=known||payload||{};return Array.isArray(raw)?raw.map((item,i)=>[String(item?.name||item?.id||i),item]):Object.entries(raw)}
 function longitude(item){if(item?.longitude!=null&&item.longitude!==''&&Number.isFinite(Number(item.longitude)))return((Number(item.longitude)%360)+360)%360;const sign=SIGNS.findIndex(name=>name.toLowerCase()===String(item?.sign||item?.zodiac||'').toLowerCase());if(sign<0)return NaN;return sign*30+Number(item.degree||item.degrees||0)+Number(item.minute||item.minutes||0)/60}
 function placementName(key,item){const raw=String(item?.name||item?.label||item?.body||item?.planet||item?.point||key||'').trim();return PLANET_ALIASES[raw.toLowerCase()]||raw.replace(/(^|-)([a-z])/g,(_,dash,ch)=>(dash?' ':'')+ch.toUpperCase())}
@@ -147,14 +147,24 @@ function rangeFocus(start,end,s=state()){
 
 // Structured placement labels are shared by Tarot detail and symbol evidence.
 // Plain text remains available for copy/export, rather than serializing glyph DOM.
-function placementMarkup(hit,{includeSky=true}={}){
+function placementParts(hit){
   const glyph=(identity)=>window.RelphiGlyphComponent?.inlineMarkup(identity,22)||'';
   const planet=hit.planet||hit.p||'',sign=hit.sign||SIGNS[Math.floor(hit.lon/30)]||'',degree=Number(hit.degree??(hit.lon%30)),house=Number(hit.house);
   const minutes=Math.floor((degree%1)*60+1e-8);
-  const coordinate=Number.isFinite(degree)?Math.floor(degree)+'°'+String(minutes).padStart(2,'0')+'′':'';
-  const badge=house>=1&&house<=12?window.RelphiHouseMedallion?.create(house)?.outerHTML||'':'';
-  return (includeSky&& (hit.skyName||hit.name)?esc(hit.skyName||hit.name)+' · ':'')+
-    glyph(planet)+esc(planet)+(sign?' · '+glyph(sign)+esc(sign)+' '+esc(coordinate):'')+(badge?' · '+badge:'');
+  return {body:glyph(planet)+esc(planet)+(hit.retrograde?' Rx':''),sign:glyph(sign)+esc(sign),coordinate:Number.isFinite(degree)?Math.floor(degree)+'°'+String(minutes).padStart(2,'0')+'′':'',badge:house>=1&&house<=12?window.RelphiHouseMedallion?.create(house)?.outerHTML||'':'',sky:esc(hit.skyName||hit.name||'')};
+}
+function placementMarkup(hit,{includeSky=true}={}){
+  const p=placementParts(hit);
+  return (includeSky&&p.sky?p.sky+' · ':'')+p.body+(p.sign?' · '+p.sign+' '+esc(p.coordinate):'')+(p.badge?' · '+p.badge:'');
+}
+function placementTileMarkup(hit,{includeSky=true}={}){
+  const p=placementParts(hit);
+  return '<span class="book-sky-placement-body">'+p.body+'</span><span class="book-sky-placement-coordinate">'+p.sign+' '+esc(p.coordinate)+' '+p.badge+'</span>'+(includeSky&&p.sky?'<small class="book-sky-placement-sky">'+p.sky+'</small>':'');
+}
+function aspectTileMarkup(hit){
+  const glyph=window.RelphiGlyphComponent?.inlineMarkup(hit.aspect,22)||'';
+  const cross=hit.skyIndex!==hit.otherSkyIndex;
+  return '<div class="book-sky-aspect-constituent">'+placementTileMarkup(hit.left,{includeSky:cross})+'</div><div class="book-sky-aspect-kind">'+glyph+'<strong>'+esc(hit.aspect)+'</strong></div><div class="book-sky-aspect-constituent">'+placementTileMarkup(hit.right,{includeSky:cross})+'</div><small class="book-sky-aspect-detail">'+esc(hit.detail)+'</small>';
 }
 function evidenceMarkup(hit){
   if(hit.aspect)return placementMarkup(hit.left)+' · '+(window.RelphiGlyphComponent?.inlineMarkup(hit.aspect,22)||'')+esc(hit.aspect)+' · '+placementMarkup(hit.right);
@@ -167,12 +177,12 @@ function evidence(query,entryId){
  const skies=connected(),out=[],all=[],matches=entryId?new Set([entryId]):new Set(C.search(query).map(n=>n.id));
  const slug=n=>String(n||'').toLowerCase().replace(/\s+/g,'-');
  for(let i=0;i<skies.length;i++){
-  const sky=skies[i],name=nameOf(sky);
+  let sky=skies[i];const name=nameOf(sky);try{sky=window.RelphiSkyCalculation?.resolveReadingSkyHouses(sky,houseSystem())||sky}catch(_){}
   for(const [key,item] of placementEntries(sky)){
    if(String(key).startsWith('_')||!item||typeof item!=='object'||Array.isArray(item))continue;
    const lon=longitude(item);if(!Number.isFinite(lon))continue;const p=placementName(key,item),sign=SIGNS[Math.floor(lon/30)],house=Number(item.house||item.houseNumber),d=Math.floor(lon%30/10)+1,affairs=R?.signAffairs?.[sign];
    const ids=['planet:'+slug(p),'sign:'+slug(sign),'element:'+slug(affairs?.element),'modality:'+slug(affairs?.mode),'decan:'+slug(sign)+'-'+d];if(house>=1&&house<=12)ids.push('house:'+house);
-   const a={p,lon,i,name,ids,sign,house};all.push(a);
+   const a={p,lon,i,name,ids,sign,house,retrograde:!!item.retrograde};all.push(a);
    if(ids.some(id=>matches.has(id)))out.push({name:name+' · '+p+' in '+sign+' '+(lon%30).toFixed(2)+'°',detail:V?.phrase(p,sign,house)||'',score:3,skyIndex:i,placement:a});
   }
  }
@@ -183,5 +193,5 @@ function evidence(query,entryId){
  }
  return out.sort((a,b)=>b.score-a.score);
 }
-window.RelphiSkyConnector=Object.freeze({state:()=>({...state()}),context,houseReference,houseSystem,setHouseSystem,tarotActivations,rangeFocus,install,mount,connected,evidence,placementMarkup,evidenceMarkup});install();
+window.RelphiSkyConnector=Object.freeze({state:()=>({...state()}),context,houseReference,houseSystem,setHouseSystem,tarotActivations,rangeFocus,install,mount,connected,evidence,placementMarkup,evidenceMarkup,placementTileMarkup,aspectTileMarkup});install();
 })();

@@ -88,6 +88,17 @@ for(const width of [1280,390,320]){
  const marked=page.locator('.book-symbol-tile').filter({has:page.locator('.relphi-connected-sky-mark')}).first();
  await marked.click();
  await page.locator('.book-sky-evidence [data-relphi-inline-glyph]').first().waitFor();
+ const hitRows=page.locator('.book-sky-hit');
+ assert.ok(await hitRows.count()>0,'decan direct hits must precede aspects');
+ const detail=page.locator('.book-sky-aspect-disclosure').first();
+ if(await detail.count()){
+  assert.equal(await detail.evaluate(el=>el.open),false,'aspects collapsed by default');
+  await detail.locator('summary').click();
+  assert.ok(await detail.locator('.book-sky-aspect-tile').first().isVisible());
+  assert.ok(await detail.evaluate(el=>el.scrollWidth<=el.clientWidth+2),'aspect tile overflow');
+  await detail.locator('summary').click();
+ }
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+5),'decan detail overflow');
  await page.locator('#bookCollections').selectOption('tarot');
  await page.locator('.book-symbol-tile .relphi-connected-sky-mark').first().waitFor();
  assert.ok(await page.locator('.book-symbol-tile .relphi-connected-sky-mark').count()>0,'Tarot palette uses same decan markers');
@@ -116,6 +127,10 @@ for(const width of [1280,390,320]){
  await page.goto(base+'tarot.html?entry=planet%3Ajupiter',{waitUntil:'domcontentloaded'});
  await page.locator('.connector-picker summary').click();await page.locator('[data-moment="capture"]').click();
  await page.waitForFunction(()=>RelphiSkyConnector.connected().length===4);
+ const present=await page.evaluate(()=>Object.keys(RelphiSkyConnector.state().moment.sky.placements));
+ for(const point of ['North Node','South Node','Chiron','Lilith','Part of Fortune','Vertex','Anti-Vertex','Descendant','Imum Coeli'])assert.ok(present.includes(point),'live sky missing '+point);
+ const complete=await page.evaluate(()=>RelphiSkyConnector.state().moment.sky.placements);
+ for(const point of ['North Node','South Node','Chiron','Lilith','Part of Fortune','Vertex','Anti-Vertex'])assert.ok(complete[point].house>=1&&complete[point].house<=12,'house missing '+point);
  const snapshot=await page.evaluate(()=>RelphiSkyConnector.state().moment.updatedAt);
  await page.reload({waitUntil:'domcontentloaded'});assert.equal(await page.evaluate(()=>RelphiSkyConnector.state().moment.updatedAt),snapshot);
  await page.locator('.connector-picker summary').click();await page.locator('[data-remove-sky="__moment__"]').click();

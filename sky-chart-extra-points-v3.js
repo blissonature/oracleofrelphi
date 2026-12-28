@@ -3,7 +3,6 @@
 // from the chart instant; imported ephemeris Lilith values remain authoritative.
 (function(){
   'use strict';
-  if(!/(^|\/)sky-chart\.html$/.test(location.pathname))return;
   if(window.__relphiSkyExtraPointsV3)return;
   window.__relphiSkyExtraPointsV3=true;
   window.__relphiSkyExtraPointsV2=true;
@@ -105,7 +104,7 @@
 
   function ownsDerivedPoints(profile){
     const source=String(profile?.source||'').trim().toLowerCase();
-    return source==='where-when-v1'||source==='where-when-v2'||source==='where-when-v3';
+    return source==='where-when-v1'||source==='where-when-v2'||source==='where-when-v3'||source==='here-and-now';
   }
 
   function enrich(payload){
@@ -127,15 +126,15 @@
       profile.houseSystem='none';
     }
     const asc=find(placements,['Ascendant','ASC','Rising']),mc=find(placements,['Midheaven','Medium Coeli','MC']),sun=find(placements,['Sun']),moon=find(placements,['Moon']);
-    const explicitInstantRaw=profile.instant||profile.dateTime||payload.instant||payload.dateTime;
+    const explicitInstantRaw=profile.instant||profile.dateISO||placements._houseContext?.dateISO||profile.dateTime||payload.instant||payload.dateTime;
     const explicitInstant=explicitInstantRaw?new Date(explicitInstantRaw):null;
     const hasExplicitInstant=!!(explicitInstant&&!Number.isNaN(explicitInstant.getTime()));
     const instant=hasExplicitInstant?explicitInstant:new Date();
 
     if(asc&&Number.isFinite(Number(asc.longitude))&&!find(placements,['Descendant','DSC']))placements.Descendant=placement('Descendant',Number(asc.longitude)+180,'derived-angle');
     if(mc&&Number.isFinite(Number(mc.longitude))&&!find(placements,['IC','Imum Coeli']))placements['Imum Coeli']=placement('Imum Coeli',Number(mc.longitude)+180,'derived-angle');
-    if(!find(placements,['North Node','True Node','Mean Node']))placements['North Node']=placement('North Node',meanNode(instant),'mean-node');
-    if(!find(placements,['South Node']))placements['South Node']=placement('South Node',Number(find(placements,['North Node']).longitude)+180,'mean-node-opposition');
+    if(hasExplicitInstant&&!find(placements,['North Node','True Node','Mean Node']))placements['North Node']=placement('North Node',meanNode(instant),'mean-node');
+    if(find(placements,['North Node','True Node','Mean Node'])&&!find(placements,['South Node']))placements['South Node']=placement('South Node',Number(find(placements,['North Node','True Node','Mean Node']).longitude)+180,'mean-node-opposition');
 
     const lilithEntry=findEntry(placements,['Lilith','Black Moon Lilith','BML']);
     const lilith=lilithEntry?.[1]||null;
@@ -155,7 +154,7 @@
     const vertexEntry=findEntry(placements,['Vertex']);
     const vertex=vertexEntry?.[1]||null;
     const vertexWasDerived=!!(vertex&&['prime-vertical','prime-vertical-swiss'].includes(vertex.source));
-    const latitude=Number(profile.latitude),longitude=Number(profile.longitude);
+    const latitude=profile.latitude==null||profile.latitude===''?NaN:Number(profile.latitude),longitude=profile.longitude==null||profile.longitude===''?NaN:Number(profile.longitude);
     const hasVertexInputs=!timeUnknown&&hasExplicitInstant&&Number.isFinite(latitude)&&Number.isFinite(longitude)&&!!window.Astronomy;
     if(hasVertexInputs){
       const value=vertexLongitude(explicitInstant,latitude,longitude);
@@ -177,7 +176,7 @@
     }
 
     if(!timeUnknown&&!find(placements,['Part of Fortune'])&&asc&&sun&&moon){
-      let day=true;
+      let day=norm(Number(sun.longitude)-Number(asc.longitude))>=180;
       try{
         if(window.SunCalc&&Number.isFinite(Number(profile.latitude))&&Number.isFinite(Number(profile.longitude))){
           day=window.SunCalc.getPosition(instant,Number(profile.latitude),Number(profile.longitude)).altitude>0;
@@ -235,5 +234,6 @@
     window.addEventListener('storage',storageChanged);
   }
   window.RelphiSkyExtraPoints=Object.freeze({enrich,run});
+  if(!/(^|\/)sky-chart\.html$/.test(location.pathname))return;
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
