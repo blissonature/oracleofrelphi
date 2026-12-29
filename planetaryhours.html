@@ -366,7 +366,6 @@
   .ph-moon-disc svg { width: 100%; height: 100%; display: block; }
   .ph-moon-sphere { fill: #111; }
   .ph-moon-litshape { fill: url(#phMoonGlow); }
-  .ph-moon-shadowshape { fill: #111; }
   .ph-moon-stroke { fill: none; stroke: #111; stroke-width: 0.45; }
   .ph-moon-facts {
     min-width: 0;
@@ -2886,30 +2885,19 @@
     return fullMoonNames[new Date(date).getMonth()] || '';
   }
 
-  function moonSvgMarkup(phase, orientation) {
-    const p = ((phase % 1) + 1) % 1;
-    const glow = '<defs><radialGradient id="phMoonGlow" cx="35%" cy="35%" r="80%"><stop offset="0%" stop-color="#fff"/><stop offset="52%" stop-color="#ececec"/><stop offset="100%" stop-color="#9fa6b3"/></radialGradient><clipPath id="phMoonClipRight"><rect x="49.25" y="0" width="50.75" height="100"></rect></clipPath><clipPath id="phMoonClipLeft"><rect x="0" y="0" width="50.75" height="100"></rect></clipPath></defs>';
-    const span = (value) => Math.max(0, Math.min(48, 48 * value));
-    const sphere = '<circle class="ph-moon-sphere" cx="50" cy="50" r="48"></circle>';
-    const rightWhite = '<circle class="ph-moon-litshape" cx="50" cy="50" r="48" clip-path="url(#phMoonClipRight)"></circle>';
-    const leftWhite = '<circle class="ph-moon-litshape" cx="50" cy="50" r="48" clip-path="url(#phMoonClipLeft)"></circle>';
-    const overlay = (side, tone, rx) => `<ellipse class="${tone==='white'?'ph-moon-litshape':'ph-moon-shadowshape'}" cx="50" cy="50" rx="${rx.toFixed(2)}" ry="48" clip-path="url(#${side==='right'?'phMoonClipRight':'phMoonClipLeft'})"></ellipse>`;
-    let light = '';
-    if (p < 0.25) {
-      const rx = span(1 - p / 0.25);
-      light = `${rightWhite}${rx > 0.02 ? overlay('right','black',rx) : ''}`;
-    } else if (p < 0.5) {
-      const rx = span((p - 0.25) / 0.25);
-      light = `${rightWhite}${rx > 0.02 ? overlay('left','white',rx) : ''}`;
-    } else if (p < 0.75) {
-      const rx = span(1 - (p - 0.5) / 0.25);
-      light = `${leftWhite}${rx > 0.02 ? overlay('right','white',rx) : ''}`;
-    } else {
-      const rx = span((p - 0.75) / 0.25);
-      light = `${leftWhite}${rx > 0.02 ? overlay('left','black',rx) : ''}`;
-    }
-    const transform = orientation === 'south' ? ' transform="rotate(180 50 50)"' : '';
-    return `<svg viewBox="0 0 100 100" aria-hidden="true"><g${transform}>${glow}${sphere}${light}<circle class="ph-moon-stroke" cx="50" cy="50" r="48"></circle></g></svg>`;
+  function moonSvgMarkup(phase, fraction) {
+    // The limb and terminator enclose one surface with a single, disk-wide glow.
+    const waxing = phase < .5;
+    const lit = Math.max(0, Math.min(1, fraction));
+    const rx = Math.abs(2 * lit - 1) * 48;
+    const limb = waxing ? 1 : 0;
+    const terminator = lit >= .5 ? limb : 1 - limb;
+    const outline = 'M50 2 A48 48 0 0 ' + limb + ' 50 98 A' + rx.toFixed(4) + ' 48 0 0 ' + terminator + ' 50 2 Z';
+    return '<svg viewBox="0 0 100 100" aria-hidden="true">' +
+      '<defs><radialGradient id="phMoonGlow" gradientUnits="userSpaceOnUse" cx="35" cy="35" r="80"><stop stop-color="#fff"/><stop offset=".52" stop-color="#ececec"/><stop offset="1" stop-color="#9fa6b3"/></radialGradient></defs>' +
+      '<circle class="ph-moon-sphere" cx="50" cy="50" r="48"/>' +
+      '<path class="ph-moon-litshape" d="' + outline + '"/>' +
+      '<circle class="ph-moon-stroke" cx="50" cy="50" r="48"/></svg>';
   }
 
   function moonPhaseMarkup(base, lat, placement) {
@@ -2922,7 +2910,7 @@
     const special = moonSpecialName(phase, base);
     return '<span class="ph-moon-wrap">' +
       '<span id="moonDisc" class="ph-moon-disc' + (orientation === 'south' ? ' southern-view' : '') +
-      '" data-orientation="' + orientation + '" role="img" aria-label="' + name + ', ' + orientation + 'ern orientation">' + moonSvgMarkup(phase, orientation) + '</span>' +
+      '" data-orientation="' + orientation + '" role="img" aria-label="' + name + ', ' + orientation + 'ern orientation">' + moonSvgMarkup(phase, illum.fraction) + '</span>' +
       '<span class="ph-moon-facts"><strong id="moonPhase">' + name + '</strong><br>' + percent + '% illuminated' +
       (special ? '<br>' + special : '') + (placement ? '<br>Moon in ' + placement.sign : '') + '</span></span>';
   }
@@ -3134,13 +3122,21 @@
     return phNormDeg(Math.atan2(Math.sin(theta), Math.cos(theta) * Math.cos(eps)) * 180 / Math.PI);
   }
 
-  function phEventHouse(longitude, date) {
-    const asc = phAscendantLongitude(date, state.lat, state.lon);
-    if (!Number.isFinite(asc) || !Number.isFinite(Number(longitude))) return null;
-    return Math.floor(phNormDeg(Number(longitude) - asc) / 30) + 1;
+  function phCalendarCusps(date) {
+    return window.RelphiHouseSystems.calculateCusps({
+      system:'porphyry',
+      ascendant:phAscendantLongitude(date, state.lat, state.lon),
+      midheaven:phMidheavenLongitude(date, state.lon)
+    }).cusps;
   }
 
-  function phEventBodyMeta(body, date) {
+  function phEventHouse(longitude, cusps) {
+    const index = cusps.findIndex((start, i) =>
+      phNormDeg(longitude - start) < phNormDeg(cusps[(i + 1) % 12] - start));
+    return index < 0 ? null : index + 1;
+  }
+
+  function phEventBodyMeta(body, date, cusps) {
     try {
       const longitude = phAstronomyLongitude(body, date);
       const placement = phLongitudeToPlacement(longitude);
@@ -3150,7 +3146,7 @@
         sign:placement.sign,
         degree:placement.degree,
         minute:placement.minute,
-        house:phEventHouse(longitude, date)
+        house:phEventHouse(longitude, cusps || phCalendarCusps(date))
       };
     } catch (error) { return null; }
   }
@@ -3513,13 +3509,12 @@
       const placementLayer = phWheelSvg('g', {class:'ph-wheel-placement-layer'});
       const jobs = [];
 
-      const asc = phAscendantLongitude(date, state.lat, state.lon);
-      const mc = phMidheavenLongitude(date, state.lon);
+      const cusps = phCalendarCusps(date);
+      const asc = cusps[0], mc = cusps[9];
       const houseNumberRadius = Math.max(Number(house.numberRadius || 0), Number(house.outer) - 12);
       for (let i = 0; i < 12; i += 1) {
-        const start = phNormDeg(asc + i * 30);
-        const end = start + 30;
-        const mid = start + 15;
+        const start = cusps[i], end = cusps[(i + 1) % 12];
+        const mid = start + phNormDeg(end - start) / 2;
         houseLayer.appendChild(phWheelSvg('path', {
           d:phWheelAnnularPath(center, house.inner, house.outer, start, end),
           class:'ph-wheel-house-sector',
@@ -3625,6 +3620,7 @@
     try { sunAlt = Number(skyHorizontal('Sun', now, state.lat, state.lon).altitude); } catch (error) {}
     const bodies = skyBodies.slice();
     const nowPct = percentageThroughDay(now, start);
+    const cusps = phCalendarCusps(now);
     const items = bodies.map(function (body) {
       let altitude = NaN, azimuth = NaN, direction = '—';
       try {
@@ -3641,8 +3637,7 @@
       const visibility = skyVisibility(body, altitude, sunAlt);
       const obstructionCue = skyObstructionCue(altitude, body);
       const obstructionIcon = skyObstructionIcon(altitude);
-      let placement = null;
-      try { placement = phLongitudeToPlacement(phAstronomyLongitude(body, now)); } catch (error) {}
+      const placement = phEventBodyMeta(body, now, cusps);
       return { body: body, altitude: altitude, azimuth: azimuth, direction: direction, above: above, rise: rise, set: set, risePct: risePct, setPct: setPct, visibility: visibility, obstructionCue: obstructionCue, obstructionIcon: obstructionIcon, placement: placement };
     }).sort(function (a, b) {
       function viewingRank(item) {
@@ -3674,8 +3669,7 @@
       const collapsed = naturallyCollapsed && !expanded;
       const openAction = expanded ? (naturallyCollapsed ? 'Collapse ' : 'Return to summary for ') : 'Expand ';
       const placement = item.placement;
-      const lunarHouse = body === 'Moon' ? calendarHouseNumber(phEventBodyMeta(body, now)?.house) : 0;
-      const placementMarkup = placement ? '<span class="ph-wanderer-placement" title="' + attrText(placement.sign + ' ' + placement.degree + '°' + String(placement.minute).padStart(2,'0') + '′') + '">' + canonicalSignGlyphMarkup(placement.sign) + '<span class="ph-wanderer-degree">' + placement.degree + '°' + String(placement.minute).padStart(2,'0') + '′</span>' + (lunarHouse ? calendarHouseMedallionMarkup(lunarHouse) : '') + '</span>' : '';
+      const placementMarkup = placement ? '<span class="ph-wanderer-placement" title="' + attrText(placement.sign + ' ' + placement.degree + '°' + String(placement.minute).padStart(2,'0') + '′') + '">' + canonicalSignGlyphMarkup(placement.sign) + '<span class="ph-wanderer-degree">' + placement.degree + '°' + String(placement.minute).padStart(2,'0') + '′</span>' + calendarHouseMedallionMarkup(placement.house) + '</span>' : '';
       return '<button class="ph-wanderer-card ' + (item.above ? 'is-above ' : '') + (item.visibility.practical ? 'is-viewable ' : '') + (collapsed ? 'is-collapsed ' : '') + '" type="button" data-sky-body="' + body + '" aria-pressed="' + (expanded ? 'true' : 'false') + '" aria-expanded="' + (expanded ? 'true' : 'false') + '" aria-label="' + openAction + body + '">' +
         '<div class="ph-wanderer-title"><span class="ph-wanderer-title-main">' + canonicalPlanetGlyphMarkup(body,body) + '<span>' + body + '</span>' + placementMarkup + '</span><span class="ph-wanderer-status-stack"><span class="ph-wanderer-status sky-state">' + (item.above ? 'above' : 'below') + '</span><span class="ph-wanderer-status viewing">' + item.visibility.viewing + '</span></span></div>' +
         (body === 'Moon' ? moonPhaseMarkup(now, state.lat, placement) : '') +
@@ -5163,8 +5157,7 @@
           && (!aspect.value || type===aspect.value)
           && (sign.value==='' || [r[2],r[3]].every(v=>Math.floor(((v%360+360)%360)/30)===Number(sign.value)))
           && (!house || [r[2],r[3]].every(v=>{
-            const d=new Date(r[0]),cusps=window.RelphiHouseSystems.calculateCusps({system:'porphyry',ascendant:phAscendantLongitude(d,state.lat,state.lon),midheaven:phMidheavenLongitude(d,state.lon)}).cusps;
-            const i=Number(house)-1;return phNormDeg(v-cusps[i])<phNormDeg(cusps[(i+1)%12]-cusps[i]);
+            return phEventHouse(v, phCalendarCusps(new Date(r[0]))) === Number(house);
           }))
           && conditions.every(c=>celestialMatchesCondition(c,new Date(r[0]),tolerance));
       };

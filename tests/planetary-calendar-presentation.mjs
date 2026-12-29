@@ -125,6 +125,11 @@ try {
   assert.equal(await station.locator('.ph-wanderer-sect').count(),0);
   const moon=station.locator('#wandererGrid [data-sky-body="Moon"]');
   assert.ok(await moon.locator('#moonDisc').isVisible());
+  assert.equal(await moon.locator('#moonDisc path.ph-moon-litshape').count(),1);
+  assert.equal(await moon.locator('#moonDisc clipPath').count(),0);
+  const houses=()=>wanderers.evaluateAll(cards=>cards.map(card=>Number(card.querySelector('.ph-wanderer-placement [data-house]')?.dataset.house)));
+  const initialHouses=await houses();
+  assert.ok(initialHouses.every(n=>n>=1 && n<=12));
   await moon.click();
   assert.equal(await moon.locator('.ph-wanderer-selected-guide').count(),1);
   assert.ok(await moon.locator('.ph-wanderer-sect').isVisible());
@@ -162,6 +167,9 @@ try {
   await page.locator('#heptagramHour').evaluate(e=>{e.value='13.5';e.dispatchEvent(new Event('input',{bubbles:true}));});
   assert.match(await summary.innerText(),/Hour 13 of 24 · Dark hour 1 of 12/);
   assert.equal(await station.locator('#hourMeta').count(),0);
+  const eveningHouses=await houses();
+  assert.ok(eveningHouses.every(n=>n>=1 && n<=12));
+  assert.notDeepEqual(eveningHouses,initialHouses);
   await page.locator('#heptagramHour').evaluate(e=>{e.value='8.5';e.dispatchEvent(new Event('input',{bubbles:true}));});
   await day.click();
   assert.equal(await station.isVisible(),false);
