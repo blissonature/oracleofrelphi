@@ -1,0 +1,22 @@
+name: Celestial event index
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/build-celestial-event-index.cjs'
+      - '.github/workflows/celestial-event-index.yml'
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate historical index
+        run: node scripts/build-celestial-event-index.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: celestial-event-index
+          path: data/celestial-events/
