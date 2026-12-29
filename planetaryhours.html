@@ -349,12 +349,13 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 1em;
-    flex-wrap: wrap;
+    gap: .75rem;
+    margin:.45rem 0;
   }
   .ph-moon-disc {
-    width: 5rem;
-    height: 5rem;
+    flex:none;
+    width: 3.6rem;
+    height: 3.6rem;
     border-radius: 50%;
     box-shadow: inset 0 0 18px rgba(0,0,0,0.55), 0 4px 16px rgba(0,0,0,0.08);
     background: #111;
@@ -368,7 +369,9 @@
   .ph-moon-shadowshape { fill: #111; }
   .ph-moon-stroke { fill: none; stroke: #111; stroke-width: 0.45; }
   .ph-moon-facts {
-    min-width: 220px;
+    min-width: 0;
+    font-size:.85rem;
+    line-height:1.4;
     text-align: left;
   }
 
@@ -624,9 +627,6 @@
   .ph-hour-frame-merged .ph-ticker-shell { margin-top: .3rem; }
   .ph-hour-frame-merged .ph-current { font-size: clamp(1.2rem, 2.2vw, 2rem); font-weight: 900; line-height: 1.08; margin-top: .45rem; }
   .ph-hour-frame-merged .ph-current-interpretation { margin: .7rem auto; max-width: 95%; }
-  .ph-countdown-main { display: block; font-size: 1em; }
-  .ph-countdown-sub { display: block; margin-top: .18rem; color: var(--relphi-muted); font-size: .72em; font-weight: 700; }
-  .ph-current-meta-line { font-size: .98rem; font-weight: 700; color: #333; margin: .3rem 0 .45rem; }
   .ph-edge-day { border: 0; background: transparent; font: inherit; font-weight: 900; color: #555; cursor: pointer; }
   .ph-edge-day:hover, .ph-edge-day:focus-visible { color: var(--relphi-red); outline: 2px solid var(--relphi-red); outline-offset: 3px; border-radius: 999px; }
   .ph-section-heading { text-align: center; }
@@ -686,7 +686,7 @@
   .ph-section-heading.compact h3 { margin: .1rem 0 .65rem; text-align: center; }
   .ph-wanderer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: .55rem; }
   .ph-wanderer-sect { display:block; margin-top:.25rem; font-size:.76rem; line-height:1.4; font-weight:600; white-space:normal; }
-  #moonWanderer .ph-wanderer-card { width:100%; margin-top:.65rem; }
+  .ph-wanderer-grid [data-sky-body="Moon"] { grid-column:1 / -1; }
   #phSectLine { user-select:all; }
   .ph-wanderer-card { background: #fff; border: 1px solid var(--relphi-line); border-radius: .9rem; padding: .55rem; text-align: left; }
   .ph-wanderer-card.is-above { box-shadow: inset 0 0 0 2px rgba(220,31,24,.22); }
@@ -952,15 +952,16 @@
     fill: #111;
   }
   .ph-heptagram-controls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: .65rem;
-    margin: .85rem auto 0;
+    display:grid;
+    grid-template-columns:1fr 1.1fr 1.35fr 1.1fr 1fr;
+    align-items:stretch;
+    gap:.25rem;
+    margin:.55rem auto 0;
+    container-type:inline-size;
   }
   .ph-heptagram-slider {
-    min-width: 190px;
+    min-width:0;
+    flex:1;
     accent-color: var(--relphi-red);
   }
   .ph-heptagram-summary {
@@ -1045,11 +1046,16 @@
   .ph-living-heptagram-frame .eyebrow { margin: 0 0 .2rem; }
   .ph-living-star-stage { display: grid; place-items: center; margin: .15rem auto .45rem; }
   .ph-heptagram-main-svg { width: min(100%, 430px); max-height: 430px; }
-  .ph-main-time-controls { gap: .45rem; margin-top: .55rem; }
-  .ph-main-time-controls .ph-btn { padding: .55em .85em; }
+  .ph-main-time-controls .ph-btn {
+    min-width:0;
+    min-height:2.75rem;
+    padding:.35rem .1rem;
+    font-size:clamp(.75rem,3.6cqi,1rem);
+    line-height:1.15;
+  }
   .ph-time-live { background: #111; }
   .ph-time-live:hover, .ph-time-live:focus { background: var(--relphi-red-dark); }
-  .ph-heptagram-slider-row { flex: 1 1 100%; justify-content: center; font-weight: 800; font-size: .88rem; }
+  .ph-heptagram-slider-row { grid-column:1 / -1; display:flex; min-width:0; gap:.5rem; align-items:center; justify-content: center; font-weight: 800; font-size: .88rem; }
   .ph-live-hour-label { margin: .45rem auto .15rem; text-align: center; }
   .ph-live-ruler-profiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; margin: .35rem auto .55rem; }
   .ph-hour-profile-only { grid-template-columns: minmax(0, 1fr); max-width: 18rem; }
@@ -1545,12 +1551,6 @@
   .ph-calendar-sun-frame { margin:.35rem 0 0; color:var(--relphi-board-muted); font-size:.78rem; line-height:1.4; font-weight:400; }
   .ph-calendar-day-wheel { width:100%; max-width:290px; margin:.65rem auto 0; box-sizing:border-box; }
   .ph-calendar-day-wheel .ph-current-wheel { width:min(270px,100%); }
-  .ph-calendar-moon-context .ph-moon-wrap { justify-content:flex-start; }
-  .ph-calendar-moon-context .ph-moon-disc { width:4.3rem; height:4.3rem; flex:0 0 auto; }
-  .ph-calendar-moon-context .ph-moon-facts { min-width:0; }
-  .ph-calendar-moon-context .ph-moon-facts p { margin:.22rem 0; }
-  .ph-calendar-moon-placement { display:flex; align-items:center; justify-content:center; flex-wrap:nowrap; gap:.28rem; color:var(--relphi-board-ink); font-size:.92rem; font-weight:900; font-variant-numeric:tabular-nums; white-space:nowrap; }
-  .ph-calendar-moon-placement .ph-direct-canonical-glyph { width:1.15em; height:1.15em; margin:0; transform:none; }
   .ph-calendar-context-label { margin:0 0 .48rem; color:var(--relphi-board-muted); font:850 .76rem/1.2 Montserrat,Arial,sans-serif; text-transform:uppercase; letter-spacing:.07em; }
   .ph-calendar-event-lane { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap:.4rem; align-items:start; min-width:0; min-height:2rem; }
   .ph-calendar-event-lane > * { min-width:0; max-width:100%; }
@@ -1836,21 +1836,9 @@
   .ph-top-right-stack > * {
     min-width:0;
   }
-  .ph-top-day-frame,
-  .ph-top-moon-frame { text-align:center; height:auto !important; }
+  .ph-top-day-frame { text-align:center; height:auto !important; }
   .ph-top-day-date { margin:.08rem 0 .5rem !important; font-size:clamp(1.2rem,2vw,1.65rem); line-height:1.12; }
   .ph-top-day-frame .ph-calendar-sun-frame { margin:.65rem .15rem .45rem; text-align:left; }
-  .ph-top-moon-frame .ph-moon-wrap { align-items:center; justify-content:center; }
-  .ph-top-moon-frame .ph-moon-facts { text-align:left; }
-  .ph-top-current-sky-frame {
-    display:grid;
-    place-items:center;
-    min-width:0;
-    padding:.8rem;
-    border:1px solid var(--relphi-line);
-    border-radius:1rem;
-    background:#fff;
-  }
   .ph-top-current-sky-card {
     width:100%;
     max-width:none !important;
@@ -2335,18 +2323,7 @@
 
           <div class="ph-day-line ph-sr-only"><p class="ph-tiny" id="dayRulerMeta">—</p></div>
           <p class="ph-tiny ph-sr-only" id="bridgeInfo">—</p>
-          
-        </div>
-        <div class="ph-moon-frame ph-top-moon-frame" aria-label="Moon condition for this calendar day">
-          <h2>Moon Phase</h2>
-          <div class="ph-moon-wrap">
-            <div class="ph-moon-disc" id="moonDisc"></div>
-            <div class="ph-moon-facts">
-              <p class="ph-calendar-moon-placement" id="moonPlacement">—</p>
-              <p id="moonPhase">—</p>
-            </div>
-          </div>
-          <div id="moonWanderer"></div>
+          <a class="ph-current-wheel-card ph-calendar-day-wheel ph-top-current-sky-card" id="phCurrentWheelCard" href="sky-chart.html#sky-calc" aria-label="Open this moment and location in Sky Chart"><h3>Current placements</h3><div id="phCurrentWheel"></div><span class="ph-current-wheel-jump">Jump to this moment in Sky Chart</span></a>
         </div>
       </div>
       <div class="ph-hour-frame ph-hour-frame-merged ph-living-heptagram-frame">
@@ -2382,7 +2359,6 @@
 
         <p class="ph-tiny ph-live-hour-label" id="heptagramHourLabel">—</p>
         <div class="ph-current" id="minuteCountdown">—</div>
-        <div id="hourMeta">—</div>
         <div class="ph-current-interpretation" id="currentInterpretation">—</div>
         <details class="ph-heptagram-reader ph-heptagram-reader-compact ph-heptagram-details">
           <summary>How to read this</summary>
@@ -2419,9 +2395,6 @@
         </div>
       </div>
       <div class="ph-top-right-stack">
-        <div class="ph-top-current-sky-frame">
-          <a class="ph-current-wheel-card ph-calendar-day-wheel ph-top-current-sky-card" id="phCurrentWheelCard" href="sky-chart.html#sky-calc" aria-label="Open this moment and location in Sky Chart"><h3>Current placements</h3><div id="phCurrentWheel"></div><span class="ph-current-wheel-jump">Jump to this moment in Sky Chart</span></a>
-        </div>
         <div class="ph-moon-frame ph-wanderer-frame ph-top-wanderer-frame">
             <h2>Where’s the Wanderer?</h2>
           <div class="ph-wanderer-strip" aria-label="Traditional wanderer rise and set times">
@@ -2612,10 +2585,6 @@
     topHourTime: document.getElementById('topHourTime'),
     topHourFocus: document.getElementById('topHourFocus'),
     topHourJump: document.getElementById('topHourJump'),
-    moonDisc: document.getElementById('moonDisc'),
-    moonPlacement: document.getElementById('moonPlacement'),
-    moonPhase: document.getElementById('moonPhase'),
-    moonWanderer: document.getElementById('moonWanderer'),
     phCurrentWheelCard: document.getElementById('phCurrentWheelCard'),
     phCurrentWheel: document.getElementById('phCurrentWheel'),
     ticker: document.getElementById('ticker'),
@@ -2635,7 +2604,6 @@
     prevDayCue: document.getElementById('prevDayCue'),
     nextDayCue: document.getElementById('nextDayCue'),
     minuteCountdown: document.getElementById('minuteCountdown'),
-    hourMeta: document.getElementById('hourMeta'),
     currentInterpretation: document.getElementById('currentInterpretation'),
     dayCountdown: document.getElementById('dayCountdown'),
     legendChips: document.getElementById('legendChips'),
@@ -2718,7 +2686,6 @@
   function fmtHM(d) { return new Date(d).toLocaleTimeString('en-US', {timeZone: state.tz, hour: state.timeFormat === '24h' ? '2-digit' : 'numeric', minute: '2-digit', hour12: state.timeFormat !== '24h'}); }
   function fmtHMText(d) { return fmtHM(d).replace('AM', 'a.m.').replace('PM', 'p.m.'); }
   function syncTimeFormatToggle() { if (!el.timeFormatToggle) return; el.timeFormatToggle.textContent = state.timeFormat === '24h' ? '24h' : '12h'; el.timeFormatToggle.setAttribute('aria-pressed', state.timeFormat === '24h' ? 'true' : 'false'); }
-  function lowerFirst(s) { return s ? s.charAt(0).toLowerCase() + s.slice(1) : ''; }
   function phaseTail(phase) {
     if (!phase) return '';
     const colon = phase.indexOf(':');
@@ -2730,16 +2697,8 @@
     const pk = phaseKey(row, info.occurrence);
     const planetPhases = phaseStatements[row.ruler.key] || {};
     const phase = phaseTail(planetPhases[pk] || '');
-    const head = row.ruler.name + ' hour on ' + day.name + ' day';
-    let body = pair && pair.body ? pair.body.trim() : (contextFocus(day, row.ruler) + '.');
-    if (body.toLowerCase().startsWith(head.toLowerCase())) body = body.slice(head.length).trim();
-    if (body.startsWith(':')) body = body.slice(1).trim();
-    const bridge = phase ? (' As the ' + ordinalName(info.occurrence).label + ' ' + row.ruler.name + ' hour in the ' + (row.isBright ? 'bright' : 'dark') + ' half, ' + lowerFirst(phase)) : '';
-    return '<b>' + head + ':</b> ' + body + bridge;
-  }
-  function hourMetaLine(row, rows) {
-    const info = occurrenceInfo(rows, row);
-    return row.ruler.name + ' hour · ' + fmtHM(row.start) + '–' + fmtHM(row.end) + ' · ' + (row.isBright ? 'Bright' : 'Dark') + ' hour ' + row.ordinal + ' of 24 · ' + ordinalName(info.occurrence).label + ' ' + row.ruler.name + ' hour of ' + info.total;
+    const body = pair?.body || contextFocus(day, row.ruler);
+    return phase ? body + ' ' + phase.charAt(0).toUpperCase() + phase.slice(1) : body;
   }
   function fmtDate(d) { return new Date(d).toLocaleDateString(undefined, {timeZone: state.tz, weekday:'short', month:'short', day:'numeric'}); }
   function safeNumber(value, fallback) { const n = parseFloat(value); return Number.isFinite(n) ? n : fallback; }
@@ -2953,34 +2912,19 @@
     return `<svg viewBox="0 0 100 100" aria-hidden="true"><g${transform}>${glow}${sphere}${light}<circle class="ph-moon-stroke" cx="50" cy="50" r="48"></circle></g></svg>`;
   }
 
-  function renderMoonFrame(base, lat) {
-    if (el.moonPlacement) {
-      try {
-        const moonMeta = phEventBodyMeta('Moon', base);
-        const placement = moonMeta || phLongitudeToPlacement(phAstronomyLongitude('Moon', base));
-        const house = moonMeta ? calendarHouseNumber(moonMeta.house) : 0;
-        const houseMarkup = house ? calendarHouseMedallionMarkup(house) : '';
-        el.moonPlacement.innerHTML = canonicalSignGlyphMarkup(placement.sign) + '<span>' + placement.sign + ' ' + placement.degree + '°' + String(placement.minute).padStart(2,'0') + '′</span>' + houseMarkup;
-        el.moonPlacement.title = 'Moon in ' + placement.sign + ' ' + placement.degree + '°' + String(placement.minute).padStart(2,'0') + '′' + (house ? ' · ' + calendarHouseNames[house] : '');
-      } catch (error) {
-        el.moonPlacement.textContent = 'Moon position unavailable.';
-      }
-    }
-    if (!window.SunCalc) {
-      el.moonPhase.textContent = 'Moon data unavailable.';
-      return;
-    }
+  function moonPhaseMarkup(base, lat, placement) {
+    if (!window.SunCalc) return '<span>Moon data unavailable.</span>';
     const illum = SunCalc.getMoonIllumination(base);
     const phase = illum.phase;
     const percent = Math.round((illum.fraction || 0) * 100);
     const name = moonPhaseName(phase);
     const orientation = state.moonOrientation === 'auto' ? (Number(lat) < 0 ? 'south' : 'north') : state.moonOrientation;
-    el.moonDisc.innerHTML = moonSvgMarkup(phase, orientation);
-    el.moonDisc.dataset.orientation = orientation;
-    el.moonDisc.classList.toggle('southern-view', orientation === 'south');
-    el.moonDisc.setAttribute('aria-label', name + ', ' + percent + '% illuminated, ' + orientation + 'ern orientation');
     const special = moonSpecialName(phase, base);
-    el.moonPhase.textContent = name + ' • ' + percent + '% illuminated' + (special ? ' • ' + special : '');
+    return '<span class="ph-moon-wrap">' +
+      '<span id="moonDisc" class="ph-moon-disc' + (orientation === 'south' ? ' southern-view' : '') +
+      '" data-orientation="' + orientation + '" role="img" aria-label="' + name + ', ' + orientation + 'ern orientation">' + moonSvgMarkup(phase, orientation) + '</span>' +
+      '<span class="ph-moon-facts"><strong id="moonPhase">' + name + '</strong><br>' + percent + '% illuminated' +
+      (special ? '<br>' + special : '') + (placement ? '<br>Moon in ' + placement.sign : '') + '</span></span>';
   }
 
   const skyBodies = ['Sun','Moon','Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune','Pluto'];
@@ -3724,15 +3668,17 @@
     function wandererMarkup(item) {
       const body = item.body;
       const position = result?.positions.get(body.toLowerCase());
-      const condition = position ? '<span class="ph-wanderer-sect">' + sect.labels(position).join(' · ') + (body === 'Mercury' ? ' · ' + result.mercury.phase : '') + '</span>' : '';
-      const naturallyCollapsed = body !== 'Moon' && (!item.visibility.practical || !item.above);
       const expanded = state.wandererExpandedBody === body;
+      const condition = expanded && position ? '<span class="ph-wanderer-sect">' + sect.labels(position).join(' · ') + (body === 'Mercury' ? ' · ' + result.mercury.phase : '') + '</span>' : '';
+      const naturallyCollapsed = (!item.visibility.practical || !item.above);
       const collapsed = naturallyCollapsed && !expanded;
       const openAction = expanded ? (naturallyCollapsed ? 'Collapse ' : 'Return to summary for ') : 'Expand ';
       const placement = item.placement;
-      const placementMarkup = body !== 'Moon' && placement ? '<span class="ph-wanderer-placement" title="' + attrText(placement.sign + ' ' + placement.degree + '°' + String(placement.minute).padStart(2,'0') + '′') + '">' + canonicalSignGlyphMarkup(placement.sign) + '<span class="ph-wanderer-degree">' + placement.degree + '°' + String(placement.minute).padStart(2,'0') + '′</span></span>' : '';
+      const lunarHouse = body === 'Moon' ? calendarHouseNumber(phEventBodyMeta(body, now)?.house) : 0;
+      const placementMarkup = placement ? '<span class="ph-wanderer-placement" title="' + attrText(placement.sign + ' ' + placement.degree + '°' + String(placement.minute).padStart(2,'0') + '′') + '">' + canonicalSignGlyphMarkup(placement.sign) + '<span class="ph-wanderer-degree">' + placement.degree + '°' + String(placement.minute).padStart(2,'0') + '′</span>' + (lunarHouse ? calendarHouseMedallionMarkup(lunarHouse) : '') + '</span>' : '';
       return '<button class="ph-wanderer-card ' + (item.above ? 'is-above ' : '') + (item.visibility.practical ? 'is-viewable ' : '') + (collapsed ? 'is-collapsed ' : '') + '" type="button" data-sky-body="' + body + '" aria-pressed="' + (expanded ? 'true' : 'false') + '" aria-expanded="' + (expanded ? 'true' : 'false') + '" aria-label="' + openAction + body + '">' +
         '<div class="ph-wanderer-title"><span class="ph-wanderer-title-main">' + canonicalPlanetGlyphMarkup(body,body) + '<span>' + body + '</span>' + placementMarkup + '</span><span class="ph-wanderer-status-stack"><span class="ph-wanderer-status sky-state">' + (item.above ? 'above' : 'below') + '</span><span class="ph-wanderer-status viewing">' + item.visibility.viewing + '</span></span></div>' +
+        (body === 'Moon' ? moonPhaseMarkup(now, state.lat, placement) : '') +
         condition +
         '<div class="ph-wanderer-rail" aria-label="Rise/set visualization for ' + body + '">' +
           aboveSegmentsMarkup(item.rise, item.set, start) +
@@ -3749,8 +3695,7 @@
         '<div class="ph-wanderer-mini-meters" aria-hidden="true">' + wandererMiniCompassMarkup(item) + wandererMiniAltitudeMarkup(item) + '</div>' +
       '</button>';
     }
-    el.moonWanderer.innerHTML = wandererMarkup(items.find(item => item.body === 'Moon'));
-    el.wandererGrid.innerHTML = items.filter(item => item.body !== 'Moon').map(wandererMarkup).join('');
+    el.wandererGrid.innerHTML = items.map(wandererMarkup).join('');
   }
 
   function renderSkyOrientation(force, now = selectedSkyTime()) {
@@ -5550,10 +5495,9 @@
     if (row && el.minuteCountdown) {
       const minutesLeft = Math.max(0, minutesBetween(selectedNow, row.end));
       const minutesTotal = Math.max(1, minutesBetween(row.start, row.end));
-      el.minuteCountdown.innerHTML = '<span class="ph-countdown-main">' + minutesLeft + ' minutes left</span><span class="ph-countdown-sub">of this ' + minutesTotal + '-minute ' + row.ruler.name + ' hour</span>';
+      el.minuteCountdown.textContent = minutesLeft + ' of ' + minutesTotal + ' minutes left';
     }
-    if (row && el.hourMeta) el.hourMeta.textContent = hourMetaLine(row, rows);
-    if (row && el.currentInterpretation) el.currentInterpretation.innerHTML = compactHourInterpretation(day, row, rows);
+    if (row && el.currentInterpretation) el.currentInterpretation.textContent = compactHourInterpretation(day, row, rows);
     syncTimeFormatToggle();
     const model = planetaryTime.describe(frame, dayKey, rows, selectedNow);
     if (!model) return;
@@ -5581,7 +5525,13 @@
     if (el.heptagramSummary) {
       el.heptagramSummary.innerHTML = 'The week has already carried <b>' + completeText + '</b>. Today, <b>' + day.name + '</b> is the day ruler, and <b>' + row.ruler.name + '</b> is the hour ruler. The heptagram shows the week, day, light/dark halves, and hour moving together.';
     }
-    if (el.heptagramHourLabel) el.heptagramHourLabel.textContent = (preview ? 'Previewing' : state.useSystem ? 'Live now' : 'Selected time') + ' · hour ' + selectedHour + ' of 24 · ' + row.ruler.name + ' hour · ' + fmtHM(row.start) + '–' + fmtHM(row.end) + ' · ' + model.phaseLabel + ' · ' + model.recurrenceLabel + ' · day segment ' + Math.round(dayFraction * 100) + '%';
+    if (el.heptagramHourLabel) {
+      const mode = preview ? 'Previewing' : state.useSystem ? 'Live now' : 'Selected time';
+      el.heptagramHourLabel.innerHTML = mode + ' · Hour ' + model.hourNumber + ' of 24 · ' + model.phaseLabel +
+        '<br><strong>' + row.ruler.name + ' hour ' + model.recurrence + ' of ' + model.totalOccurrences +
+        '</strong> · ' + fmtHMText(row.start) + '–' + fmtHMText(row.end) +
+        '<br>Planetary day ' + Math.round(dayFraction * 100) + '% complete';
+    }
     if (el.heptagramHourBeads) {
       el.heptagramHourBeads.innerHTML = rows.map(function (r) {
         const cls = r.index < selectedHour ? 'past' : (r.index === selectedHour ? 'current' : 'future');
@@ -5744,7 +5694,6 @@
     const nextDayKeyForCue = weekdayToRuler[(rulerToWeekday[dayKey] + 1) % 7];
     if (el.prevDayCue) el.prevDayCue.textContent = '← Day';
     if (el.nextDayCue) el.nextDayCue.textContent = 'Day →';
-    renderMoonFrame(skyMoment, state.lat);
     syncCalendarConnector();
     fireDueCalendarAlerts();
     renderCalendarEvents(frame);
@@ -5765,21 +5714,15 @@
       const nextFrame = {start: frame.end, sunrise: frame.end, sunset: nextSun.sunset, end: followingSun.sunrise, localNow: frame.end};
       next = buildHours(nextFrame, nextDayKey)[0];
     }
-    const minutesLeft = minutesBetween(frame.localNow, cur.end);
-    const minutesTotal = Math.max(1, minutesBetween(cur.start, cur.end));
-    const dayHoursLeft = hoursLeftInDay(frame, frame.localNow);
+    const dayHoursLeft = hoursLeftInDay(frame, skyMoment);
     el.prevHourCard.innerHTML = miniCard('Previous', prev);
     el.currentHourCard.innerHTML = miniCard('Current', cur);
     el.nextHourCard.innerHTML = miniCard('Next', next);
     setHourJump(el.prevHourCard, prev);
     setHourJump(el.currentHourCard, cur);
     setHourJump(el.nextHourCard, next);
-    el.minuteCountdown.innerHTML = '<span class="ph-countdown-main">' + minutesLeft + ' minutes left</span><span class="ph-countdown-sub">of this ' + minutesTotal + '-minute ' + cur.ruler.name + ' hour</span>';
-    el.hourMeta.className = 'ph-current-meta-line';
-    el.hourMeta.textContent = hourMetaLine(cur, rows);
-    el.currentInterpretation.innerHTML = compactHourInterpretation(day, cur, rows);
     el.dayCountdown.textContent = dayHoursLeft + ' hours left in this planetary day';
-    el.legendChips.innerHTML = pillFor(cur.ruler, 'Hour: ' + cur.ruler.focusHour);
+    el.legendChips.innerHTML = pillFor(moment.row.ruler, 'Hour: ' + moment.row.ruler.focusHour);
     el.lblStart.textContent = fmtHM(frame.start);
     if (el.lblSunset) el.lblSunset.textContent = 'Sunset ' + fmtHM(frame.sunset);
     el.lblEnd.textContent = fmtHM(frame.end);

@@ -120,13 +120,18 @@ try {
   await assertInscribedPlanets(page,'#heptagramSvg [data-planet-disk]',7);
   await assertSolidUniform(station.locator('#heptagramSvg')); await assertSolarTimeline(page);
   const wanderers=station.locator('#wandererGrid [data-sky-body]');
-  assert.equal(await wanderers.count(),9);
-  assert.equal(await station.locator('#wandererGrid [data-sky-body="Moon"]').count(),0);
-  assert.equal(await station.locator('.ph-wanderer-sect').count(),7);
-  const moon=station.locator('.ph-top-moon-frame [data-sky-body="Moon"]');
+  assert.equal(await wanderers.count(),10);
+  assert.equal(await station.locator('.ph-top-day-frame #phCurrentWheel').count(),1);
+  assert.equal(await station.locator('.ph-wanderer-sect').count(),0);
+  const moon=station.locator('#wandererGrid [data-sky-body="Moon"]');
+  assert.ok(await moon.locator('#moonDisc').isVisible());
   await moon.click();
   assert.equal(await moon.locator('.ph-wanderer-selected-guide').count(),1);
+  assert.ok(await moon.locator('.ph-wanderer-sect').isVisible());
   await moon.click();
+  assert.equal(await moon.locator('.ph-wanderer-sect').count(),0);
+  assert.ok(await station.locator('.ph-main-time-controls button').evaluateAll(buttons=>
+    buttons.length===5 && new Set(buttons.map(b=>b.offsetTop)).size===1 && buttons.every(b=>b.scrollWidth<=b.clientWidth+1)));
   assert.match(await station.locator('#phSectLine').textContent(),/^(Day|Night) Sect$/);
   assert.ok(await wanderers.evaluateAll(cards=>cards.every(card=>{
     const planet=card.querySelector('.ph-wanderer-title-main > .ph-direct-canonical-glyph');
@@ -152,7 +157,12 @@ try {
   assert.notEqual(Number(await page.locator('#heptagramHour').inputValue()),startHour);
   await page.locator('#heptagramPrev').click();
   await page.locator('#heptagramHour').evaluate(e=>{e.value='8.5';e.dispatchEvent(new Event('input',{bubbles:true}));});
-  assert.match(await page.locator('#heptagramHourLabel').innerText(),/hour 8/i);
+  const summary=station.locator('#heptagramHourLabel');
+  assert.match(await summary.innerText(),/Hour 8 of 24 · Bright hour 8 of 12/);
+  await page.locator('#heptagramHour').evaluate(e=>{e.value='13.5';e.dispatchEvent(new Event('input',{bubbles:true}));});
+  assert.match(await summary.innerText(),/Hour 13 of 24 · Dark hour 1 of 12/);
+  assert.equal(await station.locator('#hourMeta').count(),0);
+  await page.locator('#heptagramHour').evaluate(e=>{e.value='8.5';e.dispatchEvent(new Event('input',{bubbles:true}));});
   await day.click();
   assert.equal(await station.isVisible(),false);
   assert.equal(await page.locator('#calendarDayView').isVisible(),true);
