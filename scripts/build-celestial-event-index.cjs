@@ -11,7 +11,7 @@ for(const p of files.slice(1))vm.runInContext(sources[p],context);
 const sky=window.RelphiSkyCalculation, harmonic=window.RelphiHarmonicOrb;
 const bodies=Object.keys(window.Astronomy.Body).filter(b=>['Sun','Moon','Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune','Pluto'].includes(b));
 bodies.push('North Node'); // South Node is the complementary axis, not a second independent event.
-const start=Date.parse(process.argv[2]||'1000-01-01T00:00:00Z'),end=Date.parse(process.argv[3]||'2100-01-01T00:00:00Z');
+const start=Date.parse(process.argv[2]||'0001-01-01T00:00:00Z'),end=Date.parse(process.argv[3]||'3000-01-01T00:00:00Z');
 if(!Number.isFinite(start)||!Number.isFinite(end)||start>=end)throw Error('Invalid coverage');
 const norm=x=>((x%360)+360)%360,delta=(a,b)=>sky.zodiacSignedDelta(a,b);
 function longitude(body,t){
@@ -26,7 +26,7 @@ const pairs=bodies.flatMap((a,i)=>bodies.slice(i+1).map(b=>({a,b,id:[a,b].map(x=
 const hash=s=>crypto.createHash('sha1').update('blob '+Buffer.byteLength(s)+'\0').update(s).digest('hex');
 const out=path.join(root,'data','celestial-events');fs.mkdirSync(out,{recursive:true});
 const manifest={schemaVersion:2,coverage:{start:new Date(start).toISOString(),end:new Date(end).toISOString(),status:'sampled-crossings-only',limitations:['Tangencies and multiple crossings within a sampling interval may be missed','Exact passes are not activation episodes','No claims outside coverage']},sources:Object.fromEntries(files.map(p=>[p,hash(sources[p])])),coordinate:'apparent geocentric tropical longitude; mean North Node',bodies,aspects:harmonic.aspects.map(({id,angle,harmonic})=>({id,angle,harmonic})),pairs:[]};
-for(const pair of pairs){
+for(const pair of pairs.filter(p=>!process.argv[4]||p.id===process.argv[4])){
  const {a,b,id}=pair,step=(a==='Moon'||b==='Moon'?0.25:1)*day;
  const phase=t=>norm(longitude(b,t)-longitude(a,t));
  const rows=[];let lo=start,p=phase(lo);
@@ -47,4 +47,4 @@ for(const pair of pairs){
  const file=id+'.json';fs.writeFileSync(path.join(out,file),JSON.stringify(shard)+'\n');
  manifest.pairs.push({id,file,count:rows.length,stepDays:step/day});
 }
-fs.writeFileSync(path.join(out,'manifest.json'),JSON.stringify(manifest,null,2)+'\n');
+fs.writeFileSync(path.join(out,process.argv[4]?'manifest-'+process.argv[4]+'.json':'manifest.json'),JSON.stringify(manifest,null,2)+'\n');
