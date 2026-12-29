@@ -26,7 +26,7 @@ function installStyles(){
     .sky-library-icon-button:disabled{opacity:.45;cursor:default}
     .sky-library-icon-button[hidden]{display:none}
     .sky-loaded-caption{font:750 .62rem/1.1 system-ui,sans-serif;color:#514941}
-    .sky-loaded-row{display:flex;align-items:center;gap:.35rem;min-height:30px;padding:.2rem 3px .2rem .4rem;border:1px solid rgba(31,27,24,.16);border-radius:7px}
+    .sky-loaded-row{display:flex;align-items:center;gap:.35rem;min-height:30px;padding:.2rem 3px .2rem .4rem;border:1px solid rgba(31,27,24,.16);border-radius:7px;background:#fff}
     .sky-loaded-search{display:flex;align-items:center;gap:.35rem;flex:1;min-width:0}.sky-loaded-search svg{width:16px;height:16px;flex:none}.sky-loaded-search input{width:100%;min-width:0;border:0;background:transparent;color:inherit;font:inherit;padding:.3rem 0;outline:none}.sky-loaded-row:focus-within{border-color:#8b8177}.sky-quick-library{display:grid;gap:4px;padding:4px 0}.sky-quick-library[hidden]{display:none}.sky-quick-library button{width:100%;text-align:left;padding:8px;border:1px solid #d5cbc0;border-radius:7px;background:#fff;color:inherit;cursor:pointer}.sky-quick-library [data-quick-full]{text-align:center}
     .sky-loaded-row button[hidden]{display:none}
     .sky-where-reference{display:grid;gap:.25rem;font:.68rem/1.4 system-ui,sans-serif;color:#241f1b}
