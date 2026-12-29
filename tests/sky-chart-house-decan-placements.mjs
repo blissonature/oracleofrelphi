@@ -41,7 +41,7 @@ try{
    const open=async number=>{const toggle=house(number).locator('[data-card-house-toggle]');if(await toggle.getAttribute('aria-expanded')!=='true')await act(toggle);await house(number).locator('.sky-card-house-detail').waitFor({state:'visible'});};
    await open(1);
    assert.equal(await card.locator('.sky-card-house-detail').count(),1,'Only the expanded house is mounted');
-   const getRows=number=>house(number).locator('.sky-card-house-detail-row-decan').evaluateAll(rows=>rows.map(row=>({range:row.querySelector('.sky-card-house-decan-meta').textContent,placements:[...row.querySelectorAll('[data-house-decan-placement]')].map(p=>({id:p.dataset.houseDecanPlacement,name:p.querySelector('.sky-card-house-decan-placement-name').textContent,coordinate:p.querySelector('.sky-card-house-decan-placement-coordinate').textContent,overflow:p.scrollWidth>p.clientWidth+1}))})));
+   const getRows=number=>house(number).locator('.sky-card-house-detail-row-decan').evaluateAll(rows=>rows.map(row=>({range:row.querySelector('.sky-card-house-decan-meta').textContent.replace(/\s+/g,' ').trim(),placements:[...row.querySelectorAll('[data-house-decan-placement]')].map(p=>({id:p.dataset.houseDecanPlacement,name:p.querySelector('.sky-card-house-decan-placement-name').textContent,coordinate:p.querySelector('.sky-card-house-decan-placement-coordinate').textContent,overflow:p.scrollWidth>p.clientWidth+1}))})));
    const rows=await getRows(1);
    console.log(width,slot,'House 1',JSON.stringify(rows));
    const virgo=rows.find(r=>r.range.startsWith('10–20° Virgo')),libra=rows.find(r=>r.range.startsWith('10–20° Libra'));
