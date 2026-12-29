@@ -2454,7 +2454,7 @@
       </section>
   </section>
 
-    <section id="calendarEventsView" hidden aria-label="Event Look-Up"><h2>Event Look-Up</h2><p class="ph-tiny">Exact aspect passes · collective sky · UTC</p><label>Year <select id="celestialYear"><option>2020</option><option>2021</option><option>2022</option><option>2023</option><option>2024</option><option>2025</option><option>2026</option><option selected>2027</option><option>2028</option><option>2029</option><option>2030</option></select></label> <label>Minimum observed interval <select id="celestialRarity"><option value="0">Any</option><option value="1">1 year</option><option value="5">5 years</option><option value="10">10 years</option></select></label><fieldset><legend>Focus</legend><label>Placements (any selected pair) <select id="celestialPlacements" multiple size="4" aria-label="Placements"></select></label> <label>Aspect <select id="celestialAspect"><option value="">Any</option></select></label> <label>Sign (both placements) <select id="celestialSign"><option value="">Any</option></select></label></fieldset><p id="celestialStatus" role="status"></p><div id="celestialResults"></div></section>
+    <section id="calendarEventsView" hidden aria-label="Event Look-Up"><h2>Event Look-Up</h2><p class="ph-tiny">Exact aspect passes · collective sky · UTC</p><label>Year <select id="celestialYear"><option>2020</option><option>2021</option><option>2022</option><option>2023</option><option>2024</option><option>2025</option><option>2026</option><option selected>2027</option><option>2028</option><option>2029</option><option>2030</option></select></label> <label>Minimum observed interval <select id="celestialRarity"><option value="0">Any</option><option value="1">1 year</option><option value="5">5 years</option><option value="10">10 years</option></select></label><form id="celestialQueryForm"><label>Search naturally <input id="celestialQuery" placeholder="When was Saturn last in Gemini?" style="max-width:100%;width:28rem"></label> <button type="submit">Search</button></form><label>Direction <select id="celestialDirection"><option value="year">Selected year</option><option value="last">Previous</option><option value="next">Next</option></select></label><fieldset><legend>Focus</legend><label>Placements (any selected pair) <select id="celestialPlacements" multiple size="4" aria-label="Placements"></select></label> <label>Aspect <select id="celestialAspect"><option value="">Any</option></select></label> <label>Sign (both placements) <select id="celestialSign"><option value="">Any</option></select></label><label>House (calendar location, equal houses) <select id="celestialHouse"><option value="">Any</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label></fieldset><fieldset><legend>Simultaneous conditions at the indexed instant</legend><label>Angular tolerance (degrees) <input id="celestialTolerance" type="number" min="0" max="12" step="0.1" value="1"></label><div id="celestialConditions"></div><button id="celestialAddCondition" type="button">Add condition</button></fieldset><p id="celestialStatus" role="status"></p><div id="celestialResults"></div></section>
     <div class="ph-calendar-month-view" id="calendarMonthView" hidden aria-label="Planetary calendar month view">
       <div class="ph-calendar-month-scroll" tabindex="0" role="region" aria-label="Scrollable monthly calendar"><div class="ph-calendar-weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
       <div class="ph-calendar-month-grid" id="calendarMonthGrid"></div></div>
@@ -5105,11 +5105,42 @@
   }
 
   let celestialData, celestialLoad, celestialRenderKey;
+  const celestialAngles={conjunction:0,opposition:180,trine:120,square:90,sextile:60,quintile:72,septile:360/7,'semi-sextile':30,octile:45,'tri-octile':135,biquintile:144,quincunx:150};
+  const celestialBodies=['Sun','Moon','Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune','Pluto'];
+  const celestialField=id=>document.getElementById(id);
+  let celestialIngress=null;
+  function celestialConditions(){
+    return Array.from(celestialField('celestialConditions').children,row=>Object.fromEntries(Array.from(row.querySelectorAll('select'),f=>[f.name,f.value])));
+  }
+  function celestialAddCondition(){
+    const row=document.createElement('div');
+    const add=(name,values)=>{const label=document.createElement('label'),field=document.createElement('select');field.name=name;label.append(name+' ',field);for(const [v,t] of values)field.add(new Option(t,v));row.append(label);};
+    add('Condition',[['aspect','Aspect'],['eclipse','Solar eclipse peak (within 1 hour)']]);
+    add('Moving placement',celestialBodies.map(x=>[x,x]));
+    add('Aspect',Object.keys(celestialAngles).map(x=>[x,x]));
+    const targets=celestialBodies.map(x=>['moving:'+x,x]);
+    for(const entry of window.RelphiSkyConnector?.connectedEntries?.()||[]){
+      for(const p of referenceSkyTargets(entry.sky))targets.push(['fixed:'+p.longitude, String(entry.sky.name||'Connected sky')+' · '+p.name]);
+    }
+    add('Target',targets);
+    const remove=document.createElement('button');remove.type='button';remove.textContent='Remove';remove.onclick=()=>{row.remove();renderCelestialEvents();};row.append(remove);row.addEventListener('change',renderCelestialEvents);celestialField('celestialConditions').append(row);return row;
+  }
+  function celestialMatchesCondition(c,date,tolerance){
+    if(c.Condition==='eclipse'){
+      const eclipse=window.Astronomy.SearchGlobalSolarEclipse(new Date(date.getTime()-3600000));
+      return Math.abs(eclipse.peak.date-date)<=3600000;
+    }
+    const a=phAstronomyLongitude(c['Moving placement'],date),target=c.Target;
+    if(target==='moving:'+c['Moving placement'])return false;
+    const b=target.startsWith('fixed:')?Number(target.slice(6)):phAstronomyLongitude(target.slice(7),date);
+    return Math.abs(Math.abs(phSignedAngle(a-b))-celestialAngles[c.Aspect])<=tolerance;
+  }
   async function renderCelestialEvents(){
     const year=Number(document.getElementById('celestialYear').value),minimum=Number(document.getElementById('celestialRarity').value);
     const placements=document.getElementById('celestialPlacements'),aspect=document.getElementById('celestialAspect'),sign=document.getElementById('celestialSign');
     const selected=Array.from(placements.selectedOptions,o=>o.value);
-    const key=JSON.stringify([year,minimum,selected,aspect.value,sign.value]),status=document.getElementById('celestialStatus'),results=document.getElementById('celestialResults');
+    const direction=celestialField('celestialDirection').value,house=celestialField('celestialHouse').value,conditions=celestialConditions(),tolerance=Number(celestialField('celestialTolerance').value);
+    const key=JSON.stringify([year,minimum,selected,aspect.value,sign.value,direction,house,conditions,tolerance,celestialIngress,state.lat,state.lon]),status=document.getElementById('celestialStatus'),results=document.getElementById('celestialResults');
     if(celestialRenderKey===key)return;
     celestialRenderKey=key;
     status.textContent='Loading indexed events…'; results.replaceChildren();
@@ -5125,14 +5156,27 @@
         for(const name of [...new Set(parts.map(p=>p[2]))].sort()) aspect.add(new Option(name,name));
         ['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'].forEach((name,i)=>sign.add(new Option(name,String(i))));
       }
-      const rows=celestialData.filter(r=>{
+      if(celestialIngress){
+        const {body,sign:target}=celestialIngress,now=new Date(),start=new Date(Date.UTC(direction==='last'?now.getUTCFullYear()-40:year,0,1)),end=new Date(Date.UTC(direction==='last'?now.getUTCFullYear()+1:direction==='next'?year+40:year+1,0,1));
+        const roots=phFindRootsInRange(d=>phSignedAngle(phAstronomyLongitude(body,d)-phSigns.indexOf(target)*30),start,end,18,90);
+        const exits=phFindRootsInRange(d=>phSignedAngle(phAstronomyLongitude(body,d)-(phSigns.indexOf(target)+1)*30),start,end,18,90);
+        const all=roots.concat(exits).sort((a,b)=>a-b).filter(d=>phSigns[Math.floor(phAstronomyLongitude(body,new Date(+d+3600000))/30)]===target);
+        const matches=all.filter(d=>(direction==='last'?d<=now:direction==='next'?d>=now:true)&&conditions.every(c=>celestialMatchesCondition(c,d,tolerance)));
+        const shown=direction==='last'?matches.slice(-1):direction==='next'?matches.slice(0,1):matches;
+        status.textContent='Sign entries · searched '+start.getUTCFullYear()+'–'+(end.getUTCFullYear()-1)+'; not occupancy end dates.';
+        for(const d of shown){const p=document.createElement('p');p.textContent=body+' enters '+target+' · '+d.toISOString();results.append(p);}if(!shown.length)results.textContent='No matching entry in searched range.';return;
+      }
+      let rows=celestialData.filter(r=>{
         const [a,b,type]=r[1].split(' · ');
-        return new Date(r[0]).getUTCFullYear()===year && (minimum===0 || r[4]!=null&&r[4]>=minimum)
+        return (direction==='last'?r[0]<=Date.now():direction==='next'?r[0]>=Date.now():new Date(r[0]).getUTCFullYear()===year) && (minimum===0 || r[4]!=null&&r[4]>=minimum)
           && (!selected.length || (selected.length===1 ? selected.includes(a)||selected.includes(b) : selected.includes(a)&&selected.includes(b)))
           && (!aspect.value || type===aspect.value)
-          && (sign.value==='' || [r[2],r[3]].every(v=>Math.floor(((v%360+360)%360)/30)===Number(sign.value)));
+          && (sign.value==='' || [r[2],r[3]].every(v=>Math.floor(((v%360+360)%360)/30)===Number(sign.value)))
+          && (!house || [r[2],r[3]].every(v=>phEventHouse(v,new Date(r[0]))===Number(house)))
+          && conditions.every(c=>celestialMatchesCondition(c,new Date(r[0]),tolerance));
       });
-      status.textContent=rows.length+' exact passes · observed intervals only; missing history is unknown.';
+      if(direction==='last')rows=rows.slice(-1);if(direction==='next')rows=rows.slice(0,1);
+      status.textContent=rows.length+' exact passes (index 2020–2030)  · observed intervals only; missing history is unknown.';
       const frag=document.createDocumentFragment();
       for(const r of rows){
         const item=document.createElement('details'),summary=document.createElement('summary'),p=document.createElement('p');
@@ -5145,7 +5189,24 @@
   }
   document.getElementById('celestialYear').addEventListener('change',renderCelestialEvents);
   document.getElementById('celestialRarity').addEventListener('change',renderCelestialEvents);
-  ['celestialPlacements','celestialAspect','celestialSign'].forEach(id=>document.getElementById(id).addEventListener('change',renderCelestialEvents));
+  ['celestialPlacements','celestialAspect','celestialSign','celestialDirection','celestialHouse','celestialTolerance'].forEach(id=>celestialField(id).addEventListener('change',()=>{if(['celestialPlacements','celestialAspect','celestialSign'].includes(id))celestialIngress=null;renderCelestialEvents();}));
+  celestialField('celestialAddCondition').onclick=()=>{celestialAddCondition();renderCelestialEvents();};
+  celestialField('celestialQueryForm').addEventListener('submit',async e=>{
+    e.preventDefault();await renderCelestialEvents();
+    const q=celestialField('celestialQuery').value.toLowerCase(),body=celestialBodies.find(x=>q.includes(x.toLowerCase())),sign=phSigns.find(x=>q.includes(x.toLowerCase()));
+    const direction=/last|previous/.test(q)?'last':/next/.test(q)?'next':'year';
+    celestialField('celestialDirection').value=direction;
+    if(body&&sign&&!Object.keys(celestialAngles).some(x=>q.includes(x))){celestialIngress={body,sign};renderCelestialEvents();return;}
+    const type=Object.keys(celestialAngles).find(x=>q.includes(x));
+    if(!type){celestialField('celestialStatus').textContent='Search not recognized. Use Focus controls.';return;}
+    celestialIngress=null;celestialField('celestialAspect').value=type;
+    const names=/classical/.test(q)?['Mercury','Venus','Mars','Jupiter','Saturn']:celestialBodies.filter(x=>q.includes(x.toLowerCase()));
+    for(const o of celestialField('celestialPlacements').options)o.selected=names.includes(o.value);
+    celestialField('celestialSign').value=sign?String(phSigns.indexOf(sign)):'';
+    celestialField('celestialConditions').replaceChildren();
+    if(q.includes('solar eclipse')){const row=celestialAddCondition();row.querySelector('select').value='eclipse';}
+    renderCelestialEvents();
+  });
   function syncCalendarView(base, day, frame) {
     const view = state.calendarView;
     const month = view === 'month';
