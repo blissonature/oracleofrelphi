@@ -2188,6 +2188,7 @@
           <button id="calendarMonthViewButton" type="button" aria-pressed="false">Month</button>
           <button id="calendarDayViewButton" class="is-active" type="button" aria-pressed="true">Day</button>
           <button id="calendarHourViewButton" type="button" aria-pressed="false">Hour</button>
+          <button id="calendarEventsViewButton" type="button" aria-pressed="false">Events</button>
         </div>
         <div class="ph-calendar-date-navigation" id="calendarDateNavigation">
         <button class="ph-calendar-nav-button" id="calendarPrevDay" type="button" aria-label="Previous planetary day">←</button>
@@ -2453,6 +2454,7 @@
       </section>
   </section>
 
+    <section id="calendarEventsView" hidden aria-label="Celestial events"><h2>Celestial events</h2><p class="ph-tiny">Exact aspect passes · collective sky · UTC</p><label>Year <select id="celestialYear"><option>2020</option><option>2021</option><option>2022</option><option>2023</option><option>2024</option><option>2025</option><option>2026</option><option selected>2027</option><option>2028</option><option>2029</option><option>2030</option></select></label> <label>Minimum observed interval <select id="celestialRarity"><option value="0">Any</option><option value="1">1 year</option><option value="5">5 years</option><option value="10">10 years</option></select></label><p id="celestialStatus" role="status"></p><div id="celestialResults"></div></section>
     <div class="ph-calendar-month-view" id="calendarMonthView" hidden aria-label="Planetary calendar month view">
       <div class="ph-calendar-month-scroll" tabindex="0" role="region" aria-label="Scrollable monthly calendar"><div class="ph-calendar-weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
       <div class="ph-calendar-month-grid" id="calendarMonthGrid"></div></div>
@@ -2582,6 +2584,8 @@
     currentInterpretation: document.getElementById('currentInterpretation'),
     dayCountdown: document.getElementById('dayCountdown'),
     legendChips: document.getElementById('legendChips'),
+    calendarEventsView: document.getElementById('calendarEventsView'),
+    calendarEventsViewButton: document.getElementById('calendarEventsViewButton'),
     calendarViewEyebrow: document.getElementById('calendarViewEyebrow'),
     calendarFrameNote: document.getElementById('calendarFrameNote'),
     calendarDayTitle: document.getElementById('calendarDayTitle'),
@@ -5100,13 +5104,40 @@
     renderCalendarFittedGlyphs(el.calendarMonthGrid);
   }
 
+  let celestialData, celestialLoad, celestialRenderKey;
+  async function renderCelestialEvents(){
+    const year=Number(document.getElementById('celestialYear').value),minimum=Number(document.getElementById('celestialRarity').value);
+    const key=year+':'+minimum,status=document.getElementById('celestialStatus'),results=document.getElementById('celestialResults');
+    if(celestialRenderKey===key)return;
+    celestialRenderKey=key;
+    status.textContent='Loading indexed events…'; results.replaceChildren();
+    try{
+      if(!celestialData){
+        celestialLoad ||= fetch('data/calendar-celestial-events.json').then(r=>{if(!r.ok)throw Error('Index unavailable');return r.json()});
+        celestialData=await celestialLoad;
+      }
+      if(celestialRenderKey!==key)return;
+      const rows=celestialData.filter(r=>new Date(r[0]).getUTCFullYear()===year && (minimum===0 || r[4]!=null&&r[4]>=minimum));
+      status.textContent=rows.length+' exact passes · observed intervals only; missing history is unknown.';
+      const frag=document.createDocumentFragment();
+      for(const r of rows){
+        const item=document.createElement('details'),summary=document.createElement('summary'),p=document.createElement('p');
+        summary.textContent=new Date(r[0]).toISOString().slice(0,10)+' · '+r[1]+' · '+(r[4]==null?'Previous unknown':r[4].toFixed(2)+' years');
+        p.textContent='Exact longitudes: '+r[2].toFixed(3)+'°, '+r[3].toFixed(3)+'°. '+(r[5]?'Previous pass: '+new Date(r[5]).toISOString():'No earlier pass in indexed coverage.');
+        item.append(summary,p);frag.append(item);
+      }
+      results.append(frag);
+    }catch(e){celestialLoad=null;celestialRenderKey=null;status.textContent='Event index unavailable. Change a filter to retry.';}
+  }
+  document.getElementById('celestialYear').addEventListener('change',renderCelestialEvents);
+  document.getElementById('celestialRarity').addEventListener('change',renderCelestialEvents);
   function syncCalendarView(base, day, frame) {
     const view = state.calendarView;
     const month = view === 'month';
     const hour = view === 'hour';
     [[el.calendarMonthView,el.calendarMonthViewButton,'month'],
       [el.calendarDayView,el.calendarDayViewButton,'day'],
-      [el.calendarHourView,el.calendarHourViewButton,'hour']].forEach(function (entry) {
+      [el.calendarHourView,el.calendarHourViewButton,'hour'],[el.calendarEventsView,el.calendarEventsViewButton,'events']].forEach(function (entry) {
       const active = view === entry[2];
       if (entry[0]) entry[0].hidden = !active;
       if (entry[1]) {
@@ -5114,7 +5145,8 @@
         entry[1].setAttribute('aria-pressed',String(active));
       }
     });
-    if (el.calendarDateNavigation) el.calendarDateNavigation.dataset.view = view;
+    if (el.calendarDateNavigation) { el.calendarDateNavigation.dataset.view = view; el.calendarDateNavigation.hidden = view === 'events'; }
+    if(view === 'events'){ el.calendarSecondaryControls.hidden=true; el.calendarViewEyebrow.textContent='Planetary calendar · Events'; el.calendarDayTitle.textContent='Celestial event index'; el.calendarFrameNote.textContent='Explore recurrence and specificity.'; renderCelestialEvents(); return; }
     [el.calendarPrevDay, el.calendarNextDay, el.calendarToday].forEach(function (control) { if (control) control.hidden = hour; });
     if (el.calendarSecondaryControls) el.calendarSecondaryControls.hidden = hour;
     if (el.calendarViewEyebrow) el.calendarViewEyebrow.textContent = 'Planetary calendar · ' + (month ? 'Month' : hour ? 'Hour' : 'Day');
@@ -5829,7 +5861,7 @@
       setCalendarSkyOverlayIds(ids);
       rebuild();
     });
-    [[el.calendarMonthViewButton,'month'],[el.calendarDayViewButton,'day'],[el.calendarHourViewButton,'hour']].forEach(function (entry) {
+    [[el.calendarMonthViewButton,'month'],[el.calendarDayViewButton,'day'],[el.calendarHourViewButton,'hour'],[el.calendarEventsViewButton,'events']].forEach(function (entry) {
       if (entry[0]) entry[0].addEventListener('click', function () { if (state.calendarView !== entry[1]) { state.calendarView = entry[1]; rebuild(); } });
     });
     if (el.calendarPrevDay) el.calendarPrevDay.addEventListener('click', function () { if (state.calendarView === 'month') shiftCalendarMonth(-1); else shiftManualDay(-1); });
