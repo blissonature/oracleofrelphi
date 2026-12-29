@@ -883,7 +883,14 @@
     return (activations.find(entry=>entry.cardId===card?.card_id)?.hits || []).filter(hit=>hit.kind==='decan-card');
   }
   function connectedSkyMarkMarkup(cardId,hits=[]) {
-    return hits.length ? `<span role="img" class="relphi-connected-sky-mark" data-connected-sky-card="${escapeHtml(cardId)}" title="${escapeHtml(hits.map(hit=>hit.reason || hit.placement).join(' · '))}" aria-label="${escapeHtml(hits.length)} connected sky activation${hits.length===1?'':'s'}">${hits.length>1?`<span class="sky-configuration-count-chip" aria-hidden="true">×${hits.length}</span>`:''}<svg aria-hidden="true" viewBox="0 0 32 32" width="24" height="24">${(window.RelphiSkyWheelSpec?.COLORS || []).map((color,i)=>{const a=(180+i*30)*Math.PI/180,b=a+Math.PI/6;return `<path fill="${color}" d="M16 16 L${16+15*Math.cos(a)} ${16+15*Math.sin(a)} A15 15 0 0 1 ${16+15*Math.cos(b)} ${16+15*Math.sin(b)} Z"/>`;}).join('')}</svg></span>` : '';
+    if (!hits.length) return '';
+    const digits = String(hits.length).length;
+    const size = digits === 1 ? 17 : digits === 2 ? 14 : 31 / digits;
+    const count = hits.length === 1 ? '' : `
+      <circle cx="16" cy="16" r="${digits === 1 ? 10 : 11.5}" fill="#fff"/>
+      <text class="sky-activation-count" x="16" y="${16 + size * .35}" text-anchor="middle"
+        font-family="Arial,sans-serif" font-size="${size}" font-weight="700" fill="#211d1a">${hits.length}</text>`;
+    return `<span role="img" class="relphi-connected-sky-mark" data-connected-sky-card="${escapeHtml(cardId)}" title="${escapeHtml(hits.map(hit=>hit.reason || hit.placement).join(' · '))}" aria-label="${escapeHtml(hits.length)} connected sky activation${hits.length===1?'':'s'}"><svg aria-hidden="true" viewBox="0 0 32 32" width="24" height="24">${(window.RelphiSkyWheelSpec?.COLORS || []).map((color,i)=>{const a=(180+i*30)*Math.PI/180,b=a+Math.PI/6;return `<path fill="${color}" d="M16 16 L${16+15*Math.cos(a)} ${16+15*Math.sin(a)} A15 15 0 0 1 ${16+15*Math.cos(b)} ${16+15*Math.sin(b)} Z"/>`;}).join('')}${count}</svg></span>`;
   }
   function renderCardSurface(card, options={}) {
     const context = options.context || 'browse';
