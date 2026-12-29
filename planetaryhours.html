@@ -24,8 +24,11 @@
     --mercury:#277390;
     --moon:#58628a;
     max-width: 1100px;
-    margin: 4.5rem auto 2rem auto;
+    margin: .65rem auto 2rem;
     text-align: center;
+  }
+  @media (max-width:1230px) {
+    .planetary-page { margin-top:3rem; }
   }
   .planetary-page h1 {
     margin-bottom: 0.25em;
@@ -516,7 +519,6 @@
   }
 
   @media (max-width: 760px) {
-    .planetary-page { margin-top: 4rem; }
     .ph-summary-grid { grid-template-columns: 1fr; }
     .ph-panel { padding: 1em; }
     .ph-hour-nav { grid-template-columns: 1fr; }
@@ -1447,8 +1449,13 @@
   }
 
   /* Planetary Calendar day view: the 24 hours are a chronological journal surface. */
-  .ph-planetary-calendar { box-sizing:border-box; padding:clamp(.7rem,2.4vw,1.5rem); border:1px solid var(--relphi-board-line); border-radius:var(--relphi-radius-xl); background:var(--relphi-board-paper); color:var(--relphi-board-ink); box-shadow:none; }
-  .ph-calendar-header { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:.85rem 1rem; border-bottom:1px solid var(--relphi-board-line); padding-bottom:1rem; }
+  .ph-planetary-calendar { margin-top:0; box-sizing:border-box; padding:clamp(.7rem,1.7vw,1.15rem); border:1px solid var(--relphi-board-line); border-radius:var(--relphi-radius-xl); background:var(--relphi-board-paper); color:var(--relphi-board-ink); box-shadow:none; }
+  .ph-calendar-actions { display:flex; align-items:flex-start; justify-content:flex-end; gap:.5rem; min-width:0; }
+  .ph-calendar-header { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,50%); align-items:start; gap:.55rem 1rem; border-bottom:1px solid var(--relphi-board-line); padding-bottom:1rem; }
+  @media (max-width:1000px) {
+    .ph-calendar-actions:has(#settingsDetails[open]) { flex-wrap:wrap; }
+    .ph-calendar-actions .ph-where-when-shell:has(> #settingsDetails[open]) { flex-basis:100%; }
+  }
   .ph-calendar-header h1 { text-align:left; margin:.1rem 0 .45rem; font-size:clamp(1.6rem,3.4vw,2.45rem); line-height:1.1; font-weight:650; }
   .ph-calendar-header .eyebrow { margin:0 0 .3rem; color:var(--relphi-board-muted); font:800 .72rem/1.3 Montserrat,Arial,sans-serif; text-transform:uppercase; letter-spacing:.09em; }
   .ph-calendar-date { margin:.15rem 0; text-align:left; font-size:clamp(1.05rem,2.5vw,1.45rem); line-height:1.25; font-weight:850; }
@@ -1679,7 +1686,7 @@
   .ph-calendar-sky-calendars > summary::after, .ph-calendar-display > summary::after { content:""; width:.45rem; height:.45rem; flex:none; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(45deg); }
   .ph-calendar-sky-calendars[open] > summary::after, .ph-calendar-display[open] > summary::after { transform:rotate(225deg); }
   .ph-calendar-sky-calendars > summary span:first-child, .ph-calendar-display > summary span:first-child { margin-right:auto; }
-  .ph-calendar-record { display:inline-flex; align-items:center; justify-content:center; gap:.35rem; box-sizing:border-box; min-height:44px; padding:.5rem .85rem; border:1px solid var(--relphi-board-red); border-radius:var(--relphi-radius-md); background:var(--relphi-board-red); color:#fff; text-decoration:none; font-weight:800; }
+  .ph-calendar-record { white-space:nowrap; display:inline-flex; align-items:center; justify-content:center; gap:.35rem; box-sizing:border-box; min-height:44px; padding:.5rem .85rem; border:1px solid var(--relphi-board-red); border-radius:var(--relphi-radius-md); background:var(--relphi-board-red); color:#fff; text-decoration:none; font-weight:800; }
   .ph-calendar-record:focus-visible { outline:none; box-shadow:var(--relphi-focus-ring); }
   @media (max-width:760px) {
     .ph-calendar-secondary-controls { grid-template-columns:1fr; }
@@ -1781,7 +1788,7 @@
     .ph-calendar-day-ruler-context .ph-day-ruler-photo-label { display:block !important; color:#111 !important; }
     .ph-calendar-day-ruler-context #dayRulerFocus { display:block !important; margin-top:.24rem !important; color:#555 !important; font-size:.8rem !important; line-height:1.35 !important; font-weight:700 !important; }
     .ph-calendar-header { align-items:start; grid-template-columns:minmax(0,1fr); }
-    .ph-calendar-record { justify-self:start; }
+    .ph-calendar-actions { grid-row:1; justify-content:space-between; }
     .ph-calendar-nav { align-items:stretch; }
     .ph-calendar-date-navigation { flex-basis:100%; grid-template-columns:44px minmax(0,1fr) 44px; }
     .ph-calendar-when-fields { grid-column:1/-1; grid-row:1; }
@@ -1856,6 +1863,9 @@
   }
   /* Planetary Hours Where and When mirrors the Sky Chart editor grammar. */
   .ph-where-when-shell {
+    min-width:0;
+    border:1px solid var(--relphi-board-line);
+    border-radius:var(--relphi-radius-xl);
     padding:0;
     overflow:hidden;
     border-color:rgba(31,27,24,.14);
@@ -1865,8 +1875,8 @@
     display:grid;
     grid-template-columns:auto minmax(0,1fr) auto;
     align-items:center;
-    gap:.7rem;
-    min-height:2.8rem;
+    gap:.5rem;
+    min-height:42px;
     box-sizing:border-box;
     padding:.58rem .78rem;
     cursor:pointer;
@@ -1885,9 +1895,8 @@
   .ph-where-when-shell .ph-settings-summary {
     justify-self:end;
     min-width:0;
-    overflow:hidden;
-    text-overflow:ellipsis;
-    white-space:nowrap;
+    overflow-wrap:anywhere;
+    text-align:right;
     color:#625950;
     font:700 .68rem/1.2 system-ui,sans-serif;
   }
@@ -2077,9 +2086,14 @@
   .ph-where-when-inline-actions .ph-where-when-button { flex:1 1 9rem; }
   @media(max-width:620px) {
     .ph-where-when-shell > details > summary {
+      gap:.15rem .4rem;
+      padding:.32rem .55rem;
       grid-template-columns:minmax(0,1fr) auto;
     }
+    .ph-where-when-shell > details > summary::after { grid-area:1/2; }
     .ph-where-when-shell .ph-settings-summary {
+      margin-top:0;
+      text-align:left;
       grid-column:1 / -1;
       justify-self:start;
       max-width:100%;
@@ -2145,59 +2159,6 @@
 <div id="nav-placeholder"></div>
 <main class="planetary-page">
 
-  <section class="ph-panel ph-settings ph-where-when-shell" id="controls" aria-label="Planetary calendar location settings">
-    <details id="settingsDetails">
-      <summary><span class="ph-where-when-title">Where</span><span class="ph-settings-summary" id="settingsSummary">—</span></summary>
-      <div class="ph-settings-body ph-where-when-editor">
-        <span class="ph-sr-only" id="localClock" aria-hidden="true">--:--</span>
-
-        <fieldset class="ph-where-when-section">
-          <legend>Where</legend>
-          <div class="ph-where-when-here-row">
-            <button class="ph-where-when-button primary" id="useGeo" type="button">Here and Now</button>
-          </div>
-
-          <div class="ph-where-search-row">
-            <label class="ph-where-when-label ph-location-search">Search for a location
-              <input class="ph-where-when-input" id="locationSearch" list="locationOptions" placeholder="Ex. City, State or Country" type="search" autocomplete="off"/>
-            </label>
-            <datalist id="locationOptions"></datalist>
-            <button class="ph-where-when-button secondary" id="applyLocation" type="button">Search</button>
-          </div>
-          <button class="ph-where-when-button secondary ph-my-current-location" id="useCurrentLocation" type="button">My current location</button>
-
-          <div class="ph-location-confirmation" aria-live="polite">
-            <p class="ph-settings-echo" id="echo">—</p>
-            <p id="locationNote">Choose a place to update latitude, longitude, and timezone together.</p>
-          </div>
-        </fieldset>
-
-        <details class="ph-where-when-advanced">
-          <summary>Advanced settings</summary>
-          <div class="ph-where-when-advanced-body">
-            <label class="ph-where-when-label">Time zone
-              <select class="ph-where-when-select" id="tzSelect"></select>
-            </label>
-            <div class="ph-where-when-coordinate-grid">
-              <label class="ph-where-when-label">Latitude
-                <input class="ph-where-when-input" id="lat" step="0.0001" type="number"/>
-              </label>
-              <label class="ph-where-when-label">Longitude
-                <input class="ph-where-when-input" id="lon" step="0.0001" type="number"/>
-              </label>
-            </div>
-            <button id="setLatLon" type="button" hidden aria-hidden="true"></button>
-            <button id="copyLink" type="button" hidden aria-hidden="true"></button>
-          </div>
-        </details>
-        <div class="ph-where-when-footer">
-          <button class="ph-where-when-button secondary" id="cancelWhereWhen" type="button">Cancel</button>
-          <button class="ph-where-when-button primary" id="applyDT" type="button">Use This Location</button>
-        </div>
-      </div>
-    </details>
-  </section>
-
   <section class="ph-panel ph-planetary-calendar" id="tableSection" aria-labelledby="planetaryCalendarHeading">
     <p class="ph-tiny" id="planetaryTimeUnavailable" hidden role="status">Planetary hours are unavailable here at this moment: a complete local sunrise-to-sunrise cycle could not be calculated. Choose another date or location.</p>
     <div class="ph-calendar-header">
@@ -2207,7 +2168,61 @@
         <p class="ph-calendar-date" id="calendarDayTitle">—</p>
         <p class="ph-tiny ph-calendar-frame-note" id="calendarFrameNote">The planetary day runs from local sunrise to the following sunrise.</p>
       </div>
+      <div class="ph-calendar-actions">
       <a href="record.html" class="ph-calendar-record" aria-label="Quick record audio in Planetary Calendar">● Record</a>
+        <section class="ph-settings ph-where-when-shell" id="controls" aria-label="Planetary calendar location settings">
+          <details id="settingsDetails">
+            <summary><span class="ph-where-when-title">Where</span><span class="ph-settings-summary" id="settingsSummary">—</span></summary>
+            <div class="ph-settings-body ph-where-when-editor">
+              <span class="ph-sr-only" id="localClock" aria-hidden="true">--:--</span>
+      
+              <fieldset class="ph-where-when-section">
+                <legend>Where</legend>
+                <div class="ph-where-when-here-row">
+                  <button class="ph-where-when-button primary" id="useGeo" type="button">Here and Now</button>
+                </div>
+      
+                <div class="ph-where-search-row">
+                  <label class="ph-where-when-label ph-location-search">Search for a location
+                    <input class="ph-where-when-input" id="locationSearch" list="locationOptions" placeholder="Ex. City, State or Country" type="search" autocomplete="off"/>
+                  </label>
+                  <datalist id="locationOptions"></datalist>
+                  <button class="ph-where-when-button secondary" id="applyLocation" type="button">Search</button>
+                </div>
+                <button class="ph-where-when-button secondary ph-my-current-location" id="useCurrentLocation" type="button">My current location</button>
+      
+                <div class="ph-location-confirmation" aria-live="polite">
+                  <p class="ph-settings-echo" id="echo">—</p>
+                  <p id="locationNote">Choose a place to update latitude, longitude, and timezone together.</p>
+                </div>
+              </fieldset>
+      
+              <details class="ph-where-when-advanced">
+                <summary>Advanced settings</summary>
+                <div class="ph-where-when-advanced-body">
+                  <label class="ph-where-when-label">Time zone
+                    <select class="ph-where-when-select" id="tzSelect"></select>
+                  </label>
+                  <div class="ph-where-when-coordinate-grid">
+                    <label class="ph-where-when-label">Latitude
+                      <input class="ph-where-when-input" id="lat" step="0.0001" type="number"/>
+                    </label>
+                    <label class="ph-where-when-label">Longitude
+                      <input class="ph-where-when-input" id="lon" step="0.0001" type="number"/>
+                    </label>
+                  </div>
+                  <button id="setLatLon" type="button" hidden aria-hidden="true"></button>
+                  <button id="copyLink" type="button" hidden aria-hidden="true"></button>
+                </div>
+              </details>
+              <div class="ph-where-when-footer">
+                <button class="ph-where-when-button secondary" id="cancelWhereWhen" type="button">Cancel</button>
+                <button class="ph-where-when-button primary" id="applyDT" type="button">Use This Location</button>
+              </div>
+            </div>
+          </details>
+        </section>
+      </div>
       <div class="ph-calendar-nav" aria-label="Planetary calendar navigation">
         <div class="ph-calendar-view-toggle" role="group" aria-label="Calendar view">
           <button id="calendarMonthViewButton" type="button" aria-pressed="false">Month</button>
@@ -5677,12 +5692,19 @@
   }
 
   function rebuild() {
-    state.lat = safeNumber(el.lat.value, state.lat);
-    state.lon = safeNumber(el.lon.value, state.lon);
+    const latitude=safeNumber(el.lat.value,state.lat), longitude=safeNumber(el.lon.value,state.lon);
+    if(latitude.toFixed(4)!==state.lat.toFixed(4)||longitude.toFixed(4)!==state.lon.toFixed(4))state.locationName='Manual coordinates';
+    state.lat=latitude;
+    state.lon=longitude;
     state.tz = el.tzSelect.value || state.tz;
     smallEcho();
     savePlanetaryHoursWhereWhen();
-    if (el.settingsSummary) el.settingsSummary.textContent = (state.locationName || 'Manual place') + ' · ' + state.tz + ' · ' + (state.useSystem ? 'now' : dateInputValueFor(localNow(), state.tz) + ' ' + timeInputValueFor(localNow(), state.tz));
+    if (el.settingsSummary) {
+      const coordinates=state.lat.toFixed(4)+', '+state.lon.toFixed(4);
+      const place=!state.locationName || state.locationName==='Manual coordinates' ? coordinates : state.locationName;
+      el.settingsSummary.textContent=place+' · '+state.tz;
+      el.settingsSummary.title=coordinates;
+    }
 
     const instant = localNow();
     const frame = computeDayFrame(instant, state.lat, state.lon, state.tz);
@@ -5818,9 +5840,6 @@
       });
     });
     el.applyDT.addEventListener('click', function () {
-      state.lat = safeNumber(el.lat.value, state.lat);
-      state.lon = safeNumber(el.lon.value, state.lon);
-      state.tz = el.tzSelect.value || state.tz;
       state.heptagramHourOverride = null;
       state.calendarEditingHourKey = null;
       rebuild();

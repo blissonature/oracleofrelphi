@@ -87,7 +87,11 @@ try {
   assert.match(await page.locator('#calendarDayTitle').innerText(),/December 16/);
   assert.equal(await settings.getAttribute('open'),null);
   await time.fill('14:15');
-  assert.match(await page.locator('#settingsSummary').innerText(),/2026-12-16 14:15/);
+  assert.equal(await page.locator('#settingsSummary').innerText(),initialLocation);
+  assert.match(initialLocation,/Salt Lake City.*America\/Denver/);
+  const where=await settings.boundingBox(),record=await page.locator('.ph-calendar-record').boundingBox();
+  assert.ok(Math.abs(where.y-record.y)<2 && where.x>record.x,'Where shares the top row with Record');
+  assert.equal(await page.locator('#settingsSummary').evaluate(e=>e.scrollWidth<=e.clientWidth+1),true);
   await settings.locator('summary').first().click();
   await page.locator('#cancelWhereWhen').click();
   assert.equal(await date.inputValue(),'2026-12-16');
