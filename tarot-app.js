@@ -877,7 +877,7 @@
     return (activations.find(entry=>entry.cardId===card?.card_id)?.hits || []).filter(hit=>hit.kind==='decan-card');
   }
   function connectedSkyMarkMarkup(cardId,hits=[]) {
-    return hits.length ? `<span role="img" class="relphi-connected-sky-mark" data-connected-sky-card="${escapeHtml(cardId)}" title="${escapeHtml(hits.map(hit=>hit.reason || hit.placement).join(' · '))}" aria-label="${escapeHtml(hits.length)} connected sky activation${hits.length===1?'':'s'}"><svg aria-hidden="true" viewBox="0 0 32 32" width="24" height="24">${(window.RelphiSkyWheelSpec?.COLORS || []).map((color,i)=>{const a=(180+i*30)*Math.PI/180,b=a+Math.PI/6;return `<path fill="${color}" d="M16 16 L${16+15*Math.cos(a)} ${16+15*Math.sin(a)} A15 15 0 0 1 ${16+15*Math.cos(b)} ${16+15*Math.sin(b)} Z"/>`;}).join('')}</svg>${hits.length>1?`<span class="sky-configuration-count-chip" aria-hidden="true">×${hits.length}</span>`:''}</span>` : '';
+    return hits.length ? `<span role="img" class="relphi-connected-sky-mark" data-connected-sky-card="${escapeHtml(cardId)}" title="${escapeHtml(hits.map(hit=>hit.reason || hit.placement).join(' · '))}" aria-label="${escapeHtml(hits.length)} connected sky activation${hits.length===1?'':'s'}">${hits.length>1?`<span class="sky-configuration-count-chip" aria-hidden="true">×${hits.length}</span>`:''}<svg aria-hidden="true" viewBox="0 0 32 32" width="24" height="24">${(window.RelphiSkyWheelSpec?.COLORS || []).map((color,i)=>{const a=(180+i*30)*Math.PI/180,b=a+Math.PI/6;return `<path fill="${color}" d="M16 16 L${16+15*Math.cos(a)} ${16+15*Math.sin(a)} A15 15 0 0 1 ${16+15*Math.cos(b)} ${16+15*Math.sin(b)} Z"/>`;}).join('')}</svg></span>` : '';
   }
   function renderCardSurface(card, options={}) {
     const context = options.context || 'browse';
@@ -4180,12 +4180,6 @@
     catch (error) { return ''; }
   }
   function searchResults(){return window.RelphiTarotSearch.search(state.query,{statement:safeSearchStatement,sort:sortCardsForDisplay});}
-  function displayOrder(card) {
-    const suitOrder = { Wands: 100, Cups: 120, Swords: 140, Pentacles: 160 };
-    if (card.card_type === 'Major') return rankNumber(card) ?? 0;
-    const base = suitOrder[card.suit] ?? 200;
-    return base + (rankNumber(card) || 0);
-  }
   function sortCardsForDisplay(list) {
     const uhnContext = state.rowDrawScope === 'uhn' || state.cardFilters.includes('Universal Human Needs') || normalizeSearch(state.query).includes('universal human needs') || (list.length > 0 && list.every(card => UHN_ORDER.has(card.card_id)));
     return list.slice().sort((a, b) => {
@@ -4194,7 +4188,7 @@
         const bu = UHN_ORDER.has(b.card_id) ? UHN_ORDER.get(b.card_id) : Infinity;
         if (au !== bu) return au - bu;
       }
-      return displayOrder(a) - displayOrder(b) || title(a).localeCompare(title(b));
+      return window.RelphiTarotSearch.compareDisplayOrder(a,b);
     });
   }
   function currentCards() {

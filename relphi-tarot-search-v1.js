@@ -116,21 +116,22 @@ const LOCKED_INTERPRETATION_DATA=window.RELPHI_LOCKED_INTERPRETATIONS||{cards:[]
     return aliases.filter(Boolean).join(' ');
   }
 
+// Canonical display sequence: RWS numbered majors, then complete suits in
+// elemental order. Court IDs are Thoth-based; use the RWS rank mapping.
+function displayOrder(card) {
+  if (card.card_type === 'Major') return Number(card.systems?.golden_dawn_rws?.number ?? card.number ?? rankNumber(card));
+  const base = {Wands:100,Cups:120,Swords:140,Pentacles:160}[card.suit] ?? 200;
+  const rank = card.card_type === 'Court' ? 10 + Number(courtRankCode(card).slice(1)) : rankNumber(card);
+  return base + (rank || 0);
+}
+function compareDisplayOrder(a,b) {
+  return displayOrder(a)-displayOrder(b) || title(a).localeCompare(title(b));
+}
 function search(rawQuery,options={}){
 const input=String(rawQuery||'').trim();const oldId=window.RelphiTarotIdentity.canonicalId(input);if(oldId!==input)return cards.filter(card=>card.card_id===oldId);
 const oldTitle=cards.find(card=>card.suit==='Pentacles'&&normalizeSearch(card.systems?.thoth?.display_name?.replace(/Pentacles/g,'Disks'))===normalizeSearch(input));if(oldTitle)return [oldTitle];
 const safeSearchStatement=options.statement||lockedRelphiInterpretation;
-const sortCardsForDisplay=options.sort||(items=>items.slice().sort((a,b)=>searchDisplayOrder(a)-searchDisplayOrder(b)));
-  function cardTypeBucket(card) {
-    if (card.card_type === 'Major') return 0;
-    if (card.card_type === 'Ace') return 1;
-    if (card.card_type === 'Pip') return 2;
-    if (card.card_type === 'Court') return 3;
-    return 4;
-  }
-  function searchDisplayOrder(card) {
-    return cardTypeBucket(card) * 1000 + displayOrder(card);
-  }
+const sortCardsForDisplay=options.sort||(items=>items.slice().sort(compareDisplayOrder));
   function exactTitleScore(card, q) {
     const values = [title(card), card.name, card.systems?.golden_dawn_rws?.display_name, card.systems?.thoth?.display_name, titleNoThe(title(card)), titleNoThe(card.name), titleNoThe(card.systems?.golden_dawn_rws?.display_name || ''), titleNoThe(card.systems?.thoth?.display_name || '')].filter(Boolean).map(normalizeSearch);
     return values.includes(q) ? 10000 : 0;
@@ -144,7 +145,7 @@ const sortCardsForDisplay=options.sort||(items=>items.slice().sort((a,b)=>search
     if (t === 'the moon' || t === 'moon') return 9000;
     if (t.includes('high priestess')) return 8900;
     if (t.includes('chariot')) return 8800;
-    return searchCorpus(card).includes('moon') ? 5000 - searchDisplayOrder(card) : 0;
+    return searchCorpus(card).includes('moon') ? 5000 - displayOrder(card) : 0;
   }
   function resultScore(card, q, terms) {
     const haystack = searchCorpus(card) + ' ' + normalizeSearch(cardSearchTokens(card));
@@ -156,7 +157,7 @@ const sortCardsForDisplay=options.sort||(items=>items.slice().sort((a,b)=>search
     if (normalizeSearch(card.astrology?.planet || '') === q) score += 4200;
     if (normalizeSearch(card.astrology?.sign || '') === q) score += 3600;
     if (normalizeSearch(card.suit || '') === q || normalizeSearch(card.thoth_suit || '') === q) score += 1800;
-    score -= searchDisplayOrder(card) / 10;
+    score -= displayOrder(card) / 10;
     return score;
   }
   function searchCorpus(card) {
@@ -246,14 +247,8 @@ const sortCardsForDisplay=options.sort||(items=>items.slice().sort((a,b)=>search
     if (exact.length) {
       exact.forEach(card => { const found = scored.find(item => item.card.card_id === card.card_id); if (found) found.score += 12000; else scored.push({ card, score: 12000 }); });
     }
-    return scored.sort((a,b) => b.score - a.score || searchDisplayOrder(a.card) - searchDisplayOrder(b.card) || title(a.card).localeCompare(title(b.card))).map(item => item.card);
-  }
-  function displayOrder(card) {
-    const suitOrder = { Wands: 100, Cups: 120, Swords: 140, Pentacles: 160 };
-    if (card.card_type === 'Major') return rankNumber(card) ?? 0;
-    const base = suitOrder[card.suit] ?? 200;
-    return base + (rankNumber(card) || 0);
+    return scored.sort((a,b) => b.score - a.score || compareDisplayOrder(a.card,b.card)).map(item => item.card);
   }
 
 return searchResults();}
-window.RelphiTarotSearch=Object.freeze({search,title,normalize:normalizeSearch,tokens:cardSearchTokens,interpretation:lockedRelphiInterpretation});})();
+window.RelphiTarotSearch=Object.freeze({search,title,compareDisplayOrder,normalize:normalizeSearch,tokens:cardSearchTokens,interpretation:lockedRelphiInterpretation});})();

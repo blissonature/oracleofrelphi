@@ -15,7 +15,7 @@ for(const n of new Set(Object.values(affairs).map(p=>p.mode)))add('modality',slu
 for(let n=1;n<=12;n++)add('house',String(n),'House '+n,V.house[n]||'','',['H'+n]);
 for(const a of window.RelphiHarmonicOrb.aspects)add('aspect',a.id,cap(a.id),[V.aspect[a.id],a.angle+'° · harmonic '+a.harmonic].filter(Boolean).join(' · '),a.id,[],a);
 for(const g of G.entries.filter(e=>e.id.startsWith('hebrew-')))add('hebrew',g.id.slice(7),g.name,'Hebrew letter',g.id,g.aliases,g);
-for(const c of cards)add('tarot',c.card_id,T.title(c),T.interpretation(c),'',[c.name,c.systems?.thoth?.display_name,c.systems?.golden_dawn_rws?.display_name],c);
+for(const c of cards.slice().sort(T.compareDisplayOrder))add('tarot',c.card_id,T.title(c),T.interpretation(c),'',[c.name,c.systems?.thoth?.display_name,c.systems?.golden_dawn_rws?.display_name],c);
 for(const [n,p] of Object.entries(affairs)){
  const s=sign(n);edge(s,planet(p.host),'Domicile ruler','Traditional rulership');edge(s,'element:'+slug(p.element),'Element','Sign affairs');edge(s,'modality:'+slug(p.mode),'Modality','Sign affairs');
  for(const name of Object.keys(R.planets))for(const status of R.traditionalCondition(name,n)?.statuses||[])if(status!=='domicile')edge(s,planet(name),cap(status),'Traditional dignity');
@@ -62,7 +62,7 @@ function relatedMarkup(id,{excludeGroups=[]}={}){
  const rel=related(id).filter(edge=>!excludeGroups.includes(nodes.get(edge.id)?.group));if(!rel.length)return '';
  return '<section class="book-correspondences"><h3>Correspondences</h3>'+grouped([...new Map(rel.map(r=>[r.id,nodes.get(r.id)])).values()]).map(g=>{
   const isTarot=g.items[0]?.group==='tarot';
-  return '<h4>'+esc(g.label)+'</h4><ul'+(isTarot?' class="book-correspondence-cards"':'')+'>'+g.items.map(n=>{
+  return '<h4>'+esc(g.label)+'</h4><ul'+(isTarot?' class="book-correspondence-cards"':'')+'>'+(isTarot?g.items.slice().sort((a,b)=>T.compareDisplayOrder(a.data,b.data)):g.items).map(n=>{
    if(isTarot)return '<li><a href="'+esc(href(n.id))+'" aria-label="'+esc(n.name)+'">'+tarotThumb(n)+'</a></li>';
    const matches=rel.filter(r=>r.id===n.id);
    return '<li><a href="'+esc(href(n.id))+'">'+symbolGlyph(n,22)+esc(n.name)+'</a><small>'+esc(matches.map(r=>r.derived?'Via '+r.via.join(' → '):r.type+' · '+r.source).join('; '))+'</small></li>';
