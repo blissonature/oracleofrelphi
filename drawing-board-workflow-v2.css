@@ -2488,24 +2488,20 @@ body.relphi-attune-open{overflow:hidden!important}
   }
 }
 
-/* Relphi-level Sky Connector */
-#shortListPanel .relphi-sky-connector{border:1px solid rgba(35,29,25,.16);border-radius:10px;padding:.7rem .8rem;margin:0 0 .7rem;background:rgba(255,255,255,.55);min-width:0}
-#shortListPanel .relphi-sky-connector-head{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
-#shortListPanel .relphi-sky-connector-head>div{display:grid;gap:.12rem;min-width:0}#shortListPanel .relphi-sky-connector-head small,#shortListPanel .relphi-sky-connector p{color:#675e57;font-size:.76rem;margin:.35rem 0 0}
-#shortListPanel .relphi-sky-connector-body{display:grid;gap:.55rem;margin-top:.65rem}#shortListPanel .relphi-sky-source{display:flex;gap:.8rem;flex-wrap:wrap}
-#shortListPanel .relphi-sky-connector label{font-size:.78rem;font-weight:700;min-width:0}#shortListPanel .relphi-sky-connector select{display:block;width:100%;min-width:0;margin-top:.25rem;padding:.42rem .5rem;font:inherit}
+
+
+
+#shortListPanel .relphi-sky-source{display:flex;gap:.8rem;flex-wrap:wrap}
+
+
 #shortListPanel .relphi-reading-reference{margin-top:.75rem;border-top:1px solid rgba(35,29,25,.14);padding-top:.65rem}#shortListPanel .relphi-reading-reference-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.45rem}
 #shortListPanel .relphi-reference-tile{border:1px solid rgba(35,29,25,.13);border-radius:8px;padding:.5rem;background:rgba(255,255,255,.5)}#shortListPanel .relphi-reference-token{display:flex;align-items:center;gap:.4rem;font-weight:800}#shortListPanel .relphi-reference-token .house-medallion{display:inline-grid;place-items:center;width:1.75rem;height:1.75rem;border:1px solid currentColor;border-radius:50%}#shortListPanel .relphi-reference-detail{font-size:.72rem;color:#675e57;margin:.3rem 0 0}
 
-/* Sky Connector is global Drawing Board context and must remain in normal flow. */
-#shortListPanel .relphi-board-settings-body>.relphi-sky-connector{position:relative!important;inset:auto!important;z-index:auto!important;float:none!important;width:auto!important;max-width:none!important;flex:0 0 auto!important;order:0!important;margin:.55rem 0!important}
 #shortListPanel .relphi-board-settings-body>.drawing-board-mode-switch{position:relative!important;z-index:auto!important;flex:0 0 auto!important;order:1!important}
 #shortListPanel .relphi-board-settings-body>.relphi-reading-options-drawer,#shortListPanel .relphi-board-settings-body>.relphi-free-settings{position:relative!important;z-index:auto!important;order:2!important;min-height:0!important}
 
-/* Compact global Sky Connector: selector is its own header, flush right. */
-#shortListPanel .relphi-board-settings-body>.relphi-sky-connector{display:flex!important;justify-content:flex-end!important;align-items:center!important;gap:.4rem!important;border:0!important;background:transparent!important;padding:0!important;margin:.35rem 0!important}
-#shortListPanel .relphi-board-settings-body>.relphi-sky-connector select{display:inline-block!important;width:auto!important;max-width:min(100%,18rem)!important;margin:0!important;min-height:34px!important;padding:.32rem 1.8rem .32rem .55rem!important;font-size:.78rem!important;font-weight:700!important;border-radius:8px!important}
-#shortListPanel .relphi-board-settings-body>.relphi-sky-connector [data-sky-rising]{max-width:10rem!important}
+
+
 
 /* Bespoke save name is self-explanatory; do not add a redundant visible header. */
 #shortListPanel .relphi-template-save{padding-top:0!important}
@@ -2601,35 +2597,11 @@ body.relphi-attune-open{overflow:hidden!important}
   box-sizing:border-box!important;
 }
 
-#shortListPanel .relphi-board-sky-row>.relphi-sky-connector{order:5!important;display:flex!important;align-items:center!important;gap:.35rem!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;width:auto!important}
-#shortListPanel .relphi-board-sky-row>.relphi-sky-connector select{width:auto!important;max-width:12.5rem!important;min-height:2.25rem!important;margin:0!important;padding:.42rem 1.8rem .42rem .58rem!important;border:1.25px solid #b9afa7!important;border-radius:8px!important;background:#fff!important;color:#2f2925!important;font-size:.72rem!important;font-weight:850!important}
 
-/* Compact Sky Connector selectors: use the Sky Chart single-chevron language. */
-#shortListPanel .relphi-board-sky-row>.relphi-sky-connector{
-  justify-content:flex-end!important;
-  flex-wrap:wrap;
-  max-width:100%;
-  gap:.4rem!important;
-}
-#shortListPanel .relphi-board-sky-row>.relphi-sky-connector select{
-  appearance:none!important;
-  -webkit-appearance:none!important;
-  width:auto!important;
-  flex:0 0 auto;
-  max-width:min(46vw,12rem)!important;
-  min-width:0!important;
-  box-sizing:border-box;
-  height:var(--relphi-chrome-control-size);
-  min-height:var(--relphi-chrome-control-size)!important;
-  padding:.34rem 1.65rem .34rem .62rem!important;
-  background-color:#fff!important;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M2 2l4 4 4-4' fill='none' stroke='%23111' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;
-  background-repeat:no-repeat!important;
-  background-position:right .58rem center!important;
-  background-size:.7rem auto!important;
-}
-#shortListPanel .relphi-board-sky-row>.relphi-sky-connector select[data-sky-choice]{max-width:min(48vw,11.5rem)!important}
-#shortListPanel .relphi-board-sky-row>.relphi-sky-connector select[data-sky-ascendant]{max-width:min(38vw,9rem)!important}
+
+
+
+
 
 
 /* One connected-sky activation marker, with placement owned by each host. */
@@ -3182,8 +3154,7 @@ dialog.relphi-clarifier-card::backdrop{background:rgba(20,15,12,.45)}
     min-height:0!important;
     overflow:hidden!important;
   }
-  #shortListPanel.relphi-settings-open.relphi-referents-mode .relphi-board-settings-body>.drawing-board-mode-switch,
-  #shortListPanel.relphi-settings-open.relphi-referents-mode .relphi-board-settings-body>.relphi-sky-connector{
+  #shortListPanel.relphi-settings-open.relphi-referents-mode .relphi-board-settings-body>.drawing-board-mode-switch{
     flex:0 0 auto!important;
   }
   #shortListPanel.relphi-settings-open.relphi-referents-mode .relphi-board-settings-panel .relphi-reading-options-drawer{
@@ -3244,8 +3215,7 @@ dialog.relphi-clarifier-card::backdrop{background:rgba(20,15,12,.45)}
     min-height:0!important;
     overflow:hidden!important;
   }
-  #shortListPanel.relphi-settings-open .relphi-board-settings-body>.drawing-board-mode-switch,
-  #shortListPanel.relphi-settings-open .relphi-board-settings-body>.relphi-sky-connector{
+  #shortListPanel.relphi-settings-open .relphi-board-settings-body>.drawing-board-mode-switch{
     flex:0 0 auto!important;
   }
   #shortListPanel.relphi-settings-open .relphi-free-settings,
@@ -3807,4 +3777,9 @@ body:has(.relphi-attune-reader:not(.relphi-felt-prompt)),body:has(.relphi-focus-
 #shortListPanel .relphi-deck-fan-dialog[data-deck-stage] h2{font-size:.95rem;margin-bottom:.15rem}
 #shortListPanel .relphi-deck-fan-dialog[data-deck-stage] p{font-size:.72rem;margin-bottom:.3rem}
 
-.relphi-dedicated-board .relphi-sky-connector{flex-wrap:wrap;align-items:flex-start;max-width:100%;min-width:0}.relphi-dedicated-board .connector-summary{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center}.relphi-dedicated-board .connector-picker{max-width:100%;min-width:0}.relphi-dedicated-board .connector-picker input{max-width:100%;box-sizing:border-box}.relphi-dedicated-board .connector-picker button{white-space:normal;max-width:100%}.relphi-dedicated-board .connector-picker [data-sky-options]{display:flex;flex-wrap:wrap;gap:.3rem}.relphi-dedicated-board .connector-picker fieldset{min-width:0}
+
+
+
+
+
+

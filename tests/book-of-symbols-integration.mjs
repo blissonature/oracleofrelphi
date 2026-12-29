@@ -292,9 +292,11 @@ for(const width of [1280,390,320]){
  const resume=page.locator('[data-sacred-reading-resume]');
  await resume.waitFor();await resume.click();
  const boardConnector=page.locator('#shortListPanel .relphi-sky-connector');
+ await boardConnector.locator('.connector-picker > summary').click();
  await boardConnector.locator('[data-remove-sky="test-b"]').click();
  await page.waitForFunction(()=>document.querySelector('.card-row-card [data-connected-sky-card="four_of_wands"] .sky-configuration-count-chip')?.textContent==='×2');
  await summaryMark.locator('.sky-configuration-count-chip').filter({hasText:'×2'}).waitFor();
+ if(!await boardConnector.locator('.connector-picker').evaluate(d=>d.open))await boardConnector.locator('.connector-picker > summary').click();
  await boardConnector.locator('[data-remove-sky="test-c"]').click();
  await page.waitForFunction(()=>document.querySelector('.card-row-card [data-connected-sky-card="four_of_wands"]')?.getAttribute('aria-label')==='1 connected sky activation');
  assert.equal(await boardMark.locator('.sky-configuration-count-chip').count(),0);

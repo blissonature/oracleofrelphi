@@ -52,36 +52,7 @@
 .book-correspondences small,.book-sky-evidence small{display:block;color:var(--relphi-board-muted);line-height:1.45}
 .book-correspondences h4{color:var(--relphi-board-muted);margin:var(--relphi-space-5) 0 var(--relphi-space-2)}
 .book-catalog a:focus-visible,.book-catalog button:focus-visible,.book-catalog input:focus-visible{outline:2px solid var(--relphi-board-red);outline-offset:3px}
-.book-catalog .relphi-sky-connector{display:flex;align-items:center;gap:var(--relphi-space-1);position:relative}
-.book-catalog .connector-picker,.book-catalog .connector-settings{margin:0}
-.book-catalog .connector-picker>summary,.book-catalog .connector-settings>summary{list-style:none;cursor:pointer;min-height:40px;border-radius:999px;white-space:nowrap}
-.book-catalog .connector-picker>summary{display:flex;align-items:center;gap:.5rem;max-width:14rem}
-.book-catalog .connector-picker>summary span{overflow:hidden;text-overflow:ellipsis}
-.book-catalog .connector-picker>summary::after{content:"";width:.42rem;height:.42rem;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin-bottom:.22rem;flex:none}
-.book-catalog .connector-picker>summary::-webkit-details-marker,.book-catalog .connector-settings>summary::-webkit-details-marker{display:none}
-.book-catalog .connector-settings>summary{width:40px;min-width:40px}
-.book-catalog .connector-popover{display:none;position:absolute;right:0;top:calc(100% + .35rem);width:min(20rem,calc(100vw - 2rem));max-height:min(65vh,28rem);overflow-y:auto;background:var(--relphi-board-paper);box-shadow:0 6px 18px rgba(23,20,18,.12);gap:var(--relphi-space-3)}
-.book-catalog details[open]>.connector-popover{display:grid}
-/* On narrow screens, keep the expanded disclosure in document flow. The search
-   and picker must never overlap or occupy separate scrolling paint layers. */
-@media(max-width:720px){
- #bookContext:has(details[open]){justify-self:stretch}
- .book-catalog .relphi-sky-connector:has(details[open]){display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:start;justify-items:end}
- .book-catalog .connector-picker{grid-area:1/1}
- .book-catalog .connector-settings{grid-area:1/2}
- .book-catalog .relphi-sky-connector>details[open]{grid-area:1/1/2/3;width:100%;min-width:0}
- .book-catalog .relphi-sky-connector>details:not([open]){position:relative;z-index:1}
- .book-catalog .connector-picker[open]>summary{width:max-content;max-width:calc(100% - 40px - var(--relphi-space-1));margin-inline-start:auto;margin-inline-end:calc(40px + var(--relphi-space-1))}
- .book-catalog .connector-settings[open]>summary{margin-inline-start:auto}
- .book-catalog .connector-popover{position:static;width:100%;max-height:none;overflow:visible;margin-top:.35rem;box-shadow:none}
-}
-.book-catalog .connector-summary,.book-catalog [data-sky-options]{display:flex;align-items:center;flex-wrap:wrap;gap:var(--relphi-space-2)}
-.book-catalog .connector-summary button{border-radius:999px}
-.book-catalog .connector-popover select,.book-catalog .connector-popover input{max-width:100%}
-.book-catalog .connector-popover fieldset{margin:0;min-width:0}
-.book-catalog .connector-popover button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
-.book-catalog .connector-popover p[data-sky-status]:empty{display:none}
-.book-catalog .connector-popover p[data-sky-status]{margin:0;font-size:.8rem}
+@media(max-width:720px){#bookContext:has(details[open]){justify-self:stretch}}
 @media(max-width:480px){.book-collections a{padding-inline:var(--relphi-space-3)}}
 
 .book-reference-section{margin:1.2rem 0;min-width:0}
