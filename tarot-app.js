@@ -251,6 +251,12 @@
     const source = String(raw || '').trim();
     const sequence = parseSpellSequence(source);
     if (!sequence.length) return false;
+    if ($('bookSearch')) {
+      state.mode = 'spell'; state.query = source; state.cardFilters = []; state.selected = null;
+      $('oracleCommand').value = '/spell ' + source;
+      showPanel('browsePanel'); hideCommandMenu(); renderBrowse(); pushHistory();
+      return true;
+    }
     state.rowAllowRepeats = true;
     state.shortListName = `Spell: ${source}`.slice(0, 80);
     state.shortListPositionLabels = sequence.map(item => `${item.input} / ${item.name}`);
@@ -877,7 +883,14 @@
     return (activations.find(entry=>entry.cardId===card?.card_id)?.hits || []).filter(hit=>hit.kind==='decan-card');
   }
   function connectedSkyMarkMarkup(cardId,hits=[]) {
-    return hits.length ? `<span role="img" class="relphi-connected-sky-mark" data-connected-sky-card="${escapeHtml(cardId)}" title="${escapeHtml(hits.map(hit=>hit.reason || hit.placement).join(' · '))}" aria-label="${escapeHtml(hits.length)} connected sky activation${hits.length===1?'':'s'}">${hits.length>1?`<span class="sky-configuration-count-chip" aria-hidden="true">×${hits.length}</span>`:''}<svg aria-hidden="true" viewBox="0 0 32 32" width="24" height="24">${(window.RelphiSkyWheelSpec?.COLORS || []).map((color,i)=>{const a=(180+i*30)*Math.PI/180,b=a+Math.PI/6;return `<path fill="${color}" d="M16 16 L${16+15*Math.cos(a)} ${16+15*Math.sin(a)} A15 15 0 0 1 ${16+15*Math.cos(b)} ${16+15*Math.sin(b)} Z"/>`;}).join('')}</svg></span>` : '';
+    if (!hits.length) return '';
+    const digits = String(hits.length).length;
+    const size = digits === 1 ? 17 : digits === 2 ? 14 : 31 / digits;
+    const count = hits.length === 1 ? '' : `
+      <circle cx="16" cy="16" r="${digits === 1 ? 10 : 11.5}" fill="#fff"/>
+      <text class="sky-activation-count" x="16" y="${16 + size * .35}" text-anchor="middle"
+        font-family="Arial,sans-serif" font-size="${size}" font-weight="700" fill="#211d1a">${hits.length}</text>`;
+    return `<span role="img" class="relphi-connected-sky-mark" data-connected-sky-card="${escapeHtml(cardId)}" title="${escapeHtml(hits.map(hit=>hit.reason || hit.placement).join(' · '))}" aria-label="${escapeHtml(hits.length)} connected sky activation${hits.length===1?'':'s'}"><svg aria-hidden="true" viewBox="0 0 32 32" width="24" height="24">${(window.RelphiSkyWheelSpec?.COLORS || []).map((color,i)=>{const a=(180+i*30)*Math.PI/180,b=a+Math.PI/6;return `<path fill="${color}" d="M16 16 L${16+15*Math.cos(a)} ${16+15*Math.sin(a)} A15 15 0 0 1 ${16+15*Math.cos(b)} ${16+15*Math.sin(b)} Z"/>`;}).join('')}${count}</svg></span>`;
   }
   function renderCardSurface(card, options={}) {
     const context = options.context || 'browse';
@@ -4193,6 +4206,7 @@
   }
   function currentCards() {
     if ($('bookSearch') && state.mode === 'search' && state.linkedCardId && !state.cardFilters.length) return [cardById(state.linkedCardId)].filter(Boolean);
+    if (state.mode === 'spell') return parseSpellSequence(state.query).map(item => cardById(item.cardId)).filter(Boolean);
     if (state.mode === 'connectedDecans') {
       const ids = new Set((window.RelphiSkyConnector?.tarotActivations?.() || []).filter(entry => entry.hits.some(hit => hit.kind === 'decan-card')).map(entry => entry.cardId));
       return sortCardsForDisplay(cards.filter(card => card.card_type === 'Pip' && ids.has(card.card_id)).filter(passesCardFilters));
@@ -4237,7 +4251,7 @@
   }
   function updateSummary(list) {
     const count = list.length;
-    const summaryModes = ['idle', 'all', 'search', 'connectedDecans'];
+    const summaryModes = ['idle', 'all', 'search', 'connectedDecans', 'spell'];
     setSummaryVisible(summaryModes.includes(state.mode));
     if (!summaryModes.includes(state.mode)) return;
     $('resultCount').textContent = count ? String(count) : 'No';
@@ -4245,6 +4259,7 @@
     const inlineCount = $('resultInlineCount');
     if (inlineCount) inlineCount.textContent = `${count ? String(count) : 'No'} ${count === 1 ? 'card' : 'cards'} shown`;
     if (state.mode === 'connectedDecans') { const sky=window.RelphiSkyConnector?.context?.()?.savedSky; $('activeSummary').textContent=sky ? 'Connected sky decans · '+(sky.name||sky.metadata?.savedSkyName||'Saved sky') : 'Connect a saved sky to reveal its decan cards.'; }
+    if (state.mode === 'spell') $('activeSummary').textContent = 'Hebrew Tarot associations · ' + state.query;
     if (state.mode === 'idle') $('activeSummary').textContent = 'Begin with a search, a spread, a date, a chart placement, or show the full deck.';
     if (state.mode === 'all') $('activeSummary').textContent = state.cardFilters.length ? `Filters: ${state.cardFilters.join(', ')}.` : '';
     if (state.mode === 'search') {
@@ -4276,7 +4291,8 @@
     const resultCardWidth = Math.max(3.5, Math.min(48, 10 * resultZoom)).toFixed(2) + 'rem';
     const visualTools = list.length ? `<div class="result-visual-tools" aria-label="Visual result controls"><div class="result-zoom-control" aria-label="Results zoom"><span>Zoom</span><button type="button" data-result-zoom-step="-0.1" aria-label="Zoom results out">−</button><input data-result-zoom type="range" min="0.35" max="4.8" step="0.01" value="${resultZoom}" aria-label="Results zoom"><button type="button" data-result-zoom-step="0.1" aria-label="Zoom results in">+</button><output>${Math.round(resultZoom * 100)}%</output></div><button type="button" class="result-glyph-toggle" data-result-glyph-toggle aria-pressed="${state.resultGlyphsVisible ? 'true' : 'false'}">${state.resultGlyphsVisible ? 'Hide glyphs' : 'Show glyphs'}</button><label>Arrange <select data-result-layout><option value="auto" ${state.resultLayout === 'auto' ? 'selected' : ''}>Auto flow</option><option value="2" ${state.resultLayout === '2' ? 'selected' : ''}>2 columns</option><option value="3" ${state.resultLayout === '3' ? 'selected' : ''}>3 columns</option><option value="4" ${state.resultLayout === '4' ? 'selected' : ''}>4 columns</option></select></label></div>` : '';
     const filterBar = (state.cardFilters.length || visualTools) ? `<div class="active-filter-row active-filter-row--results">${state.cardFilters.length ? `<strong>Filters</strong>${state.cardFilters.map(f => `<button type="button" data-remove-filter="${escapeHtml(f)}">${escapeHtml(filterDisplayName(f))} ×</button>`).join('')}<button type="button" data-clear-filters>Clear filters</button>` : ''}${visualTools}</div>` : '';
-    panel.innerHTML = `${filterBar}<div class="or-card-grid tarot-result-grid" style="--result-zoom:${resultZoom};--result-card-w:${resultCardWidth};" data-result-layout="${escapeHtml(state.resultLayout || 'auto')}" data-result-glyphs="${state.resultGlyphsVisible ? 'on' : 'off'}">${list.map(card => renderCardSurface(card,{context:'browse', detailSelected: card.card_id === activeDetailId})).join('') || '<p class="empty-state">No cards are showing.</p>'}</div>`;
+    const letters = state.mode === 'spell' ? parseSpellSequence(state.query) : [];
+    panel.innerHTML = `${filterBar}<div class="or-card-grid tarot-result-grid" style="--result-zoom:${resultZoom};--result-card-w:${resultCardWidth};" data-result-layout="${escapeHtml(state.resultLayout || 'auto')}" data-result-glyphs="${state.resultGlyphsVisible ? 'on' : 'off'}">${list.map((card,index) => renderCardSurface(card,{context:'browse', detailSelected: card.card_id === activeDetailId, ...(letters[index]?{positionLabel:letters[index].input+' / '+letters[index].name}:{})})).join('') || '<p class="empty-state">No cards are showing.</p>'}</div>`;
     const applyResultZoom = () => {
       const grid = panel.querySelector('.tarot-result-grid');
       if (!grid) return;
@@ -5052,9 +5068,15 @@
   window.addEventListener('relphi:sky-context-change', () => {
     if ($('shortListPanel') && !$('shortListPanel').hidden) renderShortList();
     if (state.selected && $('cardDetail')) renderDetail(state.selected);
-    if (['all','search','connectedDecans'].includes(state.mode) && $('browsePanel') && !$('browsePanel').hidden) renderBrowse();
+    if (['all','search','connectedDecans','spell'].includes(state.mode) && $('browsePanel') && !$('browsePanel').hidden) renderBrowse();
   });
+  let renderBookPath;
+  function updateBookPath() {
+    const card = state.linkedCardId && cardById(state.linkedCardId);
+    renderBookPath?.(card && $('browsePanel')?.dataset.linkedEntry === 'true' ? title(card) : '');
+  }
   function renderDetail(card) {
+    updateBookPath();
     const panel = $('cardDetail');
     panel.hidden = !!$('bookSearch') && !card;
     panel.innerHTML = panel.hidden ? '' : cardDetailHtml(card);
@@ -5063,6 +5085,10 @@
   }
   const bindRenderedCardEntry = bindCardEntry;
   window.RelphiTarotLedgerBridge = Object.freeze({
+    setBookPathRenderer(render) {
+      renderBookPath = render;
+      updateBookPath();
+    },
     renderCardEntry(cardId, eyebrow = 'Book of Symbols entry') {
       const card = cardById(String(cardId || ''));
       return card ? cardDetailHtml(card, eyebrow) : '';
@@ -5076,6 +5102,11 @@
     },
     summaryArt(index){return rowCardIsFaceDown(index)?'':rwsImagePath(cardById(state.shortList[index]));},
     connectedSkyMarkMarkup,
+    isCommandSearch(value) { return String(value).trim().startsWith('/') || !!parseDateSearchQuery(value) || !!skySearchPayload(value); },
+    runSearch,
+    clearSearch: clearSearchKeywordsKeepFilters,
+    searchInput(submit) { handleSearchInput(null, submit); },
+    dismissSearchSuggestions: hideCommandMenu,
     searchCards(query, limit = 24, scope = 'full') {
       const needle = normalizeSearch(String(query || ''));
       if (!needle) return [];
@@ -5297,7 +5328,8 @@
     const monthName = /\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b/i;
     const dateLike = /^\d{4}-\d{1,2}-\d{1,2}$/.test(text) || /^\d{1,2}[\/.-]\d{1,2}(?:[\/.-]\d{2,4})?$/.test(text) || monthName.test(text);
     if (!dateLike) return null;
-    const parsed = new Date(text);
+    const iso = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    const parsed = iso ? new Date(Number(iso[1]), Number(iso[2])-1, Number(iso[3]), 12) : new Date(text);
     if (Number.isNaN(parsed.getTime())) return null;
     return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate(), 12, 0, 0);
   }
@@ -5329,12 +5361,16 @@
     const signCount = countMatches(signNames);
     return /[°º]|[♈♉♊♋♌♍♎♏♐♑♒♓]|\n|\bHouse\b|\bretrograde\b|\bRx\b/i.test(value) || (bodyCount >= 2 && signCount >= 2);
   }
+  function skySearchPayload(value) {
+    const text = String(value || '').trim();
+    if (!text || !skySearchLooksLikePlacements(text)) return null;
+    const payload = parseSkyText(text);
+    return Object.values(payload.placements || {}).filter(p => p?.sign).length >= 2 ? payload : null;
+  }
   function openSkyChartFromPastedSearch(value) {
     const text = String(value || '').trim();
-    if (!text || !skySearchLooksLikePlacements(text)) return false;
-    const payload = parseSkyText(text);
-    const placements = payload.placements || {};
-    if (Object.keys(placements).filter(body => placements[body]?.sign).length < 2) return false;
+    const payload = skySearchPayload(text);
+    if (!payload) return false;
     openChart();
     setSkyCreatorKind('chart');
     const box = $('skyCreatorPaste') || $('astroSeekPaste');
@@ -5381,13 +5417,13 @@
     pushHistory();
   }
   let commandSkyImportTimer = null;
-  function handleSearchInput(event) {
+  function handleSearchInput(event, submit) {
     updateClearKeywordButtons();
-    renderCommandMenu();
+    renderCommandMenu(submit);
     window.clearTimeout(commandSkyImportTimer);
     const value = $('oracleCommand')?.value || '';
     if (!String(value).trim().startsWith('/') && skySearchLooksLikePlacements(value)) {
-      commandSkyImportTimer = window.setTimeout(() => openSkyChartFromPastedSearch(value), 520);
+      commandSkyImportTimer = window.setTimeout(() => { if (submit) { if (skySearchPayload(value)) submit(value); } else openSkyChartFromPastedSearch(value); }, 520);
     }
   }
   function signFromCommandText(text) {
@@ -5467,13 +5503,13 @@
     ];
     return base.filter(([cmd, label]) => !term || cmd.includes(term) || label.toLowerCase().includes(term)).slice(0, 8);
   }
-  function renderCommandMenu() {
+  function renderCommandMenu(submit = runSearch) {
     const menu = $('commandMenu');
     const suggestions = commandSuggestions($('oracleCommand').value);
     if (!suggestions.length) { hideCommandMenu(); return; }
     menu.hidden = false;
     menu.innerHTML = suggestions.map(([cmd, label]) => `<button type="button" data-command="/${escapeHtml(cmd)}"><span>${escapeHtml(label)}</span><small>/${escapeHtml(cmd)}</small></button>`).join('');
-    qsa('button', menu).forEach(btn => btn.addEventListener('click', () => { $('oracleCommand').value = btn.dataset.command; $('oracleCommand').focus(); if (!btn.dataset.command.endsWith(' ')) runSearch(btn.dataset.command); else hideCommandMenu(); }));
+    qsa('button', menu).forEach(btn => btn.addEventListener('click', () => { $('oracleCommand').value = btn.dataset.command; $('oracleCommand').focus(); if (!btn.dataset.command.endsWith(' ')) submit(btn.dataset.command); else hideCommandMenu(); }));
   }
   function renderBespokeChoice(value) {
     const menu=$('commandMenu');
@@ -10623,6 +10659,7 @@ ${notes || ''}`;
     const mode = snapshot?.mode || 'idle';
     if (mode === 'all') { state.mode = 'all'; state.query = ''; $('oracleCommand').value = ''; showPanel('browsePanel'); setVisible('visibilityPanel', false); renderBrowse(); }
     else if (mode === 'connectedDecans') { showConnectedDecans(false); }
+    else if (mode === 'spell') { openSpellSequence(snapshot.query || ''); }
     else if (mode === 'search') { state.mode = 'search'; state.query = snapshot.query || ''; $('oracleCommand').value = state.query; showPanel('browsePanel'); renderBrowse(); }
     else if (mode === 'spread') { state.mode = 'spread'; showPanel('spreadPanel'); updateSummary(state.currentSpread); renderSpread(); }
     else if (mode === 'date') { state.mode = 'date'; showPanel('datePanel'); updateSummary([]); }
@@ -10847,8 +10884,16 @@ ${notes || ''}`;
     bindDetailPanelWheelBridge();
     $('showAllCards')?.addEventListener('click', showAll); $('hideAllCards')?.addEventListener('click', clearToIdle); $('clearSearch')?.addEventListener('click', clearToIdle);
     const bookSearchForm = $('bookSearch');
-    if (bookSearchForm) bookSearchForm.addEventListener('submit', event => { event.preventDefault(); runSearch(); });
-    else $('runCommand').addEventListener('click', () => runSearch()); if ($('clearSearchKeywords')) $('clearSearchKeywords').addEventListener('click', clearSearchKeywordsKeepFilters); if ($('clearSearchKeywordsCollapsed')) $('clearSearchKeywordsCollapsed').addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); clearSearchKeywordsKeepFilters(); }); qsa('[data-clear-search-terms]').forEach(btn => btn.addEventListener('click', clearSearchKeywordsKeepFilters)); $('oracleCommand').addEventListener('input', handleSearchInput); $('oracleCommand').addEventListener('paste', () => window.setTimeout(() => openSkyChartFromPastedSearch($('oracleCommand').value), 0)); $('oracleCommand').addEventListener('keydown', e => { if (e.key === 'Enter' && !bookSearchForm) runSearch(); if (e.key === 'Escape') hideCommandMenu(); });
+    // The Book owns its single search form and calls the shared command parser.
+    if (!bookSearchForm) {
+      $('runCommand').addEventListener('click', () => runSearch());
+      qsa('[data-clear-search-terms]').forEach(btn => btn.addEventListener('click', clearSearchKeywordsKeepFilters));
+      $('oracleCommand').addEventListener('input', handleSearchInput);
+      $('oracleCommand').addEventListener('paste', () => window.setTimeout(() => openSkyChartFromPastedSearch($('oracleCommand').value), 0));
+      $('oracleCommand').addEventListener('keydown', e => { if (e.key === 'Enter') runSearch(); if (e.key === 'Escape') hideCommandMenu(); });
+    }
+    if ($('clearSearchKeywords')) $('clearSearchKeywords').addEventListener('click', clearSearchKeywordsKeepFilters);
+    if ($('clearSearchKeywordsCollapsed')) $('clearSearchKeywordsCollapsed').addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); clearSearchKeywordsKeepFilters(); });
     $('resetVisibility').addEventListener('click', resetVisibility); $('showDecansOnly').addEventListener('click', showDecansOnly); qsa('input[data-rank-mode]').forEach(i => i.addEventListener('change', () => setRankMode(i.dataset.rankMode, i.checked))); qsa('input[data-filter-group]').forEach(i => i.addEventListener('change', () => { if (i.dataset.filterGroup === 'rank') syncRankModeToggles(); renderBrowse(); })); syncRankModeToggles();
     $('drawMode')?.addEventListener('click', openSpread); $('spreadSelect').addEventListener('change', () => { syncSpreadControls(); if (state.currentSpread.length) renderSpread(); }); $('spreadOutput').addEventListener('click', handleSpreadClick); $('spreadOutput').addEventListener('keydown', handleSpreadKeydown); $('drawSpread').addEventListener('click', drawSpread); if ($('revealSpread')) $('revealSpread').addEventListener('click', revealAllSpreadCards); $('clearSpread').addEventListener('click', clearSpread); $('downloadSpreadHtml').addEventListener('click', downloadSpreadHtml); $('downloadSpreadJson').addEventListener('click', () => state.currentSpread.length && download('spread-data.json', JSON.stringify(spreadData(), null, 2), 'application/json')); if ($('crossedLayoutToggle')) $('crossedLayoutToggle').addEventListener('change', e => { state.crossedLayout = e.target.checked; renderSpread(); }); if ($('positionStickerToggle')) $('positionStickerToggle').addEventListener('change', e => { state.positionStickers = e.target.checked; renderSpread(); }); if ($('tutorialOrderToggle')) $('tutorialOrderToggle').addEventListener('change', e => { state.revealGuideEnabled = e.target.checked; state.revealGuideActive = e.target.checked && state.currentSpread.some(x => !x.revealed); renderSpread(); });
 
@@ -10892,7 +10937,14 @@ ${notes || ''}`;
     updateClearKeywordButtons();
     if (isDedicatedSkyChartPage()) requestAnimationFrame(restoreDedicatedSkyChartView);
     else {
-      if (arrivalCard) {
+      const command = new URLSearchParams(location.search).get('command');
+      if (command && $('bookSearch')) {
+        $('oracleCommand').value = command;
+        state.suppressHistory = true;
+        runSearch(command);
+        state.suppressHistory = false;
+        replaceHistory();
+      } else if (arrivalCard) {
         state.linkedCardId = arrivalCard.card_id;
         state.selected = arrivalCard;
         state.cardFilters = [];

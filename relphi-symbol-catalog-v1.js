@@ -69,6 +69,6 @@ function relatedMarkup(id,{excludeGroups=[]}={}){
   }).join('')+'</ul>';
  }).join('')+'</section>';
 }
-function isTarotRoute(){const p=new URLSearchParams(location.search);if(p.has('card')||p.has('filter')||p.has('date')||/^#date[=:]/i.test(location.hash))return true;if(p.has('entry')||p.has('q'))return false;if(p.has('collection'))return false;return /^#tarot-(?:all|search|date|spread|chart|connectedDecans)/i.test(location.hash)}
+function isTarotRoute(){const p=new URLSearchParams(location.search);if(p.has('command')||p.has('card')||p.has('filter')||p.has('date')||/^#date[=:]/i.test(location.hash))return true;if(p.has('entry')||p.has('q'))return false;if(p.has('collection'))return false;return /^#tarot-(?:all|search|date|spread|chart|connectedDecans|spell)/i.test(location.hash)}
 window.RelphiSymbolCatalog=Object.freeze({isTarotRoute,groups,list,get:id=>nodes.get(catalogId(id)),related,search,href,bookHref,grouped,relatedMarkup,symbolGlyph,tarotThumb,escape:esc});
 })();
