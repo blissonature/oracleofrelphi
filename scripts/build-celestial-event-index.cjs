@@ -26,6 +26,6 @@ function scan(stepDays){
 }
 const rows=scan(5),check=scan(10);
 if(rows.length!==check.length||rows.some((r,i)=>Math.abs(Date.parse(r.date)-Date.parse(check[i].date))>2000))throw Error('Sampling convergence failed');
-const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
-const index={schemaVersion:1,coverage:{start:new Date(start).toISOString(),end:new Date(end).toISOString(),status:'sampled-crossings-only',stepDays:5,comparisonStepDays:10},sources:{astronomyEngineSha256:hash(vendor),skyCalculationSha256:hash(sky)},definitions:[{id:'saturn-neptune-conjunction',bodies:['Saturn','Neptune'],aspect:'conjunction',coordinate:'apparent geocentric tropical longitude',kind:'exact-pass',occurrences:rows}]};
+const hash=s=>crypto.createHash('sha1').update('blob '+Buffer.byteLength(s)+'\0').update(s).digest('hex');
+const index={schemaVersion:1,coverage:{start:new Date(start).toISOString(),end:new Date(end).toISOString(),status:'sampled-crossings-only',stepDays:5,comparisonStepDays:10},sources:{astronomyEngineBlob:hash(vendor),skyCalculationBlob:hash(sky)},definitions:[{id:'saturn-neptune-conjunction',bodies:['Saturn','Neptune'],aspect:'conjunction',coordinate:'apparent geocentric tropical longitude',kind:'exact-pass',occurrences:rows}]};
 const dest=path.join(root,'data','celestial-event-index-v1.json');fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,JSON.stringify(index,null,2)+'\n');
