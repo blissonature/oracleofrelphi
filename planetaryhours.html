@@ -1597,7 +1597,7 @@
   .ph-calendar-month-more { color:var(--relphi-board-muted); font:750 .7rem/1.3 Montserrat,Arial,sans-serif; }
   .ph-calendar-secondary-controls { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; gap:.6rem; margin:.8rem 0; }
   .ph-calendar-sky-calendars,
-  .ph-calendar-display { margin:0; border:1px solid var(--relphi-board-line); border-radius:var(--relphi-radius-lg); background:var(--relphi-board-surface); overflow:hidden; min-width:0; }
+  .ph-calendar-display { margin:0; border:1px solid var(--relphi-board-line); border-radius:var(--relphi-radius-lg); background:var(--relphi-board-surface); min-width:0; }
   .ph-calendar-sky-calendars > summary,
   .ph-calendar-display > summary { display:flex; align-items:center; justify-content:space-between; gap:.6rem; min-height:44px; box-sizing:border-box; padding:.6rem .8rem; cursor:pointer; list-style:none; color:var(--relphi-board-ink); font:850 .82rem/1.2 Montserrat,Arial,sans-serif; }
   .ph-calendar-sky-calendars > summary::-webkit-details-marker,
@@ -2117,14 +2117,15 @@
 #calendarEventsView :is(fieldset,label,.relphi-stack,.relphi-drawer__body,select,input) {min-width:0;max-width:100%}
 .event-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));align-items:end;gap:var(--relphi-space-4);margin-block:var(--relphi-space-3)}
 #celestialQueryForm {grid-template-columns:minmax(0,1fr) auto auto}
+#eventAdvanced {overflow:visible}
 #eventAdvanced .relphi-drawer__body {padding-inline-start:1.3rem}
-#celestialConnector {overflow-wrap:anywhere}
-#celestialConnector summary {cursor:pointer;font-weight:700}
-#celestialConnector button {border:1px solid var(--relphi-board-line-strong);border-radius:var(--relphi-radius-md);background:var(--relphi-board-surface);color:var(--relphi-board-ink);padding:.5rem;font:inherit;font-size:var(--relphi-control-font-size)}
+
+
+
 #calendarEventsView .event-fields label {font-size:var(--relphi-control-font-size)}
 #calendarEventsView .event-fields select {padding-inline:.35rem}
 #celestialResults .relphi-drawer__body {padding-inline-start:1.3rem}
-#celestialConnector :is(button,select,input) {max-width:100%;white-space:normal}
+
 .event-result {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--relphi-space-2);align-items:start}
 #celestialResults .relphi-button {display:inline-flex;align-items:center;text-decoration:none;justify-content:center}
 #celestialResults summary {flex-wrap:wrap;font-size:.88rem}
@@ -2138,6 +2139,7 @@
  #celestialResults summary strong {order:-1;width:100%}
 }
 </style>
+<link rel="stylesheet" href="relphi-sky-connector-v1.css?v=1">
 </head>
 <body>
 <div id="nav-placeholder"></div>
@@ -2513,7 +2515,7 @@
 <script src="sky-chart-wheel-spec-v1.js?v=6"></script>
 <script src="relphi-house-systems.js"></script>
 <script src="relphi-sky-calculation-v1.js"></script>
-<script src="relphi-sky-connector-v1.js"></script>
+<script src="relphi-sky-connector-v1.js?v=15"></script>
 <script>
 (function () {
   const planets = [
