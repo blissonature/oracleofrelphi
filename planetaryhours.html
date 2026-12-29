@@ -677,8 +677,7 @@
   }
   .ph-moon-frame .ph-wanderer-card.is-collapsed .ph-wanderer-title-main {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    column-gap:.22rem;
   }
   .ph-moon-frame .ph-wanderer-card.is-collapsed .ph-wanderer-status-stack,
   .ph-moon-frame .ph-wanderer-card.is-collapsed::after { display: none; }
@@ -687,7 +686,6 @@
   .ph-wanderer-card { background: #fff; border: 1px solid var(--relphi-line); border-radius: .9rem; padding: .55rem; text-align: left; }
   .ph-wanderer-card.is-above { box-shadow: inset 0 0 0 2px rgba(220,31,24,.22); }
   .ph-wanderer-title { display: flex; align-items: center; justify-content: space-between; gap: .35rem; font-weight: 900; margin-bottom: .35rem; }
-  .ph-wanderer-title .glyph { font-size: 1.15rem; line-height: 1; }
   .ph-wanderer-status { font-size: .72rem; border-radius: 999px; padding: .18rem .42rem; background: #f5f1ea; border: 1px solid rgba(17,17,17,.08); }
   .ph-wanderer-card.is-above .ph-wanderer-status { background: rgba(220,31,24,.10); color: var(--relphi-red-dark); }
   .ph-wanderer-facts { margin: 0; display: grid; gap: .18rem; font-size: .82rem; }
@@ -728,7 +726,7 @@
   .ph-wanderer-card.is-viewable { box-shadow: inset 0 0 0 2px rgba(220,31,24,.24), 0 0 0 2px rgba(255,193,7,.34); }
   .ph-wanderer-card:focus-visible { outline: 3px solid rgba(30,136,229,.45); outline-offset: 2px; }
   .ph-wanderer-title { align-items: flex-start; }
-  .ph-wanderer-title-main { display: flex; align-items: center; gap: .35rem; }
+  .ph-wanderer-title-main { display:flex; align-items:center; flex-wrap:wrap; gap:.2rem .35rem; }
   .ph-wanderer-placement { display:inline-flex; align-items:center; gap:.14rem; margin-left:.06rem; color:#555; font-size:.74rem; font-weight:850; line-height:1; font-variant-numeric:tabular-nums; white-space:nowrap; }
   .ph-wanderer-placement .ph-direct-canonical-glyph,
   .ph-moon-frame .ph-wanderer-placement .ph-direct-canonical-glyph { width:.98em; height:.98em; margin:0; vertical-align:-.08em; transform:none; }
@@ -801,7 +799,6 @@
   .ph-wanderer-mini-altitude .mini-alt-dot { fill: var(--relphi-red); }
   .ph-wanderer-mini-altitude .mini-axis { stroke: rgba(17,17,17,.62); stroke-width: 1.7; stroke-linecap: round; }
   .ph-sky-card .ph-current-body-chip { display: inline-flex; align-items: center; gap: .35rem; font-size: .78rem; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; color: var(--relphi-red-dark); background: rgba(220,31,24,.08); border: 1px solid rgba(220,31,24,.16); border-radius: 999px; padding: .18rem .55rem; margin: 0 0 .55rem; }
-  .ph-sky-card .ph-current-body-chip .glyph { font-size: 1rem; line-height: 1; }
   .ph-sky-compass .ph-compass-degree { font: 700 11px system-ui, sans-serif; fill: #6d645d; }
 
   .ph-wanderer-selected-guide {
@@ -1411,6 +1408,11 @@
   }
   #hourRulerProfileName .ph-direct-canonical-glyph { color:#111; }
   .ph-moon-frame .ph-direct-canonical-glyph { width:1.08em; height:1.08em; }
+  .ph-wanderer-title-main > .ph-direct-canonical-glyph,
+  .ph-current-body-chip > .ph-direct-canonical-glyph,
+  #skyObserveTitle > .ph-direct-canonical-glyph {
+    width:1.25em; height:1.25em; margin:0; mask-size:155%; -webkit-mask-size:155%;
+  }
   @media (max-width:760px) {
   }
 
@@ -2429,7 +2431,7 @@
     <p class="ph-planet-instructions ph-sr-only">Tap a planet tile above to update the guide. No search is needed here.</p>
     <div class="ph-sky-grid" id="skyOrientationOutput">
       <article class="ph-sky-card ph-sky-observe">
-        <div class="ph-current-body-chip" id="skyCurrentBodyChip"><span class="glyph">♄</span><span>Saturn selected</span></div>
+        <div class="ph-current-body-chip" id="skyCurrentBodyChip"></div>
         <h3 id="skyObserveTitle">Observe</h3>
         <p id="skyInstruction" class="ph-sky-instruction">Ask where Saturn, Jupiter, Mars, Venus, Mercury, the Moon, or the Sun is.</p>
         <dl class="ph-sky-facts">
@@ -2517,13 +2519,13 @@
 <script>
 (function () {
   const planets = [
-    {key:'saturn', sym:'♄', name:'Saturn', focusDay:'Structure, boundaries, karmic audit', focusHour:'Consolidate, prune, commit'},
-    {key:'jupiter', sym:'♃', name:'Jupiter', focusDay:'Growth, teaching, wisdom', focusHour:'Expand, publish, mentor'},
-    {key:'mars', sym:'♂', name:'Mars', focusDay:'Courage, cutting, heat', focusHour:'Act, compete, cauterize'},
-    {key:'sun', sym:'☉', name:'Sun', focusDay:'Vitality, authority, radiance', focusHour:'Lead, clarify, spotlight'},
-    {key:'venus', sym:'♀', name:'Venus', focusDay:'Harmony, bonds, aesthetics', focusHour:'Relate, attract, refine'},
-    {key:'mercury', sym:'☿', name:'Mercury', focusDay:'Trade, signals, analysis', focusHour:'Write, ship, negotiate'},
-    {key:'moon', sym:'☽', name:'Moon', focusDay:'Care, tides, memory', focusHour:'Nourish, adapt, reflect'}
+    {key:'saturn', name:'Saturn', focusDay:'Structure, boundaries, karmic audit', focusHour:'Consolidate, prune, commit'},
+    {key:'jupiter', name:'Jupiter', focusDay:'Growth, teaching, wisdom', focusHour:'Expand, publish, mentor'},
+    {key:'mars', name:'Mars', focusDay:'Courage, cutting, heat', focusHour:'Act, compete, cauterize'},
+    {key:'sun', name:'Sun', focusDay:'Vitality, authority, radiance', focusHour:'Lead, clarify, spotlight'},
+    {key:'venus', name:'Venus', focusDay:'Harmony, bonds, aesthetics', focusHour:'Relate, attract, refine'},
+    {key:'mercury', name:'Mercury', focusDay:'Trade, signals, analysis', focusHour:'Write, ship, negotiate'},
+    {key:'moon', name:'Moon', focusDay:'Care, tides, memory', focusHour:'Nourish, adapt, reflect'}
   ];
   const byKey = Object.fromEntries(planets.map(function (p) { return [p.key, p]; }));
   const planetaryTime = window.RelphiPlanetaryTime;
@@ -2983,7 +2985,6 @@
   }
 
   const skyBodies = ['Sun','Moon','Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune','Pluto'];
-  const skyGlyphs = {Sun:'☉', Moon:'☽', Mercury:'☿', Venus:'♀', Mars:'♂', Jupiter:'♃', Saturn:'♄', Uranus:'♅', Neptune:'♆', Pluto:'♇'};
   function skyRound(value, places) { return Number.isFinite(Number(value)) ? Number(value).toFixed(places || 1) : '—'; }
   function skyBodyFromQuery(value) {
     const lower = String(value || '').toLowerCase();
@@ -3717,7 +3718,7 @@
       const placement = item.placement;
       const placementMarkup = placement ? '<span class="ph-wanderer-placement" title="' + attrText(placement.sign + ' ' + placement.degree + '°' + String(placement.minute).padStart(2,'0') + '′') + '">' + canonicalSignGlyphMarkup(placement.sign) + '<span class="ph-wanderer-degree">' + placement.degree + '°' + String(placement.minute).padStart(2,'0') + '′</span></span>' : '';
       return '<button class="ph-wanderer-card ' + (item.above ? 'is-above ' : '') + (item.visibility.practical ? 'is-viewable ' : '') + (collapsed ? 'is-collapsed ' : '') + '" type="button" data-sky-body="' + body + '" aria-pressed="' + (expanded ? 'true' : 'false') + '" aria-expanded="' + (expanded ? 'true' : 'false') + '" aria-label="' + openAction + body + '">' +
-        '<div class="ph-wanderer-title"><span class="ph-wanderer-title-main"><span class="glyph">' + (skyGlyphs[body] || '') + '</span><span>' + body + '</span>' + placementMarkup + '</span><span class="ph-wanderer-status-stack"><span class="ph-wanderer-status sky-state">' + (item.above ? 'above' : 'below') + '</span><span class="ph-wanderer-status viewing">' + item.visibility.viewing + '</span></span></div>' +
+        '<div class="ph-wanderer-title"><span class="ph-wanderer-title-main">' + canonicalPlanetGlyphMarkup(body,body) + '<span>' + body + '</span>' + placementMarkup + '</span><span class="ph-wanderer-status-stack"><span class="ph-wanderer-status sky-state">' + (item.above ? 'above' : 'below') + '</span><span class="ph-wanderer-status viewing">' + item.visibility.viewing + '</span></span></div>' +
         '<div class="ph-wanderer-rail" aria-label="Rise/set visualization for ' + body + '">' +
           aboveSegmentsMarkup(item.rise, item.set, start) +
           (item.risePct === null ? '' : '<span class="ph-wanderer-crossing rise" title="Rise ' + fmtHM(item.rise) + '" style="left:' + item.risePct + '%"></span>') +
@@ -3753,8 +3754,8 @@
       const visibility = skyVisibility(body, altitude, sunAlt);
       const obstructionCue = skyObstructionCue(altitude, body);
       const direction = altitude > 0 ? 'Face ' + compass + '. Look about ' + skyRound(altitude, 0) + ' degrees above the horizon. ' + obstructionCue : body + ' is below the horizon now. ' + obstructionCue;
-      el.skyObserveTitle.textContent = (skyGlyphs[body] || '') + ' ' + body;
-      if (el.skyCurrentBodyChip) el.skyCurrentBodyChip.innerHTML = '<span class="glyph">' + (skyGlyphs[body] || '') + '</span><span>' + body + ' selected</span>';
+      el.skyObserveTitle.innerHTML = canonicalPlanetGlyphMarkup(body,body) + ' ' + htmlText(body);
+      if (el.skyCurrentBodyChip) el.skyCurrentBodyChip.innerHTML = '' + canonicalPlanetGlyphMarkup(body,body) + '<span>' + body + ' selected</span>';
       el.skyInstruction.textContent = direction;
       el.skyAltitude.textContent = skyRound(altitude, 1) + '°';
       el.skyAzimuth.textContent = skyRound(azimuth, 1) + '°';

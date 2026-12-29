@@ -115,7 +115,22 @@ try {
   assert.ok(await station.locator('#heptagramSvg line').count()>0);
   await assertInscribedPlanets(page,'#heptagramSvg [data-planet-disk]',7);
   await assertSolidUniform(station.locator('#heptagramSvg')); await assertSolarTimeline(page);
-  assert.ok(await station.locator('#wandererGrid').innerText().then(t=>t.length>20));
+  const wanderers=station.locator('#wandererGrid [data-sky-body]');
+  assert.equal(await wanderers.count(),10);
+  assert.ok(await wanderers.evaluateAll(cards=>cards.every(card=>{
+    const planet=card.querySelector('.ph-wanderer-title-main > .ph-direct-canonical-glyph');
+    const sign=card.querySelector('.ph-wanderer-sign-glyph');
+    const registered=(node,id)=>node&&getComputedStyle(node).maskImage.includes(window.RelphiGlyphRegistry.get(id).asset);
+    return registered(planet,card.dataset.skyBody.toLowerCase())&&registered(sign,sign.getAttribute('aria-label').toLowerCase());
+  })));
+  const mercury=station.locator('#wandererGrid [data-sky-body="Mercury"]');
+  await mercury.click();
+  assert.equal(await mercury.getAttribute('aria-expanded'),'true');
+  for(const selector of ['#skyObserveTitle','#skyCurrentBodyChip']){
+    assert.match(await page.locator(selector+' > .ph-direct-canonical-glyph').evaluate(e=>getComputedStyle(e).maskImage),/mercury\.svg/);
+  }
+  await mercury.click();
+  assert.equal(await mercury.getAttribute('aria-expanded'),'false');
   assert.ok(await station.locator('#moonDisc').innerHTML().then(t=>t.length>20));
   assert.ok(await station.locator('#phCurrentWheel svg').count()>0);
   assert.ok(await station.evaluate(e=>e.scrollWidth<=e.clientWidth+2),'Hour station fits viewport');
