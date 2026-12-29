@@ -171,10 +171,10 @@
       modes.className='sky-mode-icons';
       modes.setAttribute('aria-label','Sky Chart mode');
       const iconBase=location.href.split('#')[0];
-      const options=[['learn','Learn','relphi-sky-learn'],['single','Explore a moment by place and time','relphi-sky-single'],['comparison','Comparison','relphi-sky-comparison']];
+      const options=[['learn','Learn','relphi-sky-learn'],['single','Explore Real Moments','relphi-sky-single']];
       for(const [mode,label,id] of options){
         const button=document.createElement('button');button.type='button';button.dataset.skyExperience=mode;button.setAttribute('aria-label',label);button.title=label;
-        const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox',mode==='comparison'?'0 0 34 24':'0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
+        const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
         const use=document.createElementNS('http://www.w3.org/2000/svg','use');use.setAttribute('href',iconBase+'#'+id);svg.appendChild(use);button.appendChild(svg);modes.appendChild(button);
       }
       brand.appendChild(modes);
@@ -184,27 +184,21 @@
         const chosen=button.dataset.skyExperience,previous=startup.readMode();
         // The editor can be active while Learn is still the selected mode.
         // Always cancel through the same owner as the Where and When Back button.
-        if(chosen==='learn')window.RelphiSkyWhereWhen?.cancelActiveEdits?.();
+        if(chosen==='learn'||previous==='comparison')window.RelphiSkyWhereWhen?.cancelActiveEdits?.();
         if(chosen===previous)return;
         if(previous==='learn'&&chosen!=='learn'&&!startup.hasStoredSkyA()){
           // Keep Learn active until a real first sky is committed.
           document.querySelector('#skyFoundationLearnCore [data-core-explore]')?.click();
           return;
         }
-        if(chosen==='comparison'&&(!startup.hasStoredSkyA()||window.RelphiSkySlotControls?.addSkyB?.()))return;
         const mode=startup.writeMode(chosen);
         window.dispatchEvent(new CustomEvent('relphi:sky-experience-changed',{detail:{mode}}));
       });
     }
     const currentMode=window.RelphiSkyStartupMode?.readMode?.()||'single';
-    const hasA=window.RelphiSkyStartupMode?.hasStoredSkyA?.()===true;
+    const activeMode=currentMode==='comparison'?'single':currentMode;
     modes?.querySelectorAll('[data-sky-experience]').forEach(button=>{
-      const target=button.dataset.skyExperience;
-      button.setAttribute('aria-pressed',String(target===currentMode));
-      if(target==='comparison'){
-        button.disabled=!hasA;
-        button.setAttribute('aria-label',hasA?'Comparison':'Comparison — create or load a sky first');
-      }
+      button.setAttribute('aria-pressed',String(button.dataset.skyExperience===activeMode));
       button.title=button.getAttribute('aria-label');
     });
     if (bar && (bar.parentElement !== focusPanel || bar.nextElementSibling !== focusHeading)) focusPanel.insertBefore(bar,focusHeading);

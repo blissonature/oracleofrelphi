@@ -45,7 +45,8 @@ try{
  assert.equal(await a.count(),1);assert.equal(await b.count(),1);assert.equal(await results.count(),1);
  await act(page.locator('[data-sky-experience="single"]'));await page.waitForFunction(()=>window.RelphiSkyStartupMode.readMode()==='single');
  await b.waitFor({state:'hidden'});
- await act(page.locator('[data-sky-experience="comparison"]'));await page.waitForFunction(()=>window.RelphiSkyStartupMode.readMode()==='comparison'&&document.querySelector('#skyFoundationRoot')?.getAttribute('aria-busy')==='false');
+ await act(page.locator('[data-compare-invitation] summary'));
+ await act(page.locator('[data-card-compare-moment]'));await page.waitForFunction(()=>window.RelphiSkyStartupMode.readMode()==='comparison'&&document.querySelector('#skyFoundationRoot')?.getAttribute('aria-busy')==='false');
  await b.waitFor({state:'visible'});assert.equal(await page.evaluate(()=>window.RelphiSkyStartupMode.hasStoredSkyB()),true);
  assert.deepEqual(errors,[]);
  console.log('PASS Comparison layout and interactions',viewport.width,viewport.height);

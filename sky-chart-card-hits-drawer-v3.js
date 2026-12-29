@@ -38,6 +38,12 @@ function thumb(c,w=48,h=null,q=60){if(!c)return'';const id=encodeURIComponent(c.
 function fingerprintCardSrc(c){if(!c)return'';const id=encodeURIComponent(c.card_id||c.stable_symbol_id||'');return new URL(`assets/tarot/rws/${id}.webp`,document.baseURI).href}
 function asc(list){return list.find(r=>['ascendant','asc','rising'].includes(r.canonical))||null}
 function planetRecord(list,p){return list.find(r=>r.canonical===canonical(p))||null}
+function annualProfection(sky,age){
+  const rising=asc(records(sky));
+  if(!rising || sky.calcProfile?.timeUnknown)throw new Error('Annual profections require a known Ascendant.');
+  const index=(rising.signIndex+age)%12;
+  return {house:age%12+1,sign:SIGNS[index],lord:SIGN_RULERS[index]};
+}
 function chartRuler(list){const a=asc(list);return a?SIGN_RULERS[a.signIndex]||'':''}
 function chartRulerInfo(p){const base=records(p),ruler=chartRuler(base);if(!ruler)return null;const c=cusps(p,base),list=housed(base,c),pr=planetRecord(list,ruler),si=pr?.signIndex,house=Number(pr?.house);return{ruler,card:planetCard(ruler),signIndex:Number.isFinite(si)?si:null,sign:Number.isFinite(si)?SIGNS[si]:'',house:Number.isInteger(house)&&house>=1&&house<=12?house:null,list}}
 function numericCusps(raw){if(!raw)return null;let a=null;if(Array.isArray(raw))a=raw.map(v=>Number(typeof v==='object'?(v.longitude??v.value??v.degree):v));else if(typeof raw==='object'){const keyed=[];for(let h=1;h<=12;h++){const v=raw[h]??raw[String(h)]??raw[`h${h}`]??raw[`house${h}`];keyed.push(Number(typeof v==='object'?(v?.longitude??v?.value??v?.degree):v))}a=keyed.every(Number.isFinite)?keyed:Object.values(raw).map(v=>Number(typeof v==='object'?(v?.longitude??v?.value??v?.degree):v)).filter(Number.isFinite)}return a&&a.length>=12&&a.slice(0,12).every(Number.isFinite)?a.slice(0,12).map(norm):null}
@@ -413,6 +419,6 @@ function renderTemplate(target,asc,ruler,tab,selectedSign=null){
   const clear=target.querySelector('[data-card-ruler-clear]');if(clear){delete clear.dataset.cardRulerClear;clear.dataset.coreClearRuler='true'}
   hydrateCanonicalGlyphs(target);hydrateHouseMedallions(target);hydrateHouseGlyphs(target);
 }
-window.RelphiSkyCardHitsStructure=Object.freeze({render:schedule,chartRulerInfo,fingerprint,houseDecans,signRuler,rulerSnapshot,dispositorModel,dispositorLabel,clearRulerFocus:clearFocus,renderTemplate,glyphMarkup,glyphHost,hydrateHouseGlyphs,houseMedallionMarkup,hydrateCanonicalGlyphs,hydrateHouseMedallions,templateRulerSigns:ruler=>(RULER_SIGNS[ruler]||[]).map(name=>SIGNS.indexOf(name))});
+window.RelphiSkyCardHitsStructure=Object.freeze({render:schedule,annualProfection,chartRulerInfo,fingerprint,houseDecans,signRuler,rulerSnapshot,dispositorModel,dispositorLabel,clearRulerFocus:clearFocus,renderTemplate,glyphMarkup,glyphHost,hydrateHouseGlyphs,houseMedallionMarkup,hydrateCanonicalGlyphs,hydrateHouseMedallions,templateRulerSigns:ruler=>(RULER_SIGNS[ruler]||[]).map(name=>SIGNS.indexOf(name))});
 document.readyState==='loading'?document.addEventListener('DOMContentLoaded',start,{once:true}):start();
 })();

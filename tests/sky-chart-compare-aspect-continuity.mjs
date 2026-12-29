@@ -31,12 +31,7 @@ try{
   const a=page.locator('#skyFoundationA'),b=page.locator('#skyFoundationB'),editorB=b.locator('.sky-where-when-editor');
   const invite=a.locator('[data-card-compare-moment]');
   const showInvite=async()=>{
-    if(!(await invite.isVisible())){
-      const whereTab=a.locator('[data-sky-drawer-tab="where"]');
-      if(await whereTab.getAttribute('aria-expanded')!=='true')await act(whereTab);
-      const cancel=a.locator('[data-ww-action="cancel"]');
-      if(await cancel.isVisible())await act(cancel);
-    }
+    if(!await invite.isVisible())await act(a.locator('[data-compare-invitation] summary'));
     await invite.waitFor({state:'visible'});
   };
   const menu=page.locator('#skyChartAspectPopover'),toggle=page.locator('[data-aspect-filter-toggle]');

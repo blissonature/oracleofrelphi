@@ -119,9 +119,10 @@
     delete document.documentElement.dataset.skyBEditing;
     const startup=window.RelphiSkyStartupMode;
     startup.writeMode('comparison');
-    dispatchSkyBStorage(raw);
+    dispatchSkyBStorage(storedSkyBRaw());
     window.dispatchEvent(new CustomEvent('relphi:sky-b-restored'));
     dismissUndo();
+    return true;
   }
   function offerNotice(message){
     dismissUndo();
@@ -248,25 +249,167 @@
     });
     schedule();return true;
   }
+  function comparisonOrigin(sky){
+    const p=window.RelphiSkyCardShell.profile(sky);
+    const zone=p.timeZone||p.timezone;
+    const DateTime=window.luxon?.DateTime;
+    if(!DateTime)throw new Error('Date calculations are unavailable. Reload Sky Chart.');
+    const birth=DateTime.fromISO(p.instant||p.dateTime||'',{zone});
+    if(!zone||p.timeUnknown||!birth.isValid||!/[T ]\d{2}:\d{2}/.test(p.instant||p.dateTime))throw new Error('Choose a sky with a known date, time and time zone.');
+    return {p,birth};
+  }
+  function coordinates(p){
+    const lat=Number(p.latitude),lon=Number(p.longitude);
+    if(!String(p.latitude??'').trim()||!String(p.longitude??'').trim()||!(Math.abs(lat)<=90&&Math.abs(lon)<=180))
+      throw new Error('Both latitude and longitude are required.');
+    return {lat,lon};
+  }
+  function davisonMoment(a,b){
+    const first=coordinates(a.p),second=coordinates(b.p);
+    // Uncorrected Davison. Average along the shorter longitude arc across ±180°.
+    const arc=(second.lon-first.lon+540)%360-180;
+    if(Math.abs(arc)===180)throw new Error('Opposite longitudes have no unique shortest midpoint.');
+    const longitude=(first.lon+arc/2+540)%360-180;
+    return {
+      instant:new Date((a.birth.toMillis()+b.birth.toMillis())/2).toISOString(),
+      place:{latitude:(first.lat+second.lat)/2,longitude,timezone:'UTC',canonical:'Davison midpoint',source:'davison'}
+    };
+  }
+  function comparisonMenu(){
+    const menu=document.createElement('details');
+    menu.className='sky-sky-mode-selector';menu.dataset.compareInvitation='true';
+    menu.hidden=true;
+    menu.innerHTML=`<summary>Comparison<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><use></use></svg></summary>
+      <div class="sky-comparison-methods">
+        <button type="button" data-card-compare-moment>Compare to Another Moment<small>Explore transits, synastry, or any two skies.</small></button>
+        <button type="button" data-method="progression">Secondary Progressions<small>Advance one day for each year of life.</small></button>
+        <button type="button" data-method="profection">Annual Profections<small>Find the activated house and Lord of the Year.</small></button>
+        <button type="button" data-method="davison">Davison Relationship Chart<small>Find the midpoint in time and place between two births.</small></button>
+        <form hidden>
+          <strong></strong>
+          <label>As of <input type="date" required></label>
+          <label>Second birth sky<select required></select></label>
+          <button type="submit">Calculate</button>
+          <output aria-live="polite"></output>
+        </form>
+      </div>`;
+    menu.querySelector('use').setAttribute('href',location.href.split('#')[0]+'#relphi-chevron-right');
+    const form=menu.querySelector('form'),date=form.querySelector('input'),other=form.querySelector('select');
+    const result=form.querySelector('output'),submit=form.querySelector('button');
+    const actions=menu.querySelectorAll('[data-method]');
+    const readA=()=>JSON.parse(window.RelphiSkyWorkingStorage.getItem(SKY_A_KEY));
+    let library=[],origin;
+    function reset(){
+      form.hidden=true;
+      result.value='';
+      actions.forEach(action=>action.setAttribute('aria-expanded','false'));
+    }
+    menu.querySelector('[data-card-compare-moment]').onclick=()=>{menu.open=false;startAddSkyB()};
+    menu.ontoggle=()=>{if(!menu.open)reset()};
+    form.oninput=()=>{result.value=''};
+    for(const action of actions){
+      action.setAttribute('aria-expanded','false');
+      action.onclick=()=>{
+        const close=action.getAttribute('aria-expanded')==='true';
+        reset();
+        if(close)return;
+        action.setAttribute('aria-expanded','true');
+        const method=form.dataset.method=action.dataset.method;
+        const pair=method==='davison';
+        form.querySelector('strong').textContent=action.firstChild.textContent;
+        action.after(form);form.hidden=false;
+        date.disabled=date.parentElement.hidden=pair;
+        other.disabled=other.parentElement.hidden=!pair;
+        submit.disabled=true;
+        try{
+          origin=readA();
+          const {birth,p}=comparisonOrigin(origin);
+          if(pair){
+            const first=coordinates(p);
+            library=window.RelphiSkySavedSkyIdentity.library().filter(sky=>{
+              try{
+                const candidate=comparisonOrigin(sky);
+                const {lat,lon}=coordinates(candidate.p);
+                return candidate.birth.toMillis()!==birth.toMillis() ||
+                  lat!==first.lat || lon!==first.lon;
+              }
+              catch{return false}
+            });
+            other.replaceChildren(new Option('Choose from Sky Library',''));
+            library.forEach((sky,i)=>other.add(new Option(sky.name,String(i))));
+            if(!library.length)throw new Error('Save a second sky with a known birth time in Sky Library first.');
+          }else{
+            date.min=birth.toISODate();
+            date.value=window.luxon.DateTime.now().setZone(birth.zoneName).toISODate();
+            if(date.value<date.min)date.value=date.min;
+          }
+          submit.disabled=false;
+          (pair?other:date).focus();
+        }catch(error){result.value=error.message}
+      };
+    }
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      const method=form.dataset.method,sky=origin;
+      submit.disabled=true;
+      try{
+        if(JSON.stringify(readA())!==JSON.stringify(sky))throw new Error('The sky changed. Reopen this technique to use the current sky.');
+        const a=comparisonOrigin(sky);
+        let instant,place,name;
+        if(method==='davison'){
+          const partner=library[other.value];
+          ({instant,place}=davisonMoment(a,comparisonOrigin(partner)));
+          name='Davison · '+partner.name;
+        }else{
+          const birth=a.birth;
+          const target=window.luxon.DateTime.fromISO(date.value,{zone:birth.zoneName});
+          const start=birth.startOf('day');
+          if(!target.isValid||target<start)throw new Error('Choose a date on or after birth.');
+          let age=target.year-start.year;
+          if(start.plus({years:age})>target)age--;
+          const birthday=start.plus({years:age}),next=start.plus({years:age+1});
+          if(method==='profection'){
+            const {house,sign,lord}=window.RelphiSkyCardHitsStructure.annualProfection(sky,age);
+            result.value=`Age ${age} · House ${house} · ${sign}\nLord of the Year · ${lord}\n${birthday.toLocaleString()} – ${next.minus({days:1}).toLocaleString()}`;
+            return;
+          }
+          const {lat,lon}=coordinates(a.p);
+          const years=age+target.diff(birthday,'days').days/next.diff(birthday,'days').days;
+          instant=birth.toUTC().plus({milliseconds:Math.round(years*86400000)}).toISO();
+          place={latitude:lat,longitude:lon,timezone:birth.zoneName,canonical:a.p.location||'Birthplace',source:'secondary-progression'};
+          name='Progressed · '+date.value;
+        }
+        const prior=storedSkyBRaw();
+        if(prior&&!window.confirm('Replace the current Sky B? Saved skies will stay in your Library.'))return;
+        result.value='Calculating…';
+        const requestValue=method==='davison'?other.value:date.value;
+        const derived=await window.RelphiSkyWhereWhen.calculateComparison(place,instant,name,a.p.houseSystem);
+        if(!menu.open||form.hidden||method!==form.dataset.method||origin!==sky||!menu.isConnected)return;
+        if(requestValue!==(method==='davison'?other.value:date.value))return;
+        if(JSON.stringify(readA())!==JSON.stringify(sky)||prior!==storedSkyBRaw()||window.RelphiSkyStartupMode.readMode()!=='single')
+          throw new Error('The working sky changed. Reopen the comparison and try again.');
+        const raw=JSON.stringify(derived);
+        if(!restoreSkyB(raw))throw new Error('Sky B could not be opened.');
+        menu.open=false;
+        if(prior)offerUndo('B',prior,'Sky B replaced');
+      }catch(error){result.value=error.message}
+      finally{submit.disabled=false}
+    };
+    return menu;
+  }
   function ensureAddControl(){
     const refs=window.RelphiSkyCardShell?.get?.('A');
-    const root=refs?.where;
+    const root=refs?.root;
     if(!root)return;
     let invitation=root.querySelector(':scope > [data-compare-invitation]');
     if(!invitation){
-      invitation=document.createElement('nav');
-      invitation.className='sky-sky-mode-selector';invitation.dataset.compareInvitation='true';
-      invitation.setAttribute('aria-label','Compare Sky A');
-      invitation.hidden=true;
-      const button=document.createElement('button');button.type='button';button.dataset.cardCompareMoment='true';
-      const label=document.createElement('span');label.textContent='Compare to another moment';
-      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 20 20');svg.setAttribute('width','20');svg.setAttribute('height','20');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
-      const use=document.createElementNS('http://www.w3.org/2000/svg','use');use.setAttribute('href',location.href.split('#')[0]+'#relphi-chevron-right');svg.appendChild(use);button.append(label,svg);
-      button.addEventListener('click',startAddSkyB);invitation.appendChild(button);root.append(invitation);
+      invitation=comparisonMenu();
+      root.append(invitation);
     }
     const visible=window.RelphiSkyStartupMode?.readMode?.()==='single'&&window.RelphiSkyStartupMode?.hasStoredSkyA?.()===true&&!window.RelphiSkyWhereWhenTransaction?.active?.();
     // Avoid a mutation loop: the slot controller observes hidden attributes.
     if(invitation.hidden===visible)invitation.hidden=!visible;
+    if(!visible&&invitation.open)invitation.open=false;
   }
   function ensureCloseAControl(){
     const heading=document.querySelector('#skyFoundationA > .sky-foundation-heading');
