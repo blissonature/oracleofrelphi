@@ -5063,7 +5063,13 @@
     if (state.selected && $('cardDetail')) renderDetail(state.selected);
     if (['all','search','connectedDecans','spell'].includes(state.mode) && $('browsePanel') && !$('browsePanel').hidden) renderBrowse();
   });
+  let renderBookPath;
+  function updateBookPath() {
+    const card = state.linkedCardId && cardById(state.linkedCardId);
+    renderBookPath?.(card && $('browsePanel')?.dataset.linkedEntry === 'true' ? title(card) : '');
+  }
   function renderDetail(card) {
+    updateBookPath();
     const panel = $('cardDetail');
     panel.hidden = !!$('bookSearch') && !card;
     panel.innerHTML = panel.hidden ? '' : cardDetailHtml(card);
@@ -5072,6 +5078,10 @@
   }
   const bindRenderedCardEntry = bindCardEntry;
   window.RelphiTarotLedgerBridge = Object.freeze({
+    setBookPathRenderer(render) {
+      renderBookPath = render;
+      updateBookPath();
+    },
     renderCardEntry(cardId, eyebrow = 'Book of Symbols entry') {
       const card = cardById(String(cardId || ''));
       return card ? cardDetailHtml(card, eyebrow) : '';
