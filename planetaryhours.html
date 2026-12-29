@@ -5109,6 +5109,7 @@
   const celestialBodies=['Sun','Moon','Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune','Pluto'];
   const celestialField=id=>document.getElementById(id);
   let celestialIngress=null;
+  const celestialEclipseCache=new Map();
   function celestialConditions(){
     return Array.from(celestialField('celestialConditions').children,row=>Object.fromEntries(Array.from(row.querySelectorAll('select'),f=>[f.name,f.value])));
   }
@@ -5127,8 +5128,13 @@
   }
   function celestialMatchesCondition(c,date,tolerance){
     if(c.Condition==='eclipse'){
-      const eclipse=window.Astronomy.SearchGlobalSolarEclipse(new Date(date.getTime()-3600000));
-      return Math.abs(eclipse.peak.date-date)<=3600000;
+      const year=date.getUTCFullYear();
+      if(!celestialEclipseCache.has(year)){
+        const peaks=[];let e=window.Astronomy.SearchGlobalSolarEclipse(new Date(Date.UTC(year,0,1)-3600000));
+        while(e.peak.date<new Date(Date.UTC(year+1,0,1)+3600000)){peaks.push(+e.peak.date);e=window.Astronomy.NextGlobalSolarEclipse(e.peak);}
+        celestialEclipseCache.set(year,peaks);
+      }
+      return celestialEclipseCache.get(year).some(peak=>Math.abs(peak-date)<=3600000);
     }
     const a=phAstronomyLongitude(c['Moving placement'],date),target=c.Target;
     if(target==='moving:'+c['Moving placement'])return false;
@@ -5163,7 +5169,7 @@
         ['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'].forEach((name,i)=>sign.add(new Option(name,String(i))));
       }
       if(celestialIngress){
-        const {body,sign:target}=celestialIngress,now=new Date(),start=new Date(Date.UTC(direction==='last'?now.getUTCFullYear()-40:year,0,1)),end=new Date(Date.UTC(direction==='last'?now.getUTCFullYear()+1:direction==='next'?year+40:year+1,0,1));
+        const {body,sign:target}=celestialIngress,now=new Date(),start=new Date(Date.UTC(direction==='last'?now.getUTCFullYear()-40:direction==='next'?now.getUTCFullYear():year,0,1)),end=new Date(Date.UTC(direction==='last'?now.getUTCFullYear()+1:direction==='next'?now.getUTCFullYear()+40:year+1,0,1));
         const roots=phFindRootsInRange(d=>phSignedAngle(phAstronomyLongitude(body,d)-phSigns.indexOf(target)*30),start,end,18,90);
         const exits=phFindRootsInRange(d=>phSignedAngle(phAstronomyLongitude(body,d)-(phSigns.indexOf(target)+1)*30),start,end,18,90);
         const all=roots.concat(exits).sort((a,b)=>a-b).filter(d=>phSigns[Math.floor(phAstronomyLongitude(body,new Date(+d+3600000))/30)]===target);
@@ -5179,7 +5185,7 @@
           && (!aspect.value || type===aspect.value)
           && (sign.value==='' || [r[2],r[3]].every(v=>Math.floor(((v%360+360)%360)/30)===Number(sign.value)))
           && (!house || [r[2],r[3]].every(v=>{
-            const d=new Date(r[0]),cusps=window.RelphiHouseSystems.calculateCusps({system:'porphyry',asc:phAscendantLongitude(d,state.lat,state.lon),mc:phMidheavenLongitude(d,state.lon)}).cusps;
+            const d=new Date(r[0]),cusps=window.RelphiHouseSystems.calculateCusps({system:'porphyry',ascendant:phAscendantLongitude(d,state.lat,state.lon),midheaven:phMidheavenLongitude(d,state.lon)}).cusps;
             const i=Number(house)-1;return phNormDeg(v-cusps[i])<phNormDeg(cusps[(i+1)%12]-cusps[i]);
           }))
           && conditions.every(c=>celestialMatchesCondition(c,new Date(r[0]),tolerance));
