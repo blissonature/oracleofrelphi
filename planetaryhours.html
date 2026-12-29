@@ -685,6 +685,9 @@
   .ph-moon-frame .ph-wanderer-card.is-collapsed::after { display: none; }
   .ph-section-heading.compact h3 { margin: .1rem 0 .65rem; text-align: center; }
   .ph-wanderer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: .55rem; }
+  .ph-wanderer-sect { display:block; margin-top:.25rem; font-size:.76rem; line-height:1.4; font-weight:600; white-space:normal; }
+  #moonWanderer .ph-wanderer-card { width:100%; margin-top:.65rem; }
+  #phSectLine { user-select:all; }
   .ph-wanderer-card { background: #fff; border: 1px solid var(--relphi-line); border-radius: .9rem; padding: .55rem; text-align: left; }
   .ph-wanderer-card.is-above { box-shadow: inset 0 0 0 2px rgba(220,31,24,.22); }
   .ph-wanderer-title { display: flex; align-items: center; justify-content: space-between; gap: .35rem; font-weight: 900; margin-bottom: .35rem; }
@@ -2335,16 +2338,15 @@
           
         </div>
         <div class="ph-moon-frame ph-top-moon-frame" aria-label="Moon condition for this calendar day">
-          <h2>Moon</h2>
+          <h2>Moon Phase</h2>
           <div class="ph-moon-wrap">
             <div class="ph-moon-disc" id="moonDisc"></div>
             <div class="ph-moon-facts">
               <p class="ph-calendar-moon-placement" id="moonPlacement">—</p>
               <p id="moonPhase">—</p>
-              <p class="ph-tiny" id="moonTimes">—</p>
-              <p class="ph-tiny" id="moonVisibility">—</p>
             </div>
           </div>
+          <div id="moonWanderer"></div>
         </div>
       </div>
       <div class="ph-hour-frame ph-hour-frame-merged ph-living-heptagram-frame">
@@ -2424,7 +2426,7 @@
             <h2>Where’s the Wanderer?</h2>
           <div class="ph-wanderer-strip" aria-label="Traditional wanderer rise and set times">
             <div class="ph-section-heading compact">
-              <p class="eyebrow">Wanderer visibility</p>
+              <p class="eyebrow" id="phSectLine" title="Select and copy for the full sect summary"></p>
               <h3>Rise, set, and current sky position</h3>
               <p class="ph-planet-instructions">Choose a tile to see rise, set, visibility, compass direction, and altitude together.</p>
             </div>
@@ -2530,6 +2532,7 @@
 <script src="sky-chart-wheel-spec-v1.js?v=6"></script>
 <script src="relphi-house-systems.js"></script>
 <script src="relphi-sky-calculation-v1.js"></script>
+<script src="planetary-hours-sect-v1.js?v=5"></script>
 <script src="relphi-sky-connector-v1.js?v=15"></script>
 <script>
 (function () {
@@ -2612,8 +2615,7 @@
     moonDisc: document.getElementById('moonDisc'),
     moonPlacement: document.getElementById('moonPlacement'),
     moonPhase: document.getElementById('moonPhase'),
-    moonTimes: document.getElementById('moonTimes'),
-    moonVisibility: document.getElementById('moonVisibility'),
+    moonWanderer: document.getElementById('moonWanderer'),
     phCurrentWheelCard: document.getElementById('phCurrentWheelCard'),
     phCurrentWheel: document.getElementById('phCurrentWheel'),
     ticker: document.getElementById('ticker'),
@@ -2951,7 +2953,7 @@
     return `<svg viewBox="0 0 100 100" aria-hidden="true"><g${transform}>${glow}${sphere}${light}<circle class="ph-moon-stroke" cx="50" cy="50" r="48"></circle></g></svg>`;
   }
 
-  function renderMoonFrame(base, lat, lon) {
+  function renderMoonFrame(base, lat) {
     if (el.moonPlacement) {
       try {
         const moonMeta = phEventBodyMeta('Moon', base);
@@ -2966,8 +2968,6 @@
     }
     if (!window.SunCalc) {
       el.moonPhase.textContent = 'Moon data unavailable.';
-      el.moonTimes.textContent = 'SunCalc did not load.';
-      el.moonVisibility.textContent = '—';
       return;
     }
     const illum = SunCalc.getMoonIllumination(base);
@@ -2981,22 +2981,6 @@
     el.moonDisc.setAttribute('aria-label', name + ', ' + percent + '% illuminated, ' + orientation + 'ern orientation');
     const special = moonSpecialName(phase, base);
     el.moonPhase.textContent = name + ' • ' + percent + '% illuminated' + (special ? ' • ' + special : '');
-    try {
-      const mt = SunCalc.getMoonTimes(base, lat, lon);
-      const rise = mt.rise ? fmtHM(mt.rise) : (mt.alwaysUp ? 'always up' : 'not today');
-      const set = mt.set ? fmtHM(mt.set) : (mt.alwaysDown ? 'always down' : 'not today');
-      el.moonTimes.textContent = 'Moonrise ' + rise + ' • Moonset ' + set;
-    } catch (error) {
-      el.moonTimes.textContent = 'Moonrise/moonset unavailable for this date.';
-    }
-    try {
-      const mp = SunCalc.getMoonPosition(base, lat, lon);
-      const above = mp.altitude > 0;
-      const altitude = Math.round((mp.altitude * 180 / Math.PI) * 10) / 10;
-      el.moonVisibility.textContent = above ? 'Moon is above the horizon now. Altitude about ' + altitude + '°.' : 'Moon is below the horizon now. Altitude about ' + altitude + '°.';
-    } catch (error) {
-      el.moonVisibility.textContent = 'Moon visibility unavailable.';
-    }
   }
 
   const skyBodies = ['Sun','Moon','Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune','Pluto'];
@@ -3679,13 +3663,18 @@
     }
   }
 
-  function renderWandererGrid(frame) {
+  function selectedSkyTime() {
+    if (!lastCalendarRender) return localNow();
+    const {frame,rows,idx} = lastCalendarRender;
+    return resolveHourMoment(frame,rows,idx).selectedNow;
+  }
+
+  function renderWandererGrid(now = selectedSkyTime()) {
     if (!el.wandererGrid) return;
     if (!window.Astronomy) {
       el.wandererGrid.innerHTML = '<p class="ph-tiny">Astronomy Engine is unavailable, so planetary rise/set times cannot be calculated.</p>';
       return;
     }
-    const now = frame ? frame.localNow : localNow();
     const start = localStartOfDayFor(now, state.tz);
     const observer = new Astronomy.Observer(state.lat, state.lon, 0);
     let sunAlt = null;
@@ -3724,16 +3713,27 @@
       if (rankA !== rankB) return rankA - rankB;
       return (b.altitude || -999) - (a.altitude || -999);
     });
-    el.wandererGrid.innerHTML = items.map(function (item) {
+    const sect = window.RelphiPlanetaryHoursSect;
+    const heading = document.getElementById('phSectLine');
+    let result;
+    try {
+      result = sect.calculate({instant:now,latitude:state.lat,longitude:state.lon});
+    } catch (error) { console.warn('Sect unavailable', error); }
+    heading.textContent = result ? (result.sunAbove ? 'Day Sect' : 'Night Sect') : '';
+    heading.dataset.copy = result ? sect.serializeCopy(result) : '';
+    function wandererMarkup(item) {
       const body = item.body;
-      const naturallyCollapsed = !item.visibility.practical || !item.above;
+      const position = result?.positions.get(body.toLowerCase());
+      const condition = position ? '<span class="ph-wanderer-sect">' + sect.labels(position).join(' · ') + (body === 'Mercury' ? ' · ' + result.mercury.phase : '') + '</span>' : '';
+      const naturallyCollapsed = body !== 'Moon' && (!item.visibility.practical || !item.above);
       const expanded = state.wandererExpandedBody === body;
       const collapsed = naturallyCollapsed && !expanded;
       const openAction = expanded ? (naturallyCollapsed ? 'Collapse ' : 'Return to summary for ') : 'Expand ';
       const placement = item.placement;
-      const placementMarkup = placement ? '<span class="ph-wanderer-placement" title="' + attrText(placement.sign + ' ' + placement.degree + '°' + String(placement.minute).padStart(2,'0') + '′') + '">' + canonicalSignGlyphMarkup(placement.sign) + '<span class="ph-wanderer-degree">' + placement.degree + '°' + String(placement.minute).padStart(2,'0') + '′</span></span>' : '';
+      const placementMarkup = body !== 'Moon' && placement ? '<span class="ph-wanderer-placement" title="' + attrText(placement.sign + ' ' + placement.degree + '°' + String(placement.minute).padStart(2,'0') + '′') + '">' + canonicalSignGlyphMarkup(placement.sign) + '<span class="ph-wanderer-degree">' + placement.degree + '°' + String(placement.minute).padStart(2,'0') + '′</span></span>' : '';
       return '<button class="ph-wanderer-card ' + (item.above ? 'is-above ' : '') + (item.visibility.practical ? 'is-viewable ' : '') + (collapsed ? 'is-collapsed ' : '') + '" type="button" data-sky-body="' + body + '" aria-pressed="' + (expanded ? 'true' : 'false') + '" aria-expanded="' + (expanded ? 'true' : 'false') + '" aria-label="' + openAction + body + '">' +
         '<div class="ph-wanderer-title"><span class="ph-wanderer-title-main">' + canonicalPlanetGlyphMarkup(body,body) + '<span>' + body + '</span>' + placementMarkup + '</span><span class="ph-wanderer-status-stack"><span class="ph-wanderer-status sky-state">' + (item.above ? 'above' : 'below') + '</span><span class="ph-wanderer-status viewing">' + item.visibility.viewing + '</span></span></div>' +
+        condition +
         '<div class="ph-wanderer-rail" aria-label="Rise/set visualization for ' + body + '">' +
           aboveSegmentsMarkup(item.rise, item.set, start) +
           (item.risePct === null ? '' : '<span class="ph-wanderer-crossing rise" title="Rise ' + fmtHM(item.rise) + '" style="left:' + item.risePct + '%"></span>') +
@@ -3744,22 +3744,21 @@
         '<dl class="ph-wanderer-facts">' +
           '<div><dt>Alt</dt><dd>' + (Number.isFinite(item.altitude) ? skyRound(item.altitude, 0) + '° ' + item.direction + ' ' + item.obstructionIcon : '— ' + item.obstructionIcon) + '</dd></div>' +
           '<div><dt>Az</dt><dd>' + (Number.isFinite(item.azimuth) ? skyRound(item.azimuth, 0) + '°' : '—') + '</dd></div>' +
-          '<div><dt>Guide</dt><dd>' + item.visibility.viewing + '</dd></div>' +
         '</dl>' +
         (expanded ? '<div class="ph-wanderer-selected-guide"><strong>Orientation guide</strong><p>' + (item.above ? 'Face ' + item.direction + '. Lift your eyes about ' + skyRound(item.altitude, 0) + ' degrees above the horizon.' : body + ' is below the horizon now.') + '</p><p>' + item.obstructionCue + '</p><p>' + item.visibility.reason + '</p></div>' : '') +
         '<div class="ph-wanderer-mini-meters" aria-hidden="true">' + wandererMiniCompassMarkup(item) + wandererMiniAltitudeMarkup(item) + '</div>' +
       '</button>';
-    }).join('');
+    }
+    el.moonWanderer.innerHTML = wandererMarkup(items.find(item => item.body === 'Moon'));
+    el.wandererGrid.innerHTML = items.filter(item => item.body !== 'Moon').map(wandererMarkup).join('');
   }
 
-
-  function renderSkyOrientation(force) {
+  function renderSkyOrientation(force, now = selectedSkyTime()) {
     if (!el.skyQuery || (!state.skyHasRun && !force)) return;
     state.skyHasRun = true;
     const body = skyBodyFromQuery(el.skyQuery.value);
     state.skyBody = body;
     try {
-      const now = localNow();
       const hor = skyHorizontal(body, now, state.lat, state.lon);
       const altitude = Number(hor.altitude);
       const azimuth = (((Number(hor.azimuth) % 360) + 360) % 360);
@@ -5376,9 +5375,12 @@
       if (el.calendarNextDay) el.calendarNextDay.setAttribute('aria-label','Next month');
       renderCalendarMonth(base);
     } else {
-      const calendarDateLabel = new Date(frame.localNow).toLocaleDateString('en-US', {timeZone: state.tz, weekday:'long', month:'long', day:'numeric', year:'numeric'});
-      if (el.calendarDayTitle) el.calendarDayTitle.textContent = calendarDateLabel + ' · ' + day.name + ' day';
-      if (el.calendarFrameNote) el.calendarFrameNote.textContent = hour ? 'A living heptagram, hour clock, and local sky guide.' : 'The planetary day runs from local sunrise to the following sunrise.';
+      const overnight = dateInputValueFor(base,state.tz) !== dateInputValueFor(frame.start,state.tz);
+      const calendarDateLabel = new Date(base).toLocaleDateString('en-US', {timeZone: state.tz, weekday:'long', month:'long', day:'numeric', year:'numeric'});
+      if (el.calendarDayTitle) el.calendarDayTitle.textContent = overnight ? 'Calendar Day · ' + calendarDateLabel : calendarDateLabel + ' · ' + day.name + ' day';
+      if (el.calendarFrameNote) el.calendarFrameNote.textContent = overnight
+        ? 'Planetary Day · ' + frame.start.toLocaleDateString('en-US',{timeZone:state.tz,weekday:'long'}) + ' · ' + day.name + ' day · Continues until sunrise at ' + fmtHMText(frame.end)
+        : hour ? 'A living heptagram, hour clock, and local sky guide.' : 'The planetary day runs from local sunrise to the following sunrise.';
       if (el.calendarPrevDay) el.calendarPrevDay.setAttribute('aria-label','Previous planetary day');
       if (el.calendarNextDay) el.calendarNextDay.setAttribute('aria-label','Next planetary day');
     }
@@ -5722,7 +5724,7 @@
     const idx = currentIndex(rows, frame.localNow);
     const cur = rows[idx];
 
-    const calendarDateLabel = new Date(frame.localNow).toLocaleDateString('en-US', {timeZone: state.tz, weekday:'long', month:'long', day:'numeric', year:'numeric'});
+    const calendarDateLabel = new Date(frame.start).toLocaleDateString('en-US', {timeZone: state.tz, weekday:'long', month:'long', day:'numeric', year:'numeric'});
     if (el.dayCalendarDate) el.dayCalendarDate.textContent = calendarDateLabel;
     el.datePick.value = dateInputValueFor(frame.localNow, state.tz);
     el.timePick.value = timeInputValueFor(frame.localNow, state.tz);
@@ -5742,11 +5744,11 @@
     const nextDayKeyForCue = weekdayToRuler[(rulerToWeekday[dayKey] + 1) % 7];
     if (el.prevDayCue) el.prevDayCue.textContent = '← Day';
     if (el.nextDayCue) el.nextDayCue.textContent = 'Day →';
-    renderMoonFrame(frame.localNow, state.lat, state.lon);
+    renderMoonFrame(skyMoment, state.lat);
     syncCalendarConnector();
     fireDueCalendarAlerts();
     renderCalendarEvents(frame);
-    renderWandererGrid(frame);
+    renderWandererGrid(skyMoment);
     phRenderCurrentWheel(Object.assign({}, frame, { localNow: skyMoment }));
     let prev = rows[idx - 1];
     let next = rows[idx + 1];
@@ -5785,8 +5787,8 @@
     renderAnimatedHeptagram(frame, rows, dayKey, moment);
     renderTicker(frame, rows);
     renderHoursCalendar(frame, rows, dayKey, idx);
-    syncCalendarView(frame.localNow, day, frame);
-    renderSkyOrientation(true);
+    syncCalendarView(state.calendarView === 'hour' ? skyMoment : frame.localNow, day, frame);
+    renderSkyOrientation(true, skyMoment);
     syncHash();
 
   }
@@ -5869,7 +5871,7 @@
     if (el.timeFormatToggle) el.timeFormatToggle.addEventListener('click', function () { state.timeFormat = state.timeFormat === '24h' ? '12h' : '24h'; rebuild(); });
     if (el.runSkyQuery) el.runSkyQuery.addEventListener('click', function () { renderSkyOrientation(true); });
     if (el.skyQuery) el.skyQuery.addEventListener('keydown', function (event) { if (event.key === 'Enter') renderSkyOrientation(true); });
-    if (el.wandererGrid) el.wandererGrid.addEventListener('click', function (event) {
+    if (el.calendarHourView) el.calendarHourView.addEventListener('click', function (event) {
       const button = event.target && event.target.closest ? event.target.closest('[data-sky-body]') : null;
       if (!button) return;
       const body = button.getAttribute('data-sky-body');
@@ -6140,6 +6142,6 @@
   init();
 })();
 </script>
-<script src="navloader.js?v=49"></script>
+<script src="navloader.js?v=50"></script>
 </body>
 </html>

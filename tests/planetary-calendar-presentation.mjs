@@ -120,7 +120,14 @@ try {
   await assertInscribedPlanets(page,'#heptagramSvg [data-planet-disk]',7);
   await assertSolidUniform(station.locator('#heptagramSvg')); await assertSolarTimeline(page);
   const wanderers=station.locator('#wandererGrid [data-sky-body]');
-  assert.equal(await wanderers.count(),10);
+  assert.equal(await wanderers.count(),9);
+  assert.equal(await station.locator('#wandererGrid [data-sky-body="Moon"]').count(),0);
+  assert.equal(await station.locator('.ph-wanderer-sect').count(),7);
+  const moon=station.locator('.ph-top-moon-frame [data-sky-body="Moon"]');
+  await moon.click();
+  assert.equal(await moon.locator('.ph-wanderer-selected-guide').count(),1);
+  await moon.click();
+  assert.match(await station.locator('#phSectLine').textContent(),/^(Day|Night) Sect$/);
   assert.ok(await wanderers.evaluateAll(cards=>cards.every(card=>{
     const planet=card.querySelector('.ph-wanderer-title-main > .ph-direct-canonical-glyph');
     const sign=card.querySelector('.ph-wanderer-sign-glyph');
