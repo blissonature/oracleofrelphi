@@ -2188,7 +2188,7 @@
           <button id="calendarMonthViewButton" type="button" aria-pressed="false">Month</button>
           <button id="calendarDayViewButton" class="is-active" type="button" aria-pressed="true">Day</button>
           <button id="calendarHourViewButton" type="button" aria-pressed="false">Hour</button>
-          <button id="calendarEventsViewButton" type="button" aria-pressed="false">Events</button>
+          <button id="calendarEventsViewButton" type="button" aria-pressed="false">Event Look-Up</button>
         </div>
         <div class="ph-calendar-date-navigation" id="calendarDateNavigation">
         <button class="ph-calendar-nav-button" id="calendarPrevDay" type="button" aria-label="Previous planetary day">←</button>
@@ -2454,7 +2454,7 @@
       </section>
   </section>
 
-    <section id="calendarEventsView" hidden aria-label="Celestial events"><h2>Celestial events</h2><p class="ph-tiny">Exact aspect passes · collective sky · UTC</p><label>Year <select id="celestialYear"><option>2020</option><option>2021</option><option>2022</option><option>2023</option><option>2024</option><option>2025</option><option>2026</option><option selected>2027</option><option>2028</option><option>2029</option><option>2030</option></select></label> <label>Minimum observed interval <select id="celestialRarity"><option value="0">Any</option><option value="1">1 year</option><option value="5">5 years</option><option value="10">10 years</option></select></label><p id="celestialStatus" role="status"></p><div id="celestialResults"></div></section>
+    <section id="calendarEventsView" hidden aria-label="Event Look-Up"><h2>Event Look-Up</h2><p class="ph-tiny">Exact aspect passes · collective sky · UTC</p><label>Year <select id="celestialYear"><option>2020</option><option>2021</option><option>2022</option><option>2023</option><option>2024</option><option>2025</option><option>2026</option><option selected>2027</option><option>2028</option><option>2029</option><option>2030</option></select></label> <label>Minimum observed interval <select id="celestialRarity"><option value="0">Any</option><option value="1">1 year</option><option value="5">5 years</option><option value="10">10 years</option></select></label><fieldset><legend>Focus</legend><label>Placements (any selected pair) <select id="celestialPlacements" multiple size="4" aria-label="Placements"></select></label> <label>Aspect <select id="celestialAspect"><option value="">Any</option></select></label> <label>Sign (both placements) <select id="celestialSign"><option value="">Any</option></select></label></fieldset><p id="celestialStatus" role="status"></p><div id="celestialResults"></div></section>
     <div class="ph-calendar-month-view" id="calendarMonthView" hidden aria-label="Planetary calendar month view">
       <div class="ph-calendar-month-scroll" tabindex="0" role="region" aria-label="Scrollable monthly calendar"><div class="ph-calendar-weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
       <div class="ph-calendar-month-grid" id="calendarMonthGrid"></div></div>
@@ -5107,7 +5107,9 @@
   let celestialData, celestialLoad, celestialRenderKey;
   async function renderCelestialEvents(){
     const year=Number(document.getElementById('celestialYear').value),minimum=Number(document.getElementById('celestialRarity').value);
-    const key=year+':'+minimum,status=document.getElementById('celestialStatus'),results=document.getElementById('celestialResults');
+    const placements=document.getElementById('celestialPlacements'),aspect=document.getElementById('celestialAspect'),sign=document.getElementById('celestialSign');
+    const selected=Array.from(placements.selectedOptions,o=>o.value);
+    const key=JSON.stringify([year,minimum,selected,aspect.value,sign.value]),status=document.getElementById('celestialStatus'),results=document.getElementById('celestialResults');
     if(celestialRenderKey===key)return;
     celestialRenderKey=key;
     status.textContent='Loading indexed events…'; results.replaceChildren();
@@ -5117,7 +5119,19 @@
         celestialData=await celestialLoad;
       }
       if(celestialRenderKey!==key)return;
-      const rows=celestialData.filter(r=>new Date(r[0]).getUTCFullYear()===year && (minimum===0 || r[4]!=null&&r[4]>=minimum));
+      if(!placements.options.length){
+        const parts=celestialData.map(r=>r[1].split(' · '));
+        for(const name of [...new Set(parts.flatMap(p=>p.slice(0,2)))].sort()) placements.add(new Option(name,name));
+        for(const name of [...new Set(parts.map(p=>p[2]))].sort()) aspect.add(new Option(name,name));
+        ['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'].forEach((name,i)=>sign.add(new Option(name,String(i))));
+      }
+      const rows=celestialData.filter(r=>{
+        const [a,b,type]=r[1].split(' · ');
+        return new Date(r[0]).getUTCFullYear()===year && (minimum===0 || r[4]!=null&&r[4]>=minimum)
+          && (!selected.length || (selected.length===1 ? selected.includes(a)||selected.includes(b) : selected.includes(a)&&selected.includes(b)))
+          && (!aspect.value || type===aspect.value)
+          && (sign.value==='' || [r[2],r[3]].every(v=>Math.floor(((v%360+360)%360)/30)===Number(sign.value)));
+      });
       status.textContent=rows.length+' exact passes · observed intervals only; missing history is unknown.';
       const frag=document.createDocumentFragment();
       for(const r of rows){
@@ -5131,6 +5145,7 @@
   }
   document.getElementById('celestialYear').addEventListener('change',renderCelestialEvents);
   document.getElementById('celestialRarity').addEventListener('change',renderCelestialEvents);
+  ['celestialPlacements','celestialAspect','celestialSign'].forEach(id=>document.getElementById(id).addEventListener('change',renderCelestialEvents));
   function syncCalendarView(base, day, frame) {
     const view = state.calendarView;
     const month = view === 'month';
@@ -5146,7 +5161,7 @@
       }
     });
     if (el.calendarDateNavigation) { el.calendarDateNavigation.dataset.view = view; el.calendarDateNavigation.hidden = view === 'events'; }
-    if(view === 'events'){ el.calendarSecondaryControls.hidden=true; el.calendarViewEyebrow.textContent='Planetary calendar · Events'; el.calendarDayTitle.textContent='Celestial event index'; el.calendarFrameNote.textContent='Explore recurrence and specificity.'; renderCelestialEvents(); return; }
+    if(view === 'events'){ el.calendarSecondaryControls.hidden=true; el.calendarViewEyebrow.textContent='Planetary calendar · Event Look-Up'; el.calendarDayTitle.textContent='Celestial event index'; el.calendarFrameNote.textContent='Explore recurrence and specificity.'; renderCelestialEvents(); return; }
     [el.calendarPrevDay, el.calendarNextDay, el.calendarToday].forEach(function (control) { if (control) control.hidden = hour; });
     if (el.calendarSecondaryControls) el.calendarSecondaryControls.hidden = hour;
     if (el.calendarViewEyebrow) el.calendarViewEyebrow.textContent = 'Planetary calendar · ' + (month ? 'Month' : hour ? 'Hour' : 'Day');
