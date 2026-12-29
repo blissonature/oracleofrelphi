@@ -6,11 +6,12 @@
   <link href="favicon.ico" rel="icon" type="image/x-icon"/>
   <title>The Book of Symbols · Oracle of Relphi</title>
   <meta name="robots" content="noindex,nofollow,noarchive"/>
-  <link href="style.css?v=377" rel="stylesheet"/>
+  <link href="style.css?v=20261228-tarot-results-layout" rel="stylesheet"/>
   <link href="relphi-design-system.css?v=1" rel="stylesheet"/>
-  <link href="drawing-board-workflow-v2.css?v=20261215-paired-ritual-v2" rel="stylesheet"/>
+  <link href="relphi-multiplier-chip.css?v=1" rel="stylesheet"/>
+  <link href="drawing-board-workflow-v2.css?v=sky-hit-multipliers" rel="stylesheet"/>
   <link rel="stylesheet" href="relphi-copy-icon-convention-v1.css?v=3">
-  <link rel="stylesheet" href="relphi-book-of-symbols.css?v=2">
+  <link rel="stylesheet" href="relphi-book-of-symbols.css?v=decan-faces-1">
 </head>
 <body class="tarot-ledger-page book-of-symbols-page">
   <div id="nav-placeholder"></div>
@@ -20,25 +21,23 @@
       <p class="relphi-tool-brandline">an Oracle of Relphi tool</p>
       <p class="tarot-hero-subtitle">Browse the collections · Follow correspondences.</p>
     </section>
-    <section id="bookCatalog" class="book-catalog relphi-ui" aria-label="Book of Symbols"></section>
-    <div id="bookTarotWorkspace">
-    <section class="tarot-home-actions" aria-label="Primary actions">
-      <button id="showAllCards" type="button">Show All Cards</button>
-      <a class="relphi-button relphi-button--primary" href="drawing-board.html">Open Drawing Board</a>
-      <button id="clearSearch" type="button" title="Hide card results without clearing the Drawing Board">Hide Cards</button>
-    </section>
-
-    <section class="tarot-command-panel tarot-command-panel--primary" aria-label="Search Tarot Ledger">
-      <label class="command-label visually-hidden" for="oracleCommand">Search Tarot Ledger</label>
-      <div class="command-row">
-        <div class="search-input-wrap">
-          <input id="oracleCommand" type="search" placeholder="Search Tarot Ledger: cards, planets, signs, ranks, themes, or commands" autocomplete="off"/>
+    <section id="bookCatalog" class="book-catalog relphi-ui" aria-label="Book of Symbols">
+      <div class="book-toolbar">
+      <div id="bookContext"></div>
+      <form id="bookSearch" class="book-search relphi-panel" role="search">
+        <div class="book-search-row">
+          <select id="bookCollections" class="relphi-select" aria-label="Collection"></select>
+          <input id="oracleCommand" class="relphi-input" type="search" aria-label="Search" placeholder="Search…" autocomplete="off"/>
+          <button id="runCommand" class="relphi-button relphi-button--primary" type="submit">Search</button>
+          <button class="relphi-button relphi-button--quiet" type="button" data-clear-search-terms>Clear</button>
         </div>
-        <button id="runCommand" type="button">Search</button>
-        <button class="clear-keywords-button" type="button" data-clear-search-terms>Clear</button>
+        <div id="commandMenu" class="command-menu" hidden></div>
+      </form>
       </div>
-      <div id="commandMenu" class="command-menu" hidden></div>
+      <div id="bookPath"></div>
+      <div id="bookContent"></div>
     </section>
+    <div id="bookTarotWorkspace">
 
     <div class="tarot-mode-bar tarot-mode-bar--ledger" hidden aria-hidden="true">
       <button id="drawMode" type="button" hidden>Draw Cards</button>
@@ -80,7 +79,7 @@
           <label><input type="checkbox" data-filter-group="suit" value="Wands" checked/> Wands</label>
           <label><input type="checkbox" data-filter-group="suit" value="Cups" checked/> Cups</label>
           <label><input type="checkbox" data-filter-group="suit" value="Swords" checked/> Swords</label>
-          <label><input type="checkbox" data-filter-group="suit" value="Pentacles" checked/> Pentacles / Disks</label>
+          <label><input type="checkbox" data-filter-group="suit" value="Pentacles" checked/> Pentacles</label>
         </fieldset>
         <fieldset>
           <legend>Value / Rank</legend>
@@ -385,25 +384,31 @@ function copyQuestionCard(card) {
 }
 
   </script>
-  <script src="navloader.js?v=20261223-integration"></script>
-  <script src="tarot-cards.js"></script>
+  <script src="navloader.js?v=traditional-order"></script>
+  <script src="tarot-cards.js?v=pentacles-canon"></script>
   <script src="relphi-symbolic-reference.js?v=3"></script>
   <script src="relphi-synthesis-v1.js?v=1"></script>
-  <script src="relphi-locked-interpretations.js?v=207"></script>
-  <script src="relphi-card-senses.js?v=1"></script>
+  <script src="relphi-locked-interpretations.js?v=pentacles-canon"></script>
+  <script src="relphi-card-senses.js?v=pentacles-canon"></script>
   <script src="relphi-rising-sign-house-offset-effects.js?v=219"></script>
   <script src="vendor/astronomy-engine/astronomy.browser.min.js"></script>
   <script src="relphi-house-systems.js?v=317"></script>
   <script src="sky-chart-wheel-spec-v1.js?v=7"></script>
-  <script src="relphi-placement-vocab-v1.js?v=3"></script>
-  <script src="relphi-tarot-search-v1.js"></script>
+  <script src="relphi-placement-vocab-v1.js?v=art-house-groups"></script>
+  <script src="relphi-tarot-search-v1.js?v=traditional-order"></script>
   <script src="relphi-glyph-registry-v1.js?v=30"></script>
+  <script src="relphi-glyph-component-v1.js?v=36"></script>
+  <script src="sky-chart-house-medallion-v1.js?v=11"></script>
   <script src="sky-chart-harmonic-orb-v1.js"></script>
-  <script src="relphi-symbol-catalog-v1.js"></script>
-  <script src="relphi-sky-calculation-v1.js"></script>
-  <script src="tarot-app.js?v=20261223-integration"></script>
-  <script src="relphi-sky-connector-v1.js?v=8"></script>
-  <script src="relphi-book-of-symbols-v1.js?v=2"></script>
+  <script src="relphi-symbol-catalog-v1.js?v=book-commands-gallery"></script>
+  <script src="relphi-chiron-ephemeris-data-v1.js?v=2"></script>
+  <script src="relphi-chiron-ephemeris-v1.js?v=7"></script>
+  <script src="sky-chart-extra-points-v3.js?v=shared-reading"></script>
+  <script src="relphi-sky-calculation-v1.js?v=shared-reading"></script>
+  <script src="tarot-app.js?v=sky-wheel-count-1"></script>
+  <script src="relphi-sky-connector-v1.js?v=art-house-groups"></script>
+  <script src="relphi-mythic-reference-v1.js?v=1"></script>
+  <script src="relphi-book-of-symbols-v1.js?v=decan-faces-1"></script>
   <script src="relphi-copy-icon-convention-v1.js?v=3"></script>
 </body>
 </html>

@@ -51,15 +51,15 @@ function installStyles(){
       display:inline-grid;
       place-items:center;
       justify-self:start;
-      width:18px;
-      height:18px;
+      width:var(--house-medallion-size,18px);
+      height:var(--house-medallion-size,18px);
       box-sizing:border-box;
       padding:0!important;
       border:0!important;
       border-radius:50%!important;
       background:var(--house-color)!important;
       color:var(--house-ink)!important;
-      font:900 .58rem/1 system-ui,sans-serif!important;
+      font:900 calc(var(--house-medallion-size,18px) * .515)/1 system-ui,sans-serif!important;
       font-variant-numeric:tabular-nums;
       text-align:center;
       vertical-align:middle;
@@ -68,7 +68,7 @@ function installStyles(){
     }
     .relphi-house-medallion[data-house="10"],
     .relphi-house-medallion[data-house="11"],
-    .relphi-house-medallion[data-house="12"]{font-size:.49rem!important;letter-spacing:-.035em}
+    .relphi-house-medallion[data-house="12"]{font-size:calc(var(--house-medallion-size,18px) * .435)!important;letter-spacing:-.035em}
     .sky-foundation-house.relphi-placement-house-medallion-host{
       display:grid!important;
       place-items:center!important;

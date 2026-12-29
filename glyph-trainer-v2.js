@@ -37,7 +37,7 @@ function card(entry){
  const copy=document.createElement('div');
  const kind=document.createElement('p');kind.className='glyph-kind';kind.textContent=labelFor(category(entry));
  const name=document.createElement('h3');name.textContent=entry.name;
- const aliases=document.createElement('p');aliases.className='glyph-aliases';aliases.textContent=entry.aliases.length?'Also recognized as: '+entry.aliases.join(', '):'Canonical identifier: '+entry.id;
+ const aliases=document.createElement('p');aliases.className='glyph-aliases';aliases.textContent=(entry.publicSynonyms||[]).map(item=>item.name+(item.comment?' — '+item.comment:'')).join('; ');aliases.hidden=!aliases.textContent;
  copy.append(kind,name,aliases);article.append(art,copy);return article;
 }
 function applyFilters(){

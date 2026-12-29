@@ -14,7 +14,7 @@ try{
   page.on('pageerror',error=>errors.push(error.message));
   await page.route('https://cdn.jsdelivr.net/npm/luxon@3/build/global/luxon.min.js',r=>r.fulfill({path:path.resolve('node_modules/luxon/build/global/luxon.min.js'),contentType:'application/javascript'}));
   await page.route('https://unpkg.com/suncalc@1.9.0/suncalc.js',r=>r.fulfill({path:path.resolve('node_modules/suncalc/suncalc.js'),contentType:'application/javascript'}));
-  await page.addInitScript(({a,b})=>{sessionStorage.setItem('relphiSkyChartLastModeV1','comparison');localStorage.setItem('relphiSkyChartA',JSON.stringify(a));localStorage.setItem('relphiSkyChartB',JSON.stringify(b));},{a,b});
+  await page.addInitScript(({a,b})=>{Object.defineProperty(navigator.clipboard,'writeText',{configurable:true,value:async text=>{window.__houseCopyTest=text}});sessionStorage.setItem('relphiSkyChartLastModeV1','comparison');localStorage.setItem('relphiSkyChartA',JSON.stringify(a));localStorage.setItem('relphiSkyChartB',JSON.stringify(b));},{a,b});
   await page.goto(process.env.RELPHI_TEST_URL||'http://127.0.0.1:8000/sky-chart.html',{waitUntil:'domcontentloaded'});
   await page.waitForSelector('#skyFoundationRoot[aria-busy="false"]',{timeout:30000});
   const act=async l=>mobile?l.tap():l.click();
@@ -27,9 +27,20 @@ try{
    const tab=card.locator('[data-sky-drawer-tab="card-hits"]');
    await tab.waitFor({state:'visible'});await act(tab);
    await act(card.locator('[data-card-hits-view="houses"]'));
+   await card.locator('[data-copy-card-hits-view="houses"]').waitFor({state:'visible'});
+   assert.equal(await card.locator('.sky-card-house-toggle').count(),12);
+   assert.equal(await card.locator('.sky-card-house-detail').count(),0,'No collapsed detail construction');
+   assert.equal(await card.locator('.sky-card-house-row img').count(),0,'No collapsed house art');
+   await act(card.locator('[data-copy-card-hits-view="houses"]'));
+   await page.waitForFunction(()=>window.__houseCopyTest?.startsWith('# Houses'));
+   const copy=await page.evaluate(()=>window.__houseCopyTest);
+   assert.equal((copy.match(/^## House /gm)||[]).length,12);
+   assert.equal((copy.match(/^- House ruler:/gm)||[]).length,12);
+   assert.equal(await card.locator('.sky-card-house-detail').count(),0,'Copy must not create detail DOM');
    const house=number=>card.locator('.sky-card-house-row[data-house-number="'+number+'"]');
    const open=async number=>{const toggle=house(number).locator('[data-card-house-toggle]');if(await toggle.getAttribute('aria-expanded')!=='true')await act(toggle);await house(number).locator('.sky-card-house-detail').waitFor({state:'visible'});};
    await open(1);
+   assert.equal(await card.locator('.sky-card-house-detail').count(),1,'Only the expanded house is mounted');
    const getRows=number=>house(number).locator('.sky-card-house-detail-row-decan').evaluateAll(rows=>rows.map(row=>({range:row.querySelector('.sky-card-house-decan-meta').textContent,placements:[...row.querySelectorAll('[data-house-decan-placement]')].map(p=>({id:p.dataset.houseDecanPlacement,name:p.querySelector('.sky-card-house-decan-placement-name').textContent,coordinate:p.querySelector('.sky-card-house-decan-placement-coordinate').textContent,overflow:p.scrollWidth>p.clientWidth+1}))})));
    const rows=await getRows(1);
    console.log(width,slot,'House 1',JSON.stringify(rows));
@@ -42,6 +53,7 @@ try{
    assert.equal(rows.reduce((n,r)=>n+r.placements.length,0),Number(await house(1).locator('.sky-card-house-hit-count').textContent()));
    await house(1).locator('[data-house-decan-placement] [data-relphi-house-glyph] svg').first().waitFor({state:'visible'});
    await open(2);
+   assert.equal(await card.locator('.sky-card-house-detail').count(),1,'Previous detail detaches on switching houses');
    const second=await getRows(2);
    assert.ok(second.find(r=>r.range.startsWith('10–20° Libra')).placements.some(p=>p.id===(slot==='A'?'sun':'mercury')));
    // Each angle must render the registry's letter glyph, not just a populated row.

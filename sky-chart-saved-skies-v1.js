@@ -327,6 +327,26 @@
   window.addEventListener('relphi:sky-default-name-restored',()=>window.RelphiSkySlotControls?.offerNotice?.('Default name restored'));
 
   window.RelphiSkySavedSkyIdentity=Object.freeze({identity,matchingRecord,settingsSignature:skySettingsSignature,library,openPicker:open,detach:newSky});
+  // The existing Sky Library loader owns named-sky imports. Here & Now is
+  // a captured reading snapshot, not a new saved library record.
+  function openConnectorSky(){
+    const startup=window.RelphiSkyStartupMode,request=startup?.connectorRequest;
+    if(!request)return;
+    const entry=window.RelphiSkyConnector?.connectedEntries()?.[request.index];
+    if(!entry)return;
+    const sky=window.RelphiSkyCalculation?.completeReadingSky?.(entry.sky)||entry.sky;
+    let loaded=false;
+    if(entry.id==='__moment__'){
+      const active=applyWorkingIdentity(sky,String(sky.name||'Here & Now'));
+      loaded=writeJson(SLOT_KEYS.A,active);
+      if(loaded){startup.writeMode('single');dispatchStorage('A')}
+    }else{
+      startup.writeMode('single');
+      loaded=loadRecord('A',sky);
+    }
+    if(loaded)startup.connectorLoaded();
+  }
+  openConnectorSky();
   function start(){ensurePopover();schedule()}
   document.readyState==='loading'?document.addEventListener('DOMContentLoaded',start,{once:true}):start();
 })();

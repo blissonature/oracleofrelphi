@@ -7057,8 +7057,6 @@ body:has(.suggested-questions) main {
     gap: .9rem !important;
   }
   #browsePanel .or-card-grid {
-    grid-template-columns: repeat(auto-fit, minmax(6.7rem, 1fr)) !important;
-    gap: .72rem !important;
     justify-items: stretch !important;
   }
   #browsePanel .or-card-grid > .or-card {
@@ -7234,10 +7232,6 @@ body:has(.suggested-questions) main {
   .tarot-layout {
     grid-template-columns: minmax(0, 1fr) minmax(16.6rem, 17.8rem) !important;
     gap: .95rem !important;
-  }
-  #browsePanel .or-card-grid {
-    grid-template-columns: repeat(auto-fit, minmax(7.8rem, 1fr)) !important;
-    gap: .82rem !important;
   }
 }
 #browsePanel .or-card.tarot-card-surface.relphi-surface--card,
@@ -7442,16 +7436,10 @@ html body .chart-house-grid .or-card .or-placement-list li {
     min-width: 0 !important;
   }
   #browsePanel .or-card-grid {
-    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)) !important;
-    gap: .95rem !important;
     align-items: start !important;
   }
 }
 @media (max-width: 1079px) {
-  #browsePanel .or-card-grid {
-    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)) !important;
-    gap: .85rem !important;
-  }
 }
 #browsePanel .or-card-grid > .or-card,
 .chart-result-grid .or-card,
@@ -7992,10 +7980,6 @@ html body .chart-house-grid .or-card .or-placement-list li {
     grid-template-columns: minmax(0, 1.25fr) minmax(34rem, .95fr) !important;
     gap: 1.1rem !important;
   }
-  #browsePanel .or-card-grid {
-    grid-template-columns: repeat(auto-fit, minmax(12.4rem, 1fr)) !important;
-    gap: 1rem !important;
-  }
 }
 .or-card.tarot-card-surface.relphi-surface--card .or-card-layer.relphi-info-layer {
   inset: .34rem !important;
@@ -8308,15 +8292,8 @@ textarea::placeholder {
     grid-template-columns: minmax(38rem, 1fr) minmax(36rem, .95fr) !important;
     gap: 1.05rem !important;
   }
-  #browsePanel .or-card-grid {
-    grid-template-columns: repeat(3, minmax(10.5rem, 1fr)) !important;
-    gap: 1rem !important;
-  }
 }
 @media (min-width: 1520px) {
-  #browsePanel .or-card-grid {
-    grid-template-columns: repeat(4, minmax(10.25rem, 1fr)) !important;
-  }
 }
 #browsePanel .or-card.tarot-card-surface.relphi-surface--card {
   min-height: auto !important;
@@ -8582,7 +8559,6 @@ textarea::placeholder {
   overflow-y: auto !important;
 }
 #browsePanel .or-card-grid {
-  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)) !important;
   width: 100% !important;
   overflow: visible !important;
   justify-items: stretch !important;
@@ -9315,6 +9291,12 @@ html body .chart-house-grid .or-card.tarot-card-surface.relphi-surface--card .or
   padding: 0 0 .58rem;
   border-bottom: 1px solid rgba(101,70,30,.12);
 }
+.locked-ingredient-card h4 a { color: inherit; text-decoration: underline; text-underline-offset: .15em; overflow-wrap: anywhere; }
+.locked-ingredient-card h4 a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.locked-ingredient-range { grid-column: 1 / -1; }
+.locked-ingredient-range-body { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
+.locked-ingredient-range-body > p { flex: 1 1 10rem; }
+.locked-ingredient-range-body > .zodiac-range-graphic { flex: 0 1 8rem; padding: .25rem; border: 0; background: transparent; margin: 0; }
 .locked-ingredient-card h4 {
   margin: 0;
   color: #241b14;
@@ -10004,7 +9986,6 @@ html body #browsePanel .or-card.relphi-surface.is-detail-selected::after {
 }
 
 html body #browsePanel .or-card-grid {
-  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 12.5rem)) !important;
   justify-content: start !important;
   justify-items: stretch !important;
   align-items: start !important;
@@ -14024,9 +14005,6 @@ label {
   max-width: 2rem !important;
   max-height: 2rem !important;
 }
-#browsePanel .or-card-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-}
 #browsePanel .or-card.tarot-card-surface.relphi-surface--card {
   max-width: none !important;
 }
@@ -14051,7 +14029,16 @@ label {
 .tarot-layout { align-items: start !important; }
 .tarot-list-panel { max-height: calc(100vh - 6rem); overflow-y: auto; overscroll-behavior: contain; }
 .tarot-detail { max-height: calc(100vh - 6rem); overflow-y: auto; overscroll-behavior: contain; }
-@media (max-width: 760px) { #browsePanel .or-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+/* Explicit card links show the reference entry; searches start with the full results grid. */
+.book-of-symbols-page #browsePanel[data-linked-entry="true"]:not([hidden]),
+.book-of-symbols-page #browsePanel:has(> #cardDetail[hidden]):not([hidden]) { display: block; }
+.book-of-symbols-page #browsePanel[data-linked-entry="true"] .tarot-list-panel { display: none; }
+.book-of-symbols-page #browsePanel[data-linked-entry="true"] .tarot-detail { max-height: none; overflow: visible; }
+@media (max-width: 760px) {
+  .book-of-symbols-page .tarot-detail { max-height: none; overflow: visible; padding: .75rem; }
+  .book-of-symbols-page .tarot-list-panel { max-height: none; }
+}
+@media (max-width: 760px) { }
 
 
 /* v306 Tarot Ledger: Command/Search + Drawing Board unified panel, scalable visual results, and full-entry tightening. */
@@ -14115,11 +14102,6 @@ label {
   justify-content: stretch !important;
   align-items: start !important;
 }
-.or-card-grid.tarot-result-grid[data-result-layout="2"] { grid-template-columns: repeat(2, minmax(0, var(--result-card-w, 10rem))) !important; }
-.or-card-grid.tarot-result-grid[data-result-layout="3"] { grid-template-columns: repeat(3, minmax(0, var(--result-card-w, 10rem))) !important; }
-.or-card-grid.tarot-result-grid[data-result-layout="4"] { grid-template-columns: repeat(4, minmax(0, var(--result-card-w, 10rem))) !important; }
-.or-card-grid.tarot-result-grid[data-result-layout="auto"] { grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--result-card-w, 10rem)), var(--result-card-w, 10rem))) !important; }
-.or-card-grid.tarot-result-grid { gap: clamp(.45rem, calc(.6rem * var(--result-zoom, 1)), 1.15rem) !important; }
 .or-card-grid.tarot-result-grid .or-card { border-radius: clamp(.48rem, calc(.65rem * var(--result-zoom, 1)), .9rem) !important; }
 .or-card-grid.tarot-result-grid .or-card.tarot-card-surface.relphi-surface--card .or-card-art.relphi-surface-face {
   left: 0 !important;
@@ -14178,14 +14160,13 @@ html body .or-card-grid.tarot-result-grid {
   flex-wrap: wrap !important;
   align-items: flex-start !important;
   justify-content: flex-start !important;
-  gap: .28rem !important;
-  grid-template-columns: none !important;
+  --result-gap: .28rem;
+  gap: var(--result-gap) !important;
 }
-html body .or-card-grid.tarot-result-grid[data-result-layout="2"] { max-width: calc((var(--result-card-w, 10rem) * 2) + .28rem) !important; }
-html body .or-card-grid.tarot-result-grid[data-result-layout="3"] { max-width: calc((var(--result-card-w, 10rem) * 3) + .56rem) !important; }
-html body .or-card-grid.tarot-result-grid[data-result-layout="4"] { max-width: calc((var(--result-card-w, 10rem) * 4) + .84rem) !important; }
-html body .or-card-grid.tarot-result-grid[data-result-layout="auto"] { max-width: none !important; }
-html body .or-card-grid.tarot-result-grid .or-card.tarot-card-surface.relphi-surface--card {
+.or-card-grid.tarot-result-grid[data-result-layout="2"] { max-width: min(100%, calc(2 * var(--result-card-w) + var(--result-gap))); }
+.or-card-grid.tarot-result-grid[data-result-layout="3"] { max-width: min(100%, calc(3 * var(--result-card-w) + 2 * var(--result-gap))); }
+.or-card-grid.tarot-result-grid[data-result-layout="4"] { max-width: min(100%, calc(4 * var(--result-card-w) + 3 * var(--result-gap))); }
+html body html body html body html body html body .or-card-grid.tarot-result-grid .or-card.tarot-card-surface.relphi-surface--card {
   flex: 0 0 var(--result-card-w, 10rem) !important;
   margin: 0 !important;
 }
@@ -14902,7 +14883,6 @@ html body #browsePanel .or-card-grid.tarot-result-grid .or-card-add {
   bottom: .04rem !important;
 }
 html body .or-card-grid.tarot-result-grid {
-  gap: .22rem !important;
   align-items: start !important;
 }
 html body .or-card-grid.tarot-result-grid .or-card.tarot-card-surface.relphi-surface--card,
@@ -16506,7 +16486,7 @@ html body.architecture-home {
 .feature-preview img {
   height: 100%;
   min-height: 19rem;
-  object-fit: cover;
+  object-fit: contain;
 }
 .feature-copy {
   display: flex;

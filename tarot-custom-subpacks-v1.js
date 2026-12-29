@@ -4,7 +4,7 @@
   if(window.RelphiCustomSubpacks)return;
   const KEY='relphiCustomSubpacksV1';
   const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-  const read=()=>{try{const value=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(value)?value:[]}catch(_){return[]}};
+  const read=()=>{try{const value=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(value)?window.RelphiTarotIdentity.migrateReferences(value):[]}catch(_){return[]}};
   const write=packs=>{try{localStorage.setItem(KEY,JSON.stringify(packs))}catch(_){}};
   const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
   let dialog=null;

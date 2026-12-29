@@ -1,6 +1,7 @@
 (function () {
   const {longitudeToPlacement,zodiacSignedDelta,astronomyBodyForName,astronomyLongitude,calculatedMotionForBody,localSiderealDegrees,trueObliquityDegrees,ascendantLongitude,midheavenLongitude,wholeSignHouseNumber,normalizeSkyHouseSystem,skyHouseSystemLabel,forwardArc,interpZodiac,computedHouseCusps,houseFromCusps,resolveReadingSkyHouses,assignCalculatedHouses,calculateSkyWithAstronomy,calculateReadingSky,intlTimeZoneOffsetMs,dateFromLocalDateTimeInZone,localDateTimeValueInZone,localDateTimeInputValue} = window.RelphiSkyCalculation;
   const cards = Array.isArray(window.RELPHI_TAROT_CARDS) ? window.RELPHI_TAROT_CARDS : [];
+  const {canonicalId,migrateReferences}=window.RelphiTarotIdentity;
 
 
   const $ = (id) => document.getElementById(id);
@@ -128,9 +129,9 @@
     { id: 'knight_of_swords', start: 'Taurus', startDegree: 20, end: 'Gemini', endDegree: 20 },
     { id: 'queen_of_swords', start: 'Virgo', startDegree: 20, end: 'Libra', endDegree: 20 },
     { id: 'prince_of_swords', start: 'Capricorn', startDegree: 20, end: 'Aquarius', endDegree: 20 },
-    { id: 'knight_of_disks', start: 'Leo', startDegree: 20, end: 'Virgo', endDegree: 20 },
-    { id: 'queen_of_disks', start: 'Sagittarius', startDegree: 20, end: 'Capricorn', endDegree: 20 },
-    { id: 'prince_of_disks', start: 'Aries', startDegree: 20, end: 'Taurus', endDegree: 20 }
+    { id: 'knight_of_pentacles', start: 'Leo', startDegree: 20, end: 'Virgo', endDegree: 20 },
+    { id: 'queen_of_pentacles', start: 'Sagittarius', startDegree: 20, end: 'Capricorn', endDegree: 20 },
+    { id: 'prince_of_pentacles', start: 'Aries', startDegree: 20, end: 'Taurus', endDegree: 20 }
   ];
   const CELTIC_CROSS_POSITIONS = [
     { title: 'What covers', meaning: 'The matter as it stands.' },
@@ -250,6 +251,12 @@
     const source = String(raw || '').trim();
     const sequence = parseSpellSequence(source);
     if (!sequence.length) return false;
+    if ($('bookSearch')) {
+      state.mode = 'spell'; state.query = source; state.cardFilters = []; state.selected = null;
+      $('oracleCommand').value = '/spell ' + source;
+      showPanel('browsePanel'); hideCommandMenu(); renderBrowse(); pushHistory();
+      return true;
+    }
     state.rowAllowRepeats = true;
     state.shortListName = `Spell: ${source}`.slice(0, 80);
     state.shortListPositionLabels = sequence.map(item => `${item.input} / ${item.name}`);
@@ -310,7 +317,7 @@
   }
 
   const state = {
-    mode: 'idle', query: '', linkedCardId: null, selected: null, currentSpread: [], currentSpreadKey: '', chart: {}, currentSky: {}, lastDateField: null, activeCelticCard: null, revealGuideActive: false, revealGuideEnabled: true, crossedLayout: true, positionStickers: true, transitFilters: { aspect:['conjunction','opposition','trine','square','sextile'], house:'all', sign:'all', placement:'all', orb:'3' }, cardFilters: [], shortList: [], shortListUndo: [], shortListRedo: [], shortListSelection: [], shortListSelectMode: false, shortListPositionLabels: [], shortListPositionCardIds: [], rowDrawScope: 'full', rowTagQuery: '', rowSelectedTags: [], rowTagMatchMode: 'any', rowAllowRepeats: false, rowAllowReversals: true, rowDrawDeck: [], rowDrawDeckSignature: '', rowCardReversals: {}, shortListName: '', shortListNotes: '', rowZoom: 1, rowPanX: 0, rowPanY: 0, rowSnapEnabled: true, rowSnapGrid: 'one-eighth', rowRotationSnapEnabled: true, rowRotationSnapDegrees: 15, rowShuffled: false, rowShuffleCount: 0, resultScale: 'medium', resultZoom: 1, resultLayout: 'auto', resultGlyphsVisible: false, rowEnvelopeLayout: {}, rowCardTransforms: {}, rowTransformTarget: 0, rowEnvelopeColor: '#f3f0ea', rowEnvelopeImage: '', rowEnvelopeArt: {}, rowTableColor: '#7d1f28', rowTableImage: '', rowCustomArtTarget: '', customCardArt: {}, rowActiveLayout: null, rowPositionMeta: [], rowLayoutDesignMode: false, rowLayoutLocked: false, rowCenterOpen: false, chartName: '', chartNotes: '', currentSkyName: '', currentSkyNotes: '', skyChartMode: 'single', skyBuilderUiMode: 'wizard', skyCreatorTarget: 'chart', skyCreatorDrawerAutoClosed: false, skyEntrySource: { chart:'', currentSky:'' }, skyEntryMethod: { chart:'', currentSky:'' }, skyEntryPendingSource: { chart:'', currentSky:'' }, skyLibrarySelection: { chart:'', currentSky:'' }, relationshipFilterOpenMenu:'', cardRowBoardOpen: true, cardRowSettingsOpen: false
+    mode: 'idle', query: '', linkedCardId: null, selected: null, currentSpread: [], currentSpreadKey: '', chart: {}, currentSky: {}, lastDateField: null, activeCelticCard: null, revealGuideActive: false, revealGuideEnabled: true, crossedLayout: true, positionStickers: true, transitFilters: { aspect:['conjunction','opposition','trine','square','sextile'], house:'all', sign:'all', placement:'all', orb:'3' }, cardFilters: [], shortList: [], shortListUndo: [], shortListRedo: [], shortListSelection: [], shortListSelectMode: false, shortListPositionLabels: [], shortListPositionCardIds: [], rowDrawScope: 'full', rowTagQuery: '', rowSelectedTags: [], rowTagMatchMode: 'any', rowAllowRepeats: false, rowAllowReversals: true, rowDrawDeck: [], rowDrawDeckSignature: '', rowCardReversals: {}, shortListName: '', shortListNotes: '', rowZoom: 1, rowPanX: 0, rowPanY: 0, rowSnapEnabled: true, rowSnapGrid: 'one-eighth', rowRotationSnapEnabled: true, rowRotationSnapDegrees: 15, rowShuffled: false, rowShuffleCount: 0, resultScale: 'medium', resultZoom: document.body.classList.contains('book-of-symbols-page') && matchMedia('(max-width: 760px)').matches ? 0.6 : 1, resultLayout: 'auto', resultGlyphsVisible: false, rowEnvelopeLayout: {}, rowCardTransforms: {}, rowTransformTarget: 0, rowEnvelopeColor: '#f3f0ea', rowEnvelopeImage: '', rowEnvelopeArt: {}, rowTableColor: '#7d1f28', rowTableImage: '', rowCustomArtTarget: '', customCardArt: {}, rowActiveLayout: null, rowPositionMeta: [], rowLayoutDesignMode: false, rowLayoutLocked: false, rowCenterOpen: false, chartName: '', chartNotes: '', currentSkyName: '', currentSkyNotes: '', skyChartMode: 'single', skyBuilderUiMode: 'wizard', skyCreatorTarget: 'chart', skyCreatorDrawerAutoClosed: false, skyEntrySource: { chart:'', currentSky:'' }, skyEntryMethod: { chart:'', currentSky:'' }, skyEntryPendingSource: { chart:'', currentSky:'' }, skyLibrarySelection: { chart:'', currentSky:'' }, relationshipFilterOpenMenu:'', cardRowBoardOpen: true, cardRowSettingsOpen: false
   };
 
   function escapeHtml(value) {
@@ -336,6 +343,7 @@
   })();
   function relphiCardSenseEntry(card) {
     if(!card)return null;
+    if(card.suit==='Pentacles'&&card.card_type==='Court')return RELPHI_CARD_SENSE_DATA.cards.find(item=>item.card_id===card.card_id)||null;
     const candidates=[
       card.card_id,
       card.name,
@@ -375,6 +383,7 @@
   })();
   function lockedCardData(card) {
     if (!card) return null;
+    if(card.suit==='Pentacles'&&card.card_type==='Court')return LOCKED_INTERPRETATION_DATA.cards.find(item=>item.card_id===card.card_id)||null;
     const candidates = [];
     if (card.card_type === 'Court') {
       const suit = card.suit || (card.thoth_suit === 'Disks' ? 'Pentacles' : card.thoth_suit) || '';
@@ -413,15 +422,45 @@
     return `Ingredient ${index + 1}`;
   }
   function lockedIngredientsHtml(card) {
+    const catalog = window.RelphiSymbolCatalog;
     const locked = lockedCardData(card);
-    if (!locked?.ingredient_refs?.length) return '';
-    const items = locked.ingredient_refs.map(ref => ({ ref, item: LOCKED_INGREDIENTS[ref] })).filter(entry => entry.item);
-    if (!items.length) return '';
+    const related = new Map((catalog?.related('tarot:'+card.card_id) || []).map(edge => [edge.id, edge]));
+    const groupForType = {'Suit / element':'element', Sign:'sign', Planet:'planet', Letter:'hebrew'};
+    const link = (node, label) => node
+      ? `<a href="${escapeHtml(catalog.href(node.id))}" data-ingredient-symbol="${escapeHtml(node.id)}">${escapeHtml(label)}</a>`
+      : escapeHtml(label);
+    const header = (type, label, node) => `<header><span class="locked-ingredient-type">${escapeHtml(type)}</span><h4>${link(node,label)}</h4></header>`;
+    const dignity = node => node?.group === 'sign' && signList(card.astrology?.sign).length === 1
+      ? `<p class="locked-ingredient-contribution">${escapeHtml(dignityLine(node.name))}</p>` : '';
+    const items = (locked?.ingredient_refs || []).map(ref => ({ ref, item: LOCKED_INGREDIENTS[ref] })).filter(entry => entry.item);
+    const represented = new Set();
     const tiles = items.map((entry, index) => {
-      const item = entry.item;
-      return `<article class="locked-ingredient-card"><header><span class="locked-ingredient-type">${escapeHtml(ingredientTypeLabel(entry.ref, item, index))}</span><h4>${escapeHtml(item.name)}</h4></header><p class="locked-ingredient-question">${escapeHtml(item.question)}</p><details class="locked-ingredient-reference"><summary>Reference</summary><p class="locked-ingredient-operation">${escapeHtml(item.operation)}</p><p class="locked-ingredient-contribution">${escapeHtml(item.contribution)}</p></details></article>`;
-    }).join('');
-    return `<section class="locked-ingredients locked-ingredients--tiles"><h3>Ingredients</h3><div class="locked-ingredient-grid">${tiles}</div></section>`;
+      const item = entry.item, type = ingredientTypeLabel(entry.ref, item, index);
+      const group = groupForType[type];
+      const key = group === 'element' ? entry.ref.split('_')[0] : entry.ref.replace(/_/g,'-');
+      const node = group && catalog ? (catalog.get(group+':'+key) || catalog.list(group).find(n => normalizeSearch(n.name) === normalizeSearch(item.name))) : null;
+      if (node) represented.add(node.id);
+      return `<article class="locked-ingredient-card">${header(type,item.name,node)}<p class="locked-ingredient-question">${escapeHtml(item.question)}</p><details class="locked-ingredient-reference"><summary>Reference</summary><p class="locked-ingredient-operation">${escapeHtml(item.operation)}</p><p class="locked-ingredient-contribution">${escapeHtml(item.contribution)}</p></details>${dignity(node)}</article>`;
+    });
+    // Every related canonical symbol is represented here exactly once, even if
+    // it has no locked interpretive ingredient (e.g. court zodiac signs).
+    let decan = null;
+    for (const [id, edge] of related) {
+      if (represented.has(id)) continue;
+      const node = catalog.get(id);
+      if (!node) continue;
+      if (node.group === 'decan') { decan = node; continue; }
+      const type = {planet:'Planet',sign:'Sign',element:'Element',hebrew:'Letter',modality:'Modality',house:'House',aspect:'Aspect',tarot:'Tarot'}[node.group] || edge.type;
+      tiles.push(`<article class="locked-ingredient-card">${header(type,node.name,node)}${node.summary ? `<p class="locked-ingredient-operation">${escapeHtml(node.summary)}</p>` : ''}${dignity(node)}</article>`);
+    }
+    const range = zodiacRangeGraphicHtml(card);
+    const interaction = card.card_type === 'Pip' ? decanRulerInteraction(card) : card.card_type === 'Court' ? courtRulerInteraction(card) : '';
+    if (decan || range || interaction) {
+      // The decan link itself names the range; the graphic supplies the visual
+      // rather than repeating a second Zodiac range or Correspondences heading.
+      tiles.push(`<article class="locked-ingredient-card locked-ingredient-range">${header(decan?'Decan':'Zodiac range',decan?.name || range?.label || 'Elemental formula',decan)}<div class="locked-ingredient-range-body">${interaction ? `<p class="locked-ingredient-contribution">${escapeHtml(interaction)}</p>` : ''}${range?.markup || ''}</div></article>`);
+    }
+    return tiles.length ? `<section class="locked-ingredients locked-ingredients--tiles"><h3>Ingredients</h3><div class="locked-ingredient-grid">${tiles.join('')}</div></section>` : '';
   }
   function lockedTraditionalTitleHtml(locked) {
     if (!locked) return '';
@@ -465,6 +504,7 @@
   function updateClearKeywordButtons() {
     const hasKeywords = !!String(state.query || $('oracleCommand')?.value || '').trim();
     ['clearSearchKeywords','clearSearchKeywordsCollapsed'].forEach(id => { const btn = $(id); if (btn) btn.disabled = !hasKeywords; });
+    qsa('[data-clear-search-terms]').forEach(btn => { btn.disabled = !hasKeywords; });
   }
   function collapseCardRow() {
     const details = document.querySelector('#shortListPanel details.short-list-drawer');
@@ -480,7 +520,7 @@
   }
   const CUSTOM_CARD_ART_KEY = 'relphiCustomCardArtV1';
   function readCustomCardArtStore() {
-    try { const parsed = JSON.parse(localStorage.getItem(CUSTOM_CARD_ART_KEY) || '{}'); return parsed && typeof parsed === 'object' ? parsed : {}; }
+    try { const parsed = JSON.parse(localStorage.getItem(CUSTOM_CARD_ART_KEY) || '{}'); return parsed && typeof parsed === 'object' ? migrateReferences(parsed) : {}; }
     catch (error) { return {}; }
   }
   function writeCustomCardArtStore(store) {
@@ -598,11 +638,11 @@
     'eight_of_cups': 4.07, 'eight_of_pentacles': 2.1, 'eight_of_swords': 1.86, 'eight_of_wands': 1.86,
     'five_of_cups': 1.99, 'five_of_pentacles': 1.39, 'five_of_swords': 1.85, 'five_of_wands': 1.73,
     'four_of_cups': 2.33, 'four_of_pentacles': 2.31, 'four_of_swords': 2.21, 'judgement': 1.86,
-    'justice': 2.21, 'knight_of_cups': 1.99, 'knight_of_disks': 3.46, 'knight_of_swords': 3.03,
+    'justice': 2.21, 'knight_of_cups': 1.99, 'knight_of_pentacles': 3.46, 'knight_of_swords': 3.03,
     'knight_of_wands': 2.18, 'nine_of_cups': 3.14, 'nine_of_pentacles': 4.27, 'nine_of_swords': 1.63,
-    'nine_of_wands': 1.63, 'prince_of_cups': 2.54, 'prince_of_disks': 1.74, 'prince_of_swords': 2.2,
-    'prince_of_wands': 2.32, 'princess_of_cups': 2.32, 'princess_of_disks': 1.85, 'princess_of_swords': 1.5,
-    'princess_of_wands': 2.54, 'queen_of_cups': 2.44, 'queen_of_disks': 2.31, 'queen_of_swords': 2.18,
+    'nine_of_wands': 1.63, 'prince_of_cups': 2.54, 'prince_of_pentacles': 1.74, 'prince_of_swords': 2.2,
+    'prince_of_wands': 2.32, 'princess_of_cups': 2.32, 'princess_of_pentacles': 1.85, 'princess_of_swords': 1.5,
+    'princess_of_wands': 2.54, 'queen_of_cups': 2.44, 'queen_of_pentacles': 2.31, 'queen_of_swords': 2.18,
     'queen_of_wands': 2.33, 'seven_of_cups': 1.62, 'seven_of_pentacles': 2.44, 'seven_of_swords': 2.56,
     'seven_of_wands': 2.31, 'six_of_cups': 1.39, 'six_of_pentacles': 2.89, 'six_of_swords': 4.17,
     'six_of_wands': 3.03, 'strength': 1.97, 'temperance': 2.42, 'ten_of_cups': 2.54,
@@ -614,26 +654,7 @@
     'three_of_swords': 2.3, 'two_of_cups': 2.08, 'two_of_pentacles': 2.78, 'two_of_swords': 3.04,
     'two_of_wands': 2.79, 'wheel_of_fortune': 2.41
   };
-  function combineParallelTitles(left, right) {
-    if (!left || !right || left === right) return left || right || '';
-    const ofMatchLeft = left.match(/^(.+?) of (.+)$/);
-    const ofMatchRight = right.match(/^(.+?) of (.+)$/);
-    if (ofMatchLeft && ofMatchRight && ofMatchLeft[2] === ofMatchRight[2]) return `${ofMatchLeft[1]}/${ofMatchRight[1]} of ${ofMatchLeft[2]}`;
-    if (ofMatchLeft && ofMatchRight && ofMatchLeft[1] === ofMatchRight[1]) return `${ofMatchLeft[1]} of ${ofMatchLeft[2]}/${ofMatchRight[2]}`;
-    if (left === 'The High Priestess' && right === 'The Priestess') return 'The (High) Priestess';
-    if (left === 'The Priestess' && right === 'The High Priestess') return 'The (High) Priestess';
-    if (left.startsWith('The ') && right.startsWith('The ')) return `The ${left.slice(4)}/${right.slice(4)}`;
-    if (left === 'Wheel of Fortune' && right === 'Fortune') return '(Wheel of) Fortune';
-    if (left === 'Fortune' && right === 'Wheel of Fortune') return '(Wheel of) Fortune';
-    if (right.startsWith('The ') && left && !left.startsWith('The ')) return `${left}/${right}`;
-    return `${left}/${right}`;
-  }
-  function title(card) {
-    if (!card) return '';
-    const rwsName = card.systems?.golden_dawn_rws?.display_name || card.name || '';
-    const thothName = card.systems?.thoth?.display_name || card.name || '';
-    return combineParallelTitles(rwsName || card.name, thothName || card.name);
-  }
+  function title(card) { return window.RelphiTarotSearch.title(card); }
   function rwsTitle(card) {
     if (!card) return '';
     return card.systems?.golden_dawn_rws?.display_name || card.name || '';
@@ -658,7 +679,7 @@
     return layerInterpretationForOrientation(card, rowCardIsReversed(index));
   }
   function thothTitle(card) { return card?.systems?.thoth?.display_name || card?.name || ''; }
-  function cardById(id) { return cards.find(card => card.card_id === id) || null; }
+  function cardById(id) { return cards.find(card => card.card_id === canonicalId(id)) || null; }
   function cardByThothDisplay(name) { return cards.find(card => card.systems?.thoth?.display_name === name || card.name === name) || null; }
   function cardBySignMajor(sign) { return cards.find(card => card.card_type === 'Major' && card.astrology?.sign === sign) || null; }
   function cardByPlanetMajor(planet) {
@@ -717,13 +738,13 @@
   function swordSvg(label='Swords') {
     return glyphSvg(label, '<path d="M50 8 L58 60 L50 76 L42 60 Z"/><path d="M30 62 H70"/><path d="M50 62 V91"/><path d="M43 91 H57"/>', 'sword-svg');
   }
-  function suitDisplay(card) { return card?.suit === 'Pentacles' ? 'Pentacles/Disks' : (card?.suit || ''); }
+  function suitDisplay(card) { return card?.suit || ''; }
   function suitGlyph(card) {
     const suit = card?.suit || '';
     if (suit === 'Wands') return wandSvg('Wands');
     if (suit === 'Cups') return cupSvg('Cups');
     if (suit === 'Swords') return swordSvg('Swords');
-    if (suit === 'Pentacles') return pentacleSvg('Pentacles/Disks');
+    if (suit === 'Pentacles') return pentacleSvg('Pentacles');
     return '';
   }
   function cardGlyphItems(card) {
@@ -862,7 +883,14 @@
     return (activations.find(entry=>entry.cardId===card?.card_id)?.hits || []).filter(hit=>hit.kind==='decan-card');
   }
   function connectedSkyMarkMarkup(cardId,hits=[]) {
-    return hits.length ? `<span role="img" class="relphi-connected-sky-mark" data-connected-sky-card="${escapeHtml(cardId)}" title="${escapeHtml(hits.map(hit=>hit.reason || hit.placement).join(' · '))}" aria-label="${escapeHtml(hits.length)} connected sky activation${hits.length===1?'':'s'}"><svg aria-hidden="true" viewBox="0 0 32 32" width="24" height="24">${(window.RelphiSkyWheelSpec?.COLORS || []).map((color,i)=>{const a=(180+i*30)*Math.PI/180,b=a+Math.PI/6;return `<path fill="${color}" d="M16 16 L${16+15*Math.cos(a)} ${16+15*Math.sin(a)} A15 15 0 0 1 ${16+15*Math.cos(b)} ${16+15*Math.sin(b)} Z"/>`;}).join('')}</svg></span>` : '';
+    if (!hits.length) return '';
+    const digits = String(hits.length).length;
+    const size = digits === 1 ? 17 : digits === 2 ? 14 : 31 / digits;
+    const count = hits.length === 1 ? '' : `
+      <circle cx="16" cy="16" r="${digits === 1 ? 10 : 11.5}" fill="#fff"/>
+      <text class="sky-activation-count" x="16" y="${16 + size * .35}" text-anchor="middle"
+        font-family="Arial,sans-serif" font-size="${size}" font-weight="700" fill="#211d1a">${hits.length}</text>`;
+    return `<span role="img" class="relphi-connected-sky-mark" data-connected-sky-card="${escapeHtml(cardId)}" title="${escapeHtml(hits.map(hit=>hit.reason || hit.placement).join(' · '))}" aria-label="${escapeHtml(hits.length)} connected sky activation${hits.length===1?'':'s'}"><svg aria-hidden="true" viewBox="0 0 32 32" width="24" height="24">${(window.RelphiSkyWheelSpec?.COLORS || []).map((color,i)=>{const a=(180+i*30)*Math.PI/180,b=a+Math.PI/6;return `<path fill="${color}" d="M16 16 L${16+15*Math.cos(a)} ${16+15*Math.sin(a)} A15 15 0 0 1 ${16+15*Math.cos(b)} ${16+15*Math.sin(b)} Z"/>`;}).join('')}${count}</svg></span>`;
   }
   function renderCardSurface(card, options={}) {
     const context = options.context || 'browse';
@@ -1038,6 +1066,7 @@
     return ids;
   }
   function restoreBoardSnapshot(snapshot) {
+    snapshot=migrateReferences(snapshot);
     if (Array.isArray(snapshot)) {
       state.shortList = snapshot.slice().filter(id => cardById(id));
       state.rowCardFaceDown=[];
@@ -1441,7 +1470,7 @@
         const minutes=Math.floor((hit.degree%1)*60+1e-8);
         const placement=(hit.skyName?hit.skyName+' · ':'')+hit.planet+' · '+hit.sign+' '+Math.floor(hit.degree)+'°'+String(minutes).padStart(2,'0')+'′'+(hit.house?' · H'+hit.house:'');
         const referents=[window.RelphiPlacementVocab.phrase(hit.planet,hit.sign,hit.house)];
-        return {placement,referents};
+        return {placement,referents,hit};
       });
   }
   function drawingBoardReadingEntries() {
@@ -2168,7 +2197,7 @@
     ['wands','Wands', card => card?.suit === 'Wands'],
     ['cups','Cups', card => card?.suit === 'Cups'],
     ['swords','Swords', card => card?.suit === 'Swords'],
-    ['pentacles','Pentacles / Disks', card => card?.suit === 'Pentacles']
+    ['pentacles','Pentacles', card => card?.suit === 'Pentacles']
   ];
 
   function splitCanonicalTagValue(value) {
@@ -2675,7 +2704,7 @@
   function placeCardInRow(cardId, targetIndex) {
     if(window.RelphiDrawingBoardFlow?.canDraw?.() === false)return;
     if (state.rowLayoutDesignMode) return;
-    cardId = String(cardId || '').trim();
+    cardId = canonicalId(String(cardId || '').trim());
     if (!cardById(cardId)) return;
     const next = state.shortList.slice();
     const reversals = rowCardReversalArray(next.length);
@@ -2695,7 +2724,7 @@
     return `<button class="card-position-art-sticker" type="button" data-position-card="${escapeHtml(card.card_id)}" data-position-index="${index}" title="${escapeHtml(title(card))} position sticker"><img src="${escapeHtml(rwsImagePath(card))}" alt="${escapeHtml(title(card))} position sticker art" loading="lazy"><span>${escapeHtml(title(card))}</span><b aria-hidden="true">×</b></button>`;
   }
   function setPositionStickerCard(cardId, targetIndex, options = {}) {
-    cardId = String(cardId || '').trim();
+    cardId = canonicalId(String(cardId || '').trim());
     if (!cardById(cardId)) return;
     const index = Math.max(0, Number(targetIndex) || 0);
     pushBoardUndo();
@@ -3805,7 +3834,7 @@
     const optionsOpen = !!(optionsWasOpen || state.cardRowSettingsOpen);
     const boardStatsHtml = !crowleyOpeningActive()&&items.length&&!rowCardFaceDownArray().some(Boolean) ? rowStatsHtml(items, selectedItems) : '';
     const boardHtml = `<div class="card-row-workspace" style="${cardRowWorkspaceStyle(displaySlots)}" aria-label="Pan-and-zoom Drawing Board workspace"><div class="card-row-workspace-toolbar"><label class="card-row-zoom-label" title="Zoom the board">Zoom <input id="rowZoom" type="range" min="${CARD_ROW_ZOOM_MIN}" max="${CARD_ROW_ZOOM_MAX}" step="0.01" value="${rowZoom}"><span id="rowZoomValue">${Math.round(rowZoom * 100)}%</span></label><button type="button" id="resetCardRowPan" title="Center the Drawing Board">Center</button><span class="card-row-pan-note">Drag the table background to pan. Position stickers appear only when you add a placeholder or type a sticker.</span></div><div class="short-list-row card-row-board" style="${cardRowBoardStyle(displaySlots)}" aria-label="Movable Drawing Board">${polarityAxesHtml()}${Array.from({ length: displaySlots }).map((_, i) => { const card = items[i]; const envelopeArt = rowEnvelopeArtFor(i); const panel = rowPositionPanelHtml(i, { force: !card }); if (card) { return rowCardEnvelopeHtml(card, i, panel); } return `<div class="card-row-item card-row-placeholder-item" data-row-index="${i}" data-row-placeholder="${i}" style="${cardRowItemStyle(i)}">${panel}<div class="card-row-drop-card${envelopeArt ? ' has-custom-envelope-art' : ''}" tabindex="0">${envelopeArt ? `<img src="${escapeHtml(envelopeArt)}" alt="Custom placeholder art for position ${i + 1}">` : '<span class="card-row-drop-card-inner">Position placeholder</span>'}</div></div>`; }).join('')}</div></div>${boardStatsHtml}`;
-    const moreOptionsHtml = `<details class="card-row-more-options card-row-settings-panel"><summary>More Board Options</summary><div class="card-row-tools card-row-composer"><label class="card-row-name-label">Name <input id="rowName" type="text" value="${escapeHtml(rowName)}" placeholder="Reading name"></label><label class="card-row-position-label">Position stickers <input id="rowPositionLabels" type="text" list="rowStickerPresetList" value="${escapeHtml(positionValue)}" placeholder="Type stickers, or choose a spread…"><datalist id="rowStickerPresetList">${STICKER_PRESETS.map(preset => `<option value="${escapeHtml(stickerPresetDisplay(preset))}">${escapeHtml(preset.labels.join(', '))}</option>`).join('')}</datalist></label><label class="card-row-draw-scope-label">Pack <select id="rowDrawScope">${option('full','Full Pack')}${option('shown','Shown cards')}${option('uhn','Universal Human Needs')}${option('majors','Majors')}${option('primordial-majors','Primordial Element Majors')}${option('planetary-majors','Planetary Majors')}${option('zodiac-majors','Zodiac Majors')}${option('aces','Aces')}${option('courts','Courts')}${option('pips','Pips')}${option('decans','Decan pips')}${option('wands','Wands')}${option('cups','Cups')}${option('swords','Swords')}${option('pentacles','Pentacles / Disks')}${option('tags','Keywords / Tags')}</select></label>${keywordSubpackHtml()}<label class="spread-toggle"><input id="rowAllowRepeats" type="checkbox" ${state.rowAllowRepeats ? 'checked' : ''}> Repeats</label><label class="spread-toggle"><input id="rowSnapEnabled" type="checkbox" ${state.rowSnapEnabled ? 'checked' : ''}> Align</label><label class="spread-toggle"><input id="rowRotationSnapEnabled" type="checkbox" ${state.rowRotationSnapEnabled ? 'checked' : ''}> Rotation snap</label><span class="card-row-snap-steppers"><button type="button" id="rowSnapGridMinus" aria-label="Smaller alignment snap">−</button><span id="rowSnapGridValue">${escapeHtml(rowSnapGrid().label)}</span><button type="button" id="rowSnapGridPlus" aria-label="Larger alignment snap">+</button><button type="button" id="rowRotationSnapMinus" aria-label="Smaller rotation snap">−</button><span id="rowRotationSnapValue">${rowRotationSnapDegrees()}°</span><button type="button" id="rowRotationSnapPlus" aria-label="Larger rotation snap">+</button></span><label class="card-row-color-label">Placeholder color <input id="rowEnvelopeColor" type="color" value="${escapeHtml(state.rowEnvelopeColor || '#f3f0ea')}"></label><label class="card-row-table-color-label">Table <input id="rowTableColor" type="color" value="${escapeHtml(state.rowTableColor || '#7d1f28')}"></label><button type="button" id="rowTableImageUpload">Upload table image</button><button type="button" id="rowTableImageReset" ${state.rowTableImage ? '' : 'disabled'}>Reset table</button><button type="button" id="resetCardRowLayout" ${displaySlots ? '' : 'disabled'}>Reset layout</button><button type="button" id="resetRowCardTransform" ${displaySlots ? '' : 'disabled'}>Reset selected card</button><button type="button" id="selectAllRow" ${items.length ? '' : 'disabled'}>Select all</button><button type="button" id="clearRowSelection" ${state.shortListSelection.length ? '' : 'disabled'}>Clear selection</button><button type="button" id="snapshotCardRowArrangement" ${displaySlots ? '' : 'disabled'}>Snapshot</button><button type="button" id="downloadRowHtml" ${items.length ? '' : 'disabled'}>Board with art</button><button type="button" id="downloadRowTextHtml" ${items.length ? '' : 'disabled'}>Text only</button><button type="button" id="downloadRowJson" ${items.length ? '' : 'disabled'}>Board data</button><button type="button" id="printCardRowImage" ${items.length ? '' : 'disabled'}>Image</button><label class="card-row-notes-label">Notes <textarea id="rowNotes" rows="1" placeholder="Board notes">${escapeHtml(rowNotes)}</textarea></label><input id="rowTableImageFile" type="file" accept="image/*" hidden></div></details>`;
+    const moreOptionsHtml = `<details class="card-row-more-options card-row-settings-panel"><summary>More Board Options</summary><div class="card-row-tools card-row-composer"><label class="card-row-name-label">Name <input id="rowName" type="text" value="${escapeHtml(rowName)}" placeholder="Reading name"></label><label class="card-row-position-label">Position stickers <input id="rowPositionLabels" type="text" list="rowStickerPresetList" value="${escapeHtml(positionValue)}" placeholder="Type stickers, or choose a spread…"><datalist id="rowStickerPresetList">${STICKER_PRESETS.map(preset => `<option value="${escapeHtml(stickerPresetDisplay(preset))}">${escapeHtml(preset.labels.join(', '))}</option>`).join('')}</datalist></label><label class="card-row-draw-scope-label">Pack <select id="rowDrawScope">${option('full','Full Pack')}${option('shown','Shown cards')}${option('uhn','Universal Human Needs')}${option('majors','Majors')}${option('primordial-majors','Primordial Element Majors')}${option('planetary-majors','Planetary Majors')}${option('zodiac-majors','Zodiac Majors')}${option('aces','Aces')}${option('courts','Courts')}${option('pips','Pips')}${option('decans','Decan pips')}${option('wands','Wands')}${option('cups','Cups')}${option('swords','Swords')}${option('pentacles','Pentacles')}${option('tags','Keywords / Tags')}</select></label>${keywordSubpackHtml()}<label class="spread-toggle"><input id="rowAllowRepeats" type="checkbox" ${state.rowAllowRepeats ? 'checked' : ''}> Repeats</label><label class="spread-toggle"><input id="rowSnapEnabled" type="checkbox" ${state.rowSnapEnabled ? 'checked' : ''}> Align</label><label class="spread-toggle"><input id="rowRotationSnapEnabled" type="checkbox" ${state.rowRotationSnapEnabled ? 'checked' : ''}> Rotation snap</label><span class="card-row-snap-steppers"><button type="button" id="rowSnapGridMinus" aria-label="Smaller alignment snap">−</button><span id="rowSnapGridValue">${escapeHtml(rowSnapGrid().label)}</span><button type="button" id="rowSnapGridPlus" aria-label="Larger alignment snap">+</button><button type="button" id="rowRotationSnapMinus" aria-label="Smaller rotation snap">−</button><span id="rowRotationSnapValue">${rowRotationSnapDegrees()}°</span><button type="button" id="rowRotationSnapPlus" aria-label="Larger rotation snap">+</button></span><label class="card-row-color-label">Placeholder color <input id="rowEnvelopeColor" type="color" value="${escapeHtml(state.rowEnvelopeColor || '#f3f0ea')}"></label><label class="card-row-table-color-label">Table <input id="rowTableColor" type="color" value="${escapeHtml(state.rowTableColor || '#7d1f28')}"></label><button type="button" id="rowTableImageUpload">Upload table image</button><button type="button" id="rowTableImageReset" ${state.rowTableImage ? '' : 'disabled'}>Reset table</button><button type="button" id="resetCardRowLayout" ${displaySlots ? '' : 'disabled'}>Reset layout</button><button type="button" id="resetRowCardTransform" ${displaySlots ? '' : 'disabled'}>Reset selected card</button><button type="button" id="selectAllRow" ${items.length ? '' : 'disabled'}>Select all</button><button type="button" id="clearRowSelection" ${state.shortListSelection.length ? '' : 'disabled'}>Clear selection</button><button type="button" id="snapshotCardRowArrangement" ${displaySlots ? '' : 'disabled'}>Snapshot</button><button type="button" id="downloadRowHtml" ${items.length ? '' : 'disabled'}>Board with art</button><button type="button" id="downloadRowTextHtml" ${items.length ? '' : 'disabled'}>Text only</button><button type="button" id="downloadRowJson" ${items.length ? '' : 'disabled'}>Board data</button><button type="button" id="printCardRowImage" ${items.length ? '' : 'disabled'}>Image</button><label class="card-row-notes-label">Notes <textarea id="rowNotes" rows="1" placeholder="Board notes">${escapeHtml(rowNotes)}</textarea></label><input id="rowTableImageFile" type="file" accept="image/*" hidden></div></details>`;
     wrap.innerHTML = `<details class="short-list-drawer card-row-drawing-board"><summary><strong>Drawing Board <span class="card-row-count">${items.length}</span></strong></summary><div class="drawing-board-board-mode" aria-label="Free Draw"><div class="drawing-board-top-actions" aria-label="Board actions"><button type="button" id="drawRandomRowCard" title="Draw random card" aria-label="Draw random card">Draw</button><button type="button" id="undoShortList" class="board-history-icon" ${state.shortListUndo.length ? '' : 'disabled'} title="Undo" aria-label="Undo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7 4 12l5 5"></path><path d="M4 12h9a7 7 0 0 1 7 7"></path></svg></button><button type="button" id="redoShortList" class="board-history-icon" ${state.shortListRedo.length ? '' : 'disabled'} title="Redo" aria-label="Redo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="m15 7 5 5-5 5"></path><path d="M20 12h-9a7 7 0 0 0-7 7"></path></svg></button><button type="button" id="clearShortListCardsOnly" ${items.length ? '' : 'disabled'} title="Remove drawn cards and keep the spread positions" aria-label="Clear cards and keep spread positions">Clear Cards</button></div><span class="short-list-actions card-row-icon-toolbar card-row-action-staging" aria-label="Drawing Board staging controls" hidden><button type="button" id="addCardPlaceholder" title="Add placeholder" aria-label="Add placeholder">Add placeholder</button><label class="quick-reversal-toggle" title="Allow reversed cards in future draws"><input id="rowAllowReversalsQuick" type="checkbox" ${state.rowAllowReversals ? 'checked' : ''}> Reversals</label><button type="button" id="clearShortList" ${displaySlots ? '' : 'disabled'} title="Clear board" aria-label="Clear Drawing Board">Clear</button></span>${moreOptionsHtml}${boardHtml}</div></details>`;
     // The method owns its guide; native board re-renders replace only board chrome.
     if (retainedOpeningGuide) wrap.querySelector('.card-row-workspace')?.before(retainedOpeningGuide);
@@ -4111,6 +4140,7 @@
     if (!value) return;
     if (isDedicatedDrawingBoardPage()) { const target = new URL('/tarot.html', location.origin); target.searchParams.set('filter', value); location.assign(target.href); return; }
     if (!state.cardFilters.includes(value)) state.cardFilters.push(value);
+    if ($('bookSearch')) { state.selected = null; state.linkedCardId = null; }
     state.mode = state.query ? 'search' : 'all';
     showPanel('browsePanel'); renderBrowse(); pushHistory();
   }
@@ -4163,12 +4193,6 @@
     catch (error) { return ''; }
   }
   function searchResults(){return window.RelphiTarotSearch.search(state.query,{statement:safeSearchStatement,sort:sortCardsForDisplay});}
-  function displayOrder(card) {
-    const suitOrder = { Wands: 100, Cups: 120, Swords: 140, Pentacles: 160 };
-    if (card.card_type === 'Major') return rankNumber(card) ?? 0;
-    const base = suitOrder[card.suit] ?? 200;
-    return base + (rankNumber(card) || 0);
-  }
   function sortCardsForDisplay(list) {
     const uhnContext = state.rowDrawScope === 'uhn' || state.cardFilters.includes('Universal Human Needs') || normalizeSearch(state.query).includes('universal human needs') || (list.length > 0 && list.every(card => UHN_ORDER.has(card.card_id)));
     return list.slice().sort((a, b) => {
@@ -4177,10 +4201,12 @@
         const bu = UHN_ORDER.has(b.card_id) ? UHN_ORDER.get(b.card_id) : Infinity;
         if (au !== bu) return au - bu;
       }
-      return displayOrder(a) - displayOrder(b) || title(a).localeCompare(title(b));
+      return window.RelphiTarotSearch.compareDisplayOrder(a,b);
     });
   }
   function currentCards() {
+    if ($('bookSearch') && state.mode === 'search' && state.linkedCardId && !state.cardFilters.length) return [cardById(state.linkedCardId)].filter(Boolean);
+    if (state.mode === 'spell') return parseSpellSequence(state.query).map(item => cardById(item.cardId)).filter(Boolean);
     if (state.mode === 'connectedDecans') {
       const ids = new Set((window.RelphiSkyConnector?.tarotActivations?.() || []).filter(entry => entry.hits.some(hit => hit.kind === 'decan-card')).map(entry => entry.cardId));
       return sortCardsForDisplay(cards.filter(card => card.card_type === 'Pip' && ids.has(card.card_id)).filter(passesCardFilters));
@@ -4225,7 +4251,7 @@
   }
   function updateSummary(list) {
     const count = list.length;
-    const summaryModes = ['idle', 'all', 'search', 'connectedDecans'];
+    const summaryModes = ['idle', 'all', 'search', 'connectedDecans', 'spell'];
     setSummaryVisible(summaryModes.includes(state.mode));
     if (!summaryModes.includes(state.mode)) return;
     $('resultCount').textContent = count ? String(count) : 'No';
@@ -4233,6 +4259,7 @@
     const inlineCount = $('resultInlineCount');
     if (inlineCount) inlineCount.textContent = `${count ? String(count) : 'No'} ${count === 1 ? 'card' : 'cards'} shown`;
     if (state.mode === 'connectedDecans') { const sky=window.RelphiSkyConnector?.context?.()?.savedSky; $('activeSummary').textContent=sky ? 'Connected sky decans · '+(sky.name||sky.metadata?.savedSkyName||'Saved sky') : 'Connect a saved sky to reveal its decan cards.'; }
+    if (state.mode === 'spell') $('activeSummary').textContent = 'Hebrew Tarot associations · ' + state.query;
     if (state.mode === 'idle') $('activeSummary').textContent = 'Begin with a search, a spread, a date, a chart placement, or show the full deck.';
     if (state.mode === 'all') $('activeSummary').textContent = state.cardFilters.length ? `Filters: ${state.cardFilters.join(', ')}.` : '';
     if (state.mode === 'search') {
@@ -4252,22 +4279,25 @@
   }
   function renderBrowse() {
     const list = currentCards();
+    if ($('browsePanel')) {
+      $('browsePanel').dataset.resultCount = String(list.length);
+      $('browsePanel').dataset.linkedEntry = String(!!state.linkedCardId && list.length === 1);
+    }
     updateSummary(list);
-    if (list.length && (!state.selected || !list.some(card => card.card_id === state.selected.card_id))) state.selected = list[0];
+    if (!state.selected || !list.some(card => card.card_id === state.selected.card_id)) state.selected = $('bookSearch') ? null : list[0] || null;
     const activeDetailId = state.selected && list.some(c => c.card_id === state.selected.card_id) ? state.selected.card_id : '';
     const panel = $('cardList');
     const resultZoom = Math.max(0.35, Math.min(4.8, Number(state.resultZoom) || 1));
     const resultCardWidth = Math.max(3.5, Math.min(48, 10 * resultZoom)).toFixed(2) + 'rem';
     const visualTools = list.length ? `<div class="result-visual-tools" aria-label="Visual result controls"><div class="result-zoom-control" aria-label="Results zoom"><span>Zoom</span><button type="button" data-result-zoom-step="-0.1" aria-label="Zoom results out">−</button><input data-result-zoom type="range" min="0.35" max="4.8" step="0.01" value="${resultZoom}" aria-label="Results zoom"><button type="button" data-result-zoom-step="0.1" aria-label="Zoom results in">+</button><output>${Math.round(resultZoom * 100)}%</output></div><button type="button" class="result-glyph-toggle" data-result-glyph-toggle aria-pressed="${state.resultGlyphsVisible ? 'true' : 'false'}">${state.resultGlyphsVisible ? 'Hide glyphs' : 'Show glyphs'}</button><label>Arrange <select data-result-layout><option value="auto" ${state.resultLayout === 'auto' ? 'selected' : ''}>Auto flow</option><option value="2" ${state.resultLayout === '2' ? 'selected' : ''}>2 columns</option><option value="3" ${state.resultLayout === '3' ? 'selected' : ''}>3 columns</option><option value="4" ${state.resultLayout === '4' ? 'selected' : ''}>4 columns</option></select></label></div>` : '';
     const filterBar = (state.cardFilters.length || visualTools) ? `<div class="active-filter-row active-filter-row--results">${state.cardFilters.length ? `<strong>Filters</strong>${state.cardFilters.map(f => `<button type="button" data-remove-filter="${escapeHtml(f)}">${escapeHtml(filterDisplayName(f))} ×</button>`).join('')}<button type="button" data-clear-filters>Clear filters</button>` : ''}${visualTools}</div>` : '';
-    panel.innerHTML = `${filterBar}<div class="or-card-grid tarot-result-grid" style="--result-zoom:${resultZoom};--result-card-w:${resultCardWidth};" data-result-layout="${escapeHtml(state.resultLayout || 'auto')}" data-result-glyphs="${state.resultGlyphsVisible ? 'on' : 'off'}">${list.map(card => renderCardSurface(card,{context:'browse', detailSelected: card.card_id === activeDetailId})).join('') || '<p class="empty-state">No cards are showing.</p>'}</div>`;
+    const letters = state.mode === 'spell' ? parseSpellSequence(state.query) : [];
+    panel.innerHTML = `${filterBar}<div class="or-card-grid tarot-result-grid" style="--result-zoom:${resultZoom};--result-card-w:${resultCardWidth};" data-result-layout="${escapeHtml(state.resultLayout || 'auto')}" data-result-glyphs="${state.resultGlyphsVisible ? 'on' : 'off'}">${list.map((card,index) => renderCardSurface(card,{context:'browse', detailSelected: card.card_id === activeDetailId, ...(letters[index]?{positionLabel:letters[index].input+' / '+letters[index].name}:{})})).join('') || '<p class="empty-state">No cards are showing.</p>'}</div>`;
     const applyResultZoom = () => {
       const grid = panel.querySelector('.tarot-result-grid');
       if (!grid) return;
       const widthRem = Math.max(3.5, Math.min(48, 10 * (Number(state.resultZoom) || 1)));
       const width = widthRem.toFixed(2) + 'rem';
-      const layoutCount = Number(state.resultLayout);
-      const gapRem = 0.28;
       const zoom = Math.max(0.35, Math.min(4.8, Number(state.resultZoom) || 1));
       const density = zoom < 0.56 ? 'tiny' : (zoom < 0.78 ? 'compact' : 'normal');
       const glyphLaneRem = 0;
@@ -4279,7 +4309,6 @@
       grid.style.setProperty('--result-card-glyph-lane', glyphLaneRem.toFixed(2) + 'rem');
       grid.style.setProperty('--result-card-control-lane', controlLaneRem.toFixed(2) + 'rem');
       grid.dataset.resultDensity = density;
-      grid.style.maxWidth = layoutCount ? ((widthRem * layoutCount) + gapRem * (layoutCount - 1)).toFixed(2) + 'rem' : '';
       grid.querySelectorAll('.or-card.tarot-card-surface').forEach(cardEl => {
         cardEl.style.setProperty('width', width, 'important');
         cardEl.style.setProperty('min-width', width, 'important');
@@ -4310,7 +4339,7 @@
     if (resultGlyphToggle) resultGlyphToggle.addEventListener('click', () => { state.resultGlyphsVisible = !state.resultGlyphsVisible; renderBrowse(); });
     const resultLayoutControl = panel.querySelector('[data-result-layout]');
     if (resultLayoutControl) resultLayoutControl.addEventListener('change', () => { state.resultLayout = resultLayoutControl.value || '3'; renderBrowse(); });
-    panel.addEventListener('click', (event) => { if (userHasTextSelection()) return; const titleBtn = event.target.closest('[data-card-id]'); if (titleBtn && panel.contains(titleBtn)) { event.preventDefault(); event.stopPropagation(); inspectBrowseResult(titleBtn.dataset.cardId); return; } const cardEl = event.target.closest('.or-card[data-id]'); if (!cardEl || !panel.contains(cardEl) || event.target.closest('[data-filter]') || event.target.closest('.or-card-layer')) return; const id = cardEl.dataset.id; event.preventDefault(); inspectBrowseResult(id); });
+    panel.onclick = (event) => { if (userHasTextSelection()) return; const titleBtn = event.target.closest('[data-card-id]'); if (titleBtn && panel.contains(titleBtn)) { event.preventDefault(); event.stopPropagation(); inspectBrowseResult(titleBtn.dataset.cardId); return; } const cardEl = event.target.closest('.or-card[data-id]'); if (!cardEl || !panel.contains(cardEl) || event.target.closest('[data-filter]') || event.target.closest('.or-card-layer')) return; const id = cardEl.dataset.id; event.preventDefault(); inspectBrowseResult(id); };
     qsa('[data-filter]', panel).forEach(chip => chip.addEventListener('click', (event) => { event.stopPropagation(); applyChipFilter(chip.dataset.filter); }));
     const resultGrid = panel.querySelector('.tarot-result-grid');
     if (resultGrid) {
@@ -4343,7 +4372,7 @@
       Wands: { label: 'Cancer 0° through Virgo 30°', startSign: 'Cancer', startDegree: 0, endSign: 'Virgo', endDegree: 30, note: 'Ace of Wands and Princess/Page of Wands share the Cancer–Leo–Virgo quadrant.' },
       Cups: { label: 'Libra 0° through Sagittarius 30°', startSign: 'Libra', startDegree: 0, endSign: 'Sagittarius', endDegree: 30, note: 'Ace of Cups and Princess/Page of Cups share the Libra–Scorpio–Sagittarius quadrant.' },
       Swords: { label: 'Capricorn 0° through Pisces 30°', startSign: 'Capricorn', startDegree: 0, endSign: 'Pisces', endDegree: 30, note: 'Ace of Swords and Princess/Page of Swords share the Capricorn–Aquarius–Pisces quadrant.' },
-      Pentacles: { label: 'Aries 0° through Gemini 30°', startSign: 'Aries', startDegree: 0, endSign: 'Gemini', endDegree: 30, note: 'Ace of Disks/Pentacles and Princess/Page of Disks/Pentacles share the Aries–Taurus–Gemini quadrant.' }
+      Pentacles: { label: 'Aries 0° through Gemini 30°', startSign: 'Aries', startDegree: 0, endSign: 'Gemini', endDegree: 30, note: 'Ace of Pentacles and Princess/Page of Pentacles share the Aries–Taurus–Gemini quadrant.' }
     }[s] || null;
   }
   function acePrincessRangeForCard(card) {
@@ -4361,7 +4390,7 @@
   function subline(card) {
     const parts = [];
     if (card.card_type) parts.push(card.card_type);
-    if (card.suit) parts.push(card.suit === 'Pentacles' ? 'Pentacles / Disks' : card.suit);
+    if (card.suit) parts.push(card.suit);
     if (card.element) parts.push(card.element);
     if (isPrincessCourt(card)) parts.push('no solar-date range');
     else if (card.astrology?.sign) parts.push(card.astrology.sign);
@@ -4370,7 +4399,7 @@
     return parts.filter(Boolean).join(' · ');
   }
   function selectCard(id) {
-    state.selected = cards.find(card => card.card_id === id) || null;
+    state.selected = cardById(id);
     renderBrowse();
   }
   function field(label, value) {
@@ -4428,29 +4457,12 @@
   }
   function decanRulerInteraction(card) {
     if (!card || card.card_type !== 'Pip') return '';
-    const a = card.astrology || {};
-    const rws = card.systems?.golden_dawn_rws || {};
-    const thoth = card.systems?.thoth || {};
-    const titleText = thoth.title || rws.title || card.name;
-    const sign = a.sign || '';
-    const signInfo = SIGN_DATA[sign] || {};
-    const signRuler = a.sign_ruler || signInfo.ruler || '';
-    const decanRuler = a.decan_ruler || a.planet || '';
+    const a = card.astrology || {}, sign = a.sign || '', info = SIGN_DATA[sign] || {};
+    const signRuler = a.sign_ruler || info.ruler || '', decanRuler = a.decan_ruler || a.planet || '';
     if (!sign || !signRuler || !decanRuler) return '';
-    const decan = a.decan ? `${a.decan.toLowerCase()} of ` : '';
-    const mode = signInfo.mode ? `${signInfo.mode.toLowerCase()} ` : '';
-    const element = card.element || signInfo.element || '';
-    const decanLocation = `${decan}${mode}${element}, ${sign}`.replace(/\s+/g, ' ').trim();
-    const decanEffect = PLANET_ACTIONS[decanRuler] || 'brings its force';
-    const signFieldText = signField(sign);
-    const theme = cardThemePhrase(card);
-    let condition = '';
-    if (decanRuler === signRuler) condition = `${decanRuler} rules both the decan and the sign, concentrating the card through one planetary voice.`;
-    else if (signInfo.exaltation === decanRuler) condition = `${decanRuler} is exalted in ${sign}, giving the card unusual strength inside ${signRuler}’s field.`;
-    else if (signInfo.detriment === decanRuler) condition = `${decanRuler} is in detriment in ${sign}, so the card carries friction inside ${signRuler}’s field.`;
-    else if (signInfo.fall === decanRuler) condition = `${decanRuler} is in fall in ${sign}, lowering or complicating its expression inside ${signRuler}’s field.`;
-    const themeSentence = sentenceCaseFragment(theme);
-    return `The ${decanLocation} carries ${decanRuler.toLowerCase()} force through ${signRuler}-ruled ${sign}: ${signFieldText}. ${condition ? condition + ' ' : ''}${themeSentence}.`;
+    if (decanRuler === signRuler) return `${decanRuler} rules both the decan and the sign, concentrating the card through one planetary voice.`;
+    const condition = info.exaltation === decanRuler ? 'exalted' : info.detriment === decanRuler ? 'in detriment' : info.fall === decanRuler ? 'in fall' : '';
+    return `${decanRuler} governs the decan within ${signRuler}’s domicile.${condition ? ` ${decanRuler} is ${condition} here.` : ''}`;
   }
   const ELEMENT_LAYER_SIGNATURES = {
     Fire: 'heat, will, ignition, and visible courage',
@@ -4904,11 +4916,11 @@
     const spanPath = ringWedge(start,end,54,72);
     const primarySign = shared?.startSign || a.sign || Object.keys(signIndex).find(sign => start >= signIndex[sign]*30 && start < signIndex[sign]*30+30) || '';
     const color = elementColor[signData(primarySign).element || card.element] || '#dc1f18';
-    return `<section class="zodiac-range-graphic"><h3>Zodiac range</h3><svg viewBox="0 0 240 240" role="img" aria-label="${escapeHtml(label)}"><circle class="zodiac-range-base" cx="120" cy="120" r="80"></circle>${signs}<path class="zodiac-range-active" d="${spanPath}" style="--range-color:#dc1f18"></path><circle class="zodiac-range-center" cx="120" cy="120" r="20"></circle></svg></section>`;
+    return {label, markup:`<div class="zodiac-range-graphic"><svg viewBox="0 0 240 240" role="img" aria-label="${escapeHtml(label)}"><circle class="zodiac-range-base" cx="120" cy="120" r="80"></circle>${signs}<path class="zodiac-range-active" d="${spanPath}" style="--range-color:#dc1f18"></path><circle class="zodiac-range-center" cx="120" cy="120" r="20"></circle></svg></div>`};
   }
   const CARD_NOTES_KEY = 'relphiTarotCardNotesV1';
   function readCardNotesStore() {
-    try { const parsed = JSON.parse(localStorage.getItem(CARD_NOTES_KEY) || '{}'); return parsed && typeof parsed === 'object' ? parsed : {}; }
+    try { const parsed = JSON.parse(localStorage.getItem(CARD_NOTES_KEY) || '{}'); if (!parsed || typeof parsed !== 'object') return {}; return Object.fromEntries(Object.entries(parsed).filter(([id]) => id===canonicalId(id)||!Object.hasOwn(parsed,canonicalId(id))).map(([id,note])=>[canonicalId(id),note])); }
     catch (error) { return {}; }
   }
   function writeCardNotesStore(notes) { localStorage.setItem(CARD_NOTES_KEY, JSON.stringify(notes || {})); }
@@ -4966,6 +4978,7 @@
   function bindCardEntry(root) {
     if (!root) return;
     bindCardNoteEditor(root);
+    window.RelphiGlyphComponent?.hydrateInline(root);
     if (root.dataset.cardEntryInteractionsReady === 'true') return;
     root.dataset.cardEntryInteractionsReady = 'true';
     root.addEventListener('click', event => {
@@ -5000,7 +5013,7 @@
     if (!sky) return '';
     const hits = readingSkyHits(card);
     if (!hits.length) return '';
-    return `<section class="system-card"><h3>Sky Connector</h3><p>${escapeHtml(sky.name || sky.metadata?.savedSkyName || 'Connected sky')}</p><ul>${hits.map(hit => `<li>${escapeHtml(hit.placement)}${hit.referents.length?'<br><small>'+escapeHtml(hit.referents.join(' · '))+'</small>':''}</li>`).join('')}</ul></section>`;
+    return `<section class="system-card"><h3>Sky Connector</h3><ul>${hits.map(hit => `<li>${connector.placementMarkup?.(hit.hit)||escapeHtml(hit.placement)}${hit.referents.length?'<br><small>'+escapeHtml(hit.referents.join(' · '))+'</small>':''}</li>`).join('')}</ul></section>`;
   }
   function cardDetailHtml(card, eyebrow = 'Selected card') {
     if (!card) return '<h2>No card selected</h2><p>Search, show all, or draw a spread to inspect cards.</p>';
@@ -5021,12 +5034,7 @@
             ${lockedIngredientsHtml(card)}
           </section>
           ${lockedInterpretationComparisonHtml(card)}
-          ${zodiacRangeGraphicHtml(card)}
           ${skyConnectorDetailHtml(card)}
-          ${window.RelphiSymbolCatalog?.relatedMarkup('tarot:'+card.card_id)||''}
-          ${signList(card.astrology?.sign).length === 1 && SIGN_DATA[card.astrology?.sign] ? `<p class="generated-note">${escapeHtml(dignityLine(card.astrology.sign))}</p>` : ''}
-          ${card.card_type === 'Pip' ? `<section class="ruler-interaction"><p class="eyebrow">Ruler interaction</p><p>${escapeHtml(decanRulerInteraction(card))}</p></section>` : ''}
-          ${card.card_type === 'Court' ? `<section class="ruler-interaction"><p class="eyebrow">Formula interaction</p><p>${escapeHtml(courtRulerInteraction(card))}</p></section>` : ''}
           ${relphiLayerHtml(card)}
           ${cardNotesHtml(card)}
         </div>
@@ -5060,16 +5068,27 @@
   window.addEventListener('relphi:sky-context-change', () => {
     if ($('shortListPanel') && !$('shortListPanel').hidden) renderShortList();
     if (state.selected && $('cardDetail')) renderDetail(state.selected);
-    if (['all','search','connectedDecans'].includes(state.mode) && $('browsePanel') && !$('browsePanel').hidden) renderBrowse();
+    if (['all','search','connectedDecans','spell'].includes(state.mode) && $('browsePanel') && !$('browsePanel').hidden) renderBrowse();
   });
+  let renderBookPath;
+  function updateBookPath() {
+    const card = state.linkedCardId && cardById(state.linkedCardId);
+    renderBookPath?.(card && $('browsePanel')?.dataset.linkedEntry === 'true' ? title(card) : '');
+  }
   function renderDetail(card) {
+    updateBookPath();
     const panel = $('cardDetail');
-    panel.innerHTML = cardDetailHtml(card);
-    bindCardEntry(panel);
+    panel.hidden = !!$('bookSearch') && !card;
+    panel.innerHTML = panel.hidden ? '' : cardDetailHtml(card);
+    if (!panel.hidden) bindCardEntry(panel);
 
   }
   const bindRenderedCardEntry = bindCardEntry;
   window.RelphiTarotLedgerBridge = Object.freeze({
+    setBookPathRenderer(render) {
+      renderBookPath = render;
+      updateBookPath();
+    },
     renderCardEntry(cardId, eyebrow = 'Book of Symbols entry') {
       const card = cardById(String(cardId || ''));
       return card ? cardDetailHtml(card, eyebrow) : '';
@@ -5083,6 +5102,11 @@
     },
     summaryArt(index){return rowCardIsFaceDown(index)?'':rwsImagePath(cardById(state.shortList[index]));},
     connectedSkyMarkMarkup,
+    isCommandSearch(value) { return String(value).trim().startsWith('/') || !!parseDateSearchQuery(value) || !!skySearchPayload(value); },
+    runSearch,
+    clearSearch: clearSearchKeywordsKeepFilters,
+    searchInput(submit) { handleSearchInput(null, submit); },
+    dismissSearchSuggestions: hideCommandMenu,
     searchCards(query, limit = 24, scope = 'full') {
       const needle = normalizeSearch(String(query || ''));
       if (!needle) return [];
@@ -5103,7 +5127,7 @@
       return true;
     },
     openingKeyDeck(significatorCardId) {
-      const id=String(significatorCardId||'').trim();
+      const id=canonicalId(String(significatorCardId||'').trim());
       const pool=rowDrawPool('full',{ignoreUsed:true});
       if(!id||!pool.some(card=>card.card_id===id))return null;
       // One shuffle establishes the deck order for Operation I. Cutting must
@@ -5249,7 +5273,7 @@
     },
     addCardToBoard(cardId, scope = 'full') {
       if(crowleyOpeningActive() || window.RelphiDrawingBoardFlow?.canDraw?.() === false)return false;
-      const id=String(cardId || '').trim();
+      const id=canonicalId(String(cardId || '').trim());
       if (!cardById(id)) return false;
       if (!rowDrawPool(scope || 'full',{ignoreUsed:true}).some(card=>card.card_id===id)) return false;
       if (!state.rowAllowRepeats && state.shortList.includes(id)) return false;
@@ -5287,6 +5311,7 @@
 
   function showAll() {
     state.linkedCardId = null;
+    if ($('bookSearch')) state.selected = null;
     state.mode = 'all'; state.query = ''; state.cardFilters = []; $('oracleCommand').value = ''; showPanel('browsePanel'); setVisible('visibilityPanel', false); renderBrowse(); pushHistory();
   }
   function clearToIdle() {
@@ -5303,7 +5328,8 @@
     const monthName = /\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b/i;
     const dateLike = /^\d{4}-\d{1,2}-\d{1,2}$/.test(text) || /^\d{1,2}[\/.-]\d{1,2}(?:[\/.-]\d{2,4})?$/.test(text) || monthName.test(text);
     if (!dateLike) return null;
-    const parsed = new Date(text);
+    const iso = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    const parsed = iso ? new Date(Number(iso[1]), Number(iso[2])-1, Number(iso[3]), 12) : new Date(text);
     if (Number.isNaN(parsed.getTime())) return null;
     return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate(), 12, 0, 0);
   }
@@ -5335,12 +5361,16 @@
     const signCount = countMatches(signNames);
     return /[°º]|[♈♉♊♋♌♍♎♏♐♑♒♓]|\n|\bHouse\b|\bretrograde\b|\bRx\b/i.test(value) || (bodyCount >= 2 && signCount >= 2);
   }
+  function skySearchPayload(value) {
+    const text = String(value || '').trim();
+    if (!text || !skySearchLooksLikePlacements(text)) return null;
+    const payload = parseSkyText(text);
+    return Object.values(payload.placements || {}).filter(p => p?.sign).length >= 2 ? payload : null;
+  }
   function openSkyChartFromPastedSearch(value) {
     const text = String(value || '').trim();
-    if (!text || !skySearchLooksLikePlacements(text)) return false;
-    const payload = parseSkyText(text);
-    const placements = payload.placements || {};
-    if (Object.keys(placements).filter(body => placements[body]?.sign).length < 2) return false;
+    const payload = skySearchPayload(text);
+    if (!payload) return false;
     openChart();
     setSkyCreatorKind('chart');
     const box = $('skyCreatorPaste') || $('astroSeekPaste');
@@ -5356,11 +5386,12 @@
   function runSearch(raw, saveHistory = true, preserveFilters = false) {
     const value = (raw ?? $('oracleCommand').value).trim();
     state.linkedCardId = null;
-    if (!value) { clearToIdle(); return; }
+    if (!value) { if ($('bookSearch')) showAll(); else clearToIdle(); return; }
     if (value.startsWith('/')) { handleSlash(value); return; }
     if (openSkyChartFromPastedSearch(value)) return;
     if (openDateFromSearch(value)) return;
     if (!preserveFilters) state.cardFilters = [];
+    if ($('bookSearch')) state.selected = null;
     state.mode = 'search'; state.query = value; showPanel('browsePanel'); setVisible('visibilityPanel', false); hideCommandMenu(); renderBrowse(); renderBespokeChoice(value); if (saveHistory) pushHistory();
   }
   function clearSearchKeywordsKeepFilters() {
@@ -5379,20 +5410,20 @@
       setVisible('visibilityPanel', false);
       renderBrowse();
     } else {
-      clearToIdle();
+      if ($('bookSearch')) showAll(); else clearToIdle();
       return;
     }
     hideCommandMenu();
     pushHistory();
   }
   let commandSkyImportTimer = null;
-  function handleSearchInput(event) {
+  function handleSearchInput(event, submit) {
     updateClearKeywordButtons();
-    renderCommandMenu();
+    renderCommandMenu(submit);
     window.clearTimeout(commandSkyImportTimer);
     const value = $('oracleCommand')?.value || '';
     if (!String(value).trim().startsWith('/') && skySearchLooksLikePlacements(value)) {
-      commandSkyImportTimer = window.setTimeout(() => openSkyChartFromPastedSearch(value), 520);
+      commandSkyImportTimer = window.setTimeout(() => { if (submit) { if (skySearchPayload(value)) submit(value); } else openSkyChartFromPastedSearch(value); }, 520);
     }
   }
   function signFromCommandText(text) {
@@ -5472,13 +5503,13 @@
     ];
     return base.filter(([cmd, label]) => !term || cmd.includes(term) || label.toLowerCase().includes(term)).slice(0, 8);
   }
-  function renderCommandMenu() {
+  function renderCommandMenu(submit = runSearch) {
     const menu = $('commandMenu');
     const suggestions = commandSuggestions($('oracleCommand').value);
     if (!suggestions.length) { hideCommandMenu(); return; }
     menu.hidden = false;
     menu.innerHTML = suggestions.map(([cmd, label]) => `<button type="button" data-command="/${escapeHtml(cmd)}"><span>${escapeHtml(label)}</span><small>/${escapeHtml(cmd)}</small></button>`).join('');
-    qsa('button', menu).forEach(btn => btn.addEventListener('click', () => { $('oracleCommand').value = btn.dataset.command; $('oracleCommand').focus(); if (!btn.dataset.command.endsWith(' ')) runSearch(btn.dataset.command); else hideCommandMenu(); }));
+    qsa('button', menu).forEach(btn => btn.addEventListener('click', () => { $('oracleCommand').value = btn.dataset.command; $('oracleCommand').focus(); if (!btn.dataset.command.endsWith(' ')) submit(btn.dataset.command); else hideCommandMenu(); }));
   }
   function renderBespokeChoice(value) {
     const menu=$('commandMenu');
@@ -5745,7 +5776,7 @@
     const genericThemeTags = new Set(['sign','planet','major','minor','pip','court','ace','zodiac','decan','ruler','card']);
     items.forEach(item => {
       const c = item.card || item;
-      inc('suits', c.suit === 'Pentacles' ? 'Pentacles / Disks' : c.suit);
+      inc('suits', c.suit);
       inc('ranks', rankKey(c));
       inc('elements', c.element);
       (c.astrology?.sign || '').split(',').map(s => s.trim()).forEach(s => inc('signs', s));
@@ -10623,10 +10654,12 @@ ${notes || ''}`;
 
   function applyHistory(snapshot) {
     state.suppressHistory = true;
-    state.linkedCardId = snapshot?.linkedCardId || null;
+    state.linkedCardId = canonicalId(snapshot?.linkedCardId) || null;
+    if ($('bookSearch')) state.selected = state.linkedCardId ? cardById(state.linkedCardId) : null;
     const mode = snapshot?.mode || 'idle';
     if (mode === 'all') { state.mode = 'all'; state.query = ''; $('oracleCommand').value = ''; showPanel('browsePanel'); setVisible('visibilityPanel', false); renderBrowse(); }
     else if (mode === 'connectedDecans') { showConnectedDecans(false); }
+    else if (mode === 'spell') { openSpellSequence(snapshot.query || ''); }
     else if (mode === 'search') { state.mode = 'search'; state.query = snapshot.query || ''; $('oracleCommand').value = state.query; showPanel('browsePanel'); renderBrowse(); }
     else if (mode === 'spread') { state.mode = 'spread'; showPanel('spreadPanel'); updateSummary(state.currentSpread); renderSpread(); }
     else if (mode === 'date') { state.mode = 'date'; showPanel('datePanel'); updateSummary([]); }
@@ -10849,8 +10882,18 @@ ${notes || ''}`;
     bindCardLayerWheelBridge();
     bindResultPanelWheelBridge();
     bindDetailPanelWheelBridge();
-    $('showAllCards').addEventListener('click', showAll); $('hideAllCards').addEventListener('click', clearToIdle); $('clearSearch').addEventListener('click', clearToIdle);
-    $('runCommand').addEventListener('click', () => runSearch()); if ($('clearSearchKeywords')) $('clearSearchKeywords').addEventListener('click', clearSearchKeywordsKeepFilters); if ($('clearSearchKeywordsCollapsed')) $('clearSearchKeywordsCollapsed').addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); clearSearchKeywordsKeepFilters(); }); qsa('[data-clear-search-terms]').forEach(btn => btn.addEventListener('click', clearSearchKeywordsKeepFilters)); $('oracleCommand').addEventListener('input', handleSearchInput); $('oracleCommand').addEventListener('paste', () => window.setTimeout(() => openSkyChartFromPastedSearch($('oracleCommand').value), 0)); $('oracleCommand').addEventListener('keydown', e => { if (e.key === 'Enter') runSearch(); if (e.key === 'Escape') hideCommandMenu(); });
+    $('showAllCards')?.addEventListener('click', showAll); $('hideAllCards')?.addEventListener('click', clearToIdle); $('clearSearch')?.addEventListener('click', clearToIdle);
+    const bookSearchForm = $('bookSearch');
+    // The Book owns its single search form and calls the shared command parser.
+    if (!bookSearchForm) {
+      $('runCommand').addEventListener('click', () => runSearch());
+      qsa('[data-clear-search-terms]').forEach(btn => btn.addEventListener('click', clearSearchKeywordsKeepFilters));
+      $('oracleCommand').addEventListener('input', handleSearchInput);
+      $('oracleCommand').addEventListener('paste', () => window.setTimeout(() => openSkyChartFromPastedSearch($('oracleCommand').value), 0));
+      $('oracleCommand').addEventListener('keydown', e => { if (e.key === 'Enter') runSearch(); if (e.key === 'Escape') hideCommandMenu(); });
+    }
+    if ($('clearSearchKeywords')) $('clearSearchKeywords').addEventListener('click', clearSearchKeywordsKeepFilters);
+    if ($('clearSearchKeywordsCollapsed')) $('clearSearchKeywordsCollapsed').addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); clearSearchKeywordsKeepFilters(); });
     $('resetVisibility').addEventListener('click', resetVisibility); $('showDecansOnly').addEventListener('click', showDecansOnly); qsa('input[data-rank-mode]').forEach(i => i.addEventListener('change', () => setRankMode(i.dataset.rankMode, i.checked))); qsa('input[data-filter-group]').forEach(i => i.addEventListener('change', () => { if (i.dataset.filterGroup === 'rank') syncRankModeToggles(); renderBrowse(); })); syncRankModeToggles();
     $('drawMode')?.addEventListener('click', openSpread); $('spreadSelect').addEventListener('change', () => { syncSpreadControls(); if (state.currentSpread.length) renderSpread(); }); $('spreadOutput').addEventListener('click', handleSpreadClick); $('spreadOutput').addEventListener('keydown', handleSpreadKeydown); $('drawSpread').addEventListener('click', drawSpread); if ($('revealSpread')) $('revealSpread').addEventListener('click', revealAllSpreadCards); $('clearSpread').addEventListener('click', clearSpread); $('downloadSpreadHtml').addEventListener('click', downloadSpreadHtml); $('downloadSpreadJson').addEventListener('click', () => state.currentSpread.length && download('spread-data.json', JSON.stringify(spreadData(), null, 2), 'application/json')); if ($('crossedLayoutToggle')) $('crossedLayoutToggle').addEventListener('change', e => { state.crossedLayout = e.target.checked; renderSpread(); }); if ($('positionStickerToggle')) $('positionStickerToggle').addEventListener('change', e => { state.positionStickers = e.target.checked; renderSpread(); }); if ($('tutorialOrderToggle')) $('tutorialOrderToggle').addEventListener('change', e => { state.revealGuideEnabled = e.target.checked; state.revealGuideActive = e.target.checked && state.currentSpread.some(x => !x.revealed); renderSpread(); });
 
@@ -10894,7 +10937,14 @@ ${notes || ''}`;
     updateClearKeywordButtons();
     if (isDedicatedSkyChartPage()) requestAnimationFrame(restoreDedicatedSkyChartView);
     else {
-      if (arrivalCard) {
+      const command = new URLSearchParams(location.search).get('command');
+      if (command && $('bookSearch')) {
+        $('oracleCommand').value = command;
+        state.suppressHistory = true;
+        runSearch(command);
+        state.suppressHistory = false;
+        replaceHistory();
+      } else if (arrivalCard) {
         state.linkedCardId = arrivalCard.card_id;
         state.selected = arrivalCard;
         state.cardFilters = [];
@@ -10908,7 +10958,7 @@ ${notes || ''}`;
         replaceHistory();
       } else if (!openDateFromHash(initialHash)) {
         const filter=new URLSearchParams(location.search).get("filter");
-        if(filter)applyChipFilter(filter);else updateSummary([]);
+        if(filter)applyChipFilter(filter);else if ($('bookSearch')) showAll();else updateSummary([]);
       }
     }
   }
