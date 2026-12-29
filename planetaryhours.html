@@ -1739,7 +1739,7 @@
   .ph-calendar-hour-head:focus-visible {outline:2px solid var(--relphi-board-red)}
   .ph-calendar-hour-head .ph-calendar-note-count {font-size:.72rem}
   .ph-calendar-hour-ruler { display:inline-flex; align-items:center; gap:.38rem; min-width:0; font-size:1rem; font-weight:900; }
-  .ph-calendar-hour-ruler .ph-direct-canonical-glyph { width:1.75rem; height:1.75rem; margin:0; mask-size:150%; -webkit-mask-size:150%; }
+  .ph-calendar-hour-ruler > svg { width:1.75rem; height:1.75rem; flex:none; }
   .ph-calendar-hour-meta { margin-left:auto; display:flex; align-items:center; gap:.35rem; flex-wrap:wrap; color:var(--relphi-board-muted); font:750 .72rem/1.2 Montserrat,Arial,sans-serif; }
   .ph-calendar-hour-number { color:var(--relphi-board-muted); }
   .ph-calendar-hour-focus { margin:0; color:var(--relphi-board-ink); font-size:.92rem; line-height:1.5; font-weight:650; }
@@ -5495,15 +5495,20 @@
     return '<span class="ph-wanderer-sign-glyph ph-direct-canonical-glyph" style="--ph-canonical-glyph:url(\'assets/zodiac-glyphs/' + id + '.svg\')" role="img" aria-label="' + attrText(sign || id) + '"></span>';
   }
 
+  function planetDiskMarkup(key,isHour=false) {
+    const color=heptagramColors[key];
+    const glyphColor=isHour?color:'#ffffff', fill=isHour?'#ffffff':color;
+    const art=heptagramCanonicalArt[key].split('#111111').join(glyphColor);
+    return '<g class="ph-core-heptagram-bubble"><circle cx="0" cy="0" r="19" fill="'+fill+'" stroke="'+color+'" stroke-width="'+(isHour?'2.8':'2.35')+'"></circle><g class="ph-core-heptagram-art" transform="matrix(0.64 0 0 0.64 -32 -32)">'+art+'</g></g>';
+  }
+
   function directHeptagramPlanetMarkup(key, dayKey, hourKey) {
     const p=heptagramPointFor(key), color=heptagramColors[key], isDay=key===dayKey, isHour=key===hourKey;
     const stateId=isDay&&isHour?'day-and-hour-ruler':isDay?'day-ruler':isHour?'hour-ruler':'plain';
-    const glyphColor=isHour?color:'#ffffff', fill=isHour?'#ffffff':color;
-    const art=heptagramCanonicalArt[key].split('#111111').join(glyphColor);
     const rings=isDay?'<circle class="ph-core-heptagram-day-ring inner" cx="0" cy="0" r="23" stroke="'+color+'"></circle><circle class="ph-core-heptagram-day-ring outer" cx="0" cy="0" r="27" stroke="'+color+'"></circle>':'';
     return '<g class="ph-core-heptagram-planet p-'+key+(isDay?' is-day-ruler':'')+(isHour?' is-hour-ruler':'')+'" data-planetary-hour-state="'+stateId+'">'+
       '<g transform="translate('+p.x.toFixed(2)+' '+p.y.toFixed(2)+')" class="ph-core-heptagram-node-glyph" data-canonical-glyph-id="'+key+'">'+
-      '<g transform="scale('+(17/19)+')" data-master-glyph-unit="true">'+rings+'<g class="ph-core-heptagram-bubble"><circle cx="0" cy="0" r="19" fill="'+fill+'" stroke="'+color+'" stroke-width="'+(isHour?'2.8':'2.35')+'"></circle><g class="ph-core-heptagram-art" transform="matrix(0.64 0 0 0.64 -32 -32)">'+art+'</g></g></g></g><title>'+byKey[key].name+(isDay?' day ruler':'')+(isHour?' hour ruler':'')+'</title></g>';
+      '<g transform="scale('+(17/19)+')" data-master-glyph-unit="true">'+rings+''+planetDiskMarkup(key,isHour)+'</g></g><title>'+byKey[key].name+(isDay?' day ruler':'')+(isHour?' hour ruler':'')+'</title></g>';
   }
 
   function resolveHourMoment(frame, rows, currentIdx) {
@@ -5641,7 +5646,7 @@
         '<div class="ph-calendar-hour-time"><span>' + htmlText(fmtHM(r.start)) + '</span><span>' + htmlText(fmtHM(r.end)) + '</span></div>' +
         '<details class="ph-calendar-hour-card"' + (expanded.has(hourKey)||state.calendarEditingHourKey===hourKey?' open':'') + '>' +
           '<summary class="ph-calendar-hour-head">' +
-            '<span class="ph-calendar-hour-ruler">' + canonicalPlanetGlyphMarkup(r.ruler.key, r.ruler.name) + '<span>' + htmlText(r.ruler.name) + ' hour</span></span>' +
+            '<span class="ph-calendar-hour-ruler"><svg viewBox="-21 -21 42 42" aria-hidden="true">' + planetDiskMarkup(r.ruler.key) + '</svg><span>' + htmlText(r.ruler.name) + ' hour</span></span>' +
             '<span class="ph-calendar-hour-focus">' + htmlText(contextFocus(byKey[dayKey], r.ruler)) + '</span>' +
             (noteMarkup||audioMarkup?'<span class="ph-calendar-note-count">Journal • '+(notes.length+(audioMarkup.match(/<article/g)||[]).length)+'</span>':'') +
             '<span class="ph-calendar-hour-meta"><span class="ph-calendar-hour-number">Hour ' + r.index + '</span><span class="ph-badge">' + (r.isBright ? 'Bright' : 'Dark') + '</span></span>' +
