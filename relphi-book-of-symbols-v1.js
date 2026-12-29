@@ -20,8 +20,27 @@ function collectionItems(group,list){
  return '<a href="'+e(C.href(n.id))+'" aria-label="'+e(n.name)+'" class="book-symbol-tile"><span class="relphi-building-symbol">'+glyph(n,30)+'</span><span class="relphi-building-copy"><strong class="relphi-building-value">'+e(n.name)+'</strong>'+(description?'<small>'+e(description)+'</small>':'')+'</span>'+(card?'<span class="book-activation-slot" data-book-card="'+e(card)+'"></span>':'')+'</a>';
  }).join('');
 }
+// Curate identities only. Artwork, ordering and correspondences belong to the catalog.
+const samples={
+ tarot:['the_moon','the_star','the_sun'],planet:['moon','sun','saturn'],
+ sign:['aries','leo','sagittarius'],house:['1','4','7','10'],
+ aspect:['square','trine','sextile'],hebrew:['aleph','mem','shin'],
+ decan:['aries-1','aries-2','aries-3']
+};
+function collectionArt(group){
+ const members=samples[group]?.map(key=>C.get(group+':'+key)).filter(Boolean)||C.list(group).slice(0,4);
+ const art=members.map(n=>{
+  if(group==='tarot')return C.tarotThumb(n);
+  if(group==='decan'){
+   const card=C.related(n.id).find(r=>r.id.startsWith('tarot:'));
+   if(card)return '<span>'+C.tarotThumb(C.get(card.id))+'<b>'+n.data.index*10+'°</b></span>';
+  }
+  return '<span>'+glyph(n,32)+'</span>';
+ }).join('');
+ return '<span aria-hidden="true" class="book-sample" data-collection="'+e(group)+'">'+art+'</span>';
+}
 function directoryMarkup(){
- const cats=Object.entries(C.groups).map(([k,v])=>'<a class="relphi-building-tile" href="'+e(C.bookHref({collection:k}))+'"><span class="relphi-building-category-copy"><strong>'+e(v)+'</strong><small>'+e(categoryCopy[k]||'')+'</small></span><span aria-hidden="true"></span>'+chevron+'</a>').join('');
+ const cats=Object.entries(C.groups).map(([k,v])=>'<a class="relphi-building-tile" href="'+e(C.bookHref({collection:k}))+'">'+collectionArt(k)+'<span class="relphi-building-category-copy"><strong>'+e(v)+'</strong><small>'+e(categoryCopy[k]||'')+'</small></span>'+chevron+'</a>').join('');
  return '<div class="book-index relphi-building-grid book-index--collections">'+cats+'</div>';
 }
 function browserMarkup(found,scope){

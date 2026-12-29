@@ -27,15 +27,49 @@
 #bookCatalog .book-symbol-list{margin:0;height:auto;overflow:visible;scrollbar-gutter:auto;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr))}
 .book-index .book-palette-heading{grid-column:1/-1;margin:.35rem .2rem 0;color:var(--relphi-board-muted);font-size:.8rem}
 .book-palette-empty{grid-column:1/-1;margin:.6rem;color:var(--relphi-board-muted)}
-#bookCatalog .book-index--collections{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:5rem}
-#bookCatalog .book-index--collections>.relphi-building-tile{grid-column:auto;grid-row:auto}
+#bookCatalog .book-index--collections{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:1fr;gap:.75rem}
+#bookCatalog .book-index--collections>.relphi-building-tile{
+ grid-column:auto;grid-row:auto;grid-template-columns:minmax(0,1fr) 12px;grid-template-rows:auto 1fr;
+ padding:0 .9rem .8rem;gap:.75rem .2rem;border-radius:12px
+}
+#bookCatalog .book-index--collections>a:is(:hover,:focus-visible){border-color:var(--relphi-board-red)}
+#bookCatalog .book-index--collections strong{font-size:1rem}
+.book-sample{
+ --wash:#f6ebd8;grid-column:1/-1;display:flex;justify-content:center;align-items:center;
+ margin:0 -.9rem;height:6rem;gap:.4rem;border-radius:11px 11px 0 0;
+ background:radial-gradient(ellipse at center,#ffffffad,transparent 78%),var(--wash);
+ border-bottom:1px solid #4324010d;container-type:inline-size
+}
+.book-sample:is([data-collection=tarot],[data-collection=modality],[data-collection=aspect]){--wash:#edeaf5}
+.book-sample:is([data-collection=sign],[data-collection=decan]){--wash:#f8e6de}
+.book-sample:is([data-collection=element],[data-collection=hebrew]){--wash:#e0efec}
+.book-sample>span{
+ display:grid;place-items:center;border-radius:50%;background:white;
+ width:min(20cqw,46px);aspect-ratio:1;box-shadow:0 2px 5px #39241416,0 0 0 1px #58330412
+}
+.book-sample:not([data-collection=decan])>span:nth-child(2):nth-last-child(2){width:min(27cqw,56px)}
+.book-sample .relphi-inline-glyph{width:65%;height:auto}
+.book-sample[data-collection=house]>span{--house-medallion-size:min(20cqw,46px);box-shadow:none}
+.book-sample[data-collection=hebrew]{direction:rtl}
+.book-sample img{width:40px}
+.book-sample[data-collection=tarot]{gap:6px}
+.book-sample[data-collection=tarot] img:first-child{transform:translateY(4%) rotate(-7deg)}
+.book-sample[data-collection=tarot] img:last-child{transform:translateY(4%) rotate(7deg)}
+.book-sample[data-collection=tarot] img:nth-child(2){transform:translateY(-4%)}
+.book-sample[data-collection=decan]>span{width:min(26cqw,36px);grid-template-columns:minmax(0,1fr);aspect-ratio:auto;background:none;box-shadow:none;gap:.25rem}
+.book-sample[data-collection=decan] img{width:100%;height:auto}
+.book-sample b{font-size:.68rem;font-variant-numeric:tabular-nums}
 #bookCatalog .book-symbol-tile:not(.book-tarot-tile):has(.book-activation-slot:not(:empty)){grid-template-columns:30px minmax(0,1fr) auto}
 .book-activation-slot:empty{display:none}
 .book-activation-slot .relphi-connected-sky-mark{position:static}
 .book-entry h2 .relphi-house-medallion{--house-medallion-size:28px}
 @media(max-width:700px){
  #bookCatalog .book-index--collections{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;gap:.4rem}
- #bookCatalog .book-index>.relphi-building-tile{grid-column:auto;grid-row:auto;min-height:64px;height:auto}
+ #bookCatalog .book-index--collections>.relphi-building-tile{padding:0 .5rem .65rem;gap:.5rem .15rem}
+ #bookCatalog .book-index--collections strong{font-size:.89rem}
+ .book-sample{margin:0 -.5rem;height:5.25rem;gap:.18rem}
+ .book-sample[data-collection=tarot] img{width:min(25cqw,35px)}
+ .book-sample[data-collection=decan]>span{max-width:32px}
 }
 /* The Tarot collection is an art gallery, not a text-based symbol palette. */
 #bookCatalog .book-index.book-tarot-palette{grid-template-columns:minmax(0,1fr)}

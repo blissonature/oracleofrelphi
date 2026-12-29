@@ -13,7 +13,22 @@ for(const width of [1280,390,320]){
  assert.equal(await page.locator('#bookCollections').inputValue(),'');
  assert.equal(await page.locator('#bookSearch #bookCollections option').count(),10);
  const categories=page.locator('.book-index > .relphi-building-tile');
- await categories.filter({hasText:'Planets'}).click();
+ const samples=categories.locator('.book-sample[aria-hidden="true"]');
+ assert.equal(await samples.count(),await categories.count());
+ await page.locator('[data-collection="decan"] img').last().scrollIntoViewIfNeeded();
+ await page.waitForFunction(()=>[...document.querySelectorAll('.book-sample img')].every(img=>img.complete&&img.naturalWidth>0));
+ await page.waitForFunction(()=>[...document.querySelectorAll('.book-sample .relphi-inline-glyph')].every(svg=>svg.childElementCount));
+ assert.equal(await samples.locator('img').count(),6);
+ assert.equal(await samples.locator('.relphi-house-medallion').count(),4);
+ assert.ok(await samples.evaluateAll(items=>items.every(item=>{
+   const bounds=item.getBoundingClientRect();
+   return item.children.length>=3 && [...item.children].every(child=>{
+     const r=child.getBoundingClientRect();
+     return r.width>0 && r.left>=bounds.left-1 && r.right<=bounds.right+1 && r.top>=bounds.top-1 && r.bottom<=bounds.bottom+1;
+   });
+ })),'collection illustrations must fit their tiles');
+ await categories.filter({hasText:'Planets'}).locator('.book-sample').click();
+ assert.equal(await samples.count(),0);
  await page.locator('.book-symbol-list .book-symbol-tile').first().waitFor();
  assert.equal(await page.locator('.book-symbol-list .book-symbol-tile').count(),10);
  assert.equal(await page.locator('#bookCollections').inputValue(),'planet');
