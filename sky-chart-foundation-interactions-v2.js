@@ -558,6 +558,11 @@
         }
       });
     }
+    // House focus illuminates membership, not the remote endpoints of retained aspects.
+    if(state?.kind==='house'&&window.RelphiSkyStartupMode?.readMode?.()!=='learn'){
+      placements.clear();
+      houseKeys.forEach(key=>placements.add(key));
+    }
     if(window.RelphiSkyStartupMode?.readMode?.()==='learn'){
       if(state?.kind==='ruler'){signs.clear();(window.RelphiSkyCardHitsStructure?.templateRulerSigns(state.value)||[]).forEach(sign=>signs.add(sign));}
       houses.clear();
