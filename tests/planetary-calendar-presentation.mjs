@@ -108,6 +108,9 @@ try {
   assert.equal(await hour.getAttribute('aria-pressed'),'true');
   assert.equal(await day.getAttribute('aria-pressed'),'false');
   assert.equal(await station.isVisible(),true);
+  assert.equal(await page.locator('#calendarDayTitle').isVisible(),false);
+  assert.ok(await station.locator('#dayCalendarDate').isVisible());
+  assert.equal(await settings.locator('summary').first().evaluate(e=>getComputedStyle(e,'::after').content),'""');
   assert.equal(await page.locator('#calendarDayView').isVisible(),false);
   assert.equal(await page.locator('#calendarMonthView').isVisible(),false);
   assert.equal(await page.locator('#calendarSecondaryControls').isVisible(),false);

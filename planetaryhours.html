@@ -1685,7 +1685,9 @@
   .ph-calendar-month-scroll { max-width:100%; overflow-x:auto; overscroll-behavior-inline:contain; padding:2px 2px .4rem; }
   .ph-calendar-month-scroll:focus-visible { outline:2px solid var(--relphi-board-red); outline-offset:2px; }
   .ph-calendar-month-help-mobile { display:none; }
+  .ph-where-when-shell > details > summary::after,
   .ph-calendar-sky-calendars > summary::after, .ph-calendar-display > summary::after { content:""; width:.45rem; height:.45rem; flex:none; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(45deg); }
+  .ph-where-when-shell > details[open] > summary::after,
   .ph-calendar-sky-calendars[open] > summary::after, .ph-calendar-display[open] > summary::after { transform:rotate(225deg); }
   .ph-calendar-sky-calendars > summary span:first-child, .ph-calendar-display > summary span:first-child { margin-right:auto; }
   .ph-calendar-record { white-space:nowrap; display:inline-flex; align-items:center; justify-content:center; gap:.35rem; box-sizing:border-box; min-height:44px; padding:.5rem .85rem; border:1px solid var(--relphi-board-red); border-radius:var(--relphi-radius-md); background:var(--relphi-board-red); color:#fff; text-decoration:none; font-weight:800; }
@@ -1875,12 +1877,9 @@
   }
   .ph-where-when-shell > details > summary::-webkit-details-marker { display:none; }
   .ph-where-when-shell > details > summary::after {
-    content:'⌄';
-    color:#6a625c;
-    font:900 .85rem/1 system-ui,sans-serif;
+    margin-inline:.2rem;
     transition:transform .15s ease;
   }
-  .ph-where-when-shell > details[open] > summary::after { transform:rotate(180deg); }
   .ph-where-when-title { font:900 .82rem/1.2 system-ui,sans-serif; }
   .ph-where-when-shell .ph-settings-summary {
     justify-self:end;
@@ -5300,6 +5299,7 @@
       }
     });
     if (el.calendarDateNavigation) { el.calendarDateNavigation.dataset.view = view; el.calendarDateNavigation.hidden = view === 'events'; }
+    el.calendarDayTitle.hidden = hour;
     if(view === 'events'){ el.calendarSecondaryControls.hidden=true; el.calendarViewEyebrow.textContent='Planetary calendar · Event Look-Up'; el.calendarDayTitle.textContent='Celestial event index'; el.calendarFrameNote.textContent='Explore recurrence and specificity.'; renderCelestialEvents(); return; }
     [el.calendarPrevDay, el.calendarNextDay, el.calendarToday].forEach(function (control) { if (control) control.hidden = hour; });
     if (el.calendarSecondaryControls) el.calendarSecondaryControls.hidden = hour;
@@ -5315,9 +5315,9 @@
     } else {
       const overnight = dateInputValueFor(base,state.tz) !== dateInputValueFor(frame.start,state.tz);
       const calendarDateLabel = new Date(base).toLocaleDateString('en-US', {timeZone: state.tz, weekday:'long', month:'long', day:'numeric', year:'numeric'});
-      if (el.calendarDayTitle) el.calendarDayTitle.textContent = overnight ? 'Calendar Day · ' + calendarDateLabel : calendarDateLabel + ' · ' + day.name + ' day';
+      el.calendarDayTitle.textContent = hour ? '' : overnight ? 'Calendar Day · ' + calendarDateLabel : calendarDateLabel + ' · ' + day.name + ' day';
       if (el.calendarFrameNote) el.calendarFrameNote.textContent = overnight
-        ? 'Planetary Day · ' + frame.start.toLocaleDateString('en-US',{timeZone:state.tz,weekday:'long'}) + ' · ' + day.name + ' day · Continues until sunrise at ' + fmtHMText(frame.end)
+        ? (hour ? 'Calendar Day · ' + calendarDateLabel : 'Planetary Day · ' + frame.start.toLocaleDateString('en-US',{timeZone:state.tz,weekday:'long'})) + ' · ' + day.name + ' day continues until sunrise at ' + fmtHMText(frame.end)
         : hour ? 'A living heptagram, hour clock, and local sky guide.' : 'The planetary day runs from local sunrise to the following sunrise.';
       if (el.calendarPrevDay) el.calendarPrevDay.setAttribute('aria-label','Previous planetary day');
       if (el.calendarNextDay) el.calendarNextDay.setAttribute('aria-label','Next planetary day');
@@ -5657,6 +5657,7 @@
     if (!frame) {
       el.datePick.value = dateInputValueFor(instant, state.tz);
       el.timePick.value = timeInputValueFor(instant, state.tz);
+      el.calendarDayTitle.hidden = false;
       el.calendarDayTitle.textContent = instant.toLocaleDateString('en-US',{timeZone:state.tz,weekday:'long',month:'long',day:'numeric',year:'numeric'});
       el.calendarDayView.hidden = el.calendarHourView.hidden = el.calendarMonthView.hidden = true;
       return;
