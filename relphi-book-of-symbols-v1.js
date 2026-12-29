@@ -16,8 +16,17 @@ function collectionItems(group,list){
  if(group==='tarot')return list.length?'<div class="book-tarot-gallery">'+list.map(n=>'<a href="'+e(C.href(n.id))+'" aria-label="'+e(n.name)+'" class="book-symbol-tile book-tarot-tile">'+C.tarotThumb(n,86,148)+'<span class="book-activation-slot" data-book-card="'+e(n.key)+'"></span></a>').join('')+'</div>':'';
  return list.map(n=>{
  const description=n.group==='planet'?cap(V.planetShort[n.key]||V.placement[n.key]):n.summary;
- const card=n.group==='decan'?C.related(n.id).find(r=>r.id.startsWith('tarot:'))?.id.slice(6):'';
- return '<a href="'+e(C.href(n.id))+'" aria-label="'+e(n.name)+'" class="book-symbol-tile"><span class="relphi-building-symbol">'+glyph(n,30)+'</span><span class="relphi-building-copy"><strong class="relphi-building-value">'+e(n.name)+'</strong>'+(description?'<small>'+e(description)+'</small>':'')+'</span>'+(card?'<span class="book-activation-slot" data-book-card="'+e(card)+'"></span>':'')+'</a>';
+ if(n.group==='decan'){
+  const {sign,ruler,card}=decanMembers(n);
+  const face=ruler?'Face ruler · '+ruler.name:'';
+  const label=[n.name,face,card?.name].filter(Boolean).join(', ');
+  return '<a class="book-symbol-tile book-decan-tile" href="'+e(C.href(n.id))+'" aria-label="'+e(label)+'">'+
+   (card?C.tarotThumb(card,36,62):'<span></span>')+
+   '<span class="relphi-building-copy"><strong class="relphi-building-value">'+glyph(sign,22)+e(n.name)+'</strong>'+
+   '<small><span title="'+e(face)+'">'+glyph(ruler,20)+'</span>'+e(card?.name||description)+'</small></span>'+
+   (card?'<span class="book-activation-slot" data-book-card="'+e(card.key)+'"></span>':'')+'</a>';
+ }
+ return '<a href="'+e(C.href(n.id))+'" aria-label="'+e(n.name)+'" class="book-symbol-tile"><span class="relphi-building-symbol">'+glyph(n,30)+'</span><span class="relphi-building-copy"><strong class="relphi-building-value">'+e(n.name)+'</strong>'+(description?'<small>'+e(description)+'</small>':'')+'</span>'+'</a>';
  }).join('');
 }
 // Curate identities only. Artwork, ordering and correspondences belong to the catalog.
@@ -32,8 +41,8 @@ function collectionArt(group){
  const art=members.map(n=>{
   if(group==='tarot')return C.tarotThumb(n);
   if(group==='decan'){
-   const card=C.related(n.id).find(r=>r.id.startsWith('tarot:'));
-   if(card)return '<span>'+C.tarotThumb(C.get(card.id))+'<b>'+n.data.index*10+'°</b></span>';
+   const {card}=decanMembers(n);
+   if(card)return '<span>'+C.tarotThumb(card)+'<b>'+n.data.index*10+'°</b></span>';
   }
   return '<span>'+glyph(n,32)+'</span>';
  }).join('');
@@ -45,7 +54,7 @@ function directoryMarkup(){
 }
 function browserMarkup(found,scope){
  const palette=scope?collectionItems(scope,found):C.grouped(found).map(g=>'<h3 class="book-palette-heading">'+e(g.label)+'</h3>'+collectionItems(g.group,g.items)).join('');
- return '<section class="book-index book-symbol-list relphi-building-palette'+(scope==='tarot'?' book-tarot-palette':scope?'':' book-mixed-palette')+'" aria-label="'+e(scope?C.groups[scope]:'All symbols')+'">'+(palette||'<p class="book-palette-empty">No matching symbols.</p>')+'</section>';
+ return '<section class="book-index book-symbol-list relphi-building-palette'+(scope==='tarot'?' book-tarot-palette':scope==='decan'?' book-decan-palette':scope?'':' book-mixed-palette')+'" aria-label="'+e(scope?C.groups[scope]:'All symbols')+'">'+(palette||'<p class="book-palette-empty">No matching symbols.</p>')+'</section>';
 }
 // Full entries reuse the shared reference sources rather than a parallel symbol database.
 const R=window.RELPHI_SYMBOLIC_REFERENCE,L=window.RELPHI_LOCKED_INTERPRETATIONS?.ingredient_definitions||{},V=window.RelphiPlacementVocab;
@@ -71,9 +80,12 @@ function planetaryReference(n){
  const tarotSection=locked?referenceSection('In Tarot',rows([['Symbolic operation',locked.operation],['Interpretive question',cap(locked.question)],['Contribution',sentence(locked.contribution)]])):'';
  return functionSection+motionSection+dignitySection(n)+mythSection+tarotSection;
 }
-function decanReference(n){
+function decanMembers(n){
  const links=C.related(n.id),find=group=>C.get(links.find(r=>C.get(r.id)?.group===group&&!r.derived)?.id);
- const sign=find('sign'),ruler=find('planet'),card=find('tarot');
+ return {sign:find('sign'),ruler:find('planet'),card:find('tarot')};
+}
+function decanReference(n){
+ const {sign,ruler,card}=decanMembers(n);
  // These are astrological relationships first; the card is a correspondence.
  return '<section class="book-decan-reference" aria-label="Correspondences"><dl class="book-decan-ingredients">'+(sign?'<dt>Sign</dt><dd>'+symbolLink(sign)+'</dd>':'')+(ruler?'<dt>Face ruler</dt><dd>'+symbolLink(ruler)+'</dd>':'')+(card?'<dt>Tarot</dt><dd><a class="book-symbol-link" href="'+e(C.href(card.id))+'">'+e(card.name)+'</a></dd>':'')+'</dl>'+(card?'<a class="book-decan-art" href="'+e(C.href(card.id))+'" aria-label="'+e(card.name)+'">'+C.tarotThumb(card,78,134)+'</a>':'')+'</section>';
 }

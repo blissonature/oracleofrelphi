@@ -226,6 +226,17 @@ for(const width of [1280,390,320]){
  await page.locator('#bookCollections').selectOption('decan');
  await page.locator('.book-symbol-tile').first().waitFor();
  assert.equal(await page.locator('.book-symbol-tile').count(),36);
+ const decans=page.locator('.book-decan-palette .book-decan-tile');
+ assert.equal(await decans.count(),36);
+ assert.equal(await decans.locator('strong [data-relphi-inline-glyph]').count(),36);
+ assert.equal(await decans.locator('small [data-relphi-inline-glyph]').count(),36);
+ assert.equal(await decans.locator('img.book-tarot-thumb').count(),36);
+ assert.equal(await decans.first().locator('small').innerText(),'Two of Wands');
+ assert.equal(await decans.first().locator('small svg').getAttribute('data-relphi-inline-glyph'),'mars');
+ const layout=await decans.evaluateAll(tiles=>tiles.map(t=>[t.offsetTop,t.querySelector('strong svg').dataset.relphiInlineGlyph,t.scrollWidth<=t.clientWidth+1]));
+ assert.ok(layout.every(([y,sign,fits],i)=>fits&&sign===layout[i-i%3][1]&&
+   (!i||((y===layout[i-1][0])===(width>880&&i%3!==0)))));
+
  assert.ok(await page.locator('.book-symbol-tile .relphi-connected-sky-mark').count()>0,'connected decans marked before opening card');
  const multiMark=page.locator('.book-symbol-tile [data-connected-sky-card="four_of_wands"]');
  const oneMark=page.locator('.book-symbol-tile [data-connected-sky-card="four_of_cups"]');

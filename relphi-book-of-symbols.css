@@ -59,7 +59,15 @@
 .book-sample[data-collection=decan]>span{width:min(26cqw,36px);grid-template-columns:minmax(0,1fr);aspect-ratio:auto;background:none;box-shadow:none;gap:.25rem}
 .book-sample[data-collection=decan] img{width:100%;height:auto}
 .book-sample b{font-size:.68rem;font-variant-numeric:tabular-nums}
-#bookCatalog .book-symbol-tile:not(.book-tarot-tile):has(.book-activation-slot:not(:empty)){grid-template-columns:30px minmax(0,1fr) auto}
+#bookCatalog .book-decan-palette{grid-template-columns:repeat(3,minmax(0,1fr))}
+#bookCatalog .book-symbol-list>a.book-decan-tile{grid-template-columns:36px minmax(0,1fr) auto;gap:.55rem;padding:.45rem}
+.book-decan-tile .book-tarot-thumb{width:36px}
+#bookCatalog .book-decan-tile .relphi-building-copy{gap:.2rem}
+#bookCatalog .book-decan-tile :is(strong,small){display:grid;grid-template-columns:22px minmax(0,1fr);gap:.4rem;align-items:center}
+#bookCatalog .book-decan-tile small>span{display:grid;place-items:center}
+@media(max-width:880px){
+ #bookCatalog .book-decan-palette{grid-template-columns:minmax(0,1fr)}
+}
 .book-activation-slot:empty{display:none}
 .book-activation-slot .relphi-connected-sky-mark{position:static}
 .book-entry h2 .relphi-house-medallion{--house-medallion-size:28px}
