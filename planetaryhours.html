@@ -213,15 +213,6 @@
   .ph-table tr.active {
     background: rgba(220,31,24,0.09);
   }
-  .ph-badge {
-    display: inline-block;
-    border: 1px solid var(--relphi-line);
-    border-radius: 999px;
-    padding: 0.18em 0.55em;
-    font-size: 0.82rem;
-    background: #fff;
-  }
-  .ph-badge.dark { background: #111; color: #fff; border-color: #111; }
   details.ph-help {
     text-align: left;
   }
@@ -1728,9 +1719,15 @@
   .ph-calendar-timeline { position:relative; display:grid; gap:.24rem; }
   .ph-calendar-timeline::before { content:""; position:absolute; left:5.15rem; top:.7rem; bottom:.7rem; width:1px; background:var(--relphi-board-line); }
   .ph-calendar-hour { position:relative; display:grid; grid-template-columns:4.55rem minmax(0,1fr); gap:.72rem; min-width:0; scroll-margin-block:6rem; }
-  .ph-calendar-hour-time { padding-top:.36rem; color:var(--relphi-board-muted); text-align:right; font:750 .78rem/1.35 Montserrat,Arial,sans-serif; font-variant-numeric:tabular-nums; }
+  .ph-calendar-hour.bright { --half-bg:#fff0c9; --half-ink:#26384f; --half-edge:#d9b663; }
+  .ph-calendar-hour.dark { --half-bg:#26384f; --half-ink:#fff; --half-edge:#26384f; }
+  .ph-calendar-hour-time, .ph-calendar-hour-meta .ph-badge {
+    background:var(--half-bg); color:var(--half-ink); border:1px solid var(--half-edge); box-sizing:border-box;
+  }
+  .ph-calendar-hour-meta .ph-badge { border-radius:999px; padding:.18em .55em; font-size:.82rem; }
+  .ph-calendar-hour-time { align-self:start; border-radius:var(--relphi-radius-md); padding:.36rem 0; text-align:center; font:750 .78rem/1.35 Montserrat,Arial,sans-serif; font-variant-numeric:tabular-nums; }
   .ph-calendar-hour-time span { display:block; }
-  .ph-calendar-hour-card { position:relative; box-sizing:border-box; min-width:0; background:var(--relphi-board-surface); border:1px solid var(--relphi-board-line); border-left:3px solid var(--relphi-board-line-strong); border-radius:var(--relphi-radius-lg); padding:.32rem .6rem; color:var(--relphi-board-ink); }
+  .ph-calendar-hour-card { position:relative; box-sizing:border-box; min-width:0; background:var(--relphi-board-surface); border:1px solid var(--relphi-board-line); border-left:4px solid var(--half-edge); border-radius:var(--relphi-radius-lg); padding:.32rem .6rem; color:var(--relphi-board-ink); }
   .ph-calendar-hour.active .ph-calendar-hour-card { border-color:var(--relphi-board-red); border-left-color:var(--relphi-board-red); box-shadow:0 0 0 2px rgba(220,31,24,.12); }
   .ph-calendar-hour.previous .ph-calendar-hour-card,
   .ph-calendar-hour.next .ph-calendar-hour-card { background:var(--relphi-board-paper); }
@@ -1742,7 +1739,7 @@
   .ph-calendar-hour-head:focus-visible {outline:2px solid var(--relphi-board-red)}
   .ph-calendar-hour-head .ph-calendar-note-count {font-size:.72rem}
   .ph-calendar-hour-ruler { display:inline-flex; align-items:center; gap:.38rem; min-width:0; font-size:1rem; font-weight:900; }
-  .ph-calendar-hour-ruler .ph-direct-canonical-glyph { width:1.25em; height:1.25em; margin:0; }
+  .ph-calendar-hour-ruler .ph-direct-canonical-glyph { width:1.75rem; height:1.75rem; margin:0; mask-size:150%; -webkit-mask-size:150%; }
   .ph-calendar-hour-meta { margin-left:auto; display:flex; align-items:center; gap:.35rem; flex-wrap:wrap; color:var(--relphi-board-muted); font:750 .72rem/1.2 Montserrat,Arial,sans-serif; }
   .ph-calendar-hour-number { color:var(--relphi-board-muted); }
   .ph-calendar-hour-focus { margin:0; color:var(--relphi-board-ink); font-size:.92rem; line-height:1.5; font-weight:650; }
@@ -1795,10 +1792,12 @@
     .ph-calendar-hour { grid-template-columns:4.1rem minmax(0,1fr); gap:.4rem; }
     .ph-calendar-hour-time { font-size:.72rem; padding-top:.4rem; }
     .ph-calendar-hour-card { padding:.35rem .4rem; }
-    .ph-calendar-hour-head { gap:.24rem; }
-    .ph-calendar-hour-ruler {font-size:.82rem}
-    .ph-calendar-hour-meta {font-size:.68rem}
-    .ph-calendar-hour-focus { order:2; width:100%; font-size:.8rem; }
+    .ph-calendar-hour-head { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:.15rem .24rem; }
+    .ph-calendar-hour-head::after { grid-area:1/3; }
+    .ph-calendar-hour-ruler {font-size:.82rem; gap:.15rem}
+    .ph-calendar-hour-meta {grid-area:1/2; flex-direction:column; gap:.08rem; font-size:.68rem}
+    .ph-calendar-hour-meta .ph-badge {font-size:.72rem}
+    .ph-calendar-hour-focus, .ph-calendar-hour-head .ph-calendar-note-count { grid-column:1/-1; font-size:.8rem; }
   }
 
 </style>
@@ -5613,7 +5612,7 @@
     el.calendarTimeline.innerHTML = rows.map(function (r, i) {
       const notes = calendarNotesForHour(frame, r, store);
       const hourKey = calendarHourKey(frame, r);
-      const classes = ['ph-calendar-hour','p-' + r.ruler.key];
+      const classes = ['ph-calendar-hour','p-' + r.ruler.key,r.isBright?'bright':'dark'];
       if (i === idx) classes.push('active');
       if (i === idx - 1) classes.push('previous');
       if (i === idx + 1) classes.push('next');
@@ -5645,7 +5644,7 @@
             '<span class="ph-calendar-hour-ruler">' + canonicalPlanetGlyphMarkup(r.ruler.key, r.ruler.name) + '<span>' + htmlText(r.ruler.name) + ' hour</span></span>' +
             '<span class="ph-calendar-hour-focus">' + htmlText(contextFocus(byKey[dayKey], r.ruler)) + '</span>' +
             (noteMarkup||audioMarkup?'<span class="ph-calendar-note-count">Journal • '+(notes.length+(audioMarkup.match(/<article/g)||[]).length)+'</span>':'') +
-            '<span class="ph-calendar-hour-meta"><span class="ph-calendar-hour-number">Hour ' + r.index + '</span><span class="ph-badge ' + (r.isBright ? 'bright' : 'dark') + '">' + (r.isBright ? 'Bright' : 'Dark') + '</span></span>' +
+            '<span class="ph-calendar-hour-meta"><span class="ph-calendar-hour-number">Hour ' + r.index + '</span><span class="ph-badge">' + (r.isBright ? 'Bright' : 'Dark') + '</span></span>' +
           '</summary>' +
           '<div class="ph-calendar-hour-reading"><div>' + fullContextStatement(byKey[dayKey], r, rows) + '</div></div>' +
           ((noteMarkup || audioMarkup) ? '<div class="ph-calendar-notes">' + noteMarkup + audioMarkup + '</div>' : '') +
