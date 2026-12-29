@@ -1638,8 +1638,9 @@
   }
   .ph-calendar-glyph[data-calendar-glyph-ready="false"] svg { visibility:hidden; }
   .ph-calendar-glyph-fallback { width:1.68em; min-width:1.68em; height:1em; min-height:1em; vertical-align:baseline; font-weight:900; line-height:1; }
-  .ph-calendar-house-token { display:inline-flex; align-items:center; gap:.22em; white-space:nowrap; vertical-align:middle; }
+  .ph-calendar-house-token { display:inline; white-space:nowrap; }
   .ph-calendar-house-medallion {
+    margin-inline-end:.22em;
     --house-color:#777;
     --house-ink:#fff;
     display:inline-grid;
@@ -1667,7 +1668,8 @@
   .ph-calendar-spatial-rails { display:inline-flex; align-items:stretch; gap:2px; width:7px; height:1.28em; margin:0 .2em 0 .02em; vertical-align:-.22em; }
   .ph-calendar-spatial-rail { display:block; flex:0 0 2px; width:2px; border-radius:999px; background:var(--rail-color,#777); }
   .ph-calendar-coordinate { white-space:nowrap; }
-  .ph-calendar-aspect { display:inline-flex; align-items:center; gap:.08em; white-space:nowrap; }
+  .ph-calendar-aspect { display:inline; white-space:nowrap; }
+  .ph-calendar-aspect-glyph { margin-inline-end:.08em; }
   .ph-calendar-source { white-space:nowrap; font-weight:900; }
   .ph-calendar-event-main { display:inline; }
   .ph-calendar-event-referents { display:block; margin-top:.18rem; color:var(--relphi-board-muted); font-size:.86em; line-height:1.25; font-weight:650; }
@@ -1677,16 +1679,6 @@
   #tableSection[data-calendar-names="false"] .ph-calendar-referent-name { display:none !important; }
   #tableSection[data-calendar-referents="false"] .ph-calendar-event-referents { display:none !important; }
   .ph-calendar-sky-calendars-body { display:grid; gap:.6rem; padding:0 .78rem .75rem; border-top:1px solid var(--relphi-board-line); }
-  .ph-calendar-default-sky-control { display:flex; align-items:center; gap:.48rem; padding-top:.62rem; flex-wrap:wrap; }
-  .ph-calendar-default-sky-control label { color:var(--relphi-board-muted); font:850 .7rem/1.2 Montserrat,Arial,sans-serif; }
-  .ph-calendar-default-sky-control select { flex:1 1 14rem; min-height:36px; max-width:100%; border:1px solid var(--relphi-board-line); border-radius:999px; background:#fff; color:var(--relphi-board-ink); padding:.38rem 1.9rem .38rem .7rem; font:750 .72rem/1.2 Montserrat,Arial,sans-serif; }
-  .ph-calendar-sky-overlay-list { display:grid; gap:.3rem; }
-  .ph-calendar-sky-overlay { display:grid; grid-template-columns:auto auto minmax(0,1fr) auto; align-items:center; gap:.48rem; min-width:0; padding:.4rem .48rem; border-radius:.58rem; background:var(--relphi-board-paper); color:var(--relphi-board-ink); cursor:pointer; }
-  .ph-calendar-sky-color { width:.7rem; height:.7rem; border-radius:50%; background:var(--ph-calendar-source-color,#777); box-shadow:0 0 0 1px var(--relphi-board-line); }
-  .ph-calendar-sky-overlay input { width:1rem; height:1rem; margin:0; accent-color:var(--relphi-red); }
-  .ph-calendar-sky-overlay-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:800 .72rem/1.2 Montserrat,Arial,sans-serif; }
-  .ph-calendar-sky-default-badge { padding:.18rem .38rem; border-radius:999px; background:#fff; border:1px solid var(--relphi-board-line); color:#6a6159; font:800 .57rem/1 Montserrat,Arial,sans-serif; text-transform:uppercase; letter-spacing:.04em; }
-  .ph-calendar-sky-note { margin:0; color:var(--relphi-board-muted); }
   .ph-calendar-personal-source { margin:0; color:var(--relphi-board-muted); text-align:left; font:800 .7rem/1.3 Montserrat,Arial,sans-serif; }
   .ph-calendar-month-help { margin:.25rem 0 0; text-align:center; }
   .ph-calendar-month-scroll { max-width:100%; overflow-x:auto; overscroll-behavior-inline:contain; padding:2px 2px .4rem; }
@@ -1733,27 +1725,31 @@
   .ph-calendar-event.is-personal { border-color:rgba(33,29,25,.25); background:var(--relphi-board-soft); font-weight:850; }
   .ph-calendar-event.is-sky-event { border-color:rgba(39,115,144,.24); background:#f5fafc; }
   @media (max-width:760px) { .ph-calendar-alert-builder { grid-template-columns:1fr 1fr; } .ph-calendar-alert-add { grid-column:1 / -1; } }
-  .ph-calendar-timeline { position:relative; display:grid; gap:.65rem; }
+  .ph-calendar-timeline { position:relative; display:grid; gap:.24rem; }
   .ph-calendar-timeline::before { content:""; position:absolute; left:5.15rem; top:.7rem; bottom:.7rem; width:1px; background:var(--relphi-board-line); }
   .ph-calendar-hour { position:relative; display:grid; grid-template-columns:4.55rem minmax(0,1fr); gap:.72rem; min-width:0; scroll-margin-block:6rem; }
-  .ph-calendar-hour-time { padding-top:.85rem; color:var(--relphi-board-muted); text-align:right; font:750 .78rem/1.35 Montserrat,Arial,sans-serif; font-variant-numeric:tabular-nums; }
+  .ph-calendar-hour-time { padding-top:.36rem; color:var(--relphi-board-muted); text-align:right; font:750 .78rem/1.35 Montserrat,Arial,sans-serif; font-variant-numeric:tabular-nums; }
   .ph-calendar-hour-time span { display:block; }
-  .ph-calendar-hour-card { position:relative; box-sizing:border-box; min-width:0; background:var(--relphi-board-surface); border:1px solid var(--relphi-board-line); border-left:3px solid var(--relphi-board-line-strong); border-radius:var(--relphi-radius-lg); padding:.85rem .9rem; color:var(--relphi-board-ink); }
+  .ph-calendar-hour-card { position:relative; box-sizing:border-box; min-width:0; background:var(--relphi-board-surface); border:1px solid var(--relphi-board-line); border-left:3px solid var(--relphi-board-line-strong); border-radius:var(--relphi-radius-lg); padding:.32rem .6rem; color:var(--relphi-board-ink); }
   .ph-calendar-hour.active .ph-calendar-hour-card { border-color:var(--relphi-board-red); border-left-color:var(--relphi-board-red); box-shadow:0 0 0 2px rgba(220,31,24,.12); }
   .ph-calendar-hour.previous .ph-calendar-hour-card,
   .ph-calendar-hour.next .ph-calendar-hour-card { background:var(--relphi-board-paper); }
   .ph-calendar-hour.jump-target .ph-calendar-hour-card { box-shadow:0 0 0 4px rgba(220,31,24,.15); }
-  .ph-calendar-hour-head { display:flex; align-items:center; justify-content:space-between; gap:.6rem; flex-wrap:wrap; }
+  .ph-calendar-hour-head { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; cursor:pointer; min-height:2.25rem; list-style:none; }
+  .ph-calendar-hour-head::-webkit-details-marker {display:none}
+  .ph-calendar-hour-head::after {content:""; width:.42rem; height:.42rem; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); margin:.2rem}
+  .ph-calendar-hour-card[open] > summary::after {transform:rotate(225deg)}
+  .ph-calendar-hour-head:focus-visible {outline:2px solid var(--relphi-board-red)}
+  .ph-calendar-hour-head .ph-calendar-note-count {font-size:.72rem}
   .ph-calendar-hour-ruler { display:inline-flex; align-items:center; gap:.38rem; min-width:0; font-size:1rem; font-weight:900; }
   .ph-calendar-hour-ruler .ph-direct-canonical-glyph { width:1.25em; height:1.25em; margin:0; }
-  .ph-calendar-hour-meta { display:flex; align-items:center; gap:.35rem; flex-wrap:wrap; color:var(--relphi-board-muted); font:750 .72rem/1.2 Montserrat,Arial,sans-serif; }
+  .ph-calendar-hour-meta { margin-left:auto; display:flex; align-items:center; gap:.35rem; flex-wrap:wrap; color:var(--relphi-board-muted); font:750 .72rem/1.2 Montserrat,Arial,sans-serif; }
   .ph-calendar-hour-number { color:var(--relphi-board-muted); }
-  .ph-calendar-hour-focus { margin:.45rem 0 .12rem; color:var(--relphi-board-ink); font-size:.92rem; line-height:1.5; font-weight:650; }
-  .ph-calendar-hour-events { display:flex; gap:.32rem; flex-wrap:wrap; margin:.38rem 0 .05rem; }
+  .ph-calendar-hour-focus { margin:0; color:var(--relphi-board-ink); font-size:.92rem; line-height:1.5; font-weight:650; }
+  .ph-calendar-hour-events { grid-column:2; display:flex; gap:.32rem; flex-wrap:wrap; margin:.38rem 0 .05rem; }
   .ph-calendar-hour-event { display:inline-flex; flex-wrap:wrap; align-items:center; gap:.28rem; border:1px solid var(--relphi-board-line); border-radius:var(--relphi-radius-sm); background:var(--relphi-board-paper); padding:.35rem .5rem; color:var(--relphi-board-muted); font:700 .76rem/1.35 Montserrat,Arial,sans-serif; overflow-wrap:anywhere; }
   .ph-calendar-hour-event strong { color:var(--relphi-red-dark); }
   .ph-calendar-hour-reading { margin:.34rem 0 0; border-top:1px solid var(--relphi-board-line); padding-top:.34rem; }
-  .ph-calendar-hour-reading summary { width:max-content; max-width:100%; min-height:32px; cursor:pointer; color:var(--relphi-board-muted); font:800 .8rem/1.3 Montserrat,Arial,sans-serif; }
   .ph-calendar-hour-reading div { margin-top:.35rem; color:var(--relphi-board-muted); font-size:.88rem; line-height:1.55; }
   .ph-calendar-hour-reading b { color:var(--relphi-red-dark); }
   .ph-calendar-hour-actions { display:flex; align-items:center; gap:.38rem; flex-wrap:wrap; margin-top:.5rem; }
@@ -1795,13 +1791,14 @@
     .ph-calendar-date-navigation:not([data-view="hour"]) #calendarToday { grid-row:2; grid-column:2; }
     .ph-calendar-date-navigation:not([data-view="hour"]) #calendarNextDay { grid-row:2; grid-column:3; }
     .ph-calendar-view-toggle { width:max-content; }
-      .ph-calendar-timeline::before { left:3.7rem; }
-    .ph-calendar-hour { grid-template-columns:3.15rem minmax(0,1fr); gap:.55rem; }
-    .ph-calendar-hour-time { font-size:.72rem; padding-top:.7rem; }
-    .ph-calendar-hour-card { padding:.62rem; }
-    .ph-calendar-hour-head { align-items:flex-start; }
-    .ph-calendar-hour-meta { width:100%; }
-    .ph-calendar-hour-focus { font-size:.86rem; }
+      .ph-calendar-timeline::before { left:4.3rem; }
+    .ph-calendar-hour { grid-template-columns:4.1rem minmax(0,1fr); gap:.4rem; }
+    .ph-calendar-hour-time { font-size:.72rem; padding-top:.4rem; }
+    .ph-calendar-hour-card { padding:.35rem .4rem; }
+    .ph-calendar-hour-head { gap:.24rem; }
+    .ph-calendar-hour-ruler {font-size:.82rem}
+    .ph-calendar-hour-meta {font-size:.68rem}
+    .ph-calendar-hour-focus { order:2; width:100%; font-size:.8rem; }
   }
 
 </style>
@@ -2128,6 +2125,8 @@
 #calendarEventsView .event-fields select {padding-inline:.35rem}
 #celestialResults .relphi-drawer__body {padding-inline-start:1.3rem}
 #celestialConnector :is(button,select,input) {max-width:100%;white-space:normal}
+.event-result {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--relphi-space-2);align-items:start}
+#celestialResults .relphi-button {display:inline-flex;align-items:center;text-decoration:none;justify-content:center}
 #celestialResults summary {flex-wrap:wrap;font-size:.88rem}
 #celestialResults time {font-variant-numeric:tabular-nums;color:var(--relphi-board-muted)}
 #celestialResults .event-rare {background:var(--relphi-board-red-dark);color:var(--relphi-board-surface)}
@@ -2235,13 +2234,8 @@
       <details class="ph-calendar-sky-calendars" id="calendarSkyCalendars">
         <summary><span>Calendars</span><span class="ph-calendar-sky-count" id="calendarSkyCount">0 shown</span></summary>
         <div class="ph-calendar-sky-calendars-body">
-          <div class="ph-calendar-default-sky-control">
-            <label for="calendarPersonalSkySelect">Default</label>
-            <select id="calendarPersonalSkySelect" aria-label="Default saved sky"></select>
-          </div>
-          <div class="ph-calendar-sky-overlay-list" id="calendarSkyOverlayList" aria-label="Saved sky calendar overlays"></div>
-          <p class="ph-calendar-personal-source" id="calendarPersonalSource">Moving-sky events are included automatically. Turn on saved skies to overlay their transits.</p>
-          <p class="ph-tiny ph-calendar-sky-note">Default marks the primary saved sky. Shown calendars are independent and can be combined.</p>
+          <div id="calendarConnectorSlot"></div>
+          <p class="ph-calendar-personal-source" id="calendarPersonalSource"></p>
         </div>
       </details>
       <details class="ph-calendar-display" id="calendarDisplay">
@@ -2482,14 +2476,15 @@
     <h2 class="relphi-heading">Event Look-Up</h2>
     <form class="event-fields" id="celestialQueryForm"><label class="relphi-field">Ask about an aspect or sign entry <input class="relphi-input" id="celestialQuery" placeholder="When was Saturn last in Gemini?"></label> <button class="relphi-button relphi-button--primary" type="submit">Search</button><button type="reset" class="relphi-button">Reset</button></form>
     <fieldset class="relphi-fieldset"><legend>Focus</legend>
-      <div class="event-fields"><label class="relphi-field">Direction <select class="relphi-select" id="celestialDirection"><option value="year">In year</option><option value="last">Previous</option><option value="next">Next</option></select></label><label class="relphi-field">Year <select class="relphi-select" id="celestialYear"><option>2020</option><option>2021</option><option>2022</option><option>2023</option><option>2024</option><option>2025</option><option>2026</option><option selected>2027</option><option>2028</option><option>2029</option><option>2030</option></select></label> <label class="relphi-field">Minimum observed interval <select class="relphi-select" id="celestialRarity"><option value="0">Any</option><option value="1">1 year</option><option value="5">5 years</option><option value="10">10 years</option></select></label></div>
+      <div class="event-fields"><label class="relphi-field">Direction <select class="relphi-select" id="celestialDirection"><option value="year">In year</option><option value="last">Previous</option><option value="next">Next</option></select></label><label class="relphi-field">Year (1800–2300) <input type="number" class="relphi-input" id="celestialYear" value="2027" min="1800" max="2300"></label><label class="relphi-field">Results (1–50) <input class="relphi-input" type="number" id="celestialCount" value="5" min="1" max="50" disabled></label> <label class="relphi-field">Minimum observed interval <select class="relphi-select" id="celestialRarity"><option value="0">Any</option><option value="1">1 year</option><option value="5">5 years</option><option value="10">10 years</option></select></label></div>
       <div class="event-fields"><label class="relphi-field">Placements (any selected pair) <select class="relphi-select" id="celestialPlacements" multiple size="4" aria-label="Placements"></select></label> <label class="relphi-field">Aspect <select class="relphi-select" id="celestialAspect"><option value="">Any</option></select></label> <label class="relphi-field">Sign (both placements) <select class="relphi-select" id="celestialSign"><option value="">Any</option></select></label><label class="relphi-field">House (calendar location, Porphyry) <select class="relphi-select" id="celestialHouse"><option value="">Any</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label></div>
     </fieldset>
     <details class="relphi-drawer relphi-fingerprint" id="eventAdvanced"><summary>Sky Connector &amp; simultaneous conditions</summary>
-      <div class="relphi-drawer__body relphi-stack"><div id="celestialConnector"></div>
+      <div class="relphi-drawer__body relphi-stack"><div id="eventConnectorSlot"><div id="celestialConnector"></div></div>
       <p class="ph-tiny">Every condition must hold at the exact event time. Eclipse peaks use a one-hour window.</p>
       <label class="relphi-field">Angular tolerance (degrees) <input class="relphi-input" id="celestialTolerance" type="number" min="0" max="12" step="0.1" value="1"></label><div id="celestialConditions"></div><button class="relphi-button" id="celestialAddCondition" type="button">Add condition</button></div>
     </details>
+    <div class="relphi-toolbar"><button type="button" class="relphi-button" id="eventLocation">My current location</button><button type="button" class="relphi-button" id="eventStop" hidden>Stop search</button></div>
     <p id="celestialStatus" role="status" class="ph-tiny"></p>
     <div id="celestialResults" class="relphi-stack"></div>
   </section>
@@ -2506,7 +2501,7 @@
       <p><b>Sunrise-to-sunrise frame.</b> The planetary day begins at local sunrise and ends at the next local sunrise.</p>
       <p><b>Bright and dark.</b> Bright hours run from sunrise to sunset. Dark hours run from sunset to the following sunrise.</p>
       <p><b>Location packets.</b> Manual Location Mode pairs a named place with latitude, longitude, and timezone so historical dates and birth times are not mixed with the wrong local frame.</p>
-      <p><b>Planetary calendar.</b> Hour view contains the living heptagram, day ruler, Moon, current placements, and wanderer visibility. Month view shows Astronomy Engine ingresses, stations, conjunctions, lunations, exact major transits to any shown saved-sky calendars, saved alerts, and journal activity at a glance. Default marks the primary saved sky; shown calendars can be combined independently. Tap a date to drill into the sunrise-to-sunrise Day view with its planetary hours and notes.</p>
+      <p><b>Planetary calendar.</b> Hour view contains the living heptagram, day ruler, Moon, current placements, and wanderer visibility. Month view shows Astronomy Engine ingresses, stations, conjunctions, lunations, exact major transits to connected skies, saved alerts, and journal activity at a glance. Use Calendars to connect one or more skies. Expand an hour to read it, add notes or open Sky Chart. Event Look-Up accepts years from 1800 through 2300. Next and Previous count individual passes from now, including retrograde returns. Tap a date to drill into the sunrise-to-sunrise Day view with its planetary hours and notes.</p>
       <p><b>Statements.</b> Each focus statement combines the day ruler as the broad field, the hour ruler as the method, and the ruler's ordinal appearance in the planetary day. The page says “Moon hour,” “Jupiter day,” and so on to keep timing conditions distinct from planets as bodies.</p>
       <p><b>Animated heptagram.</b> The ring keeps the Chaldean order. The hour ruler glows inside the current day. The heptagram advances one day-ruler step per sunrise-to-sunrise day, so the full star is drawn over seven planetary days.</p>
     </details>
@@ -2639,8 +2634,6 @@
     calendarDayView: document.getElementById('calendarDayView'),
     calendarMonthView: document.getElementById('calendarMonthView'),
     calendarMonthGrid: document.getElementById('calendarMonthGrid'),
-    calendarPersonalSkySelect: document.getElementById('calendarPersonalSkySelect'),
-    calendarSkyOverlayList: document.getElementById('calendarSkyOverlayList'),
     calendarSkyCount: document.getElementById('calendarSkyCount'),
     calendarDisplaySummary: document.getElementById('calendarDisplaySummary'),
     calendarDisplayOptions: document.getElementById('calendarDisplayOptions'),
@@ -4132,18 +4125,27 @@
     return rows.reduce(function (count, row) { return count + calendarNotesForHour(frame, row, store).length; }, 0);
   }
 
-  function calendarSkyHref(row) {
-    const skyDateTime = dateInputValueFor(row.start, state.tz) + 'T' + timeInputValueFor(row.start, state.tz);
-    return 'sky-chart.html?' + new URLSearchParams({
-      source:'planetary-hours-calendar',
-      datetime:skyDateTime,
-      lat:String(state.lat),
-      lon:String(state.lon),
-      tz:state.tz || '',
-      loc:state.locationName || '',
-      calc:'1',
-      name:'Planetary Hour ' + row.index + ' · ' + row.ruler.name + ' · ' + skyDateTime.replace('T',' ')
-    }).toString() + '#sky-calc';
+  function calendarSkyHref(instant,label) {
+    const local=window.luxon.DateTime.fromJSDate(instant,{zone:state.tz});
+    const datetime=local.toFormat("yyyy-MM-dd'T'HH:mm:ss");
+    const url=new URL('/sky-chart.html',location.origin);
+    url.search=new URLSearchParams({source:'planetary-hours',datetime,lat:String(state.lat),
+      lon:String(state.lon),tz:state.tz,loc:state.locationName||'',calc:'1',
+      name:label+' · '+datetime.replace('T',' ')});
+    url.hash='sky-calc';
+    return url.href;
+  }
+
+  function exactSkyLink(instant,label) {
+    const link=document.createElement('a');
+    link.href=calendarSkyHref(instant,label);
+    link.className='relphi-button relphi-button--quiet';
+    link.textContent='Sky Chart ↗';
+    link.target='_blank';
+    link.rel='noopener';
+    link.title=label+' · '+instant.toISOString()+' · '+(state.locationName||state.tz);
+    link.setAttribute('aria-label','Open Sky Chart for '+link.title);
+    return link;
   }
 
 
@@ -4390,13 +4392,6 @@
     {angle:180,name:'opposite'}
   ];
 
-  function readStoredJson(key, fallback) {
-    try {
-      const raw = localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : fallback;
-    } catch (error) { return fallback; }
-  }
-
   const calendarDisplayStorageKey = 'relphiPlanetaryCalendarDisplayV1';
   const calendarPlacementReferents = Object.freeze({
     sun:'identity, vitality, and conscious purpose',
@@ -4449,7 +4444,7 @@
   function calendarSourceColor(id) {
     const value = String(id || '');
     if (!value) return '';
-    const records = savedSkyLibrary();
+    const records = visibleCalendarSkyRecords();
     const index = records.findIndex(function (record) { return savedSkyRecordRef(record) === value; });
     if (index >= 0) return calendarSourceColors[index % calendarSourceColors.length];
     let hash = 0;
@@ -4529,90 +4524,12 @@
     }
   }
 
-  const defaultSkyStorageKey = 'relphiDefaultSkyIdV1';
-  const calendarSkyOverlayStorageKey = 'relphiPlanetaryCalendarSkyOverlaysV1';
-
   function savedSkyRecordRef(record) {
     return String(record && (record.id || record.savedSkyId || (record.metadata && record.metadata.savedSkyId)) || '');
   }
 
-  function savedSkyLibrary() {
-    const list = readStoredJson('relphiSkyLibraryV1', []);
-    if (!Array.isArray(list)) return [];
-    let changed = false;
-    list.forEach(function (record, index) {
-      if (!record || savedSkyRecordRef(record)) return;
-      record.id = 'sky-' + Date.now().toString(36) + '-' + index.toString(36) + '-' + Math.random().toString(36).slice(2,8);
-      changed = true;
-    });
-    if (changed) {
-      try { localStorage.setItem('relphiSkyLibraryV1', JSON.stringify(list)); } catch (error) {}
-    }
-    return list.filter(function (record) { return record && record.placements && savedSkyRecordRef(record); });
-  }
-
-  function defaultSkyId() {
-    try { return String(localStorage.getItem(defaultSkyStorageKey) || ''); }
-    catch (error) { return ''; }
-  }
-
-  function setDefaultSkyId(id) {
-    try {
-      if (id) localStorage.setItem(defaultSkyStorageKey, String(id));
-      else localStorage.removeItem(defaultSkyStorageKey);
-    } catch (error) {}
-    personalTransitEventCache.clear();
-  }
-
-  function defaultSkyRecord() {
-    const id = defaultSkyId();
-    if (!id) return null;
-    const record = savedSkyLibrary().find(function (item) { return savedSkyRecordRef(item) === id; }) || null;
-    if (!record) setDefaultSkyId('');
-    return record;
-  }
-
-  function calendarSkyOverlayIds() {
-    const records = savedSkyLibrary();
-    const valid = new Set(records.map(savedSkyRecordRef));
-    let raw = null;
-    try { raw = localStorage.getItem(calendarSkyOverlayStorageKey); } catch (error) {}
-    if (raw == null) {
-      const primary = defaultSkyId();
-      return primary && valid.has(primary) ? [primary] : [];
-    }
-    let ids = [];
-    try {
-      const parsed = JSON.parse(raw);
-      ids = Array.isArray(parsed) ? parsed.map(String) : [];
-    } catch (error) {}
-    const clean = ids.filter(function (id, index) { return valid.has(id) && ids.indexOf(id) === index; });
-    if (clean.length !== ids.length) setCalendarSkyOverlayIds(clean);
-    return clean;
-  }
-
-  function setCalendarSkyOverlayIds(ids) {
-    const records = savedSkyLibrary();
-    const valid = new Set(records.map(savedSkyRecordRef));
-    const clean = (Array.isArray(ids) ? ids : []).map(String).filter(function (id, index, list) {
-      return valid.has(id) && list.indexOf(id) === index;
-    });
-    try { localStorage.setItem(calendarSkyOverlayStorageKey, JSON.stringify(clean)); } catch (error) {}
-    personalTransitEventCache.clear();
-    return clean;
-  }
-
   function visibleCalendarSkyRecords() {
-    const ids = calendarSkyOverlayIds();
-    const byId = new Map(savedSkyLibrary().map(function (record) { return [savedSkyRecordRef(record), record]; }));
-    return ids.map(function (id) { return byId.get(id); }).filter(Boolean);
-  }
-
-  function ensureCalendarSkyShown(id) {
-    const value = String(id || '');
-    if (!value) return;
-    const ids = calendarSkyOverlayIds();
-    if (!ids.includes(value)) setCalendarSkyOverlayIds(ids.concat(value));
+    return window.RelphiSkyConnector.connectedEntries().map(({id,sky})=>({...sky,id}));
   }
 
   function referencePlacementLongitude(item) {
@@ -4760,37 +4677,14 @@
     return referenceSkyTargets(record).map(function (target) { return target.name + ':' + target.longitude.toFixed(5) + ':H' + String(target.house || ''); }).join('|') + '|' + savedSkyRecordRef(record);
   }
 
-  function populateCalendarPersonalSkySelect() {
-    const records = savedSkyLibrary();
-    const selected = defaultSkyId();
-    if (el.calendarPersonalSkySelect) {
-      el.calendarPersonalSkySelect.innerHTML = '<option value="">No default</option>' + records.map(function (record) {
-        const id = savedSkyRecordRef(record);
-        return '<option value="' + htmlText(id) + '">' + htmlText(String(record.name || 'Saved sky')) + '</option>';
-      }).join('');
-      el.calendarPersonalSkySelect.value = records.some(function (record) { return savedSkyRecordRef(record) === selected; }) ? selected : '';
-    }
-    if (el.calendarSkyOverlayList) {
-      const shown = new Set(calendarSkyOverlayIds());
-      el.calendarSkyOverlayList.innerHTML = records.length ? records.map(function (record) {
-        const id = savedSkyRecordRef(record);
-        const name = String(record.name || 'Saved sky');
-        const badge = id === selected ? '<span class="ph-calendar-sky-default-badge">Default</span>' : '';
-        const color = calendarSourceColor(id);
-        return '<label class="ph-calendar-sky-overlay"><input type="checkbox" data-calendar-sky-overlay="' + htmlText(id) + '"' + (shown.has(id) ? ' checked' : '') + '><span class="ph-calendar-sky-color" style="--ph-calendar-source-color:' + color + '" aria-hidden="true"></span><span class="ph-calendar-sky-overlay-name">' + htmlText(name) + '</span>' + badge + '</label>';
-      }).join('') : '<p class="ph-calendar-alert-empty">No saved skies yet.</p>';
-      if (el.calendarSkyCount) el.calendarSkyCount.textContent = 'Moving sky' + (shown.size ? ' + ' + shown.size : '');
-    }
-    if (el.calendarPersonalSource) {
-      const shownRecords = visibleCalendarSkyRecords();
-      const primary = defaultSkyRecord();
-      if (shownRecords.length) {
-        const names = shownRecords.map(function (record) { return String(record.name || 'Saved sky'); });
-        el.calendarPersonalSource.textContent = 'Showing ' + shownRecords.length + ' saved sky' + (shownRecords.length === 1 ? '' : 's') + ': ' + names.join(', ') + (primary ? '. Default: ' + String(primary.name || 'Saved sky') + '.' : '.');
-      } else {
-        el.calendarPersonalSource.textContent = 'No saved-sky calendars are shown.';
-      }
-    }
+  function syncCalendarConnector() {
+    const host=document.getElementById('celestialConnector');
+    const slot=document.getElementById(state.calendarView==='events'?'eventConnectorSlot':'calendarConnectorSlot');
+    if(host.parentElement!==slot)slot.prepend(host);
+    window.RelphiSkyConnector.mount(host);
+    const records=visibleCalendarSkyRecords();
+    el.calendarSkyCount.textContent='Moving sky'+(records.length?' + '+records.length:'');
+    el.calendarPersonalSource.textContent=records.length?'Transits to '+records.map(r=>r.name||'Connected sky').join(', '):'Connect a sky to see its transits alongside moving-sky events.';
   }
 
   function personalAspectError(body, targetLongitude, aspectAngle, date) {
@@ -4802,7 +4696,7 @@
     const targets = referenceSkyTargets(record);
     if (!window.Astronomy || !record || !targets.length) return [];
     const recordId = savedSkyRecordRef(record);
-    const cacheKey = startDate.toISOString() + '|' + endDate.toISOString() + '|' + referenceSkySignature(record);
+    const cacheKey = recordId + '|' + startDate.toISOString() + '|' + endDate.toISOString() + '|' + referenceSkySignature(record);
     if (personalTransitEventCache.has(cacheKey)) return personalTransitEventCache.get(cacheKey);
     const referenceName = String(record.name || 'Saved sky');
     const events = [];
@@ -5084,7 +4978,7 @@
     if (!el.calendarMonthGrid) return;
     const range = calendarMonthRange(base);
     const automatic = automaticPlanetaryMonthEvents(range);
-    populateCalendarPersonalSkySelect();
+    syncCalendarConnector();
     const personal = personalTransitEventsForRange(range.start, range.end);
     const alerts = resolveCalendarAlerts().filter(function (rule) {
       if (!rule.nextAt) return false;
@@ -5195,15 +5089,75 @@
     }else b=phAstronomyLongitude(target.slice(7),date);
     return Math.abs(Math.abs(phSignedAngle(a-b))-celestialAngles[c.Aspect])<=tolerance;
   }
+  const eventYearCache=new Map();
+  const eventPause=()=>new Promise(resolve=>setTimeout(resolve,0));
+  function eventLongitude(body,d){
+    if(body==='North Node'){
+      const t=(+d-946728000000)/3155760000000;
+      return phNormDeg(125.04452-1934.136261*t+.0020708*t*t+t*t*t/450000);
+    }
+    return phAstronomyLongitude(body,d);
+  }
+  async function aspectYear(y,pairs,key){
+    const cacheKey=JSON.stringify([y,pairs]);
+    if(eventYearCache.has(cacheKey))return eventYearCache.get(cacheKey);
+    const start=Date.UTC(y,0,1),end=Date.UTC(y+1,0,1);
+    const angles={...celestialAngles,'bi-quintile':144};
+    const bodies=[...new Set(pairs.flatMap(p=>p.slice(0,2)))];
+    const step=bodies.includes('Moon')?43200000:86400000;
+    const sample=d=>Object.fromEntries(bodies.map(body=>[body,eventLongitude(body,d)]));
+    let left=new Date(start),before=sample(left),tick=performance.now();
+    const rows=[];
+    const paths=pairs.flatMap(([a,b,type])=>{
+      const angle=angles[type];
+      return (angle===0||angle===180?[angle]:[angle,-angle]).map(offset=>({a,b,offset,name:[a,b,type].join(' · ')}));
+    });
+    while(+left<end){
+      const right=new Date(Math.min(+left+step,end)),after=sample(right);
+      for(const {a,b,offset,name} of paths){
+        const x=phSignedAngle(before[a]-before[b]-offset),z=phSignedAngle(after[a]-after[b]-offset);
+        if(x*z>0||z===0||Math.abs(x-z)>90)continue;
+        const d=x===0?left:phAlertBisect(t=>phSignedAngle(eventLongitude(a,t)-eventLongitude(b,t)-offset),left,right,x,z);
+        if(d)rows.push([+d,name,eventLongitude(a,d),eventLongitude(b,d),null,null]);
+      }
+      left=right;before=after;
+      if(performance.now()-tick>35){
+        await eventPause();
+        if(key!==celestialRenderKey)return [];
+        tick=performance.now();
+      }
+    }
+    rows.sort((a,b)=>a[0]-b[0]);
+    if(eventYearCache.size>=12)eventYearCache.delete(eventYearCache.keys().next().value);
+    eventYearCache.set(cacheKey,rows);
+    return rows;
+  }
+  celestialField('eventStop').onclick=()=>{
+    celestialRenderKey=null;
+    celestialField('eventStop').hidden=true;
+    celestialField('celestialStatus').textContent='Search stopped.';
+  };
   async function renderCelestialEvents(){
     const year=Number(document.getElementById('celestialYear').value),minimum=Number(document.getElementById('celestialRarity').value);
     const placements=document.getElementById('celestialPlacements'),aspect=document.getElementById('celestialAspect'),sign=document.getElementById('celestialSign');
     const selected=Array.from(placements.selectedOptions,o=>o.value);
     const direction=celestialField('celestialDirection').value,house=celestialField('celestialHouse').value,conditions=celestialConditions(),tolerance=Number(celestialField('celestialTolerance').value);
-    const key=JSON.stringify([year,minimum,selected,aspect.value,sign.value,direction,house,conditions,tolerance,celestialIngress,state.lat,state.lon]),status=document.getElementById('celestialStatus'),results=document.getElementById('celestialResults');
-    if(celestialRenderKey===key)return;
-    celestialRenderKey=key;
-    status.textContent='Loading indexed events…'; results.replaceChildren();
+    const inYear=direction==='year',limit=inYear?Infinity:Number(celestialField('celestialCount').value);
+    celestialField('celestialYear').disabled=!inYear;
+    celestialField('celestialCount').disabled=inYear;
+    const signature=JSON.stringify([limit,year,minimum,selected,aspect.value,sign.value,direction,house,conditions,tolerance,celestialIngress,state.lat,state.lon,state.tz,state.locationName]),status=document.getElementById('celestialStatus'),results=document.getElementById('celestialResults');
+    if(celestialRenderKey?.signature===signature)return;
+    const key=celestialRenderKey={signature};
+    results.replaceChildren();
+    const stop=celestialField('eventStop');
+    stop.hidden=true;
+    if(inYear&&(!Number.isInteger(year)||year<1800||year>2300)){status.textContent='Enter a year from 1800 through 2300.';return;}
+    if(!inYear&&(!Number.isInteger(limit)||limit<1||limit>50)){status.textContent='Choose 1 to 50 results.';return;}
+    const now=new Date(),first=inYear?year:now.getUTCFullYear(),step=direction==='last'?-1:1;
+    const last=inYear?year:step===1?2300:1800;
+    const locationLabel=' · Sky Chart location · '+(state.locationName||state.tz);
+    stop.hidden=false;
+    status.textContent='Loading events…';
     try{
       if(!celestialData){
         const ref=new URLSearchParams(location.search).get('ref');
@@ -5219,30 +5173,32 @@
         ['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'].forEach((name,i)=>sign.add(new Option(name,String(i))));
       }
       if(celestialIngress){
-        const {body,sign:target}=celestialIngress,now=new Date(),start=new Date(Date.UTC(direction==='last'?now.getUTCFullYear()-40:direction==='next'?now.getUTCFullYear():year,0,1)),end=new Date(Date.UTC(direction==='last'?now.getUTCFullYear()+1:direction==='next'?now.getUTCFullYear()+40:year+1,0,1));
+        const {body,sign:target}=celestialIngress;
         const shown=[];
-        const first=direction==='year'?year:now.getUTCFullYear();
-        for(let y=first;y>=start.getUTCFullYear() && y<end.getUTCFullYear();y+=direction==='last'?-1:1){
+        let through=first;
+        for(let y=first;(last-y)*step>=0;y+=step){
+          through=y;
+          status.textContent='Searching '+y+' · '+shown.length+' entries found';
           const from=new Date(Date.UTC(y,0,1)),until=new Date(Date.UTC(y+1,0,1));
           const index=phSigns.indexOf(target);
-          const entries=[index,index+1].flatMap(i=>phFindRootsInRange(d=>phSignedAngle(phAstronomyLongitude(body,d)-i*30),from,until,18,90)).sort((a,b)=>direction==='last'?b-a:a-b);
+          const entries=[index,index+1].flatMap(i=>phFindRootsInRange(d=>phSignedAngle(phAstronomyLongitude(body,d)-i*30),from,until,body==='Moon'?12:24,90)).sort((a,b)=>direction==='last'?b-a:a-b);
           for(const d of entries){
             if(direction==='last'&&d>now || direction==='next'&&d<now)continue;
             if(Math.floor(phAstronomyLongitude(body,new Date(+d+60000))/30)!==index)continue;
             if(!conditions.every(c=>celestialMatchesCondition(c,d,tolerance)))continue;
             shown.push(d);
-            if(direction!=='year')break;
+            if(shown.length>=limit)break;
           }
-          if(shown.length||direction==='year')break;
+          if(shown.length>=limit||inYear)break;
           await new Promise(resolve=>setTimeout(resolve,0));
           if(key!==celestialRenderKey)return;
         }
-        status.textContent='Sign entries · search range '+start.getUTCFullYear()+'–'+(end.getUTCFullYear()-1)+'; not occupancy end dates.';
-        for(const d of shown){const p=document.createElement('p');p.className='relphi-card';p.textContent=body+' enters '+target+' · '+d.toISOString().slice(0,16).replace('T',' ')+' UTC';results.append(p);}if(!shown.length)results.textContent='No matching entry in searched range.';return;
+        status.textContent=shown.length+' sign '+(shown.length===1?'entry':'entries')+' · '+first+(through===first?'':' → '+through)+' · Includes retrograde re-entries'+locationLabel;
+        for(const d of shown){const p=document.createElement('p');p.className='relphi-card relphi-toolbar';p.textContent=body+' enters '+target+' · '+d.toISOString().slice(0,19).replace('T',' ')+' UTC';p.append(exactSkyLink(d,body+' enters '+target));results.append(p);}if(!shown.length)results.textContent='No matching entry in searched range.';return;
       }
-      let rows=celestialData.filter(r=>{
+      const matches=r=>{
         const [a,b,type]=r[1].split(' · ');
-        return (direction==='last'?r[0]<=Date.now():direction==='next'?r[0]>=Date.now():new Date(r[0]).getUTCFullYear()===year) && (minimum===0 || r[4]!=null&&r[4]>=minimum)
+        return (direction==='last'?r[0]<=+now:direction==='next'?r[0]>=+now:new Date(r[0]).getUTCFullYear()===year) && (minimum===0 || r[4]!=null&&r[4]>=minimum)
           && (!selected.length || (selected.length===1 ? selected.includes(a)||selected.includes(b) : selected.includes(a)&&selected.includes(b)))
           && (!aspect.value || type===aspect.value)
           && (sign.value==='' || [r[2],r[3]].every(v=>Math.floor(((v%360+360)%360)/30)===Number(sign.value)))
@@ -5251,9 +5207,39 @@
             const i=Number(house)-1;return phNormDeg(v-cusps[i])<phNormDeg(cusps[(i+1)%12]-cusps[i]);
           }))
           && conditions.every(c=>celestialMatchesCondition(c,new Date(r[0]),tolerance));
-      });
-      if(direction==='last')rows=rows.slice(-1);if(direction==='next')rows=rows.slice(0,1);
-      status.textContent=rows.length+' exact '+(rows.length===1?'pass':'passes')+' · 2020–2030 · Badges show time since the previous pass. Red marks five years or more.';
+      };
+      const pairs=[...new Set(celestialData.map(r=>r[1]))].map(name=>name.split(' · ')).filter(([a,b,type])=>
+        (!aspect.value||type===aspect.value)&&(!selected.length||(selected.length===1?selected.includes(a)||selected.includes(b):selected.includes(a)&&selected.includes(b))));
+      if(!pairs.length){status.textContent='No indexed pairs match this focus.';return;}
+      const rows=[],prior=new Map(),pending=new Map();
+      let through=first;
+      const accept=r=>{if(matches(r))rows.push(r);};
+      for(let y=first;(last-y)*step>=0;y+=step){
+        through=y;
+        status.textContent='Searching '+y+' · '+rows.length+' passes found';
+        const indexed=y>=2020&&y<=2030;
+        const batch=indexed?celestialData.filter(r=>r[0]>=Date.UTC(y,0,1)&&r[0]<Date.UTC(y+1,0,1)):await aspectYear(y,pairs,key);
+        if(key!==celestialRenderKey)return;
+        for(const source of step<0?batch.slice().reverse():batch){
+          const r=source.slice(),name=r[1];
+          if(step<0){
+            const later=pending.get(name);
+            if(later){later[5]=r[0];later[4]=(later[0]-r[0])/31557600000;accept(later);pending.delete(name);}
+            if(!indexed||r[5]==null){pending.set(name,r);continue;}
+          }else{
+            if(prior.has(name)){r[5]=prior.get(name);r[4]=(r[0]-r[5])/31557600000;}
+            prior.set(name,r[0]);
+          }
+          accept(r);
+        }
+        if(rows.length>=limit||inYear)break;
+        await eventPause();
+        if(key!==celestialRenderKey)return;
+      }
+      for(const r of pending.values())accept(r);
+      rows.sort((a,b)=>step*(a[0]-b[0]));
+      if(rows.length>limit)rows.length=limit;
+      status.textContent=rows.length+' exact '+(rows.length===1?'pass':'passes')+' · '+first+(through===first?'':' → '+through)+' · Red marks gaps of five years or more. Unknown gaps are excluded by interval filters.'+locationLabel;
       let cursor=0;
       const more=document.createElement('button');
       more.type='button';more.className='relphi-button';more.textContent='Show more events';
@@ -5265,7 +5251,7 @@
           item.className='relphi-drawer relphi-fingerprint';
           const time=document.createElement('time'),title=document.createElement('strong'),gap=document.createElement('span');
           time.dateTime=new Date(r[0]).toISOString();
-          time.textContent=time.dateTime.slice(0,16).replace('T',' ')+' UTC';
+          time.textContent=time.dateTime.slice(0,19).replace('T',' ')+' UTC';
           const [a,b,type]=r[1].split(' · ');
           title.textContent=a+' '+type+' '+b;
           gap.className='relphi-badge'+(r[4]>=5?' event-rare':'');
@@ -5274,20 +5260,26 @@
           p.className='relphi-drawer__body';
           const position=v=>(v%30).toFixed(3)+'° '+phSigns[Math.floor(v/30)%12];
           p.textContent=a+' '+position(r[2])+' · '+b+' '+position(r[3])+' · '+(r[5]?'Previous pass '+new Date(r[5]).toISOString().slice(0,10):'No earlier pass in the index.');
-          item.append(summary,p);frag.append(item);
+          item.append(summary,p);
+          const row=document.createElement('div');
+          row.className='event-result';
+          row.append(item,exactSkyLink(new Date(r[0]),title.textContent));
+          frag.append(row);
         }
         cursor+=40;
         if(cursor<rows.length)frag.append(more);
         results.append(frag);
       }
       more.onclick=page;page();
-    }catch(e){celestialLoad=null;celestialRenderKey=null;status.textContent='Event index unavailable. Change a filter to retry.';}
+    }catch(e){if(key===celestialRenderKey){celestialLoad=null;celestialRenderKey=null;stop.hidden=true;status.textContent='Search interrupted. '+e.message;}}finally{if(key===celestialRenderKey)stop.hidden=true;}
   }
+  celestialField('celestialCount').addEventListener('change',renderCelestialEvents);
   document.getElementById('celestialYear').addEventListener('change',renderCelestialEvents);
   document.getElementById('celestialRarity').addEventListener('change',renderCelestialEvents);
   ['celestialPlacements','celestialAspect','celestialSign','celestialDirection','celestialHouse','celestialTolerance'].forEach(id=>celestialField(id).addEventListener('change',()=>{if(['celestialPlacements','celestialAspect','celestialSign','celestialHouse','celestialRarity'].includes(id))celestialIngress=null;renderCelestialEvents();}));
   window.addEventListener('relphi:sky-context-change',()=>{
-    window.RelphiSkyConnector.mount(celestialField('celestialConnector'));
+    personalTransitEventCache.clear();
+    syncCalendarConnector();
     for(const row of celestialField('celestialConditions').children){
       const f=row.querySelector('select[name="Target"]'),value=f.value;
       f.replaceChildren();
@@ -5296,21 +5288,29 @@
       if(!Array.from(f.options).some(o=>o.value===value))f.add(new Option('Disconnected placement',value));
       f.value=value;
     }
-    celestialRenderKey=null;if(state.calendarView==='events')renderCelestialEvents();
+    celestialRenderKey=null;
+    if(state.calendarView==='events')renderCelestialEvents();else rebuild();
   });
-  window.RelphiSkyConnector?.mount(celestialField('celestialConnector'));
+
   celestialField('celestialAddCondition').onclick=()=>{celestialAddCondition();renderCelestialEvents();};
   celestialField('celestialQueryForm').addEventListener('reset',()=>{
     celestialIngress=null;
     for(const f of celestialField('calendarEventsView').querySelectorAll('fieldset select'))for(const o of f.options)o.selected=o.defaultSelected;
     celestialField('celestialConditions').replaceChildren();
+    celestialField('celestialYear').value='2027';celestialField('celestialCount').value='5';
     celestialField('celestialTolerance').value='1';
     celestialRenderKey=null;renderCelestialEvents();
   });
   celestialField('celestialQueryForm').addEventListener('submit',async e=>{
-    e.preventDefault();await renderCelestialEvents();
+    e.preventDefault();
+    if(!celestialData){await renderCelestialEvents();if(!celestialData)return;}
     const q=celestialField('celestialQuery').value.toLowerCase(),body=celestialBodies.find(x=>q.includes(x.toLowerCase())),sign=phSigns.find(x=>q.includes(x.toLowerCase()));
-    const requestedYear=q.match(/\b(?:202\d|2030)\b/);
+    const requestedYear=q.match(/\b\d{4}\b/);
+    const count=q.match(/\b(?:next|previous|last)\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|several)\b/);
+    if(count){
+      const words={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,several:5};
+      celestialField('celestialCount').value=words[count[1]]??Number(count[1]);
+    }
     if(requestedYear)celestialField('celestialYear').value=requestedYear[0];
     const direction=/last|previous/.test(q)?'last':/next/.test(q)?'next':'year';
     celestialField('celestialDirection').value=direction;
@@ -5321,8 +5321,8 @@
       celestialField('celestialHouse').value='';
       celestialField('celestialRarity').value='0';
       celestialIngress={body,sign};renderCelestialEvents();return;}
-    const type=Object.keys(celestialAngles).sort((a,b)=>b.length-a.length).find(x=>q.includes(x));
-    if(!type){celestialField('celestialStatus').textContent='Search not recognized. Use Focus controls.';return;}
+    const type=Array.from(celestialField('celestialAspect').options,o=>o.value).filter(Boolean).sort((a,b)=>b.length-a.length).find(x=>q.includes(x));
+    if(!type){celestialRenderKey=null;celestialField('eventStop').hidden=true;celestialField('celestialResults').replaceChildren();celestialField('celestialStatus').textContent='Search not recognized. Use Focus controls.';return;}
     celestialIngress=null;celestialField('celestialAspect').value=type;
     const names=/classical/.test(q)?['Mercury','Venus','Mars','Jupiter','Saturn']:celestialBodies.filter(x=>q.includes(x.toLowerCase()));
     for(const o of celestialField('celestialPlacements').options)o.selected=names.includes(o.value);
@@ -5333,6 +5333,7 @@
   });
   function syncCalendarView(base, day, frame) {
     const view = state.calendarView;
+    if(view!=='events'&&!celestialField('eventStop').hidden)celestialField('eventStop').click();
     const month = view === 'month';
     const hour = view === 'hour';
     [[el.calendarMonthView,el.calendarMonthViewButton,'month'],
@@ -5354,7 +5355,7 @@
       const range = calendarMonthRange(base);
       const monthLabel = new Date(range.start).toLocaleDateString('en-US',{timeZone:state.tz,month:'long',year:'numeric'});
       if (el.calendarDayTitle) el.calendarDayTitle.textContent = monthLabel;
-      if (el.calendarFrameNote) el.calendarFrameNote.textContent = 'Selected planetary events, shown saved-sky calendars, and journal activity at a glance.';
+      if (el.calendarFrameNote) el.calendarFrameNote.textContent = 'Selected planetary events, connected skies, and journal activity at a glance.';
       if (el.calendarPrevDay) el.calendarPrevDay.setAttribute('aria-label','Previous month');
       if (el.calendarNextDay) el.calendarNextDay.setAttribute('aria-label','Next month');
       renderCalendarMonth(base);
@@ -5606,6 +5607,7 @@
     const store = loadCalendarNotes();
     const audioRecords = calendarAudioRecords();
     const display = calendarDisplayState();
+    const expanded=new Set(Array.from(el.calendarTimeline.querySelectorAll('.ph-calendar-hour-card[open]'),d=>d.parentElement.dataset.hourKey));
     el.calendarTimeline.innerHTML = rows.map(function (r, i) {
       const notes = calendarNotesForHour(frame, r, store);
       const hourKey = calendarHourKey(frame, r);
@@ -5636,25 +5638,26 @@
       }).join('');
       return '<article class="' + classes.join(' ') + '" id="ph-hour-row-' + r.index + '" data-hour-index="' + r.index + '" data-hour-key="' + htmlText(hourKey) + '">' +
         '<div class="ph-calendar-hour-time"><span>' + htmlText(fmtHM(r.start)) + '</span><span>' + htmlText(fmtHM(r.end)) + '</span></div>' +
-        '<div class="ph-calendar-hour-card">' +
-          '<div class="ph-calendar-hour-head">' +
-            '<div class="ph-calendar-hour-ruler">' + canonicalPlanetGlyphMarkup(r.ruler.key, r.ruler.name) + '<span>' + htmlText(r.ruler.name) + ' hour</span></div>' +
-            '<div class="ph-calendar-hour-meta"><span class="ph-calendar-hour-number">Hour ' + r.index + '</span><span class="ph-badge ' + (r.isBright ? 'bright' : 'dark') + '">' + (r.isBright ? 'Bright' : 'Dark') + '</span></div>' +
-          '</div>' +
-          (hourEventMarkup ? '<div class="ph-calendar-hour-events">' + hourEventMarkup + '</div>' : '') +
-          '<div class="ph-calendar-hour-focus">' + htmlText(contextFocus(byKey[dayKey], r.ruler)) + '</div>' +
-          '<details class="ph-calendar-hour-reading"><summary>Hour reading</summary><div>' + fullContextStatement(byKey[dayKey], r, rows) + '</div></details>' +
+        '<details class="ph-calendar-hour-card"' + (expanded.has(hourKey)||state.calendarEditingHourKey===hourKey?' open':'') + '>' +
+          '<summary class="ph-calendar-hour-head">' +
+            '<span class="ph-calendar-hour-ruler">' + canonicalPlanetGlyphMarkup(r.ruler.key, r.ruler.name) + '<span>' + htmlText(r.ruler.name) + ' hour</span></span>' +
+            '<span class="ph-calendar-hour-focus">' + htmlText(contextFocus(byKey[dayKey], r.ruler)) + '</span>' +
+            (noteMarkup||audioMarkup?'<span class="ph-calendar-note-count">Journal • '+(notes.length+(audioMarkup.match(/<article/g)||[]).length)+'</span>':'') +
+            '<span class="ph-calendar-hour-meta"><span class="ph-calendar-hour-number">Hour ' + r.index + '</span><span class="ph-badge ' + (r.isBright ? 'bright' : 'dark') + '">' + (r.isBright ? 'Bright' : 'Dark') + '</span></span>' +
+          '</summary>' +
+          '<div class="ph-calendar-hour-reading"><div>' + fullContextStatement(byKey[dayKey], r, rows) + '</div></div>' +
           ((noteMarkup || audioMarkup) ? '<div class="ph-calendar-notes">' + noteMarkup + audioMarkup + '</div>' : '') +
           '<div class="ph-calendar-hour-actions">' +
             '<button type="button" data-calendar-note-add="' + htmlText(hourKey) + '">' + (notes.length ? 'Add another note' : 'Add note') + '</button>' +
-            '<a href="' + htmlText(calendarSkyHref(r)) + '">Sky at hour start</a>' +
+            '<a href="' + htmlText(calendarSkyHref(r.start,'Planetary Hour '+r.index+' · '+r.ruler.name)) + '">Sky at hour start</a>' +
             '<span class="ph-calendar-note-count">' + (notes.length ? notes.length + ' note' + (notes.length === 1 ? '' : 's') : 'No notes') + '</span>' +
           '</div>' +
           '<div class="ph-calendar-note-editor">' +
             '<textarea data-calendar-note-draft="' + htmlText(hourKey) + '" placeholder="What happened during this ' + htmlText(r.ruler.name) + ' hour?">' + htmlText(draft) + '</textarea>' +
             '<div class="ph-calendar-note-actions"><button type="button" data-calendar-note-cancel="' + htmlText(hourKey) + '">Cancel</button><button class="ph-calendar-note-save" type="button" data-calendar-note-save="' + htmlText(hourKey) + '">Save note</button></div>' +
           '</div>' +
-        '</div>' +
+        '</details>' +
+        (hourEventMarkup ? '<div class="ph-calendar-hour-events">' + hourEventMarkup + '</div>' : '') +
       '</article>';
     }).join('');
     updateCalendarNoteSummary(frame, rows);
@@ -5700,21 +5703,7 @@
     const moment = resolveHourMoment(frame, rows, idx);
     const skyMoment = moment.selectedNow;
     const dateKeyForLedger = dateInputValueFor(skyMoment, state.tz);
-    const skyDateTime = dateKeyForLedger + 'T' + timeInputValueFor(skyMoment, state.tz);
-    if (el.phCurrentWheelCard) {
-      const skyParams = new URLSearchParams({
-        source: 'planetary-hours',
-        datetime: skyDateTime,
-        lat: String(state.lat),
-        lon: String(state.lon),
-        tz: state.tz || '',
-        loc: state.locationName || '',
-        calc: '1',
-        name: 'Planetary Hours ' + skyDateTime.replace('T', ' ')
-      });
-      const skyChartHref = 'sky-chart.html?' + skyParams.toString() + '#sky-calc';
-      el.phCurrentWheelCard.href = skyChartHref;
-    }
+    if (el.phCurrentWheelCard) el.phCurrentWheelCard.href=calendarSkyHref(skyMoment,'Planetary Hours');
     if (el.topHourRuler && cur) el.topHourRuler.innerHTML = pillFor(cur.ruler, cur.ruler.name + ' hour');
     if (el.topHourTime && cur) el.topHourTime.textContent = fmtHM(cur.start) + '–' + fmtHM(cur.end) + ' • ' + (cur.isBright ? 'Bright' : 'Dark') + ' hour ' + cur.index;
     if (el.topHourFocus && cur) el.topHourFocus.textContent = contextFocus(day, cur.ruler);
@@ -5724,7 +5713,7 @@
     if (el.prevDayCue) el.prevDayCue.textContent = '← Day';
     if (el.nextDayCue) el.nextDayCue.textContent = 'Day →';
     renderMoonFrame(frame.localNow, state.lat, state.lon);
-    populateCalendarPersonalSkySelect();
+    syncCalendarConnector();
     fireDueCalendarAlerts();
     renderCalendarEvents(frame);
     renderWandererGrid(frame);
@@ -5773,11 +5762,23 @@
   }
 
   function bindEvents() {
-    el.useGeo.addEventListener('click', function () {
+    function usePosition(event) {
+      const button=event.currentTarget;
+      if(button===el.useGeo){
       state.useSystem = true;
       el.useSystem.checked = true;
       state.now = new Date();
-      if (!navigator.geolocation) { smallEcho('Geolocation is unavailable.'); rebuild(); return; }
+      }
+      const label=button.textContent;
+      const finish=()=>{button.disabled=false;button.textContent=label;};
+      const failure=()=>{
+        finish();
+        const message='Location unavailable. Set coordinates in Where & When.';
+        if(button.id==='eventLocation')celestialField('celestialStatus').textContent=message;
+        else smallEcho(message);
+      };
+      if(!navigator.geolocation)return failure();
+      button.disabled=true;button.textContent='Requesting location…';
       navigator.geolocation.getCurrentPosition(function (pos) {
         state.lat = pos.coords.latitude;
         state.lon = pos.coords.longitude;
@@ -5788,32 +5789,11 @@
         el.lon.value = state.lon.toFixed(4);
         el.locationSearch.value = '';
         el.locationNote.textContent = 'Current location selected; timezone set from this browser.';
+        finish();
         rebuild();
-      }, function () { smallEcho('Geolocation failed.'); });
-    });
-    if (el.useCurrentLocation) el.useCurrentLocation.addEventListener('click', function () {
-      if (!navigator.geolocation) { smallEcho('Geolocation is unavailable.'); return; }
-      el.useCurrentLocation.disabled = true;
-      el.useCurrentLocation.textContent = 'Requesting location…';
-      navigator.geolocation.getCurrentPosition(function (pos) {
-        state.lat = pos.coords.latitude;
-        state.lon = pos.coords.longitude;
-        state.locationName = 'Current browser location';
-        const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-        if (browserTz) { state.tz = browserTz; el.tzSelect.value = state.tz; }
-        el.lat.value = state.lat.toFixed(4);
-        el.lon.value = state.lon.toFixed(4);
-        el.locationSearch.value = '';
-        el.locationNote.textContent = 'Current location selected; timezone set from this browser.';
-        el.useCurrentLocation.disabled = false;
-        el.useCurrentLocation.textContent = 'My current location';
-        rebuild();
-      }, function () {
-        el.useCurrentLocation.disabled = false;
-        el.useCurrentLocation.textContent = 'My current location';
-        smallEcho('Geolocation failed.');
-      });
-    });
+      },failure,{timeout:15000});
+    }
+    for(const button of [el.useGeo,el.useCurrentLocation,celestialField('eventLocation')])button.addEventListener('click',usePosition);
     el.setLatLon.addEventListener('click', function () { state.locationName = 'Manual coordinates'; el.locationNote.textContent = 'Manual coordinates are active. Keep timezone paired with the intended place.'; rebuild(); });
     el.applyLocation.addEventListener('click', function () { applyLocationPreset(matchLocation(el.locationSearch.value)); });
     el.locationSearch.addEventListener('change', function () { const loc = matchLocation(el.locationSearch.value); if (loc) applyLocationPreset(loc); });
@@ -6046,21 +6026,6 @@
       setCalendarDisplayState(next);
       if (input.matches('[data-calendar-event-type]') || state.calendarView === 'month' && input === el.calendarDisplayReferents) rebuild();
     });
-    if (el.calendarPersonalSkySelect) el.calendarPersonalSkySelect.addEventListener('change', function () {
-      const id = el.calendarPersonalSkySelect.value;
-      setDefaultSkyId(id);
-      if (id) ensureCalendarSkyShown(id);
-      rebuild();
-    });
-    if (el.calendarSkyOverlayList) el.calendarSkyOverlayList.addEventListener('change', function (event) {
-      const input = event.target.closest('[data-calendar-sky-overlay]');
-      if (!input) return;
-      const id = String(input.dataset.calendarSkyOverlay || '');
-      const ids = calendarSkyOverlayIds().filter(function (value) { return value !== id; });
-      if (input.checked && id) ids.push(id);
-      setCalendarSkyOverlayIds(ids);
-      rebuild();
-    });
     [[el.calendarMonthViewButton,'month'],[el.calendarDayViewButton,'day'],[el.calendarHourViewButton,'hour'],[el.calendarEventsViewButton,'events']].forEach(function (entry) {
       if (entry[0]) entry[0].addEventListener('click', function () { if (state.calendarView !== entry[1]) { state.calendarView = entry[1]; rebuild(); } });
     });
@@ -6114,10 +6079,6 @@
         syncCalendarDisplayState();
         rebuild();
         return;
-      }
-      if (event.key === defaultSkyStorageKey || event.key === calendarSkyOverlayStorageKey || event.key === 'relphiSkyLibraryV1') {
-        personalTransitEventCache.clear();
-        rebuild();
       }
     });
     window.addEventListener('resize', rebuild);
