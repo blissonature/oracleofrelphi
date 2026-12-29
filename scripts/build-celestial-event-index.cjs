@@ -1,31 +1,50 @@
-// Offline exact-pass seed generator. Run: node scripts/build-celestial-event-index.cjs
+// Offline collective event index. Run node scripts/build-celestial-event-index.cjs [start ISO] [end ISO]
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
-const root=path.resolve(__dirname,'..');
-const vendor=fs.readFileSync(path.join(root,'vendor/astronomy-engine/astronomy.browser.min.js'),'utf8');
-const sky=fs.readFileSync(path.join(root,'relphi-sky-calculation-v1.js'),'utf8');
+const root=path.resolve(__dirname,'..'),day=86400000;
+const files=['vendor/astronomy-engine/astronomy.browser.min.js','relphi-sky-calculation-v1.js','sky-chart-extra-points-v3.js','sky-chart-harmonic-orb-v1.js'];
+const sources=Object.fromEntries(files.map(p=>[p,fs.readFileSync(path.join(root,p),'utf8')]));
 const moduleBox={exports:{}};
-vm.runInNewContext(vendor,{module:moduleBox,exports:moduleBox.exports});
-const window={Astronomy:moduleBox.exports};
-vm.runInNewContext(sky,{window,Date});
-const L=window.RelphiSkyCalculation.astronomyLongitude;
-const day=86400000,start=Date.parse('1000-01-01T00:00:00Z'),end=Date.parse('2100-01-01T00:00:00Z');
-function scan(stepDays){
- const f=t=>((L('Saturn',new Date(t))-L('Neptune',new Date(t))+540)%360)-180;
- let a=start,p=f(a),rows=[];
- while(a<end){
-  const b=Math.min(end,a+stepDays*day),q=f(b);
-  if(p*q<0&&Math.abs(p-q)<180){
-   let lo=a,hi=b,fl=p;
-   while(hi-lo>1000){const mid=(lo+hi)/2,z=f(mid);if(z*fl>0)lo=mid;else hi=mid;}
-   const date=new Date((lo+hi)/2);
-   rows.push({date:date.toISOString(),longitude:L('Saturn',date)});
-  }
-  a=b;p=q;
- }
- return rows;
+vm.runInNewContext(sources[files[0]],{module:moduleBox,exports:moduleBox.exports});
+const window={Astronomy:moduleBox.exports,addEventListener(){}};
+const context=vm.createContext({window,Date,location:{pathname:'/offline'},document:{addEventListener(){}}});
+for(const p of files.slice(1))vm.runInContext(sources[p],context);
+const sky=window.RelphiSkyCalculation, harmonic=window.RelphiHarmonicOrb;
+const bodies=Object.keys(window.Astronomy.Body).filter(b=>['Sun','Moon','Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune','Pluto'].includes(b));
+bodies.push('North Node'); // South Node is the complementary axis, not a second independent event.
+const start=Date.parse(process.argv[2]||'1000-01-01T00:00:00Z'),end=Date.parse(process.argv[3]||'2100-01-01T00:00:00Z');
+if(!Number.isFinite(start)||!Number.isFinite(end)||start>=end)throw Error('Invalid coverage');
+const norm=x=>((x%360)+360)%360,delta=(a,b)=>sky.zodiacSignedDelta(a,b);
+function longitude(body,t){
+ const date=new Date(t);
+ if(body!=='North Node')return sky.astronomyLongitude(body,date);
+ const record={placements:{Sun:{longitude:0}},calcProfile:{dateISO:date.toISOString(),timeUnknown:true}};
+ window.RelphiSkyExtraPoints.enrich(record,{reading:true});
+ return record.placements['North Node'].longitude;
 }
-const rows=scan(5),check=scan(10);
-if(rows.length!==check.length||rows.some((r,i)=>Math.abs(Date.parse(r.date)-Date.parse(check[i].date))>2000))throw Error('Sampling convergence failed');
+const targets=harmonic.aspects.flatMap(a=>a.angle===0||a.angle===180?[{angle:a.angle,id:a.id}]:[{angle:a.angle,id:a.id},{angle:360-a.angle,id:a.id}]).sort((a,b)=>a.angle-b.angle);
+const pairs=bodies.flatMap((a,i)=>bodies.slice(i+1).map(b=>({a,b,id:[a,b].map(x=>x.toLowerCase().replaceAll(' ','-')).join('--')})));
 const hash=s=>crypto.createHash('sha1').update('blob '+Buffer.byteLength(s)+'\0').update(s).digest('hex');
-const index={schemaVersion:1,coverage:{start:new Date(start).toISOString(),end:new Date(end).toISOString(),status:'sampled-crossings-only',stepDays:5,comparisonStepDays:10},sources:{astronomyEngineBlob:hash(vendor),skyCalculationBlob:hash(sky)},definitions:[{id:'saturn-neptune-conjunction',bodies:['Saturn','Neptune'],aspect:'conjunction',coordinate:'apparent geocentric tropical longitude',kind:'exact-pass',occurrences:rows}]};
-const dest=path.join(root,'data','celestial-event-index-v1.json');fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,JSON.stringify(index,null,2)+'\n');
+const out=path.join(root,'data','celestial-events');fs.mkdirSync(out,{recursive:true});
+const manifest={schemaVersion:2,coverage:{start:new Date(start).toISOString(),end:new Date(end).toISOString(),status:'sampled-crossings-only',limitations:['Tangencies and multiple crossings within a sampling interval may be missed','Exact passes are not activation episodes','No claims outside coverage']},sources:Object.fromEntries(files.map(p=>[p,hash(sources[p])])),coordinate:'apparent geocentric tropical longitude; mean North Node',bodies,aspects:harmonic.aspects.map(({id,angle,harmonic})=>({id,angle,harmonic})),pairs:[]};
+for(const pair of pairs){
+ const {a,b,id}=pair,step=(a==='Moon'||b==='Moon'?0.25:1)*day;
+ const phase=t=>norm(longitude(b,t)-longitude(a,t));
+ const rows=[];let lo=start,p=phase(lo);
+ while(lo<end){
+  const hi=Math.min(end,lo+step),q=phase(hi),move=delta(p,q);
+  for(const target of targets){
+   const offset=delta(p,target.angle);
+   if(!((move>0&&offset>0&&offset<=move)||(move<0&&offset<0&&offset>=move)))continue;
+   let l=lo,h=hi;
+   while(h-l>1000){const mid=(l+h)/2,z=delta(p,phase(mid));if(move>0?z<offset:z>offset)l=mid;else h=mid;}
+   const t=Math.round((l+h)/2);
+   rows.push([t,target.id,longitude(a,t),longitude(b,t)]);
+  }
+  lo=hi;p=q;
+ }
+ rows.sort((x,y)=>x[0]-y[0]);
+ const shard={pair:[a,b],columns:['unixMilliseconds','aspect','longitudeA','longitudeB'],stepDays:step/day,occurrences:rows};
+ const file=id+'.json';fs.writeFileSync(path.join(out,file),JSON.stringify(shard)+'\n');
+ manifest.pairs.push({id,file,count:rows.length,stepDays:step/day});
+}
+fs.writeFileSync(path.join(out,'manifest.json'),JSON.stringify(manifest,null,2)+'\n');
