@@ -1,6 +1,32 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import path from 'node:path';
+async function assertInscribedPlanets(page,selector,count){
+  await page.waitForFunction(({selector,count})=>document.querySelectorAll(selector+' .relphi-glyph-bubble [data-static-master]').length===count,{selector,count});
+  const checks=await page.locator(selector).evaluateAll(async hosts=>{
+    const masters=new Map();
+    const signature=svg=>Array.from(svg.querySelectorAll('path,circle,ellipse,line,polygon,polyline'),e=>[e.tagName,...['d','points','cx','cy','r','rx','ry','x1','x2','y1','y2','stroke-width'].map(a=>e.getAttribute(a))]);
+    for(const host of hosts){
+      const key=host.dataset.planetDisk;
+      if(!masters.has(key)){
+        const asset=window.RelphiGlyphRegistry.get(key).asset;
+        const xml=await (await fetch(asset)).text();
+        masters.set(key,signature(new DOMParser().parseFromString(xml,'image/svg+xml')));
+      }
+      const disk=host.querySelector('.relphi-glyph-bubble');
+      const art=disk.querySelector('[data-static-master]');
+      const actual=signature(art);
+      if(!actual.length||disk.dataset.glyphId!==key||JSON.stringify(actual)!==JSON.stringify(masters.get(key)))return key;
+      const inverted=host.closest('.is-hour-ruler');
+      const circle=disk.querySelector(':scope > circle');
+      const ink=inverted?circle.getAttribute('stroke'):'#ffffff';
+      if(circle.getAttribute('fill')!==(inverted?'#ffffff':circle.getAttribute('stroke')))return key;
+      if([...art.querySelectorAll('[stroke]:not([stroke="none"])')].some(e=>e.getAttribute('stroke')!==ink))return key;
+    }
+    return masters.size;
+  });
+  assert.equal(checks,7);
+}
 const assertSolidUniform=async locator=>{
  const strokes=await locator.evaluate(svg=>Array.from(svg.querySelectorAll('line'),e=>{const s=getComputedStyle(e);return {stroke:s.stroke,width:s.strokeWidth,dash:s.strokeDasharray,filter:s.filter}}));
  assert.ok(strokes.length>=21);
@@ -87,6 +113,7 @@ try {
   assert.equal(await page.locator('#calendarPrevDay').isVisible(),false);
   assert.equal(await station.locator('#heptagramSvg').count(),1);
   assert.ok(await station.locator('#heptagramSvg line').count()>0);
+  await assertInscribedPlanets(page,'#heptagramSvg [data-planet-disk]',7);
   await assertSolidUniform(station.locator('#heptagramSvg')); await assertSolarTimeline(page);
   assert.ok(await station.locator('#wandererGrid').innerText().then(t=>t.length>20));
   assert.ok(await station.locator('#moonDisc').innerHTML().then(t=>t.length>20));
@@ -114,6 +141,7 @@ try {
   assert.equal(await page.locator('#heptagramHour').inputValue(),'8.5');
   await day.click();
   console.log('PASS exclusive Month/Day/Hour views, shared Where and When, existing heptagram navigation, responsive station',width);
+  await assertInscribedPlanets(page,'#planetaryDayTimeline [data-planet-disk]',24);
   const row=section.locator('.ph-calendar-hour').first();
   assert.equal(await row.locator('.ph-calendar-hour-reading').isVisible(),false);
   await row.locator('.ph-calendar-hour-card > summary').click();
