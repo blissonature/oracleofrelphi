@@ -5,22 +5,19 @@ function link(label,params){const active=params.collection==='tarot'?showTarot:p
 function glyph(n,size=28){return C.symbolGlyph(n,size)}
 const categoryCopy={tarot:'Cards and archetypes',planet:'What is at work?',sign:'How is it expressed?',element:'Feelings, passions, thoughts, resources',modality:'Modes of expression',house:'What area of life?',aspect:'How do things relate?',hebrew:'Letters and paths',decan:'Ten-degree divisions'};
 const chevron='<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m4 6 4 4 4-4"/></svg>';
-function tileGlyph(n){
- if(n.group==='tarot')return C.tarotThumb(n,25,43);
- return glyph(n,30);
+function collectionItems(group,list){
+ if(group==='tarot')return list.length?'<div class="book-tarot-gallery">'+list.map(n=>'<a href="'+e(C.href(n.id))+'" aria-label="'+e(n.name)+'" class="book-symbol-tile book-tarot-tile">'+C.tarotThumb(n,86,148)+'<span class="book-activation-slot" data-book-card="'+e(n.key)+'"></span></a>').join('')+'</div>':'';
+ return list.map(n=>{
+ const description=n.group==='planet'?cap(V.planetShort[n.key]||V.placement[n.key]):n.summary;
+ const card=n.group==='decan'?C.related(n.id).find(r=>r.id.startsWith('tarot:'))?.id.slice(6):'';
+ return '<a href="'+e(C.href(n.id))+'" aria-label="'+e(n.name)+'" class="book-symbol-tile"><span class="relphi-building-symbol">'+glyph(n,30)+'</span><span class="relphi-building-copy"><strong class="relphi-building-value">'+e(n.name)+'</strong>'+(description?'<small>'+e(description)+'</small>':'')+'</span>'+(card?'<span class="book-activation-slot" data-book-card="'+e(card)+'"></span>':'')+'</a>';
+ }).join('');
 }
-function cardFor(n){return n.group==='tarot'?n.key:n.group==='decan'?C.related(n.id).find(r=>r.id.startsWith('tarot:'))?.id.slice(6):''}
-function items(list,{artOnly=false}={}){return list.map(n=>{
- if(artOnly&&n.group==='tarot')return '<a href="'+e(C.href(n.id))+'" aria-label="'+e(n.name)+'" class="book-symbol-tile book-tarot-tile">'+C.tarotThumb(n,86,148)+'<span class="book-activation-slot" data-book-card="'+e(n.key)+'"></span></a>';
- const description=n.group==='planet'?cap(V.planetShort[n.key]||V.placement[n.key]):n.group==='tarot'?'':n.summary;
- const card=cardFor(n);
- return '<a href="'+e(C.href(n.id))+'" aria-label="'+e(n.name)+'" class="book-symbol-tile"><span class="relphi-building-symbol">'+tileGlyph(n)+'</span><span class="relphi-building-copy"><strong class="relphi-building-value">'+e(n.name)+'</strong>'+(description?'<small>'+e(description)+'</small>':'')+'</span>'+(card?'<span class="book-activation-slot" data-book-card="'+e(card)+'"></span>':'')+'</a>';
-}).join('')}
 function browserMarkup(found,scope,query){
  const cats=Object.entries(C.groups).map(([k,v],i)=>'<a class="relphi-building-tile" style="--building-col:'+((i%2)+1)+';--building-row:'+(Math.floor(i/2)+1)+'" href="'+e(C.bookHref({collection:k,...query&&{q:query}}))+'" '+(scope===k?'aria-current="page"':'')+'><span class="relphi-building-category-copy"><strong>'+e(v)+'</strong><small>'+e(categoryCopy[k])+'</small></span><span aria-hidden="true"></span>'+chevron+'</a>').join('');
  if(!scope&&!query)return '<div class="book-index relphi-building-grid book-index--collections">'+cats+'</div>';
- const palette=scope?items(found,{artOnly:scope==='tarot'}):C.grouped(found).map(g=>'<h3 class="book-palette-heading">'+e(g.label)+'</h3>'+items(g.items)).join('');
- return '<div class="book-index relphi-building-grid'+(scope||query?' book-index--focused':'')+'">'+cats+'<section class="book-symbol-list relphi-building-palette'+(scope==='tarot'?' book-tarot-palette':'')+'" aria-label="'+e(scope?C.groups[scope]:'All symbols')+'">'+(palette||'<p class="book-palette-empty">No matching symbols.</p>')+'</section></div>';
+ const palette=scope?collectionItems(scope,found):C.grouped(found).map(g=>'<h3 class="book-palette-heading">'+e(g.label)+'</h3>'+collectionItems(g.group,g.items)).join('');
+ return '<div class="book-index relphi-building-grid'+(scope||query?' book-index--focused':'')+'">'+cats+'<section class="book-symbol-list relphi-building-palette'+(scope==='tarot'?' book-tarot-palette':scope?'':' book-mixed-palette')+'" aria-label="'+e(scope?C.groups[scope]:'All symbols')+'">'+(palette||'<p class="book-palette-empty">No matching symbols.</p>')+'</section></div>';
 }
 // Full entries reuse the shared reference sources rather than a parallel symbol database.
 const R=window.RELPHI_SYMBOLIC_REFERENCE,L=window.RELPHI_LOCKED_INTERPRETATIONS?.ingredient_definitions||{},V=window.RelphiPlacementVocab;
@@ -66,14 +63,19 @@ selector.innerHTML='<option value="">All collections</option>'+Object.entries(C.
 selector.value=scope;
 selector.addEventListener('change',()=>{location.href=C.bookHref({...selector.value&&{collection:selector.value},...q&&{q}})});
 const searchForm=root.querySelector('#bookSearch'),searchInput=root.querySelector('#oracleCommand'),clearButton=searchForm.querySelector('[data-clear-search-terms]');
-if(!showTarot){
- searchInput.value=q||'';
- const updateClear=()=>{clearButton.disabled=!searchInput.value.trim()&&!q};
- updateClear();
- searchInput.addEventListener('input',updateClear);
- searchForm.addEventListener('submit',event=>{event.preventDefault();const val=searchInput.value.trim();location.href=C.bookHref({...scope&&{collection:scope},...val&&{q:val}})});
- clearButton.addEventListener('click',()=>{if(q){location.href=C.bookHref(scope?{collection:scope}:{});return}searchInput.value='';updateClear();searchInput.focus()});
-}
+const bridge=window.RelphiTarotLedgerBridge;
+if(!showTarot)searchInput.value=q||'';
+const updateClear=()=>{clearButton.disabled=!searchInput.value.trim()&&!q};
+const submit=value=>{
+ const val=String(value||'').trim();
+ if(showTarot){bridge.runSearch(val);return}
+ location.href=C.bookHref(bridge.isCommandSearch(val)?{command:val}:{...scope&&{collection:scope},...val&&{q:val}});
+};
+updateClear();
+searchInput.addEventListener('input',()=>{updateClear();bridge.searchInput(submit)});
+searchInput.addEventListener('keydown',event=>{if(event.key==='Escape')bridge.dismissSearchSuggestions()});
+searchForm.addEventListener('submit',event=>{event.preventDefault();submit(searchInput.value)});
+clearButton.addEventListener('click',()=>{if(showTarot){bridge.clearSearch();return}if(q){location.href=C.bookHref(scope?{collection:scope}:{});return}searchInput.value='';bridge.dismissSearchSuggestions();updateClear();searchInput.focus()});
 const out=root.querySelector('#bookContent');workspace.hidden=!showTarot;
 if(showTarot){out.innerHTML=''}
 else if(n){const list=C.list(n.group),i=list.findIndex(x=>x.id===id);out.innerHTML='<article class="relphi-panel book-entry">'+(n.group==='decan'?'':'<p>'+link(C.groups[n.group],{collection:n.group})+'</p>')+'<h2>'+glyph(n)+e(n.name)+'</h2>'+symbolReference(n)+(n.group==='decan'?'':C.relatedMarkup(id,{excludeGroups:n.group==='planet'?['sign']:[]}))+(n.group==='planet'?'<p class="book-tool-link"><a class="relphi-button relphi-button--quiet" href="'+e(location.origin)+'/planetaryhours.html?body='+encodeURIComponent(n.name)+'">'+glyph(n,22)+'Where’s the Wanderer · '+e(n.name)+'</a></p>':'')+'<nav class="book-collections" aria-label="Adjacent symbols">'+(i>0?'<a href="'+e(C.href(list[i-1].id))+'">← '+glyph(list[i-1],22)+e(list[i-1].name)+'</a>':'')+(i+1<list.length?'<a href="'+e(C.href(list[i+1].id))+'">'+glyph(list[i+1],22)+e(list[i+1].name)+' →</a>':'')+'</nav></article>'}
