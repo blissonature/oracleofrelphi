@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const page=fs.readFileSync('planetaryhours.html','utf8');
+const page=fs.readFileSync('planetary-calendar.html','utf8');
 assert.doesNotMatch(page,/heptagramCanonicalArt/);
 assert.match(page,/RelphiGlyphComponent\.createBubble\(host,key/);
 assert.match(page,/renderPlanetDisks\(el\.calendarTimeline\)/);
