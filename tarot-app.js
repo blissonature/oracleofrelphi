@@ -5088,6 +5088,9 @@
   }
   const bindRenderedCardEntry = bindCardEntry;
   window.RelphiTarotLedgerBridge = Object.freeze({
+    bookSubpacks() {
+      return BUILTIN_SUBPACK_DEFINITIONS.map(([key,label,test])=>({key,label,test}));
+    },
     setBookPathRenderer(render) {
       renderBookPath = render;
       updateBookPath();
