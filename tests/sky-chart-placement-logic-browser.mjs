@@ -30,14 +30,14 @@ try{
 
   await page.goto('http://127.0.0.1:4173/sky-chart.html',{waitUntil:'networkidle',timeout:30000});
   await page.waitForSelector('#skyFoundationRoot[aria-busy="false"]',{timeout:20000});
-  await page.waitForSelector('.sky-foundation-relationship-row[data-relation-index]',{timeout:20000});
+  await page.waitForSelector('.sky-foundation-relationship-row[data-relation-index]:visible',{timeout:20000});
   await page.waitForFunction(()=>document.documentElement.dataset.skyPlacementFilterSemantics==='or-and-not');
   await page.locator('[data-placement-filter-toggle]').click();
   await page.waitForSelector('#skyChartPlacementPopover.is-portaled:not([hidden])',{timeout:10000});
 
   const menu=page.locator('#skyChartPlacementPopover');
-  const angles=menu.locator('[data-placement-scope="group"][data-placement-target="chart-angles"][data-placement-choice="all"]');
-  const asc=menu.locator('[data-placement-scope="placement"][data-placement-target="asc"][data-placement-choice="all"]');
+  const angles=menu.locator('[data-placement-scope="group"][data-placement-target="chart-angles"][data-placement-choice="a"]');
+  const asc=menu.locator('[data-placement-scope="placement"][data-placement-target="asc"][data-placement-choice="a"]');
   assert.equal(await angles.count(),1);
   assert.equal(await angles.getAttribute('data-logic-state'),'neutral');
 
@@ -58,7 +58,7 @@ try{
   await angles.click();
   assert.equal(await angles.getAttribute('data-logic-state'),'neutral');
 
-  const planets=menu.locator('[data-placement-scope="group"][data-placement-target="planets"][data-placement-choice="all"]');
+  const planets=menu.locator('[data-placement-scope="group"][data-placement-target="planets"][data-placement-choice="a"]');
   await angles.click(); // OR
   await angles.click(); // AND
   await planets.click(); // OR
@@ -73,8 +73,8 @@ try{
   assert.equal(grouped.planetPair,false,'Chart Angles AND + Planets AND must reject a planet–planet relationship.');
 
   await menu.locator('[data-placement-logic-clear]').click();
-  const sun=menu.locator('[data-placement-scope="placement"][data-placement-target="sun"][data-placement-choice="all"]');
-  const moon=menu.locator('[data-placement-scope="placement"][data-placement-target="moon"][data-placement-choice="all"]');
+  const sun=menu.locator('[data-placement-scope="placement"][data-placement-target="sun"][data-placement-choice="a"]');
+  const moon=menu.locator('[data-placement-scope="placement"][data-placement-target="moon"][data-placement-choice="a"]');
   await sun.click();await sun.click(); // AND
   await moon.click();await moon.click(); // AND
   const exact=await page.evaluate(()=>{
@@ -86,8 +86,8 @@ try{
   assert.equal(exact.sunMars,false,'Sun AND + Moon AND must reject Sun–Mars.');
 
   await menu.locator('[data-placement-logic-clear]').click();
-  const mercury=menu.locator('[data-placement-scope="placement"][data-placement-target="mercury"][data-placement-choice="all"]');
-  const venus=menu.locator('[data-placement-scope="placement"][data-placement-target="venus"][data-placement-choice="all"]');
+  const mercury=menu.locator('[data-placement-scope="placement"][data-placement-target="mercury"][data-placement-choice="a"]');
+  const venus=menu.locator('[data-placement-scope="placement"][data-placement-target="venus"][data-placement-choice="a"]');
   await mercury.click(); // OR
   await venus.click(); // OR
   await angles.click();await angles.click();await angles.click(); // NOT
