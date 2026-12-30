@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 const fixture=offset=>{
  const houseCusps=Array.from({length:12},(_,i)=>(168+offset+i*30)%360);
  return {name:offset?'Sky B':'Sky A',houseSystem:'porphyry',
- calcProfile:{instant:'2026-10-20T12:00:00.000Z',dateTime:'2026-10-20T06:00:00',timeZone:'America/Denver',latitude:40.76,longitude:-111.89,houseSystem:'porphyry',houseCusps},
+ calcProfile:{instant:'2026-10-20T12:00:00.000Z',dateTime:'2026-10-20T06:00:00',timeZone:'America/Denver',location:'Salt Lake City, Utah, United States',latitude:40.76,longitude:-111.89,houseSystem:'porphyry',houseCusps},
  houseCusps,placements:{
- Moon:{name:'Moon',longitude:279+offset},Sun:{name:'Sun',longitude:170+offset},
+ Moon:{name:'Moon',longitude:279+offset+(offset?0.75:0)},Sun:{name:'Sun',longitude:170+offset},
  Mercury:{name:'Mercury',longitude:195+offset},Venus:{name:'Venus',longitude:215+offset},
  Mars:{name:'Mars',longitude:118+offset},Jupiter:{name:'Jupiter',longitude:142+offset},
  Saturn:{name:'Saturn',longitude:13+offset},Uranus:{name:'Uranus',longitude:65+offset},
@@ -59,6 +59,7 @@ try{
  await page.waitForTimeout(100);
  assert.equal(await moon.evaluate(node=>node.classList.contains('is-selected')),true,'Relationship panel scroll must preserve Sky B Moon lock');
  const ledger=page.locator('#skyFoundationB .sky-foundation-row[data-interactive="placement"][data-placement="moon"]').first();
+ if(!await ledger.isVisible())await page.locator('#skyFoundationB [data-sky-drawer-tab="placements"]').click();
  await ledger.waitFor({timeout:15000});
  // Clear the existing wheel lock and select Moon B from the side panel.
  await page.evaluate(()=>document.getElementById('skyFoundationRoot').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})));
@@ -82,26 +83,27 @@ try{
  // Exercise the actual helper dialog: one Moon B relationship is just outside HR 2.
  await page.evaluate(()=>window.RelphiHarmonicOrb.setWindow(2));
  await page.waitForTimeout(650);
- const setup=await page.evaluate(()=>{
-   const rows=[...document.querySelectorAll('.sky-foundation-relationship-row[data-relation-index]')];
-   const target=rows.find(row=>(row.dataset.leftSky==='B'&&row.dataset.leftPlacement==='moon')||
-     (row.dataset.rightSky==='B'&&row.dataset.rightPlacement==='moon')||
-     (row.dataset.relationshipMode==='B-B'&&(row.dataset.leftPlacement==='moon'||row.dataset.rightPlacement==='moon')));
-   if(!target)return {error:'No Moon B relationship row',count:rows.length};
-   for(const row of rows)row.classList.add('sky-chart-filter-hidden');
-   target.classList.remove('sky-chart-filter-hidden');
-   target.classList.add('sky-chart-orb-hidden');
-   target.dataset.phaseError='2.5';
-   document.getElementById('skyFoundationRoot').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
-   window.dispatchEvent(new Event('relphi:sky-placement-multiselect-changed'));
-   return {count:rows.length,target:target.dataset.relationIndex};
- });
- assert.ok(!setup.error,JSON.stringify(setup));
+ // A Mars at 118° and B Moon at 296.75° are 1.25° from opposition,
+ // yielding harmonic phase 2.5°. Use the real aspect matrix, not synthetic
+ // row classes, so the authoritative visibility controller owns this fixture.
+ await page.evaluate(()=>document.getElementById('skyFoundationRoot').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})));
+ await page.locator('[data-aspect-filter-toggle]').click();
+ const all=page.locator('#skyChartAspectPopover [data-aspect-matrix-aspect="all"][data-aspect-matrix-scope="all"]');
+ await all.evaluate(input=>{input.checked=false;input.dispatchEvent(new Event('change',{bubbles:true}))});
+ const opposition=page.locator('#skyChartAspectPopover [data-aspect-matrix-row="opposition"] [data-aspect-matrix-scope="A-B"]');
+ await opposition.check();
+ await page.locator('[data-aspect-filter-toggle]').click();
  await page.waitForSelector('#skyFoundationWheelMount [data-sky="B"][data-placement="moon"].is-filter-intermediate',{timeout:10000});
  await moon.click({force:true});
  await page.waitForSelector('.sky-focus-hidden-aspect-popover',{timeout:5000});
  await page.getByRole('button',{name:'Increase to 3°'}).click();
  assert.equal(await page.evaluate(()=>window.RelphiHarmonicOrb.getWindow()),3);
+ await page.waitForTimeout(300);
+ assert.equal(await moon.evaluate(node=>node.classList.contains('is-selected')),true,'The advisory helper must preserve the existing Moon B lock when increasing the window');
+ await page.evaluate(()=>document.getElementById('skyFoundationRoot').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})));
+ await page.locator('[data-aspect-filter-toggle]').click();
+ await page.locator('#skyChartAspectPopover [data-aspect-category="major"] [data-aspect-matrix-scope="all"]').check();
+ await page.locator('[data-aspect-filter-toggle]').click();
  await page.waitForTimeout(300);
  // Snapshot DOM identity, exact row order, and aspect geometry *before* selecting.
  // Temporarily narrowing Relationships must not rebuild data or redraw the wheel.
