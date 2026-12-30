@@ -254,7 +254,8 @@ for(const width of [1280,390,320]){
  const hitRows=page.locator('.book-sky-hit');
  assert.ok(await hitRows.count()>0,'decan direct hits must precede aspects');
  assert.equal(await page.locator('.book-sky-aspect-disclosure,.book-sky-aspect-tile').count(),0,'Book must not enumerate relationships');
- assert.deepEqual(await page.locator('.book-decan-ingredients dt').allTextContents(),['Sign','Face ruler','Tarot']);
+ assert.deepEqual(await page.locator('.book-decan-ingredients dt').allTextContents(),['Sign','Sign ruler','Face ruler','Tarot']);
+ assert.ok(await page.locator('.book-decan-ingredients dd').nth(1).locator('a').count(),'sign ruler links to its entry');
  assert.ok(await page.locator('.book-decan-art img').evaluate(img=>img.complete&&img.naturalWidth>0),'card thumbnail loads');
  const aspectLink=hitRows.first().locator('.book-sky-chart-link');
  assert.equal(await aspectLink.getAttribute('target'),'_blank');
@@ -320,6 +321,8 @@ for(const width of [1280,390,320]){
  assert.equal(await detail.isVisible(),false,'new search retained selected entry');
  await selectCard('seven_of_pentacles');
  await page.locator('#cardDetail').filter({hasText:/Seven of Pentacles/i}).waitFor();
+ assert.equal(await detail.locator('.zodiac-range-graphic').count(),1);
+ assert.ok(await detail.locator('.tarot-card-art--corner').evaluate(el=>{const art=el.querySelector('img').getBoundingClientRect(),range=el.querySelector('.zodiac-range-graphic svg').getBoundingClientRect();return range.top>=art.bottom&&range.width>=art.width*.85;}),'range stacked below art at comparable scale');
  await field.fill('Five of Swords');await search.getByRole('button',{name:'Search',exact:true}).click();
  assert.equal(await detail.isVisible(),false);
  await selectCard('five_of_swords');
