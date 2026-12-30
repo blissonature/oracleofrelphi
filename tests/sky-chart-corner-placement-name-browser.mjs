@@ -35,6 +35,7 @@ try{
   await page.addInitScript(({a,b})=>{
     localStorage.setItem('relphiSkyChartA',JSON.stringify(a));
     localStorage.setItem('relphiSkyChartB',JSON.stringify(b));
+    sessionStorage.setItem('relphiSkyChartLastModeV1','comparison');
   },{a:makeSky('A',0),b:makeSky('B',29.27)});
   await page.goto('http://127.0.0.1:4173/sky-chart.html',{waitUntil:'domcontentloaded'});
   await page.waitForSelector('#skyFoundationRoot[aria-busy="false"]',{timeout:30000});
@@ -50,14 +51,8 @@ try{
   assert.deepEqual(actual,expected,'Corner description names must be canonical and capitalized.');
 
   for(const [id,name] of [['moon','Moon'],['saturn','Saturn']]){
-    await page.evaluate(id=>{
-      const node=document.querySelector('#skyFoundationWheelMount [data-interactive="placement"][data-sky="A"][data-placement="'+id+'"]');
-      if(!node)throw new Error('Missing placement glyph: '+id);
-      const pointer={bubbles:true,cancelable:true,composed:true,pointerId:88,pointerType:'mouse',isPrimary:true,buttons:1};
-      node.dispatchEvent(new PointerEvent('pointerdown',pointer));
-      node.dispatchEvent(new PointerEvent('pointerup',{...pointer,buttons:0}));
-      node.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,composed:true}));
-    },id);
+    const glyph=page.locator('#skyFoundationWheelMount [data-interactive="placement"][data-sky="A"][data-placement="'+id+'"]').first();
+    await glyph.click({force:true});
     await page.waitForFunction(expected=>
       document.querySelector('#skyFoundationWheelMount .sky-wheel-sector-description strong')?.textContent===expected,
       name,{timeout:10000});

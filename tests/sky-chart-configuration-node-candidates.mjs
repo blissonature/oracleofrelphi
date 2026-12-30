@@ -26,6 +26,17 @@ try{
   await page.goto(process.env.RELPHI_TEST_URL||'http://127.0.0.1:8000/sky-chart.html',{waitUntil:'domcontentloaded'});
   await page.waitForSelector('#skyFoundationRoot[aria-busy="false"]',{timeout:30000});
   const act=async l=>mobile?l.tap():l.click();
+  if(!mobile){
+   const count=page.locator('#skyFoundationRelationshipCount');
+   await page.waitForFunction(()=>document.querySelector('#skyFoundationRelationshipCount')?.dataset.countLabel==='matches');
+   const initialCount=await count.getAttribute('data-match-count'),planet=page.locator('#skyFoundationWheelMount [data-interactive="placement"][data-sky="A"][data-placement="sun"]').first();
+   await planet.hover({force:true});
+   await page.waitForFunction(()=>document.querySelector('#skyFoundationRelationshipList .is-wheel-dimmed'));
+   assert.equal(await page.locator('#skyFoundationRelationshipList .is-wheel-selection-excluded').count(),0,'Hover dims but does not exclude rows');
+   assert.equal(await count.getAttribute('data-match-count'),initialCount,'Hover preserves match count');
+   await page.mouse.move(1,1);
+   await page.waitForFunction(()=>!document.querySelector('#skyFoundationRelationshipList .is-wheel-dimmed'));
+  }
   await act(page.locator('#skyResultsConfigurationsTab'));
   const tile=page.locator('.sky-configuration-result-tile[data-configuration-type="t-square"]');
   await act(tile.locator('.sky-configuration-result-summary'));

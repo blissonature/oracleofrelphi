@@ -26,13 +26,14 @@ try {
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   await page.addInitScript(({a,b})=>{
-    localStorage.setItem('relphiSkyChartA',JSON.stringify(a));
-    localStorage.setItem('relphiSkyChartB',JSON.stringify(b));
+    sessionStorage.setItem('relphiSkyChartA',JSON.stringify(a));
+    sessionStorage.setItem('relphiSkyChartB',JSON.stringify(b));
+    sessionStorage.setItem('relphiSkyChartLastModeV1','comparison');
   },{a:sample('Sky A test',0),b:sample('Sky B test',73)});
 
   await page.goto('http://127.0.0.1:4173/sky-chart.html',{waitUntil:'networkidle'});
   await page.waitForSelector('#skyFoundationRoot[aria-busy="false"]',{timeout:15000});
-  const row=page.locator('.sky-foundation-relationship-row[data-relation-index]:visible').first();
+  const row=page.locator('.sky-foundation-relationship-row[data-relation-index][data-relationship-mode="A-B"]:visible').first();
   await row.waitFor({state:'visible',timeout:15000});
 
   await row.click();

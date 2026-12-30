@@ -620,13 +620,9 @@
   }
   function rowMarksNode(node,state){return node.dataset.focusPiece==='aspect'&&rowLineMatches(node,state)}
   let relationshipFilterViewportKey='';
-  let previewViewport=null;
   function applyState(){
     const rulerPreview=hoverState?.kind==='ruler'?hoverState:null;
     const placementPreview=hoverState?.kind==='placement'&&!wheelOnlyExternal?hoverState:null;
-    const results=document.getElementById('skyFoundationResults');
-    if(placementPreview&&results&&!previewViewport){previewViewport={node:results,height:results.style.height,overflow:results.style.overflow};results.style.height=results.getBoundingClientRect().height+'px';results.style.overflow='auto'}
-    else if(!placementPreview&&previewViewport){previewViewport.node.style.height=previewViewport.height;previewViewport.node.style.overflow=previewViewport.overflow;previewViewport=null}
     const focusState=placementPreview||lockedState||(!rowLockedState&&!rulerPreview&&hoverState),aspectFocus=focusState?.kind==='aspect',filterState=aspectFocus?null:focusState,filterKeep=keepSets(focusState),rowState=rowLockedState||rowHoverState,wheelFocus=hoverState||(!rowState?focusState:null),wheelKeep=hoverState?keepSets(hoverState):filterKeep,wheelState=wheelFocus||rowState,wheel=document.querySelector('#skyFoundationWheelMount > .sky-foundation-wheel');
     if(wheel){
       wheel.classList.toggle('has-isolation',!!wheelState);
@@ -644,7 +640,7 @@
     window.dispatchEvent(new CustomEvent('relphi:sky-wheel-focus-projected',{detail:{state:wheelFocus?{...wheelFocus,mode:hoverState?'hover':'selected'}:null}}));
     // A ruler hover previews the wheel only; the click lock owns the expanded
     // tile and the Relationships list, including when previewing another ruler.
-    if(rulerPreview||hoverState&&!placementPreview&&(lockedState||rowLockedState))return;
+    if(rulerPreview||hoverState&&(lockedState||rowLockedState))return;
     updateLearnCore(lockedState);
     if(wheelOnlyExternal)return;
     ['A','B'].forEach(slot=>{const panel=document.getElementById(slot==='A'?'skyFoundationA':'skyFoundationB');if(!panel)return;panel.classList.toggle('has-ledger-isolation',!!filterState);panel.querySelectorAll('.sky-foundation-row[data-placement]').forEach(row=>{row.classList.toggle('is-kept',!!filterState&&filterKeep.placements.has(`${slot}:${row.dataset.placement}`));const selected=!!lockedState&&matchesNode(row,lockedState);
@@ -659,7 +655,7 @@
     // Preserve source eligibility and DOM rows; clearing the lock restores them.
     document.querySelectorAll('.sky-foundation-relationship-row:not([data-configuration-aspect])').forEach(row=>{
       const matches=!filterState||rowMatchesState(row,filterState,filterKeep.houseKeys);
-      const temporarilyExcluded=!!(placementPreview||lockedState)&&!matches;
+      const temporarilyExcluded=!!lockedState&&!matches;
       row.classList.toggle('is-wheel-dimmed',!!filterState&&!matches);
       row.classList.toggle('is-wheel-selection-excluded',temporarilyExcluded);
       if(rowEligibleForWheel(row)){
@@ -679,7 +675,7 @@
     // This label represents the list the user can actually inspect, not the
     // pre-selection total. Hover is preview-only and never changes the count.
     const visibleCount=allRows.filter(row=>rowEligibleForWheel(row)&&!row.hidden&&
-      (!placementPreview&&!lockedState||!row.classList.contains('is-wheel-selection-excluded'))).length;
+      (!lockedState||!row.classList.contains('is-wheel-selection-excluded'))).length;
     const count=document.getElementById('skyFoundationRelationshipCount'),
       empty=document.getElementById('skyFoundationRelationshipEmpty'),
       clear=document.getElementById('skyFoundationClearIsolation');
@@ -996,7 +992,7 @@
     }
     if(next.kind!=='aspect')configurations?.clearWheelSelection();
     if(next?.kind==='aspect'&&window.RelphiSkyStartupMode?.readMode?.()==='learn')next.learnAnchor=learnSignForState(lockedState);
-    if(next.kind!=='aspect'&&same(lockedState,next)){lockedState=null;selectionOrigin=null}
+    if(same(lockedState,next)){lockedState=null;selectionOrigin=null}
     else{lockedState=next;selectionOrigin=originFromNode(node,next);if(next.kind==='sign'||next.kind==='house')playCoreTone(next)}
     hoverState=null;applyState();
     showSectorDescription(node,lockedState);

@@ -131,7 +131,7 @@ for(const viewport of [{width:1440,height:1000},{width:390,height:844}]){
   await compare.addInitScript(({a,b})=>{
     localStorage.setItem('relphiSkyChartA',JSON.stringify(a));
     localStorage.setItem('relphiSkyChartB',JSON.stringify(b));
-    localStorage.setItem('relphiSkyChartLastModeV1','compare');
+    sessionStorage.setItem('relphiSkyChartLastModeV1','comparison');
   },{a:unknownSky,b:second});
   await compare.goto('http://127.0.0.1:4173/sky-chart.html',{waitUntil:'domcontentloaded'});
   await compare.waitForFunction(()=>document.querySelector('#skyFoundationWheelMount>svg[data-house-geometry="none"]')?.querySelectorAll('.sky-foundation-moon-range').length===2);

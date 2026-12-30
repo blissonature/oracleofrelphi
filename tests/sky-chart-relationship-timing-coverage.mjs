@@ -55,6 +55,8 @@ const context={
   performance:{now:()=>0}
 };
 context.window=context;
+// The browser loads the tab-scoped storage owner before the timing controller.
+context.RelphiSkyWorkingStorage=context.localStorage;
 context.window.Astronomy=Astronomy;
 context.window.SunCalc={getPosition(){return{altitude:1}}};
 context.window.RelphiGlyphRegistry=registry;
