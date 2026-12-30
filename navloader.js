@@ -215,7 +215,7 @@
         requestAnimationFrame(function () { window.RelphiTarotCardSelectionScroll?.scrollFromLocation(); });
       });
       if (isTarotContext() && !isDrawingBoardContext() && !window.RelphiSkyConnector) appendScript('relphi-sky-connector-v1.js?v=11');
-      if (isDrawingBoardContext()) appendScript('drawing-board-workflow-v2.js?v=pentacles-canon', function () {
+      if (isDrawingBoardContext()) appendScript('drawing-board-workflow-v2.js?v=deck-visibility', function () {
         appendScript('relphi-sky-connector-v1.js?v=11');
         appendScript('drawing-board-crowley-harmonic-v1.js?v=pentacles-canon', function () {
           window.dispatchEvent(new Event('relphi:tarot-enhancements-ready'));

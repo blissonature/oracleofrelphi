@@ -69,6 +69,15 @@ for(const width of [1280,390,320]){
   assert.equal(await page.locator('.book-tarot-tile').count(),total);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  }
+ await tarotGallery.locator('.book-tarot-tile').last().scrollIntoViewIfNeeded();
+ await page.waitForFunction(()=>[...document.querySelectorAll('.book-tarot-tile>img')].every(img=>img.naturalWidth>0));
+ assert.ok(await tarotGallery.evaluate(el=>{
+  const cards=[...el.querySelectorAll('img.book-tarot-thumb')].map(img=>img.getBoundingClientRect());
+  const columns=cards.findIndex(r=>r.top>cards[0].top+1);
+  return columns>1&&cards.every((r,i)=>
+   (i%columns===0||Math.abs(r.left-cards[i-1].right)<.1)&&
+   (i<columns||Math.abs(r.top-cards[i-columns].bottom)<.1));
+ }),'Tarot art meets edge to edge in every row and column');
  const artBounds=await tarotGallery.locator('.book-tarot-tile').evaluateAll(tiles=>tiles.slice(0,2).map(t=>{const r=t.getBoundingClientRect();return {top:r.top,width:r.width}}));
  assert.ok(Math.abs(artBounds[0].top-artBounds[1].top)<2&&artBounds[0].width<130,'gallery should fit multiple thumbnails per row');
  assert.ok(await tarotGallery.evaluate(el=>{const cards=[...el.querySelectorAll('.book-tarot-tile')].map(t=>t.getBoundingClientRect()),first=cards[0],next=cards.find(r=>r.top>first.top+2);return next&&next.top>=first.bottom-1&&cards.every(r=>r.height>=r.width*1.65)}),'gallery rows must fit complete, non-overlapping tarot art');
