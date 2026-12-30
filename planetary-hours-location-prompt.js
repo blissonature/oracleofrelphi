@@ -1,4 +1,4 @@
-// Planetary Hours location handoff, mobile settings cleanup, and hour-24 countdown correction.
+// Planetary Calendar location handoff, mobile settings cleanup, and hour-24 countdown correction.
 (function () {
   'use strict';
   if (!/(^|\/)planetaryhours\.html$/.test(location.pathname)) return;
@@ -224,7 +224,7 @@
 
     wrap.innerHTML = '<div style="width:min(92vw,30rem);background:#fff;border:2px solid #dc1f18;border-radius:1.2rem;padding:1rem;box-shadow:0 1.2rem 3rem rgba(0,0,0,.28);text-align:left;">' +
       '<h2 id="phLocationPromptTitle" style="margin:.1rem 0 .45rem;text-align:left;">Use your location?</h2>' +
-      '<p style="margin:.2rem 0 .75rem;line-height:1.45;">Planetary Hours is still using the Greenwich demonstration location.</p>' +
+      '<p style="margin:.2rem 0 .75rem;line-height:1.45;">Planetary Calendar is still using the Greenwich demonstration location.</p>' +
       '<p id="phLocationPromptStatus" aria-live="polite" style="min-height:1.35em;margin:.15rem 0 .75rem;color:#8b1511;font-weight:700;"></p>' +
       '<div style="display:flex;flex-wrap:wrap;gap:.55rem;">' +
       '<button type="button" id="phPromptUseLocation" style="font:inherit;font-weight:800;border:0;border-radius:999px;background:#dc1f18;color:#fff;padding:.7rem 1rem;">Use my location</button>' +

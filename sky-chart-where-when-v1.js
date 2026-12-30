@@ -1,4 +1,4 @@
-// Part 2 gate 1: Where-first Sky card editor, calculation, persistence, and Planetary Hours handoff.
+// Part 2 gate 1: Where-first Sky card editor, calculation, persistence, and Planetary Calendar handoff.
 (function () {
   'use strict';
   if (!/(^|\/)sky-chart\.html$/.test(location.pathname)) return;
@@ -772,8 +772,8 @@
           <p><strong>When:</strong> ${escapeHtml(localText)}</p>
         </div>
         <a class="sky-ph-jump" href="${escapeHtml(planetaryHoursUrl(profile))}">
-          <span class="sky-ph-jump-title">Jump to this time in Planetary Hours</span>
-          <svg class="sky-ph-heptagram" viewBox="0 0 360 360" role="img" aria-label="Planetary Hours heptagram for this Sky card"></svg>
+          <span class="sky-ph-jump-title">Jump to this time in Planetary Calendar</span>
+          <svg class="sky-ph-heptagram" viewBox="0 0 360 360" role="img" aria-label="Planetary Calendar heptagram for this Sky card"></svg>
           <p class="sky-ph-summary">Calculating the planetary day and hour…</p>
         </a>
       </section>`;
@@ -784,7 +784,7 @@
       const result = await drawHeptagram(svg, profile);
       summary.textContent = `${PLANETS[result.dayKey].name} day · planetary hour ${result.hourNumber} · ${PLANETS[result.hourKey].name} hour`;
     } catch (error) {
-      summary.textContent = error.message || 'The Planetary Hours heptagram could not be calculated.';
+      summary.textContent = error.message || 'The Planetary Calendar heptagram could not be calculated.';
       console.error(error);
     }
   }
@@ -1019,7 +1019,7 @@
     if (!date || !time) return status(slot, 'Enter both the local date and local time.', true);
 
     setBusy(slot, true);
-    status(slot, 'Calculating placements and Planetary Hours…');
+    status(slot, 'Calculating placements and Planetary Calendar…');
     try {
       const nextPayload = calculateSky(slot, selected, date, time);
       writeJson(SLOT_KEYS[slot], nextPayload);

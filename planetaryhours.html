@@ -853,7 +853,7 @@
 
 
 
-  /* v248 Animated Heptagram of the Day for Planetary Hours */
+  /* v248 Animated Heptagram of the Day for Planetary Calendar */
   .ph-heptagram-panel {
     overflow: hidden;
   }
@@ -1200,7 +1200,7 @@
 
 
 
-  /* v307 quiet Planetary Hours red pass */
+  /* v307 quiet Planetary Calendar red pass */
   .planetary-page {
     --relphi-red-logo: #dc1f18;
     --relphi-red: #dc1f18;
@@ -1382,7 +1382,7 @@
   }
 
 
-  /* Planetary Hours owns dynamic ruler glyphs directly from the canonical SVG assets. */
+  /* Planetary Calendar owns dynamic ruler glyphs directly from the canonical SVG assets. */
   .ph-direct-canonical-glyph {
     display:inline-block;
     width:1.8em;
@@ -1817,7 +1817,7 @@
 <script src="https://cdn.jsdelivr.net/npm/luxon@3/build/global/luxon.min.js"></script>
 <script src="relphi-planetary-time-v1.js?v=3"></script>
 <script src="https://cdn.jsdelivr.net/gh/cosinekitty/astronomy@master/source/js/astronomy.browser.min.js"></script>
-<style>/* v319 Planetary Hours system time visibility */ .ph-row-system-time{display:inline-flex!important}.ph-row-system-time input:disabled{opacity:.7;background:#f7f3ed;color:#444}  /* Primary instrument: day + Moon | living hour | local sky + Wanderer. */
+<style>/* v319 Planetary Calendar system time visibility */ .ph-row-system-time{display:inline-flex!important}.ph-row-system-time input:disabled{opacity:.7;background:#f7f3ed;color:#444}  /* Primary instrument: day + Moon | living hour | local sky + Wanderer. */
   .ph-top-instrument-grid {
     display:grid;
     grid-template-columns:minmax(0,.82fr) minmax(0,1.5fr) minmax(0,.92fr);
@@ -1853,7 +1853,7 @@
     .ph-top-left-stack,
     .ph-top-right-stack { grid-template-columns:1fr; }
   }
-  /* Planetary Hours Where and When mirrors the Sky Chart editor grammar. */
+  /* Planetary Calendar Where and When mirrors the Sky Chart editor grammar. */
   .ph-where-when-shell {
     min-width:0;
     border:1px solid var(--relphi-board-line);
@@ -2412,7 +2412,7 @@
     <div class="ph-section-heading ph-sr-only">
       <p class="eyebrow">Sky orientation</p>
       <h2>Where is the wanderer?</h2>
-      <p class="ph-tiny">Uses the same time, latitude, longitude, and timezone as Planetary Hours.</p>
+      <p class="ph-tiny">Uses the selected Calendar time, latitude, longitude, and time zone.</p>
     </div>
     <input id="skyQuery" type="hidden" value="Where is Saturn right now?"/>
     <button class="ph-btn" id="runSkyQuery" type="button" hidden>Orient</button>
@@ -3728,7 +3728,7 @@
       el.skySourceText.textContent = 'Calculated by Astronomy Engine for ' + (state.locationName || 'selected coordinates') + ' at ' + fmtHM(now) + '. Symbolic note: ' + skySymbolic(body);
     } catch (error) {
       el.skyInstruction.textContent = 'Sky orientation could not be calculated. Astronomy Engine may not have loaded.';
-      el.skyClues.innerHTML = '<li>Check the network connection for the open-source Astronomy Engine browser library.</li><li>Planetary Hours itself still works through SunCalc and the local time frame.</li>';
+      el.skyClues.innerHTML = '<li>Check the network connection for the open-source Astronomy Engine browser library.</li><li>Planetary Calendar itself still works through SunCalc and the local time frame.</li>';
       el.skySourceText.textContent = String(error.message || error);
     }
   }
@@ -5679,7 +5679,7 @@
     const moment = resolveHourMoment(frame, rows, idx);
     const skyMoment = moment.selectedNow;
     const dateKeyForLedger = dateInputValueFor(skyMoment, state.tz);
-    if (el.phCurrentWheelCard) el.phCurrentWheelCard.href=calendarSkyHref(skyMoment,'Planetary Hours');
+    if (el.phCurrentWheelCard) el.phCurrentWheelCard.href=calendarSkyHref(skyMoment,'Planetary Calendar');
     if (el.topHourRuler && cur) el.topHourRuler.innerHTML = pillFor(cur.ruler, cur.ruler.name + ' hour');
     if (el.topHourTime && cur) el.topHourTime.textContent = fmtHM(cur.start) + '–' + fmtHM(cur.end) + ' • ' + (cur.isBright ? 'Bright' : 'Dark') + ' hour ' + cur.index;
     if (el.topHourFocus && cur) el.topHourFocus.textContent = contextFocus(day, cur.ruler);
