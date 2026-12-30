@@ -136,7 +136,7 @@ try{
                 if(document.querySelector('.relphi-deck-fan-dialog,[data-deck-stage],.relphi-felt-prompt'))failure||={type:'new window'};
                 if(!cards.every(c=>c.isConnected)||!board.isConnected||!dock.isConnected)failure||={type:'native nodes replaced'};
                 if(![...dock.querySelectorAll('button')].every(b=>b.disabled))failure||={type:'deck controls active'};
-                if(canvas.parentElement!==workspace||getComputedStyle(canvas).backgroundColor!=='rgba(0, 0, 0, 0)')failure||={type:'not transparent on felt'};
+                if(canvas.parentElement!==dock||!workspace.contains(dock)||getComputedStyle(canvas).backgroundColor!=='rgba(0, 0, 0, 0)')failure||={type:'not transparent on felt'};
                 const f={time:Number(d.shuffleTime),phase:d.shufflePhase,bend:Number(d.bend),roll:Number(d.roll),separation:Number(d.packetSeparation),width:Number(d.cardWidth),height:Number(d.cardHeight),x:Number(d.anchorX),y:Number(d.anchorY),orientation:d.orientation,timestamp};
                 frames.push(f);
                 if(f.phase==='split'&&f.time<100)sample('start',canvas);
@@ -206,6 +206,8 @@ try{
     }
   }
   if(!motionOnly){
+  // Preferred draw uses the user's Fan Picker setting. The deck face always draws from the top.
+  const preferred=page=>page.evaluate(()=>{window.RelphiDrawingBoardFlow.drawNext();});
   // Real picker preference: opting out never closes or changes the current fan.
   for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
     const page=await browser.newPage({viewport,hasTouch:viewport.width<700,reducedMotion:'reduce'});
@@ -215,7 +217,7 @@ try{
       const draw=page.locator('#drawRandomRowCard'),dialog=page.locator('.relphi-deck-fan-dialog');
       const snap=()=>page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture());
       const settings=page.locator('#relphiBoardSettingsButton');
-      await draw.click();await page.locator('[data-prepare="use"]').click();
+      await preferred(page);await page.locator('[data-prepare="use"]').click();
       const choice=dialog.getByRole('checkbox',{name:'Show next time'});
       await choice.waitFor();assert.equal(await choice.isChecked(),true);
       const card=dialog.locator('[data-fan-index="0"]');await card.press('Enter');
@@ -227,12 +229,12 @@ try{
       await dialog.getByRole('button',{name:'Deal',exact:true}).click();
       await dialog.waitFor({state:'detached'});
       assert.equal((await snap()).shortList.length,2);
-      await draw.click();await page.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.capture().shortList.length===3);
+      await preferred(page);await page.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.capture().shortList.length===3);
       assert.equal(await choice.count(),0);
       await page.reload();await page.getByRole('button',{name:'Resume Sacred-Reading Mode'}).click();
       await settings.click();const toggle=page.locator('#relphiFanPicker');assert.equal(await toggle.isChecked(),false);
       await toggle.check();await page.locator('#relphiConfirmFreeSettings').click();
-      await draw.click();await choice.waitFor();assert.equal(await choice.isChecked(),true);
+      await preferred(page);await choice.waitFor();assert.equal(await choice.isChecked(),true);
       await dialog.getByRole('button',{name:'Cancel'}).click();await dialog.waitFor({state:'detached'});
       console.log('PASS Fan Picker opt-out preserves current picks, next draw skips fan, settings re-enable '+viewport.width);
     }finally{await page.close();}
@@ -246,18 +248,18 @@ try{
     await draw.waitFor({state:'visible'});
     const snap=()=>page.evaluate(()=>window.RelphiDrawingBoardOptionsBridge.capture());
     const dialog=page.locator('.relphi-deck-fan-dialog');
-    const done=()=>dialog.getByRole('button',{name:'Finish shuffling'});
+    const fan=page.locator('#relphiFanDeck');
     const reveal=()=>dialog.getByRole('button',{name:'Deal',exact:true});
     const card=i=>dialog.locator('[data-fan-index="'+i+'"]');
     const prepare=async(choice='use')=>{await page.locator('[data-prepare="'+choice+'"]').click();};
-    const attune=page.getByRole('dialog',{name:'Attune to the Referent'});
+    const attune=page.getByRole('dialog',{name:'Attune'});
     const acceptAttune=async()=>{
       await attune.waitFor();
       assert.equal(await attune.evaluate(el=>el.parentElement.classList.contains('card-row-workspace')&&el.classList.contains('relphi-felt-prompt')),true);
       assert.equal(await page.locator('[data-fan-index]').count(),0,'Attune must precede the fan');
       await attune.getByRole('button',{name:'Draw Card'}).click();await attune.waitFor({state:'detached'});
     };
-    const startDraw=async()=>{const state=await snap(),needs=!state.rowDeckPrepared;await draw.click();if(state.rowSacredMethod)await acceptAttune();if(needs)await prepare();};
+    const startDraw=async()=>{const state=await snap(),needs=!state.rowDeckPrepared;await preferred(page);if(state.rowSacredMethod&&state.rowSacredMethod!=='free')await acceptAttune();if(needs)await prepare();};
     const gather=async(destination='bottom',cut=0,remember=false)=>{
       const before=await snap();
       const toggle=page.locator('[data-conclude-menu]');
@@ -293,7 +295,7 @@ try{
       assert.ok(placement.shared&&placement.centerX<2&&placement.centerY<8,'Reading record shares centered felt layout');
       return after;
     };
-    await draw.click();await prepare('shuffle');await done().waitFor({state:'visible'});
+    await shuffle.click();await fan.waitFor();
     let initial=await snap();
     assert.equal(initial.rowDrawDeck.length,78);assert.equal(initial.rowShuffleCount,1);
     assert.equal(new Set(initial.rowDrawDeck.map(e=>e.cardId)).size,78);
@@ -301,9 +303,9 @@ try{
     verify(initial);
     assert.equal(await dialog.getByRole('button',{name:'Shuffle again'}).count(),0);
     await shuffle.click();
-    await done().waitFor({state:'visible'});
+    await fan.waitFor();
     let shuffled=await snap();assert.equal(shuffled.rowShuffleCount,2);verify(shuffled);
-    await done().click();await reveal().waitFor({state:'visible'});
+    await fan.click();await reveal().waitFor({state:'visible'});
     // Keyboard activation is a real accessible user action. On the compact
     // mobile fan it also avoids targeting an occluded overlap pixel.
     await card(8).press('Enter');await card(3).press('Enter');
@@ -323,10 +325,10 @@ try{
     await page.locator('[data-row-face-down=true]').first().press('Enter');
     await page.locator('.relphi-summary-art').waitFor();assert.equal(await page.locator('.relphi-summary-art').count(),1);const turned=await snap();assert.deepEqual(turned.rowCardFaceDown,[false,true]);assert.deepEqual(turned.shortList,redone.shortList);assert.deepEqual(turned.rowDrawDeck,redone.rowDrawDeck);verify(turned);
     await startDraw();await reveal().waitFor({state:'visible'});await card(2).press('Enter');await dialog.getByRole('button',{name:'Cancel'}).click();await dialog.waitFor({state:'detached'});assert.deepEqual((await snap()).rowDrawDeck,redone.rowDrawDeck);
-    await shuffle.click();await done().waitFor({state:'visible'});
-    for(let i=1;i<22;i++){if(i===1){const deck=dialog.getByRole('button',{name:'Riffle the deck again'});if(viewport.width<700)await deck.tap();else await deck.click();}else await shuffle.click();await done().waitFor({state:'visible'});}
+    await shuffle.click();await fan.waitFor();
+    for(let i=1;i<22;i++){if(i===1){const deck=shuffle;if(viewport.width<700)await deck.tap();else await deck.click();}else await shuffle.click();await fan.waitFor();}
     assert.equal((await snap()).rowShuffleCount,22);assert.equal(await shuffle.isDisabled(),true);
-    await done().click();await dialog.waitFor({state:'detached'});assert.equal(await shuffle.isDisabled(),true);
+    await dialog.waitFor({state:'detached'});assert.equal(await shuffle.isDisabled(),true);
     await startDraw();await reveal().waitFor({state:'visible'});await card(0).press('Enter');await reveal().click();await dialog.waitFor({state:'detached'});
     const after=await snap();assert.equal(after.rowShuffleCount,0);assert.equal(after.shortList.length,3);verify(after);
     const gathered=await gather('cut',7);
@@ -361,13 +363,17 @@ try{
     const packed=async count=>{
       const layout=await page.evaluate(()=>{
         const felt=document.querySelector('.card-row-workspace'), toolbar=felt.querySelector('.relphi-board-controller');
-        const rect=felt.getBoundingClientRect(), width=felt.clientWidth-8;
-        const height=felt.clientHeight-(toolbar&&getComputedStyle(toolbar).display!=='none'?toolbar.offsetHeight:0)-8;
+        const rect=felt.getBoundingClientRect();
+        // The board reserves a strip for the standing deck, beside or below the cards.
+        const narrow=felt.clientWidth<730;
+        const width=felt.clientWidth-16-(narrow?0:Math.ceil(2*78*866/500+38)+8);
+        const available=felt.clientHeight-(toolbar&&getComputedStyle(toolbar).display!=='none'?toolbar.offsetHeight:0)-22;
+        const height=available-(narrow?Math.min(available*.72,150)+8:0);
         const items=[...felt.querySelectorAll('.card-row-board>.card-row-item')].map(el=>{
           const r=el.querySelector('.card-row-card-wrap').getBoundingClientRect();
           return {x:r.left,y:r.top,w:r.width,h:r.height,right:r.right,bottom:r.bottom};
         });
-        return {width,height,left:rect.left+felt.clientLeft,top:rect.top+felt.clientTop,items};
+        return {width,height,left:rect.left+felt.clientLeft+8,top:rect.top+felt.clientTop+8,items};
       });
       const {width,height,left,top,items}=layout;
       assert.equal(items.length,count);
@@ -459,7 +465,7 @@ try{
       await ledger.close();
     }
     await page.locator('.relphi-focus-close').click();
-    await gather('bottom');
+    await gather('bottom');await page.locator('[data-record-dismiss]').click();
     await startDraw();await reveal().waitFor({state:'visible'});
     const point=await dialog.locator('[data-deck-fan]').evaluate(fan=>{const r=fan.getBoundingClientRect();for(let y=r.top+2;y<r.bottom-2;y+=3)for(let x=r.left+2;x<r.right-2;x+=3){const b=document.elementFromPoint(x,y)?.closest('[data-fan-index]');if(b&&!b.disabled)return {x,y,i:Number(b.dataset.fanIndex)};}return null;});
     assert.ok(point,'visible card edge');
@@ -470,7 +476,7 @@ try{
     const capped=await snap();assert.equal(capped.shortList.length,77);assert.equal(capped.rowDrawDeck.length,1);assert.equal(await draw.isDisabled(),true);verify(capped);
 
     // Real shipped Celtic Cross: ten picks in one fan, ten hidden positions.
-    await gather('top');
+    await gather('top');await page.locator('[data-record-dismiss]').click();
     await page.locator('#relphiBoardSettingsButton').click();
     await page.locator('#relphiDrawAnimations').check();
     await page.locator('#relphiConfirmFreeSettings').click();
@@ -498,6 +504,7 @@ try{
     assert.equal(await page.locator('#relphiFocusConsult').isDisabled(),true);
     assert.deepEqual(await page.evaluate(()=>window.RelphiTarotLedgerBridge.drawingBoardReadingEntries()),[]);
     verify(celtic);
+    await page.waitForFunction(()=>!document.getAnimations().some(a=>a.id==='relphi-deck-viewport'&&a.playState==='running'));
     await page.locator('[data-row-index="0"] [data-row-face-down]').press('Enter');
     await page.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.capture().rowCardFaceDown[0]===false);
     await page.locator('[data-row-index="0"] [data-row-card]:not([data-row-face-down])').waitFor();
@@ -516,7 +523,7 @@ try{
     assert.equal(await page.locator('[data-row-face-down=true]').count(),8);
 
     // Bespoke uses the actual question count instead of the free 77-card cap.
-    await gather('bottom');
+    await gather('bottom');await page.locator('[data-record-dismiss]').click();
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.locator('[data-reading-method="bespoke"]').click();
     await page.locator('[data-position-label="0"]').fill('First question');
@@ -533,7 +540,7 @@ try{
     await attune.waitFor({state:'detached'});
     assert.deepEqual((await snap()).rowDrawDeck,beforeAttune.rowDrawDeck);
     assert.equal((await snap()).shortList.length,0);
-    await draw.click();await acceptAttune();await prepare();
+    await preferred(page);await acceptAttune();await prepare();
     await reveal().waitFor();
     for(const i of [2,5,1,0])await card(i).press('Enter');
     assert.equal(await dialog.locator('[aria-pressed=true]').count(),3);
@@ -543,7 +550,7 @@ try{
     assert.deepEqual(bespoke.rowCardFaceDown,[true,true,true]);
     assert.equal(await page.locator('[data-row-face-down=true]').count(),3);
     verify(bespoke);
-    await gather('bottom');
+    await gather('bottom');await page.locator('[data-record-dismiss]').click();
     // Zodiac polarity axis geometry, pair selection, art-first reveal, and single-click Conclude.
     await page.locator('[data-reading-method="templates"]').click();
     await page.locator('[data-template-id="six-polarities-houses-12"]').click();
@@ -567,7 +574,7 @@ try{
     await startDraw();assert.match(await dialog.locator('[data-fan-title]').textContent(),/Taurus/);
     await card(0).press('Enter');assert.match(await dialog.locator('[data-fan-title]').textContent(),/Scorpio/);await card(1).press('Enter');await reveal().click();await dialog.waitFor({state:'detached'});
     assert.deepEqual((await snap()).rowCardFaceDown,[true,true,true,true]);
-    await gather('original',0,true);
+    await gather('original',0,true);await page.locator('[data-record-dismiss]').click();
     await startDraw();await card(0).press('Enter');await reveal().click();await dialog.waitFor({state:'detached'});
     await page.locator('#clearShortListCardsOnly').click();
     assert.equal(await page.locator('#relphiGatherCards').count(),0);

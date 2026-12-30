@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 const { chromium }=require('playwright');
 
-const base=process.env.RELPHI_TEST_URL||'http://127.0.0.1:8000/tarot.html?board=workflow-v2#tarot';
+const base=process.env.RELPHI_TEST_URL||'http://127.0.0.1:8000/drawing-board.html';
 
 (async()=>{
   const browser=await chromium.launch({headless:true});
@@ -11,11 +11,9 @@ const base=process.env.RELPHI_TEST_URL||'http://127.0.0.1:8000/tarot.html?board=
     const errors=[];
     page.on('pageerror',error=>errors.push(String(error)));
     await page.goto(base,{waitUntil:'domcontentloaded',timeout:30000});
-    await page.waitForSelector('#relphiOpenDrawingBoardCurrent',{state:'attached',timeout:20000});
     await page.waitForFunction(()=>!!window.RelphiDrawingBoardOptionsBridge&&!!window.RelphiTarotLedgerBridge,null,{timeout:20000});
 
     const panel=page.locator('#shortListPanel');
-    if(!(await panel.isVisible())) await page.locator('#relphiOpenDrawingBoardCurrent').tap();
     await panel.waitFor({state:'visible',timeout:10000});
     await page.waitForSelector('[data-reading-method="bespoke"]',{state:'visible',timeout:10000});
     await page.locator('[data-reading-method="bespoke"]').tap();
@@ -33,6 +31,8 @@ const base=process.env.RELPHI_TEST_URL||'http://127.0.0.1:8000/tarot.html?board=
       'browsing Templates must not replace the Bespoke question draft'
     );
 
+    await page.locator('#relphiPositionLabels [data-question-select="0"]').check();
+    await page.locator("[data-question-settings-cog]").click();
     const geometry=await page.evaluate(()=>{
       const toolbar=document.querySelector('.relphi-question-toolbar-settings');
       const pack=document.querySelector('#relphiQuestionControllerPack');
@@ -69,7 +69,6 @@ const base=process.env.RELPHI_TEST_URL||'http://127.0.0.1:8000/tarot.html?board=
     });
     assert.deepEqual(undersizedMobileFields,[],'visible mobile Drawing Board form controls must not fall below 16px and trigger iOS focus zoom');
 
-    await page.locator('#relphiPositionLabels [data-question-select="0"]').check();
     assert.equal(await page.locator('#relphiQuestionControllerPack').isEnabled(),true,'selected question must allow Sub-pack changes');
     assert.equal(await page.locator('#relphiQuestionControllerCards').isEnabled(),true,'selected question must allow card-count changes');
     assert.equal(await page.locator('#relphiQuestionControllerLink').isEnabled(),true,'selected question must allow shared-card linking');

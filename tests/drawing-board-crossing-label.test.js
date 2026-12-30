@@ -13,19 +13,11 @@ fs.mkdirSync(out,{recursive:true});
     const errors=[];
     page.on('pageerror',error=>errors.push(error?.stack||String(error)));
     await page.goto('http://127.0.0.1:8000/drawing-board.html',{waitUntil:'domcontentloaded',timeout:30000});
-    const frame=page.frames().find(candidate=>candidate!==page.mainFrame());
-    assert.ok(frame,'standalone Drawing Board iframe must load');
-    await frame.waitForFunction(()=>!!window.RelphiDrawingBoardOptionsBridge && !!document.querySelector('#drawingBoardOptionsButton') && !!document.querySelector('#relphiOpenDrawingBoardCurrent'),null,{timeout:20000});
-    const panel=frame.locator('#shortListPanel');
-    if(!(await panel.isVisible())) await frame.click('#relphiOpenDrawingBoardCurrent');
-    await panel.waitFor({state:'visible',timeout:10000});
-    await frame.waitForSelector('#shortListPanel #drawingBoardOptionsButton',{state:'visible',timeout:10000});
-
-    await frame.click('#drawingBoardOptionsButton');
-    await frame.waitForSelector('.relphi-reading-options-drawer.is-reading-options-open #relphiSpreadTemplateSelect',{state:'visible',timeout:10000});
-    await frame.selectOption('#relphiSpreadTemplateSelect','celtic-cross-10');
+    const frame=page.mainFrame();
+    await frame.click('[data-reading-method="templates"]');
+    await frame.click('[data-template-id="celtic-cross-10"]');
     await frame.click('#relphiApplyOptions');
-    await frame.waitForFunction(()=>document.querySelector('#shortListPanel')?.classList.contains('relphi-celtic-readable'),null,{timeout:10000});
+    await frame.waitForFunction(()=>window.RelphiDrawingBoardOptionsBridge.capture().rowActiveLayout?.id==='celtic-cross-10');
     await frame.waitForTimeout(250);
 
     const geometry=await frame.evaluate(()=>{
@@ -44,16 +36,15 @@ fs.mkdirSync(out,{recursive:true});
 
     assert.ok(geometry,'crossing label geometry must be measurable');
     assert.match(geometry.labelText,/crosses/i);
-    assert.ok(geometry.label.bottom<=geometry.face.top+3,'What crosses you should sit immediately above the horizontal crossing card: '+JSON.stringify(geometry));
-    assert.ok(geometry.label.left>=geometry.face.cx,'What crosses you should occupy the right half of the crossing card instead of the center axis: '+JSON.stringify(geometry));
-    assert.ok(geometry.label.right<=geometry.face.right+3,'crossing label should stay over the horizontal card footprint: '+JSON.stringify(geometry));
+    assert.ok(Math.abs(geometry.label.left-geometry.face.right)<3,'Crossing sticker touches the rotated card');
+    assert.ok(geometry.label.top>=geometry.face.top-1&&geometry.label.bottom<=geometry.face.bottom+1,'Sticker fits the short edge');
     assert.ok(geometry.label.top>=geometry.coverLabel.bottom-1,'covering and crossing labels must not overlap vertically: '+JSON.stringify(geometry));
     assert.ok(geometry.label.cx>=geometry.coverLabel.cx+geometry.face.width*.18,'crossing label must be visibly offset from the covering label: '+JSON.stringify(geometry));
     assert.ok(geometry.label.right<=geometry.before.left-1,'crossing label must not intrude into What is before you: '+JSON.stringify(geometry));
     assert.deepEqual(errors,[]);
 
     await page.screenshot({path:path.join(out,'drawing-board-crossing-label.png'),fullPage:true});
-    console.log('Drawing Board crossing label is offset above the right end of the horizontal card.');
+    console.log('Drawing Board crossing label is aligned along the right edge of the horizontal card.');
   }finally{
     await browser.close();
   }

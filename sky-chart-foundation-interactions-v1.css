@@ -342,18 +342,18 @@ html[data-sky-last-mode="comparison"] #skyFoundationFocus > .sky-chart-filter-ba
 .sky-foundation-relationships-heading>.sky-relationship-heading-actions{
   display:grid;
   grid-template-columns:minmax(0,1fr) auto 34px 34px;
-  grid-template-areas:"sort count copy download" "limit limit limit limit";
+  grid-template-areas:"sort sort sort sort" "limit count copy download";
   gap:4px;
   align-items:center;
   min-width:0;
 }
-.sky-relationship-heading-actions > .sky-relationship-sort-control{grid-area:sort;min-width:0;width:100%;max-width:148px;justify-self:start}
+.sky-relationship-heading-actions > .sky-relationship-sort-control{grid-area:sort;min-width:0;width:100%;max-width:218px;justify-self:start}
 .sky-relationship-heading-actions > #skyFoundationRelationshipCount{grid-area:count;white-space:nowrap;justify-self:end;margin:0;min-width:11ch;text-align:right;font-variant-numeric:tabular-nums}
 .sky-relationship-heading-actions > .sky-relationship-copy-button{grid-area:copy;justify-self:end;margin:0}
 .sky-relationship-heading-actions > #skyChartRelationshipsExport{grid-area:download;justify-self:end;margin:0}
 .sky-relationship-heading-actions > .sky-relationship-limit-control{grid-area:limit;justify-self:start;min-width:0;margin:0}
 .sky-relationship-heading-actions > [hidden]{display:none}
-@container relphi-relationships (min-width:340px){
+@container relphi-relationships (min-width:520px){
   .sky-foundation-relationships-heading>.sky-relationship-heading-actions{
     grid-template-columns:minmax(0,1fr) auto auto 34px 34px;
     grid-template-areas:"sort limit count copy download";

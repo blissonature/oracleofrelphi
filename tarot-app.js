@@ -2804,8 +2804,9 @@
     const workspace=$('shortListPanel')?.querySelector('.card-row-workspace');
     const toolbar=workspace?.querySelector('.card-row-workspace-toolbar.relphi-board-controller');
     const toolbarH=toolbar && getComputedStyle(toolbar).display!=='none' ? toolbar.offsetHeight : 0;
-    const width=Math.max(1,(workspace?.clientWidth || cardRowAvailableWidth())-8);
-    const height=Math.max(1,(workspace?.clientHeight || 558)-toolbarH-8);
+    const area=workspace?.clientWidth&&window.RelphiDrawingBoardFlow?.cardArea?.();
+    const width=area?.w||Math.max(1,(workspace?.clientWidth || cardRowAvailableWidth())-8);
+    const height=area?.h||Math.max(1,(workspace?.clientHeight || 558)-toolbarH-8);
     let best={cols:1,fit:0,unused:Infinity};
     for(let cols=1;cols<=count;cols++){
       const rows=Math.ceil(count/cols);
