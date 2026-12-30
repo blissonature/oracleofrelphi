@@ -744,7 +744,7 @@
     params.set('tz', profile.timeZone);
     params.set('loc', profile.location);
     params.set('dt', instant || '');
-    return `planetaryhours.html#${params.toString()}`;
+    return `planetary-calendar.html#${params.toString()}`;
   }
 
   async function showConfirmed(slot) {
