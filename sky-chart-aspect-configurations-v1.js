@@ -246,7 +246,7 @@ function miniConfigurationMarkup(pattern,{compact=false,interactive=true}={}){
     const p=resultPoint(record.value),left=(p.x/120*100).toFixed(4),top=(p.y/120*100).toFixed(4);
     return'<span class="sky-configuration-vertex-host" data-canonical-placement="'+record.id+'" data-sky="'+record.sky+'" data-sign="'+record.sign+'" style="left:'+left+'%;top:'+top+'%"></span>';
   }).join('');
-  return'<div class="'+classes+'"'+attrs+'><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="47" class="sky-configuration-mini-ring"/>'+radii+lines+'</svg><span class="sky-configuration-vertex-layer" aria-hidden="true">'+vertices+'</span></div>';
+  return'<div class="'+classes+'"'+attrs+'><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="47" class="sky-configuration-mini-ring"/>'+radii+lines+'</svg><span class="sky-configuration-vertex-layer">'+vertices+'</span></div>';
 }
 
 async function paintConfigurationMiniGlyphs(root){
@@ -296,10 +296,14 @@ function clearPatternHighlight(){
 }
 function highlightPattern(pattern){
   clearPatternHighlight();if(!pattern)return;
-  const keys=new Set(pattern.edges.map(edge=>edgeNodeKey(edge)));
+  const expanded=window.RelphiInlineRelationship?.selected?.();
+  const narrowed=expanded?.isConnected&&expanded.classList.contains('is-inline-expanded')&&expanded.closest('.sky-configuration-result-tile')===openConfigurationTile&&openConfigurationTile.__configurationSelectedPattern?.key===pattern.key;
+  const edges=narrowed?pattern.edges.filter(edge=>edgeNodeKey(edge)===relationNodeKey(expanded)):pattern.edges;
+  const vertices=narrowed?[...new Set(edges.flatMap(edge=>[edge.left,edge.right]))]:pattern.vertices;
+  const keys=new Set(edges.map(edge=>edgeNodeKey(edge)));
   const placements=new Set(),houses=new Set(),signs=new Set();
-  if(pattern.vertices.every(learnVertex))pattern.vertices.map(resultVertexRecord).filter(Boolean).forEach(record=>{signs.add(String(record.sign));houses.add('A:'+record.house)});
-  pattern.edges.forEach(edge=>{
+  if(pattern.vertices.every(learnVertex))vertices.map(resultVertexRecord).filter(Boolean).forEach(record=>{signs.add(String(record.sign));houses.add('A:'+record.house)});
+  edges.forEach(edge=>{
     const row=edge?.row;if(!row)return;
 
     if(pattern.vertices.every(learnVertex))return;
@@ -325,8 +329,14 @@ function highlightPattern(pattern){
     node.classList.toggle('is-configuration-result-kept',signs.has(sign));
   });
 }
+function refreshConstituentFocus(row){
+  const tile=row?.closest('.sky-configuration-result-tile');
+  if(tile===openConfigurationTile&&tile.classList.contains('is-expanded'))highlightPattern(tile.__configurationSelectedPattern);
+}
 function closeConfigurationTile(tile){
   if(!tile)return;
+  const expanded=window.RelphiInlineRelationship?.selected?.();
+  if(expanded&&tile.contains(expanded))window.RelphiInlineRelationship.collapse();
   tile.classList.remove('is-expanded');
   tile.setAttribute('aria-expanded','false');
   tile.dataset.suppressConfigurationPreview='true';
@@ -345,17 +355,108 @@ function nestedConfigurationMarkup(pattern){
     return'<span class="sky-configuration-nested-item" data-type="'+child.type+'"><b>'+label+'</b><small>'+exact+'</small></span>';
   }).join('')+'</div></div>';
 }
+// Node order is clockwise in the wheel's coordinate system. The apex, when
+// defined by the geometry, anchors A. Otherwise start at the Ascendant.
+function orderedConfigurationNodes(pattern,record=resultVertexRecord){
+  const apex=pattern.apex||(pattern.type==='kite'?configurationApex(pattern,['sextile']):null);
+  const anchor=record(apex||'A:asc')?.value??0;
+  return pattern.vertices.slice().sort((a,b)=>{
+    if(a===apex)return -1;if(b===apex)return 1;
+    return resultNorm((record(a)?.value??0)-anchor)-resultNorm((record(b)?.value??0)-anchor)||a.localeCompare(b);
+  });
+}
+function geometrySignature(pattern,nodes){
+  return pattern.edges.map(edge=>[nodes.indexOf(edge.left),nodes.indexOf(edge.right)].sort((a,b)=>a-b).join('-')+':'+edge.aspect).sort().join('|');
+}
+function configurationFamilies(matches){
+  const families=[],records=new Map();
+  const record=key=>{if(!records.has(key))records.set(key,resultVertexRecord(key));return records.get(key)};
+  // The input is already ordered by maximum and mean harmonic phase.
+  for(const pattern of matches){
+    const nodes=orderedConfigurationNodes(pattern,record);
+    let assigned=false;
+    for(const family of families){
+      if(pattern.vertices.every(learnVertex))break;
+      const reference=family.variants[0],apex=pattern.apex||(pattern.type==='kite'?configurationApex(pattern,['sextile']):null);
+      const rotations=apex?[nodes]:nodes.map((_,i)=>nodes.slice(i).concat(nodes.slice(0,i)));
+      for(const candidate of rotations){
+        if(geometrySignature(pattern,candidate)!==family.signature)continue;
+        // A node can move by the combined tolerance of two valid edges.
+        // Use the tightest incident harmonic and modular longitude distance.
+        const close=candidate.every((key,i)=>{
+          if(key===reference.nodes[i])return true;
+          const a=record(key)?.value,b=record(reference.nodes[i])?.value;
+          if(!Number.isFinite(a)||!Number.isFinite(b))return false;
+          const incident=pattern.edges.filter(e=>e.left===key||e.right===key);
+          const order=Math.max(1,...incident.map(e=>Number(e.row?.dataset.harmonicOrder)||Number(window.RelphiHarmonicOrb.byId(e.aspect)?.harmonic)||1));
+          return Math.min(resultNorm(a-b),resultNorm(b-a))<=2*harmonicWindow()/order+1e-8;
+        });
+        if(!close)continue;
+        family.variants.push({pattern,nodes:candidate});assigned=true;break;
+      }
+      if(assigned)break;
+    }
+    if(!assigned)families.push({signature:geometrySignature(pattern,nodes),variants:[{pattern,nodes}]});
+  }
+  return families;
+}
+function renderNodeSelectors(tile,pattern){
+  const panel=tile.querySelector('.sky-configuration-node-selectors');
+  if(!panel)return;
+  panel.replaceChildren();
+  if(pattern.vertices.every(learnVertex)){panel.hidden=true;return}
+  const family=tile.__configurationGroup?.families.find(f=>f.variants.some(v=>v.pattern.key===pattern.key));
+  const selected=family?.variants.find(v=>v.pattern.key===pattern.key);
+  if(!selected){panel.hidden=true;return}
+  panel.hidden=false;
+  selected.nodes.forEach((key,index)=>{
+    const letter=String.fromCharCode(65+index);
+    const options=family.variants.filter(v=>v.nodes.every((k,j)=>j===index||k===selected.nodes[j]));
+    const candidates=[...new Set(options.map(v=>v.nodes[index]))];
+    const row=document.createElement('div');row.className='sky-configuration-node-row';row.dataset.configurationNode=letter;
+    const label=document.createElement('span');label.className='sky-configuration-node-letter';label.textContent=letter;
+    const item=vertexLabel(key),record=resultVertexRecord(key);
+    const glyph=configurationParticipant(item,record);
+    const name=k=>{const v=vertexLabel(k);return window.RelphiSkyStartupMode.placementPrefix(v.sky)+placementWord(v.id)};
+    const chip=document.createElement('span');chip.className='sky-configuration-count-chip';chip.textContent=String(candidates.length);chip.setAttribute('aria-label',candidates.length+' compatible candidates');
+    let control;
+    if(candidates.length>1){
+      control=document.createElement('select');control.setAttribute('aria-label','Node '+letter+' placement');
+      candidates.forEach(k=>{const option=document.createElement('option');option.value=k;option.textContent=name(k);control.append(option)});
+      control.value=key;
+      control.addEventListener('change',()=>{
+        const next=options.find(v=>v.nodes[index]===control.value);
+        if(next)selectConfigurationMatch(tile,next.pattern,null);
+      });
+    }else{control=document.createElement('span');control.className='sky-configuration-node-name';control.textContent=name(key)}
+    row.append(label,glyph,control,chip);panel.append(row);
+  });
+  // A node in the preview is an alternate doorway to its candidate selector.
+  const visual=tile.querySelector('.sky-configuration-result-visual');
+  visual?.querySelectorAll('.sky-configuration-vertex-host').forEach(host=>{
+    const index=selected.nodes.indexOf(nodeKey(host.dataset.sky,host.dataset.canonicalPlacement));
+    if(index<0)return;
+    const letter=String.fromCharCode(65+index),row=panel.querySelector('[data-configuration-node="'+letter+'"]');
+    host.dataset.nodeLabel=letter;
+    const select=row?.querySelector('select');
+    if(!select)return;
+    host.setAttribute('role','button');host.setAttribute('tabindex','0');host.setAttribute('aria-label','Choose placement for node '+letter);
+    const choose=()=>{select.focus();try{select.showPicker?.()}catch(_){}};
+    host.addEventListener('click',choose);
+    host.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose()}});
+  });
+  paintConfigurationMatchGlyphs(panel);
+}
 function groupedPatternsForResults(){
   const groups=new Map();
   patternsForResults().forEach(pattern=>{
     if(!groups.has(pattern.type))groups.set(pattern.type,[]);
     groups.get(pattern.type).push(pattern);
   });
-  return [...groups.entries()].map(([type,matches])=>({
-    type,
-    matches:matches.slice().sort((a,b)=>a.maxPhase-b.maxPhase||a.meanPhase-b.meanPhase),
-    representative:matches.slice().sort((a,b)=>a.maxPhase-b.maxPhase||a.meanPhase-b.meanPhase)[0]
-  })).sort((a,b)=>a.representative.maxPhase-b.representative.maxPhase||a.representative.meanPhase-b.representative.meanPhase);
+  return [...groups.entries()].map(([type,source])=>{
+    const matches=source.slice().sort((a,b)=>a.maxPhase-b.maxPhase||a.meanPhase-b.meanPhase||a.key.localeCompare(b.key));
+    return{type,matches,representative:matches[0],families:configurationFamilies(matches)};
+  }).sort((a,b)=>a.representative.maxPhase-b.representative.maxPhase||a.representative.meanPhase-b.representative.meanPhase);
 }
 function configurationMatchLabel(pattern){
   return pattern.vertices.map(key=>placementWord(vertexLabel(key).id)).join(' · ');
@@ -432,6 +533,8 @@ function configurationMatchRow(pattern,index){
   });
   button.addEventListener('pointerenter',event=>{if(configurationHoverPointer(event))highlightPattern(pattern)});
   button.addEventListener('focus',()=>highlightPattern(pattern));
+  button.addEventListener('pointerleave',()=>{if(openConfigurationTile?.__configurationSelectedPattern)highlightPattern(openConfigurationTile.__configurationSelectedPattern)});
+  button.addEventListener('blur',()=>{if(openConfigurationTile?.__configurationSelectedPattern)highlightPattern(openConfigurationTile.__configurationSelectedPattern)});
   return button;
 }
 async function paintConfigurationMatchGlyphs(root){
@@ -459,6 +562,8 @@ function renderSelectedConfiguration(tile,pattern){
   if(visual)visual.innerHTML=miniConfigurationMarkup(pattern,{interactive:false});
   if(interpretation)interpretation.textContent=interpretationText(pattern);
   const participants=detail.querySelector('.sky-configuration-constituents');
+  const old=window.RelphiInlineRelationship?.selected?.();
+  if(old&&participants.contains(old))window.RelphiInlineRelationship.collapse();
   participants.replaceChildren();
   for(const edge of pattern.edges){
     if(!edge.row)continue;
@@ -478,6 +583,7 @@ function renderSelectedConfiguration(tile,pattern){
   const exact=tile.querySelector(':scope>.sky-configuration-result-summary .sky-configuration-result-exactness');
   if(exact)exact.textContent=signPattern(pattern)?'':Number.isFinite(pattern.maxPhase)?pattern.maxPhase.toFixed(2)+'°':'';
   paintConfigurationMiniGlyphs(visual);
+  renderNodeSelectors(tile,pattern);
 }
 async function copySelectedConfiguration(tile,button){
   const pattern=tile?.__configurationSelectedPattern;if(!pattern)return;
@@ -499,8 +605,15 @@ async function copySelectedConfiguration(tile,button){
 }
 function selectConfigurationMatch(tile,pattern,row){
   tile.querySelectorAll('.sky-configuration-match-row.is-selected').forEach(node=>node.classList.remove('is-selected'));
-  row?.classList.add('is-selected');
+  const family=tile.__configurationGroup?.families.find(f=>f.variants.some(v=>v.pattern.key===pattern.key));
+  const familyKey=family?.variants[0].pattern.key;
+  (row||tile.querySelector('[data-configuration-match="'+CSS.escape(familyKey||pattern.key)+'"]'))?.classList.add('is-selected');
   tile.__configurationSelectedPattern=pattern;
+  // Explicitly selecting a configuration replaces an earlier placement or
+  // aspect lock through the wheel's own controller.
+  const interactions=window.RelphiSkyFoundationInteractions;
+  const previous=interactions?.captureFocus?.();
+  if(previous?.lockedState||previous?.rowLockedState)interactions.restoreFocus({});
   renderSelectedConfiguration(tile,pattern);
   highlightPattern(pattern);
 }
@@ -508,21 +621,21 @@ function openConfiguration(tile,group){
   if(tile.classList.contains('is-expanded')){closeConfigurationTile(tile);return}
   if(openConfigurationTile&&openConfigurationTile!==tile)closeConfigurationTile(openConfigurationTile);
   const pattern=group.representative;
-  openConfigurationTile=tile;delete tile.dataset.suppressConfigurationPreview;tile.classList.add('is-expanded');tile.setAttribute('aria-expanded','true');
+  openConfigurationTile=tile;tile.__configurationGroup=group;delete tile.dataset.suppressConfigurationPreview;tile.classList.add('is-expanded');tile.setAttribute('aria-expanded','true');
   let detail=tile.querySelector(':scope>.sky-configuration-result-detail');
   if(!detail){
     detail=document.createElement('div');detail.className='sky-configuration-result-detail';
-    detail.innerHTML='<button type="button" class="sky-configuration-tile-copy" aria-label="Copy this expanded configuration">Copy</button><div class="sky-configuration-result-visual"></div><div class="sky-configuration-constituents"></div><div class="sky-configuration-result-explanation"><div class="sky-configuration-result-interpretation"><strong>Interpretation</strong><span></span></div></div>';
+    detail.innerHTML='<button type="button" class="sky-configuration-tile-copy" aria-label="Copy this expanded configuration">Copy</button><div class="sky-configuration-result-visual"></div><div class="sky-configuration-node-selectors"></div><div class="sky-configuration-constituents"></div><div class="sky-configuration-result-explanation"><div class="sky-configuration-result-interpretation"><strong>Interpretation</strong><span></span></div></div>';
     const tileCopy=detail.querySelector('.sky-configuration-tile-copy');
     if(tileCopy){
       tileCopy.dataset.bound='true';
       tileCopy.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();copySelectedConfiguration(tile,tileCopy)});
     }
-    if(group.matches.length>1){
+    if(group.families.length>1){
       const matches=document.createElement('div');matches.className='sky-configuration-match-stack';
   
       const list=document.createElement('div');list.className='sky-configuration-match-list';
-      group.matches.forEach((match,index)=>list.appendChild(configurationMatchRow(match,index)));
+      group.families.forEach((family,index)=>list.appendChild(configurationMatchRow(family.variants[0].pattern,index)));
       matches.append(list);detail.appendChild(matches);
     }
     tile.appendChild(detail);
@@ -542,8 +655,8 @@ function resultGroupTile(group,index){
   tile.className='sky-configuration-result-tile sky-configuration-type-tile';
   tile.dataset.configurationResult=pattern.key;
   tile.dataset.configurationType=group.type;
-  tile.dataset.configurationCount=String(group.matches.length);
-  tile.dataset.hasStack=group.matches.length>1?'true':'false';
+  tile.dataset.configurationCount=String(group.families.length);
+  tile.dataset.hasStack=group.families.length>1?'true':'false';
   tile.setAttribute('aria-expanded','false');
   const button=document.createElement('button');button.type='button';button.className='sky-configuration-result-summary';
   const thumb=document.createElement('span');thumb.className='sky-configuration-result-thumb';thumb.innerHTML=miniConfigurationMarkup(pattern,{compact:true,interactive:false});
@@ -551,15 +664,15 @@ function resultGroupTile(group,index){
   const top=document.createElement('span');top.className='sky-configuration-result-summary-top';
   const name=document.createElement('strong');name.textContent=type?.label||group.type;
   const meta=document.createElement('span');meta.className='sky-configuration-result-meta';
-  const countChip=document.createElement('span');countChip.className='sky-configuration-count-chip';countChip.textContent='×'+group.matches.length;
+  const countChip=document.createElement('span');countChip.className='sky-configuration-count-chip';countChip.textContent='×'+group.families.length;
   const exact=document.createElement('span');exact.className='sky-configuration-result-exactness';exact.textContent=signPattern(pattern)?'':Number.isFinite(pattern.maxPhase)?pattern.maxPhase.toFixed(2)+'°':'';
   meta.append(countChip,exact);top.append(name,meta);
   const rail=document.createElement('span');rail.innerHTML=aspectColorRail(pattern);copy.append(top,rail.firstElementChild);
   button.append(thumb,copy);
-  button.setAttribute('aria-label',(type?.label||group.type)+', '+group.matches.length+' matches. Expand configuration stack.');
+  button.setAttribute('aria-label',(type?.label||group.type)+', '+group.families.length+' matches. Expand configuration stack.');
   button.addEventListener('click',event=>{event.preventDefault();openConfiguration(tile,group)});
-  tile.addEventListener('pointerenter',event=>{if(configurationHoverPointer(event)&&tile.dataset.suppressConfigurationPreview!=='true')highlightPattern(pattern)});
-  tile.addEventListener('focusin',()=>{if(tile.dataset.suppressConfigurationPreview!=='true')highlightPattern(pattern)});
+  tile.addEventListener('pointerenter',event=>{if(configurationHoverPointer(event)&&tile.dataset.suppressConfigurationPreview!=='true')highlightPattern(tile.__configurationSelectedPattern||pattern)});
+  tile.addEventListener('focusin',()=>{if(tile.dataset.suppressConfigurationPreview!=='true')highlightPattern(tile.__configurationSelectedPattern||pattern)});
   tile.addEventListener('pointerleave',()=>{
     delete tile.dataset.suppressConfigurationPreview;
     if(!tile.classList.contains('is-expanded'))clearPatternHighlight();
@@ -615,8 +728,12 @@ function serializeConfigurationPattern(pattern){
   const nested=pattern.nested?.length?'\nContained: '+pattern.nested.map(child=>(TYPE_MAP.get(child.type)?.label||child.type)+(Number.isFinite(child.maxPhase)?' '+child.maxPhase.toFixed(2)+'°':'')).join(' · '):'';
   return type+' · '+scope+exact+'\nStructure: '+recipe+'\n'+vertices+'\nInterpretation: '+interpretation+nested;
 }
+function visibleConfigurationRepresentatives(){
+  const active=openConfigurationTile?.__configurationSelectedPattern;
+  return groupedPatternsForResults().flatMap(group=>group.families.map(family=>family.variants.find(v=>v.pattern.key===active?.key)?.pattern||family.variants[0].pattern));
+}
 function serializeVisibleConfigurations(){
-  const current=rawPatternsForResults();
+  const current=visibleConfigurationRepresentatives();
   if(!current.length)return'';
   return 'Configurations\n\n'+current.map(serializeConfigurationPattern).join('\n\n');
 }
@@ -628,7 +745,7 @@ async function copyVisibleConfigurations(button){
     const area=document.createElement('textarea');area.value=text;area.setAttribute('readonly','');Object.assign(area.style,{position:'fixed',left:'-10000px',top:'0',opacity:'0'});document.body.appendChild(area);area.select();try{ok=document.execCommand('copy')}catch(_){}area.remove();
   }
   if(ok&&button){
-    const count=rawPatternsForResults().length;button.textContent='Copied '+count;clearTimeout(configurationCopyTimer);configurationCopyTimer=setTimeout(()=>{if(button.isConnected)button.textContent='Copy'},1200);
+    const count=visibleConfigurationRepresentatives().length;button.textContent='Copied '+count;clearTimeout(configurationCopyTimer);configurationCopyTimer=setTimeout(()=>{if(button.isConnected)button.textContent='Copy'},1200);
   }
 }
 function loadConfigurationExporter(){
@@ -736,7 +853,7 @@ function renderResultsPanel(){
     openConfigurationTile=null;
     if(prior&&!panel.hidden){const group=groups.find(g=>g.type===prior.type),match=group?.matches.find(p=>p.key===prior.key),tile=grid.querySelector('[data-configuration-type="'+CSS.escape(prior.type)+'"]');if(tile&&match){openConfiguration(tile,group);selectConfigurationMatch(tile,match,tile.querySelector('[data-configuration-match="'+CSS.escape(match.key)+'"]'));}}
   }
-  const currentCount=rawPatternsForResults().length;
+  const currentCount=groups.reduce((n,g)=>n+g.families.length,0);
   if(count)count.textContent=currentCount+' match'+(currentCount===1?'':'es');
   paintConfigurationMiniGlyphs(grid);
 }
@@ -1070,7 +1187,7 @@ function refresh(){queued=false;if(applying)return;applying=true;try{
   ceilingPatterns=null;
   const result=detect();patterns=result.patterns;inevitablePatterns=!learnMode()&&!window.RelphiSkyAspectEligibility.inevitableEnabled()?detect(true).patterns:patterns;renderConfigurationSection();renderResultsPanel();
   window.RelphiAspectConfigurations=Object.freeze({
-    selectFromWheel,clearWheelSelection,types:TYPES,patterns:patterns.slice(),harmonicWindow:result.graph.windowValue,refresh:schedule,participates,
+    selectFromWheel,clearWheelSelection,refreshConstituentFocus,types:TYPES,patterns:patterns.slice(),harmonicWindow:result.graph.windowValue,refresh:schedule,participates,
     selectedPatterns:()=>selectedPatternsForVisibility().slice(),matrix:()=>configurationMatrix(),scopeForPattern:patternScope,signTypes:()=>[...configurationState.signs]
   });
   renderOverlay();if(openConfigurationTile?.__configurationSelectedPattern&&!document.querySelector(".sky-foundation-wheel.has-locked-isolation"))highlightPattern(openConfigurationTile.__configurationSelectedPattern);window.dispatchEvent(new CustomEvent('relphi:sky-configurations-detected',{detail:{patterns:patterns.slice(),harmonicWindow:result.graph.windowValue}}))

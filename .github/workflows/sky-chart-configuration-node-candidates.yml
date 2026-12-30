@@ -1,0 +1,23 @@
+name: Sky Chart configuration node candidates
+on:
+  pull_request:
+    paths:
+      - 'sky-chart-aspect-configurations-v1.js'
+      - 'sky-chart-aspect-configurations-v1.css'
+      - 'sky-chart-inline-relationship-v5.js'
+      - 'sky-chart.html'
+      - 'tests/sky-chart-configuration-node-candidates.mjs'
+      - '.github/workflows/sky-chart-configuration-node-candidates.yml'
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save playwright@1.55.0 suncalc@1.9.0 luxon@3
+      - run: npx playwright install --with-deps chromium
+      - name: Verify node candidates and embedded aspect isolation
+        run: |
+          python3 -m http.server 8000 >/tmp/relphi-test-server.log 2>&1 &
+          trap 'kill $!' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8000/sky-chart.html >/dev/null && break; sleep 1; done
+          node tests/sky-chart-configuration-node-candidates.mjs

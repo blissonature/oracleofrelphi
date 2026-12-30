@@ -371,7 +371,7 @@
 .sky-configuration-result-detail{
   display:grid;
   grid-template-columns:minmax(0,1fr);
-  grid-template-areas:"visual" "constituents" "explanation";
+  grid-template-areas:"visual" "nodes" "constituents" "explanation";
   gap:10px;
   min-width:0;
   align-items:start;
@@ -952,11 +952,11 @@
 
 
 /* Configuration geometry composes with the canonical Focus result. */
-#skyFoundationWheelMount>.sky-foundation-wheel.has-filter-focus [data-layer="configurations"].has-focus-composition .sky-chart-configuration-line{
+#skyFoundationWheelMount>.sky-foundation-wheel.has-filter-focus:not(.has-configuration-result-focus) [data-layer="configurations"].has-focus-composition .sky-chart-configuration-line{
   opacity:.08;
   transition:opacity .07s ease-out;
 }
-#skyFoundationWheelMount>.sky-foundation-wheel.has-filter-focus [data-layer="configurations"].has-focus-composition .sky-chart-configuration-line.is-focus-kept{
+#skyFoundationWheelMount>.sky-foundation-wheel.has-filter-focus:not(.has-configuration-result-focus) [data-layer="configurations"].has-focus-composition .sky-chart-configuration-line.is-focus-kept{
   opacity:1;
 }
 
@@ -998,3 +998,15 @@
 
 .sky-configuration-constituents:has(>[data-configuration-aspect]){display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%;container:relphi-relationships / inline-size;}
 .sky-configuration-constituents>[data-configuration-aspect]{width:100%;min-width:0;box-sizing:border-box;}
+
+
+/* Candidate selection uses the same canonical placement glyphs as match rows. */
+.sky-configuration-node-selectors{grid-area:nodes;display:grid;gap:.35rem;margin:.5rem 0}
+.sky-configuration-node-selectors[hidden]{display:none}
+.sky-configuration-node-row{display:grid;grid-template-columns:1.2rem 2.25rem minmax(0,1fr) auto;align-items:center;gap:.4rem}
+.sky-configuration-node-letter{font-weight:750;text-align:center}
+.sky-configuration-node-row select{width:100%;min-width:0;font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:.35rem;padding:.3rem}
+.sky-configuration-node-name{min-width:0;overflow-wrap:anywhere}
+.sky-configuration-vertex-host[data-node-label]::after{content:attr(data-node-label);position:absolute;inset:auto auto -11px 50%;transform:translateX(-50%);font:700 11px/1 system-ui;color:#222;background:#fffdf8;border-radius:3px;padding:1px 3px}
+.sky-configuration-vertex-host[role="button"]{pointer-events:auto;cursor:pointer}
+.sky-configuration-vertex-host[role="button"]:focus-visible{outline:2px solid currentColor}
