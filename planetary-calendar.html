@@ -5149,9 +5149,9 @@
         status.textContent=shown.length+' sign '+(shown.length===1?'entry':'entries')+' · '+first+(through===first?'':' → '+through)+' · Includes retrograde re-entries'+locationLabel;
         for(const d of shown){const p=document.createElement('p');p.className='relphi-card relphi-toolbar';p.textContent=body+' enters '+target+' · '+d.toISOString().slice(0,19).replace('T',' ')+' UTC';p.append(exactSkyLink(d,body+' enters '+target));results.append(p);}if(!shown.length)results.textContent='No matching entry in searched range.';return;
       }
-      const matches=r=>{
+      const matchesFocus=r=>{
         const [a,b,type]=r[1].split(' · ');
-        return (direction==='last'?r[0]<=+now:direction==='next'?r[0]>=+now:new Date(r[0]).getUTCFullYear()===year) && (minimum===0 || r[4]!=null&&r[4]>=minimum)
+        return (direction==='last'?r[0]<=+now:direction==='next'?r[0]>=+now:new Date(r[0]).getUTCFullYear()===year)
           && (!selected.length || (selected.length===1 ? selected.includes(a)||selected.includes(b) : selected.includes(a)&&selected.includes(b)))
           && (!aspect.value || type===aspect.value)
           && (sign.value==='' || [r[2],r[3]].every(v=>Math.floor(((v%360+360)%360)/30)===Number(sign.value)))
@@ -5165,12 +5165,16 @@
       if(!pairs.length){status.textContent='No indexed pairs match this focus.';return;}
       const rows=[],prior=new Map(),pending=new Map();
       let through=first;
-      const accept=r=>{if(matches(r))rows.push(r);};
+      const accept=r=>{if((!minimum || r[4]!=null&&r[4]>=minimum)&&matchesFocus(r))rows.push(r);};
+      const yearRows=y=>y>=2020&&y<=2030
+        ? celestialData.filter(r=>r[0]>=Date.UTC(y,0,1)&&r[0]<Date.UTC(y+1,0,1))
+        : aspectYear(y,pairs,key);
+      const missing=new Map();
       for(let y=first;(last-y)*step>=0;y+=step){
         through=y;
         status.textContent='Searching '+y+' · '+rows.length+' passes found';
         const indexed=y>=2020&&y<=2030;
-        const batch=indexed?celestialData.filter(r=>r[0]>=Date.UTC(y,0,1)&&r[0]<Date.UTC(y+1,0,1)):await aspectYear(y,pairs,key);
+        const batch=await yearRows(y);
         if(key!==celestialRenderKey)return;
         for(const source of step<0?batch.slice().reverse():batch){
           const r=source.slice(),name=r[1];
@@ -5181,9 +5185,30 @@
           }else{
             if(prior.has(name)){r[5]=prior.get(name);r[4]=(r[0]-r[5])/31557600000;}
             prior.set(name,r[0]);
+            if(r[5]==null && matchesFocus(r)){missing.set(name,r);continue;}
           }
           accept(r);
         }
+        // Only the first pass of each pair and aspect can lack a predecessor.
+        // Keep the earlier search independent of sign, house and simultaneous filters.
+        for(let past=first-1;missing.size && past>=1800;past--){
+          status.textContent='Checking previous passes in '+past+' · '+missing.size+' intervals remaining';
+          const history=past>=2020&&past<=2030 ? await yearRows(past)
+            : await aspectYear(past,Array.from(missing.keys(),name=>name.split(' · ')),key);
+          if(key!==celestialRenderKey)return;
+          for(let i=history.length-1;i>=0 && missing.size;i--){
+            const [ms,name]=history[i],event=missing.get(name);
+            if(!event)continue;
+            event[5]=ms;
+            event[4]=(event[0]-ms)/31557600000;
+            accept(event);
+            missing.delete(name);
+          }
+          await eventPause();
+          if(key!==celestialRenderKey)return;
+        }
+        for(const event of missing.values())accept(event);
+        missing.clear();
         if(rows.length>=limit||inYear)break;
         await eventPause();
         if(key!==celestialRenderKey)return;
