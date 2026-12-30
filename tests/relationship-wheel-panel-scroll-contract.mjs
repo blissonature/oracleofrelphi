@@ -10,5 +10,5 @@ assert.ok(visibility.includes('list.scrollBy({top:delta'),'scroll only the panel
 assert.ok(!navigation.includes('scrollTo(')&&!navigation.includes('scrollIntoView(')&&!visibility.includes('scrollIntoView('),'no competing page or panel scroll owner');
 assert.ok(inline.includes('bindInlineTileCopy(row,detail,rel);revealExpandedRow(row)'),'row expansion reveals the complete tile');
 assert.ok(source.includes("wheel.classList.toggle('has-isolation',!!wheelState)"),'wheel keeps dim isolation');
-assert.ok(source.includes("focusState.kind==='aspect'&&matchesNode(node,focusState)"),'selected aspect remains illuminated');
+assert.ok(source.includes("wheelFocus.kind==='aspect'&&matchesNode(node,wheelFocus)"),'selected aspect remains illuminated');
 console.log('Panel scrolling and aspect isolation contract passed');

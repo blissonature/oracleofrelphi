@@ -159,7 +159,7 @@ function onPointerUp(event){
 function onClick(event){
   // Expansion can move another tile under the completed tap. A new physical
   // press clears this flag in onPointerDown, even outside the list.
-  if(pendingTouchClick&&event.detail>0&&event.isTrusted&&rowFromTarget(event.target)){
+  if(pendingTouchClick&&event.detail>0&&event.isTrusted){
     pendingTouchClick=false;event.preventDefault();event.stopImmediatePropagation();return;
   }
   if(event.target.closest?.('.inline-rel-tile-copy,.sky-relationship-compatibility'))return;

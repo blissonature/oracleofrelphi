@@ -66,7 +66,7 @@ try{
   assert.ok(opacity.kept.every(x=>x>.9)&&opacity.dim.length&&opacity.dim.every(x=>x<.2),JSON.stringify(opacity));
   assert.equal(narrow.aspects.length,1);assert.equal(new Set(narrow.placements).size,2);assert.ok(narrow.houses<=2&&narrow.signs<=2);
   await act(edge);
-  await page.waitForFunction(()=>!document.querySelector('.sky-configuration-constituents .is-inline-expanded'));
+  await page.waitForFunction(()=>!document.querySelector('.sky-configuration-constituents .is-inline-expanded')&&document.querySelector('.sky-configuration-result-tile.is-expanded')&&document.querySelectorAll('#skyFoundationWheelMount>.sky-foundation-wheel [data-layer="aspects"] .sky-foundation-aspect:not(.sky-foundation-aspect-hit).is-configuration-result-kept').length===3);
   assert.deepEqual(await read(),full);
   assert.deepEqual(errors,[]);
   await context.close();
