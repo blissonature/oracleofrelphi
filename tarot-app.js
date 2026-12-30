@@ -430,8 +430,11 @@
       ? `<a href="${escapeHtml(catalog.href(node.id))}" data-ingredient-symbol="${escapeHtml(node.id)}">${escapeHtml(label)}</a>`
       : escapeHtml(label);
     const header = (type, label, node) => `<header><span class="locked-ingredient-type">${escapeHtml(type)}</span><h4>${link(node,label)}</h4></header>`;
-    const dignity = node => node?.group === 'sign' && signList(card.astrology?.sign).length === 1
-      ? `<p class="locked-ingredient-contribution">${escapeHtml(dignityLine(node.name))}</p>` : '';
+    const dignity = node => {
+      if (node?.group !== 'sign') return '';
+      const ruler = catalog.get('planet:'+node.data.host.toLowerCase());
+      return `<p class="locked-ingredient-contribution">Sign ruler: ${link(ruler,node.data.host)}</p>` + (signList(card.astrology?.sign).length === 1 ? `<p class="locked-ingredient-contribution">${escapeHtml(dignityLine(node.name).split('; ').slice(1).join('; '))}</p>` : '');
+    };
     const items = (locked?.ingredient_refs || []).map(ref => ({ ref, item: LOCKED_INGREDIENTS[ref] })).filter(entry => entry.item);
     const represented = new Set();
     const tiles = items.map((entry, index) => {
@@ -458,7 +461,7 @@
     if (decan || range || interaction) {
       // The decan link itself names the range; the graphic supplies the visual
       // rather than repeating a second Zodiac range or Correspondences heading.
-      tiles.push(`<article class="locked-ingredient-card locked-ingredient-range">${header(decan?'Decan':'Zodiac range',decan?.name || range?.label || 'Elemental formula',decan)}<div class="locked-ingredient-range-body">${interaction ? `<p class="locked-ingredient-contribution">${escapeHtml(interaction)}</p>` : ''}${range?.markup || ''}</div></article>`);
+      tiles.push(`<article class="locked-ingredient-card locked-ingredient-range">${header(decan?'Decan':'Zodiac range',decan?.name || range?.label || 'Elemental formula',decan)}<div class="locked-ingredient-range-body">${interaction ? `<p class="locked-ingredient-contribution">${escapeHtml(interaction)}</p>` : ''}</div></article>`);
     }
     return tiles.length ? `<section class="locked-ingredients locked-ingredients--tiles"><h3>Ingredients</h3><div class="locked-ingredient-grid">${tiles.join('')}</div></section>` : '';
   }
@@ -5023,10 +5026,10 @@
       <div class="tarot-detail-head full-entry-priority full-entry-consolidated">
         <div class="full-entry-main">
           <section class="full-entry-hero system-card">
-            <figure class="tarot-card-art tarot-card-art--corner">
+            <div class="tarot-card-art tarot-card-art--corner"><figure class="tarot-entry-art-figure">
               <img src="${escapeHtml(rwsImagePath(card))}" alt="${escapeHtml(rwsImageAlt(card))}" loading="lazy">
               <figcaption>Rider-Waite-Smith card art</figcaption>
-            </figure>
+            </figure>${zodiacRangeGraphicHtml(card)?.markup || ''}</div>
             <div class="full-entry-title-block">
               <div class="full-entry-title-row"><h2>${titleWithBreaksHtml(card)}</h2><div class="or-card-badges relphi-sticker-row detail-glyph-panel" aria-label="Clickable card filters">${glyphTags}</div></div>
               ${UHN_ORDER.has(card.card_id) ? uhnPanelHtml(card) : (lockedRelphiInterpretation(card) ? `<section class="interpretation-card--priority locked-relphi-priority"><h3>Relphi-derived interpretation</h3><p>${escapeHtml(lockedRelphiInterpretation(card))}</p></section>` : '')}
