@@ -30,14 +30,26 @@ try{
  const vertexFont=await placement('vertex').locator('text.relphi-canonical-glyph').evaluate(n=>getComputedStyle(n).fontSize);
  for(const [id,label] of Object.entries(glyphs)){
    const host=placement(id);assert.equal(await host.count(),1);
-   const bounds=await host.evaluate(n=>{
-     const text=n.querySelector('text.relphi-canonical-glyph'),circle=n.querySelector('circle'),b=text.getBBox(),r=+circle.getAttribute('r')-(+circle.getAttribute('stroke-width')/2)-1;
-     const max=Math.max(...[b.x,b.x+b.width].flatMap(x=>[b.y,b.y+b.height].map(y=>Math.hypot(x,y))));
-     return {text:text.textContent,font:text.style.fontFamily,weight:text.style.fontWeight,fontSize:getComputedStyle(text).fontSize,width:b.width,height:b.height,corner:max,r};
+   const bounds=await host.evaluate(async n=>{
+     const text=n.querySelector('text.relphi-canonical-glyph'),circle=n.querySelector('circle'),r=+circle.getAttribute('r')-(+circle.getAttribute('stroke-width')/2);
+     // Measure visible ink, not the font's ascent/descent rectangle. Rendering
+     // the actual canonical node at high resolution preserves its letter shapes.
+     const size=704,units=44,svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+     svg.setAttribute('viewBox','-22 -22 44 44');svg.setAttribute('width',size);svg.setAttribute('height',size);
+     const clone=text.cloneNode(true),computed=getComputedStyle(text);
+     clone.style.fontFamily=computed.fontFamily;clone.style.fontSize=computed.fontSize;clone.style.fontWeight=computed.fontWeight;clone.style.letterSpacing=computed.letterSpacing;
+     svg.append(clone);
+     const image=new Image();image.src='data:image/svg+xml,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));await image.decode();
+     const canvas=document.createElement('canvas');canvas.width=canvas.height=size;const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);
+     const data=ctx.getImageData(0,0,size,size).data;
+     let inkRadius=0,inkPixels=0;
+     for(let y=0;y<size;y++)for(let x=0;x<size;x++)if(data[(y*size+x)*4+3]>64){inkPixels++;inkRadius=Math.max(inkRadius,Math.hypot((x+.5-size/2)*units/size,(y+.5-size/2)*units/size))}
+     return {text:text.textContent,font:text.style.fontFamily,weight:text.style.fontWeight,fontSize:computed.fontSize,tracking:computed.letterSpacing,compressed:text.hasAttribute('textLength')||text.getAttribute('transform')?.includes('scale'),inkRadius,inkPixels,r};
    });
    console.log(width,id,bounds);
    assert.equal(bounds.text,label);assert.match(bounds.font,/Arial/);assert.equal(bounds.weight,'700');assert.equal(bounds.fontSize,vertexFont);
-   assert.ok(bounds.width>0&&bounds.height>0&&bounds.corner<=bounds.r,'Glyph must be inscribed: '+JSON.stringify(bounds));
+   assert.ok(!bounds.compressed,'Letter outlines must not be compressed');
+   assert.ok(bounds.inkPixels>0&&bounds.inkRadius<=bounds.r-.25,'Visible glyph ink must fit inside the circle: '+JSON.stringify(bounds));
  }
  // Every Lot uses the same wheel selection and nearest-corner Vocab label.
  for(const id of Object.keys(glyphs)){

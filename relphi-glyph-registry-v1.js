@@ -53,10 +53,10 @@
     ['part-of-fortune','Part of Fortune',['part of fortune','fortune','pars fortunae','pof','⊗','pa'],'assets/planet-glyphs/part-of-fortune.svg',1,0,0,null,'static-master'],
     ['part-of-spirit','Part of Spirit',['lot of spirit','spirit','PS'],null,1,0,0,'PS','letter','700'],
     ['part-of-eros','Part of Eros',['lot of eros','eros','PE'],null,1,0,0,'PE','letter','700'],
-    ['part-of-necessity','Part of Necessity',['lot of necessity','necessity','PNc'],null,1,0,0,'PNc','letter','700',25],
+    ['part-of-necessity','Part of Necessity',['lot of necessity','necessity','PNc'],null,1,0,0,'PNc','letter','700'],
     ['part-of-courage','Part of Courage',['lot of courage','courage','PC'],null,1,0,0,'PC','letter','700'],
     ['part-of-victory','Part of Victory',['lot of victory','victory','PV'],null,1,0,0,'PV','letter','700'],
-    ['part-of-nemesis','Part of Nemesis',['lot of nemesis','nemesis','PNm'],null,1,0,0,'PNm','letter','700',25],
+    ['part-of-nemesis','Part of Nemesis',['lot of nemesis','nemesis','PNm'],null,1,-0.75,0,'PNm','letter','700',-1.5],
     ['retrograde','Retrograde',['retrograde','rx','℞'],'assets/planet-glyphs/retrograde.svg',1,0,0,null,'static-master'],
     ['vertex','Vertex',['vertex','vx'],null,1,0,0,'Vx','letter','700'],
     ['anti-vertex','Anti-Vertex',['anti-vertex','anti vertex','antivertex','avx'],'assets/planet-glyphs/anti-vertex.svg',1,0,0,'AVx','letter','700'],
@@ -110,7 +110,7 @@
     ['greek-chi','Chi',['chi','Χ','χ'],null,1,0,0,'Χ','greek-letter','600'],
     ['greek-psi','Psi',['psi','Ψ','ψ'],null,1,0,0,'Ψ','greek-letter','600'],
     ['greek-omega','Omega',['omega','Ω','ω'],null,1,0,0,'Ω','greek-letter','600']
-  ].map(([id,name,aliases,asset,scale,dx,dy,fallback,fitMode,fontWeight,textWidth]) => ({ id,name,aliases,asset,scale,dx,dy,fallback,fitMode,fontWeight,textWidth }));
+  ].map(([id,name,aliases,asset,scale,dx,dy,fallback,fitMode,fontWeight,letterSpacing]) => ({ id,name,aliases,asset,scale,dx,dy,fallback,fitMode,fontWeight,letterSpacing }));
 
   const publicNames = { ic: [{name:'i.c.',comment:'Abbreviation of Imum Coeli.'},{name:'Imum Caeli',comment:'Alternative Latin spelling; bottom of the heavens.'}] };
   entries.forEach(entry => { entry.publicSynonyms = publicNames[entry.id] || []; });
