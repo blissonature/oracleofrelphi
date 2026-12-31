@@ -9,6 +9,15 @@ on:
       - 'relphi-glyph-registry-v1.js'
       - 'relphi-glyph-component-v1.js'
       - 'tests/sky-chart-hermetic-lots.mjs'
+      - 'tests/sky-chart-lots-comparison-performance.mjs'
+      - 'tests/sky-chart-configuration-graph-pruning.mjs'
+      - 'sky-chart-aspect-configurations-v1.js'
+      - 'sky-chart-foundation-interactions-v2.js'
+      - 'sky-chart-vocab-tab-v1.js'
+      - 'sky-chart-intrasky-a-v1.js'
+      - 'sky-chart-relationship-list-layout-v2.js'
+      - 'sky-chart-angle-placement-visibility-v1.js'
+      - 'sky-chart-placement-foreground-v1.js'
       - 'tests/relphi-glyph-canon-review.mjs'
       - 'relphi-glyph-canon-v1.css'
       - 'relphi-glyph-canon-view-v1.js'
@@ -31,10 +40,12 @@ jobs:
         with:
           node-version: '22'
       - run: node tests/sky-chart-calculations-unit.mjs
+      - run: node tests/sky-chart-configuration-graph-pruning.mjs
       - run: npm install --no-save playwright@1.52.0 luxon@3 suncalc@1.9.0
       - run: npx playwright install --with-deps chromium
       - run: |
           python3 -m http.server 4173 >/tmp/sky-chart-calculations.log 2>&1 &
           node tests/sky-chart-comparison-menu.mjs
           node tests/sky-chart-hermetic-lots.mjs
+          node tests/sky-chart-lots-comparison-performance.mjs
           node tests/relphi-glyph-canon-review.mjs

@@ -632,12 +632,17 @@
     const placementPreview=hoverState?.kind==='placement'&&!wheelOnlyExternal?hoverState:null;
     const focusState=placementPreview||lockedState||(!rowLockedState&&!rulerPreview&&hoverState),aspectFocus=focusState?.kind==='aspect',filterState=aspectFocus?null:focusState,filterKeep=keepSets(focusState),rowState=rowLockedState||rowHoverState,wheelFocus=hoverState||(!rowState?focusState:null),wheelKeep=hoverState?keepSets(hoverState):filterKeep,wheelState=wheelFocus||rowState,wheel=document.querySelector('#skyFoundationWheelMount > .sky-foundation-wheel');
     if(wheel){
+      // Read the eligible aspect styles in one batch before mutating any
+      // classes. Interleaved style reads/writes on hundreds of lines force
+      // synchronous style recalculation on each placement focus transition.
+      const focusPieces=wheel.querySelectorAll('[data-focus-piece]'),aspectTabStops=new Map();
+      focusPieces.forEach(node=>{if(node.dataset.focusPiece==='aspect')aspectTabStops.set(node,aspectInteractive(node)?'0':'-1')});
       wheel.classList.toggle('has-isolation',!!wheelState);
       wheel.classList.toggle('has-locked-isolation',!!(lockedState||rowLockedState));
-      wheel.querySelectorAll('[data-focus-piece]').forEach(node=>{
+      focusPieces.forEach(node=>{
         const isRowDriven=!wheelFocus&&!!rowState,isKept=!!wheelState&&(isRowDriven?rowKeeps(node,rowState):kept(node,wheelKeep)||!!wheelFocus&&wheelFocus.kind==='aspect'&&matchesNode(node,wheelFocus)),type=node.dataset.focusPiece;
         node.classList.toggle('is-kept',isKept);
-        if(type==='aspect')node.setAttribute('tabindex',aspectInteractive(node)?'0':'-1');
+        if(type==='aspect'&&node.getAttribute('tabindex')!==aspectTabStops.get(node))node.setAttribute('tabindex',aspectTabStops.get(node));
         node.classList.toggle('is-aspect-endpoint',(isRowDriven||aspectFocus)&&isKept&&(type==='placement'||type==='leader'));
         node.classList.toggle('is-selected',!!lockedState&&matchesNode(node,lockedState)||(!!rowLockedState&&rowMarksNode(node,rowLockedState)));
         node.classList.toggle('is-hovered',!!hoverState&&matchesNode(node,hoverState)||(!filterState&&!rowLockedState&&!!rowHoverState&&rowMarksNode(node,rowHoverState)));

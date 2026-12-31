@@ -1428,10 +1428,10 @@ function syncControlState(){
     });
     document.querySelectorAll('[data-vocab-dimension-master="placements"][data-vocab-slot="'+slot+'"]').forEach(input=>{input.checked=list.length>0&&placements.size===list.length;input.indeterminate=placements.size>0&&placements.size<list.length});
     document.querySelectorAll('[data-vocab-dimension-master="houses"][data-vocab-slot="'+slot+'"]').forEach(input=>{input.checked=houses.size===ALL_HOUSES.length;input.indeterminate=houses.size>0&&houses.size<ALL_HOUSES.length});
-    document.querySelectorAll('[data-vocab-dropdown-summary="placements"][data-vocab-summary-slot="'+slot+'"]').forEach(node=>{node.textContent=relationshipPlacementSummary()});
-    ['signs','houses'].forEach(kind=>document.querySelectorAll('[data-vocab-dropdown-summary="'+kind+'"][data-vocab-summary-slot="'+slot+'"]').forEach(node=>{node.textContent=dimensionSummary(slot,kind)}));
+    document.querySelectorAll('[data-vocab-dropdown-summary="placements"][data-vocab-summary-slot="'+slot+'"]').forEach(node=>{const value=relationshipPlacementSummary();if(node.textContent!==value)node.textContent=value});
+    ['signs','houses'].forEach(kind=>document.querySelectorAll('[data-vocab-dropdown-summary="'+kind+'"][data-vocab-summary-slot="'+slot+'"]').forEach(node=>{const value=dimensionSummary(slot,kind);if(node.textContent!==value)node.textContent=value}));
   });
-  document.querySelectorAll('[data-vocab-dropdown-summary="layers"]').forEach(node=>{node.textContent=layerSummary()});
+  document.querySelectorAll('[data-vocab-dropdown-summary="layers"]').forEach(node=>{const value=layerSummary();if(node.textContent!==value)node.textContent=value});
 }
 function refreshGroupPreviews(root=document){
   root.querySelectorAll?.('details.sky-vocab-group').forEach(details=>{
@@ -1448,7 +1448,7 @@ function refreshDisplayLayers(){
   rerenderTokens(document,{reset:true});
   refreshGroupPreviews();
 }
-function rerenderPanels(){vocabWheelTouchLine=null;clearVocabWheelContext();syncControlState();document.querySelectorAll('[data-sky-vocab-panel]').forEach(panel=>renderParagraph(panel.dataset.skyVocabPanel,panel))}
+function rerenderPanels(){vocabWheelTouchLine=null;clearVocabWheelContext();syncControlState();document.querySelectorAll('[data-sky-vocab-panel]:not([hidden])').forEach(panel=>renderParagraph(panel.dataset.skyVocabPanel,panel))}
 function releaseWheelIsolationForManualFilter(){
   if(!wheelFilterState)return;
   wheelFilterState=null;wheelFilterSpec=null;
@@ -1545,7 +1545,6 @@ function activate(slot,mode){
 function ensureSlot(slot){
   const refs=window.RelphiSkyCardShell?.get?.(slot),view=refs?.placementsView;if(!view)return;
   installSubtabs(slot,view);const panel=ensurePanel(slot,view),state=viewState(),mode=state[slot]==='vocab'?'vocab':'placements';activate(slot,mode);
-  if(mode==='vocab')renderParagraph(slot,panel);
 }
 function installStyles(){
   if(document.getElementById('skyVocabTabV1Styles'))return;
@@ -1749,7 +1748,8 @@ function mirrorDirectWheelClick(event){
   rerenderPanels();
 }
 function applyWheelSpec(spec){
-  if(!spec){wheelFilterSpec=null;wheelFilterState=null;rerenderPanels();return}
+  if(!spec){if(!wheelFilterSpec&&!wheelFilterState)return;wheelFilterSpec=null;wheelFilterState=null;rerenderPanels();return}
+  if(sameWheelSpec(wheelFilterSpec,spec))return;
   wheelFilterSpec=spec;wheelFilterState=wheelScopeFromSpec(spec);rerenderPanels();
 }
 function driveFiltersFromWheel(detail){

@@ -871,7 +871,7 @@ function relationshipMode(row){const raw=String(row?.dataset?.relationshipMode||
 function activeScopes(){return bActive()?SCOPES.map(scope=>scope.id):['A-A']}
 function activeMode(mode){return activeScopes().includes(mode)}
 function nodeKey(sky,placement){return`${String(sky||'').toUpperCase()}:${String(placement||'')}`}
-function edgeKey(a,b){return[a,b].sort().join('|')}
+function edgeKey(a,b){return a<b?a+'|'+b:b+'|'+a}
 function patternKey(type,vertices){return`${type}:${vertices.slice().sort().join('|')}`}
 function phaseError(row){const rawPhase=row.dataset.phaseError;if(rawPhase!=null&&rawPhase!==''&&Number.isFinite(Number(rawPhase)))return Math.abs(Number(rawPhase));const rawOrb=row.dataset.sourceOrb??row.dataset.orb;const orb=rawOrb==null||rawOrb===''?NaN:Number(rawOrb),harmonic=Number(row.dataset.harmonicOrder)||1;return Number.isFinite(orb)?Math.abs(orb)*harmonic:Number.POSITIVE_INFINITY}
 function eligibleRow(row,windowValue,includeInevitable){if(!window.RelphiSkyAspectEligibility.allows(row,includeInevitable))return false;if(!activeMode(relationshipMode(row)))return false;if(row.classList.contains('sky-foundation-single-sky-cross-hidden'))return false;return phaseError(row)<=windowValue+1e-9}
@@ -904,8 +904,28 @@ function collectGraph(includeInevitable,windowValue){
 }
 function getEdge(graph,a,b,aspect){return graph.edges.get(edgeKey(a,b))?.get(aspect)||null}
 function required(graph,pairs){const edges=[];for(const [a,b,aspect] of pairs){const edge=getEdge(graph,a,b,aspect);if(!edge)return null;edges.push(edge)}return edges}
-function addPattern(out,type,vertices,edges,meta={}){const key=patternKey(type,vertices);if(out.some(item=>item.key===key))return;const phases=edges.map(edge=>edge.phase).filter(Number.isFinite);out.push({key,type,vertices:vertices.slice(),edges:edges.slice(),maxPhase:phases.length?Math.max(...phases):Number.POSITIVE_INFINITY,meanPhase:phases.length?phases.reduce((sum,value)=>sum+value,0)/phases.length:Number.POSITIVE_INFINITY,...meta})}
-function combinations(items,size){const out=[];function walk(start,pick){if(pick.length===size){out.push(pick.slice());return}for(let i=start;i<=items.length-(size-pick.length);i+=1){pick.push(items[i]);walk(i+1,pick);pick.pop()}}walk(0,[]);return out}
+function addPattern(out,seen,type,vertices,edges,meta={}){const key=patternKey(type,vertices);if(seen.has(key))return;seen.add(key);const phases=edges.map(edge=>edge.phase).filter(Number.isFinite);out.push({key,type,vertices:vertices.slice(),edges:edges.slice(),maxPhase:phases.length?Math.max(...phases):Number.POSITIVE_INFINITY,meanPhase:phases.length?phases.reduce((sum,value)=>sum+value,0)/phases.length:Number.POSITIVE_INFINITY,...meta})}
+// Every supported triangle and quadrilateral requires an aspect on every
+// pair. Enumerate only complete subgraphs of the eligible aspect types,
+// preserving the original node order and the exact pattern validators.
+function* connectedCombinations(graph,nodes,size,aspects){
+  const allowed=new Set(aspects),forward=new Map(nodes.map(key=>[key,new Set()])),order=new Map(nodes.map((key,index)=>[key,index]));
+  for(const byAspect of graph.edges.values()){
+    const edge=[...byAspect.values()].find(item=>allowed.has(item.aspect));
+    if(!edge)continue;
+    const a=edge.left,b=edge.right;
+    if(order.get(a)<order.get(b))forward.get(a).add(b);else forward.get(b).add(a);
+  }
+  function* walk(candidates,pick){
+    if(pick.length===size){yield pick;return}
+    const remaining=size-pick.length;
+    for(let index=0;index<=candidates.length-remaining;index++){
+      const key=candidates[index],neighbors=forward.get(key);
+      yield* walk(candidates.slice(index+1).filter(candidate=>neighbors.has(candidate)),[...pick,key]);
+    }
+  }
+  yield* walk(nodes,[]);
+}
 function aspectCounts(graph,vertices,expected=null){
   const pairs=[];
   for(let i=0;i<vertices.length;i+=1)for(let j=i+1;j<vertices.length;j+=1){
@@ -983,27 +1003,27 @@ function grandCrossEdges(graph,vertices){
   return null;
 }
 function detect(includeInevitable,windowValue=harmonicWindow()){
-  const graph=collectGraph(includeInevitable,windowValue),nodes=[...graph.nodes.keys()],out=[];
-  for(const [a,b,c] of combinations(nodes,3)){
-    let edges=required(graph,[[a,b,'trine'],[a,c,'trine'],[b,c,'trine']]);if(edges)addPattern(out,'grand-trine',[a,b,c],edges);
+  const graph=collectGraph(includeInevitable,windowValue),nodes=[...graph.nodes.keys()],out=[],seen=new Set();
+  for(const [a,b,c] of connectedCombinations(graph,nodes,3,['trine','sextile','quincunx','opposition','square','tri-octile'])){
+    let edges=required(graph,[[a,b,'trine'],[a,c,'trine'],[b,c,'trine']]);if(edges)addPattern(out,seen,'grand-trine',[a,b,c],edges);
     const triple=[[a,b,c],[a,c,b],[b,c,a]];
     for(const [base1,base2,apex] of triple){
-      edges=required(graph,[[base1,base2,'sextile'],[base1,apex,'quincunx'],[base2,apex,'quincunx']]);if(edges)addPattern(out,'yod',[a,b,c],edges,{apex});
-      edges=required(graph,[[base1,base2,'opposition'],[base1,apex,'square'],[base2,apex,'square']]);if(edges)addPattern(out,'t-square',[a,b,c],edges,{apex});
-      edges=required(graph,[[base1,base2,'trine'],[base1,apex,'sextile'],[base2,apex,'sextile']]);if(edges)addPattern(out,'minor-grand-trine',[a,b,c],edges,{apex});
-      edges=required(graph,[[base1,base2,'square'],[base1,apex,'tri-octile'],[base2,apex,'tri-octile']]);if(edges)addPattern(out,'thors-hammer',[a,b,c],edges,{apex});
+      edges=required(graph,[[base1,base2,'sextile'],[base1,apex,'quincunx'],[base2,apex,'quincunx']]);if(edges)addPattern(out,seen,'yod',[a,b,c],edges,{apex});
+      edges=required(graph,[[base1,base2,'opposition'],[base1,apex,'square'],[base2,apex,'square']]);if(edges)addPattern(out,seen,'t-square',[a,b,c],edges,{apex});
+      edges=required(graph,[[base1,base2,'trine'],[base1,apex,'sextile'],[base2,apex,'sextile']]);if(edges)addPattern(out,seen,'minor-grand-trine',[a,b,c],edges,{apex});
+      edges=required(graph,[[base1,base2,'square'],[base1,apex,'tri-octile'],[base2,apex,'tri-octile']]);if(edges)addPattern(out,seen,'thors-hammer',[a,b,c],edges,{apex});
     }
   }
-  for(const vertices of combinations(nodes,4)){
-    let info=aspectCounts(graph,vertices,{opposition:2,trine:2,sextile:2});if(info)addPattern(out,'mystic-rectangle',vertices,info.edges);
-    const grandCross=grandCrossEdges(graph,vertices);if(grandCross)addPattern(out,'grand-cross',vertices,grandCross);
-    info=aspectCounts(graph,vertices,{trine:3,sextile:2,opposition:1});if(info)addPattern(out,'kite',vertices,info.edges);
-    info=aspectCounts(graph,vertices,{opposition:1,trine:2,sextile:3});if(info)addPattern(out,'cradle',vertices,info.edges);
+  for(const vertices of connectedCombinations(graph,nodes,4,['opposition','trine','sextile','square'])){
+    let info=aspectCounts(graph,vertices,{opposition:2,trine:2,sextile:2});if(info)addPattern(out,seen,'mystic-rectangle',vertices,info.edges);
+    const grandCross=grandCrossEdges(graph,vertices);if(grandCross)addPattern(out,seen,'grand-cross',vertices,grandCross);
+    info=aspectCounts(graph,vertices,{trine:3,sextile:2,opposition:1});if(info)addPattern(out,seen,'kite',vertices,info.edges);
+    info=aspectCounts(graph,vertices,{opposition:1,trine:2,sextile:3});if(info)addPattern(out,seen,'cradle',vertices,info.edges);
   }
   const grandTrines=out.filter(pattern=>pattern.type==='grand-trine');
   for(let i=0;i<grandTrines.length;i+=1)for(let j=i+1;j<grandTrines.length;j+=1){
     const union=[...new Set([...grandTrines[i].vertices,...grandTrines[j].vertices])];if(union.length!==6)continue;
-    const star=grandSextileEdges(graph,union);if(star)addPattern(out,'grand-sextile',star.vertices,star.edges);
+    const star=grandSextileEdges(graph,union);if(star)addPattern(out,seen,'grand-sextile',star.vertices,star.edges);
   }
   out.sort((a,b)=>a.maxPhase-b.maxPhase||a.meanPhase-b.meanPhase||TYPES.findIndex(type=>type.id===a.type)-TYPES.findIndex(type=>type.id===b.type));
   return{graph,patterns:out};
