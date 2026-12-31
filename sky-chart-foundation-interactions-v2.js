@@ -558,10 +558,17 @@
         }
       });
     }
-    // House focus illuminates membership, not the remote endpoints of retained aspects.
-    if(state?.kind==='house'&&window.RelphiSkyStartupMode?.readMode?.()!=='learn'){
-      placements.clear();
-      houseKeys.forEach(key=>placements.add(key));
+    // Real-sky sector focus illuminates membership, not the remote endpoints
+    // of retained aspects. A locked placement outside the previewed sector is
+    // still selected logically, but its marker and leader share this keep set.
+    if(window.RelphiSkyStartupMode?.readMode?.()!=='learn'){
+      if(state?.kind==='house'){
+        placements.clear();
+        houseKeys.forEach(key=>placements.add(key));
+      }else if(state?.kind==='sign'){
+        placements.clear();
+        [...current.listA,...current.listB].filter(record=>record.sign===state.value).forEach(record=>placements.add(`${record.sky}:${record.id}`));
+      }
     }
     if(window.RelphiSkyStartupMode?.readMode?.()==='learn'){
       if(state?.kind==='ruler'){signs.clear();(window.RelphiSkyCardHitsStructure?.templateRulerSigns(state.value)||[]).forEach(sign=>signs.add(sign));}
