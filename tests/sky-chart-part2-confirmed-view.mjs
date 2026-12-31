@@ -71,7 +71,7 @@ await jump.waitFor({timeout:15000});
 await page.waitForFunction(() => document.querySelector('#skyFoundationA .sky-ph-heptagram')?.dataset.canonicalHeptagramV1 === 'true');
 assert.equal(await jump.evaluate(node => node.tagName), 'A');
 assert.equal(await jump.locator('a').count(), 0);
-assert.equal((await jump.locator('.sky-ph-jump-title').textContent()).trim(), 'Jump to this time in Planetary Hours');
+assert.equal((await jump.locator('.sky-ph-jump-title').textContent()).trim(), 'Jump to this time in Planetary Calendar');
 assert.equal(await jump.locator('.sky-ph-planet').count(), 7);
 assert.equal(await jump.locator('.sky-ph-canonical-bubble').count(), 7);
 assert.equal(await jump.locator('.sky-ph-jump-title').count(), 1);

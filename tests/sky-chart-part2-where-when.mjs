@@ -119,13 +119,13 @@ assert.ok([
 assert.equal(saved.houseCusps.length, 12);
 
 const jump = page.locator('#skyFoundationA .sky-ph-jump');
-assert.equal((await jump.locator('.sky-ph-jump-title').textContent()).trim(), 'Jump to this time in Planetary Hours');
+assert.equal((await jump.locator('.sky-ph-jump-title').textContent()).trim(), 'Jump to this time in Planetary Calendar');
 assert.equal(await jump.locator('.sky-ph-heptagram').count(), 1);
 await page.waitForFunction(() => document.querySelector('#skyFoundationA .sky-ph-heptagram')?.dataset.canonicalHeptagramV1 === 'true');
 assert.equal(await jump.locator('.sky-ph-planet').count(), 7);
 assert.equal(await jump.locator('.sky-ph-canonical-bubble').count(), 7);
 const href = await jump.getAttribute('href');
-assert.match(href, /^planetaryhours\.html#phShare=1&/);
+assert.match(href, /^planetary-calendar\.html#phShare=1&/);
 assert.match(href, /tz=America%2FNew_York/);
 assert.match(href, /loc=Malden%2C\+Massachusetts%2C\+United\+States/);
 assert.match(href, /dt=/);
