@@ -7,6 +7,7 @@ on:
       - 'sky-chart-heptagram-geometry-v1.css'
       - 'tests/sky-chart-remote-preview-integrity.mjs'
       - 'tests/sky-chart-preview-cdn-probe.mjs'
+      - 'tests/preview-loader-routing.mjs'
       - '.github/workflows/sky-chart-preview-integrity.yml'
 jobs:
   preview-browser:
@@ -18,8 +19,10 @@ jobs:
           node-version: '22'
       - name: Install Playwright
         run: |
-          npm install --no-save playwright@1.52.0
+          npm install --no-save playwright@1.52.0 luxon@3 suncalc@1.9.0
           npx playwright install --with-deps chromium
+      - name: Check exact preview route and request budget
+        run: node tests/preview-loader-routing.mjs
       - name: Check served preview and deployed page
         env:
           PREVIEW_REF: ${{ github.event.pull_request.head.sha }}
