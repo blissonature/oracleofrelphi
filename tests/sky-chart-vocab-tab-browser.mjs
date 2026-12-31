@@ -187,7 +187,7 @@ assert.ok(antiVertexRenderState&&antiVertexRenderState.width>0&&antiVertexRender
 assert.equal(antiVertexRenderState.visibility,'visible','Anti-Vertex canonical SVG must be revealed after its deterministic fit resolves.');
 assert.equal(antiVertexRenderState.fitState,'resolved','Anti-Vertex canonical SVG must complete the shared glyph fitting path.');
 const storedVertexPair=await page.evaluate(()=>{
-  const value=JSON.parse(localStorage.getItem('relphiSkyChartA')),placements=value?.placements||{};
+  const value=JSON.parse(window.RelphiSkyWorkingStorage.getItem('relphiSkyChartA')),placements=value?.placements||{};
   const pick=name=>Object.values(placements).find(item=>String(item?.name||'').toLowerCase().replace(/[^a-z]/g,'')===name)||null;
   return{vertex:placements.Vertex||pick('vertex'),antiVertex:placements['Anti-Vertex']||pick('antivertex')};
 });
@@ -225,11 +225,11 @@ const placementRailSnapshot=()=>page.locator('#skyFoundationA .sky-vocab-line[da
 const beforePlacementHouseRails=await placementRailSnapshot();
 const alternateCusps=skyA.houseCusps.map((value,index)=>(value+(index%2===0?12:-8)+360)%360);
 await page.evaluate(({cusps})=>{
-  const key='relphiSkyChartA',value=JSON.parse(localStorage.getItem(key));
+  const key='relphiSkyChartA',value=JSON.parse(window.RelphiSkyWorkingStorage.getItem(key));
   value.houseSystem='placidus';
   value.houseCusps=cusps;
   value.calcProfile={...(value.calcProfile||{}),houseSystem:'placidus',houseCusps:cusps,cusps};
-  localStorage.setItem(key,JSON.stringify(value));
+  window.RelphiSkyWorkingStorage.setItem(key,JSON.stringify(value));
   // This assertion is about Vocab rail derivation, not the app-wide house-system
   // transaction. Render Vocab from the stored fixture without inviting another
   // integration layer to normalize the synthetic test mutation.
@@ -260,7 +260,7 @@ const rawLoadedSky={
   name:'Loaded natal sky'
 };
 await page.evaluate(raw=>{
-  localStorage.setItem('relphiSkyChartA',JSON.stringify(raw));
+  window.RelphiSkyWorkingStorage.setItem('relphiSkyChartA',JSON.stringify(raw));
   window.RelphiSkyVocab?.render?.();
 },rawLoadedSky);
 await page.waitForFunction(()=>document.querySelector('#skyFoundationA .sky-vocab-token[data-vocab-id="sun"]'));
@@ -738,7 +738,7 @@ cuspSky.placements.Venus=placement('Venus',179.2);
 cuspSky.placements.Mars=placement('Mars',180.8);
 cuspSky.placements.Mercury=placement('Mercury',180.1);
 await page.evaluate(raw=>{
-  localStorage.setItem('relphiSkyChartA',JSON.stringify(raw));
+  window.RelphiSkyWorkingStorage.setItem('relphiSkyChartA',JSON.stringify(raw));
   window.dispatchEvent(new CustomEvent('relphi:saved-sky-loaded',{detail:{slot:'A',source:'test'}}));
 },cuspSky);
 await page.waitForFunction(()=>document.querySelector('#skyFoundationA [data-vocab-structure="stellium"][data-vocab-cluster-type="cusp"][data-vocab-signs="Virgo|Libra"]'));

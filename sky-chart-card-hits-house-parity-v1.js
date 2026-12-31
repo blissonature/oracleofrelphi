@@ -13,7 +13,7 @@ function installStyles(){
     /* Houses should read as the sibling ledger to Placements, not as a separate visual system. */
     .sky-card-hits-structure:has(.sky-card-houses){gap:.7rem!important}
     .sky-card-houses{
-      display:grid!important;gap:0!important;min-width:0!important;
+      display:grid!important;gap:0!important;min-width:0!important;container-type:inline-size;
       border:1px solid rgba(31,27,24,.11)!important;border-radius:.72rem!important;
       background:#fffdfa!important;overflow:hidden!important
     }
@@ -27,7 +27,7 @@ function installStyles(){
     .sky-card-house-row:last-child{border-bottom:0!important}
     .sky-card-house-toggle{
       appearance:none!important;display:grid!important;
-      grid-template-columns:20px minmax(max-content,1fr) max-content!important;align-items:center!important;
+      grid-template-columns:20px minmax(0,1fr) max-content!important;align-items:center!important;
       gap:7px!important;width:100%!important;min-height:32px!important;
       margin:0!important;padding:4px 10px!important;border:0!important;border-radius:0!important;
       background:#fffdfa!important;color:#211d19!important;cursor:pointer!important;text-align:left!important
@@ -57,10 +57,24 @@ function installStyles(){
     .sky-card-house-hit-count{align-self:center!important;margin:0!important}
     .sky-card-house-detail{border-radius:0!important}
     @media(max-width:520px){
-      .sky-card-house-toggle{grid-template-columns:19px minmax(max-content,1fr) max-content!important;gap:6px!important;min-height:32px!important;padding:4px 9px!important}
+      .sky-card-house-toggle{grid-template-columns:19px minmax(0,1fr) max-content!important;gap:6px!important;min-height:32px!important;padding:4px 9px!important}
       .sky-card-house-toggle>.relphi-house-medallion{flex-basis:17px!important;width:17px!important;height:17px!important;min-width:17px!important;min-height:17px!important}
       .sky-card-house-toggle-range{font-size:.65rem!important;gap:.1rem!important}
       .sky-card-house-hit-count{transform:scale(.92);transform-origin:right center}
+    }
+    /* Comparison cards can be narrow even on a wide desktop. Keep all three
+       columns in the ledger by sizing the glyphs and tally to the card itself. */
+    @container (max-width: 255px){
+      .sky-card-house-toggle{grid-template-columns:18px minmax(0,1fr) max-content!important;gap:4px!important;padding:4px 5px!important}
+      .sky-card-house-toggle-range{gap:.08rem!important;font-size:.64rem!important}
+      .sky-card-house-toggle-glyph{--sky-card-house-glyph-size:23px}
+      .sky-card-house-hit-count{--tally-px:.75px;transform:none}
+    }
+    @container (max-width: 205px){
+      .sky-card-house-toggle{gap:3px!important;padding:4px 4px!important}
+      .sky-card-house-toggle-range{gap:.05rem!important;font-size:.60rem!important}
+      .sky-card-house-toggle-glyph{--sky-card-house-glyph-size:21px}
+      .sky-card-house-hit-count{--tally-px:.65px}
     }
   `;
   document.head.appendChild(style);
