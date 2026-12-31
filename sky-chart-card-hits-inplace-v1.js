@@ -118,7 +118,8 @@ function ensureStyles(){
 .sky-card-house-toggle:hover,.sky-card-house-toggle:focus-visible{background:#f8f4ee;outline:none}
 .sky-card-house-toggle[aria-expanded="true"]{border-bottom:1px solid rgba(31,27,24,.09)}
 .sky-card-house-toggle-range{display:flex;align-items:center;gap:.24rem;min-width:0;overflow:visible;color:#5f5750;font:780 .57rem/1.15 system-ui,sans-serif;white-space:nowrap}
-.sky-card-house-toggle-range-text{white-space:nowrap}.sky-card-house-toggle-arrow{opacity:.62;margin:0 .02rem}
+/* Reserve the same degree field for 0°00′ through 29°59′ in every cusp row. */
+.sky-card-house-toggle-range-text{white-space:nowrap;flex:0 0 5.2ch;min-width:0;text-align:right;font-variant-numeric:tabular-nums}.sky-card-house-toggle-arrow{opacity:.62;margin:0 .02rem}
 .sky-card-house-hit-count{display:grid;place-items:center;min-width:25px;height:25px;padding:0 5px;border-radius:999px;background:var(--accent);color:#fff;font:900 .65rem/1 system-ui,sans-serif;box-shadow:0 1px 3px rgba(31,27,24,.14)}
 .sky-card-house-hit-count.is-zero{background:#ebe6df;color:#8b8178;box-shadow:none}
 .sky-card-house-detail{display:grid;gap:.72rem;min-width:0;padding:.68rem .65rem .75rem;background:#fffdfa}

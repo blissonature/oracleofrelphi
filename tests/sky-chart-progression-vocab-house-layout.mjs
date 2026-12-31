@@ -41,7 +41,9 @@ for(const width of [1440,1280,1024,390,320]){
  const rows=await b.locator('.sky-card-house-toggle').evaluateAll(nodes=>nodes.map(n=>{
   const rect=e=>{const r=e.getBoundingClientRect();return {l:r.left,r:r.right,w:r.width}};
   const range=n.querySelector('.sky-card-house-toggle-range'),count=n.querySelector('.sky-card-house-hit-count');
-  return {row:rect(n),clip:rect(n.parentElement),range:rect(range),last:rect(range.lastElementChild),count:rect(count),grid:getComputedStyle(n).gridTemplateColumns,box:getComputedStyle(n).boxSizing};
+  const glyphs=[...range.querySelectorAll('.sky-card-house-toggle-glyph')].map(rect);
+  const degrees=[...range.querySelectorAll('.sky-card-house-toggle-range-text')].map(e=>{const ink=document.createRange();ink.selectNodeContents(e);return {text:e.textContent,field:rect(e),ink:rect(ink)};});
+  return {glyphs,degrees,row:rect(n),clip:rect(n.parentElement),range:rect(range),last:rect(range.lastElementChild),count:rect(count),grid:getComputedStyle(n).gridTemplateColumns,box:getComputedStyle(n).boxSizing};
  }));
  assert.equal(rows.length,12);
  for(const row of rows){
@@ -50,6 +52,22 @@ for(const width of [1440,1280,1024,390,320]){
    assert.ok(row.count.w>=30,'Tally must reserve room for all 15 strokes.');
  }
  assert.ok(rows.every(r=>Math.abs(r.count.r-rows[0].count.r)<1),'Tally column must stay aligned.');
+ assert.ok(new Set(rows.flatMap(r=>r.degrees.map(d=>d.text.split('°')[0].length))).size>1,'Fixture must exercise both single- and double-digit degrees.');
+ for(const row of rows){
+   assert.equal(row.glyphs.length,2);
+   for(let i=0;i<2;i++){
+     const center=g=>(g.l+g.r)/2;
+     assert.ok(Math.abs(row.degrees[i].ink.r-rows[0].degrees[i].ink.r)<.5,'Degree and minute text must end in the same column.');
+     assert.ok(row.degrees[i].ink.l>=row.degrees[i].field.l-.5,'Degree text must fit its reserved field.');
+     assert.ok(Math.abs(center(row.glyphs[i])-center(rows[0].glyphs[i]))<.5, `Cusp glyph column ${i+1} must align at ${width}: ${JSON.stringify(row)}`);
+   }
+ }
+ const toggle=b.locator('.sky-card-house-toggle').first();
+ await act(toggle);
+ assert.equal(await toggle.getAttribute('aria-expanded'),'true','House details remain expandable.');
+ await b.locator('.sky-card-house-detail').first().waitFor({state:'visible'});
+ await act(toggle);
+ assert.equal(await toggle.getAttribute('aria-expanded'),'false','House details remain collapsible.');
  console.log('PASS',width,'progressed Sun',current,'house rows',rows.length,'right inset',rows[0].clip.r-rows[0].count.r);
  await page.close();
 }
