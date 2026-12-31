@@ -27,16 +27,31 @@ try{
   return window.RelphiSkyCalculations.lots(points).map(lot=>({id:lot.id,want:lot.longitude,actual:Object.values(sky.placements).find(p=>window.RelphiGlyphRegistry.resolve(p.glyphId||p.name)?.id===lot.id)?.longitude}));
  });
  for(const v of values)assert.ok(Math.abs(v.actual-v.want)<1e-7,JSON.stringify(v));
+ const vertexFont=await placement('vertex').locator('text.relphi-canonical-glyph').evaluate(n=>getComputedStyle(n).fontSize);
  for(const [id,label] of Object.entries(glyphs)){
    const host=placement(id);assert.equal(await host.count(),1);
    const bounds=await host.evaluate(n=>{
      const text=n.querySelector('text.relphi-canonical-glyph'),circle=n.querySelector('circle'),b=text.getBBox(),r=+circle.getAttribute('r')-(+circle.getAttribute('stroke-width')/2)-1;
      const max=Math.max(...[b.x,b.x+b.width].flatMap(x=>[b.y,b.y+b.height].map(y=>Math.hypot(x,y))));
-     return {text:text.textContent,font:text.style.fontFamily,weight:text.style.fontWeight,width:b.width,height:b.height,corner:max,r};
+     return {text:text.textContent,font:text.style.fontFamily,weight:text.style.fontWeight,fontSize:getComputedStyle(text).fontSize,width:b.width,height:b.height,corner:max,r};
    });
    console.log(width,id,bounds);
-   assert.equal(bounds.text,label);assert.match(bounds.font,/Arial/);assert.equal(bounds.weight,'700');
+   assert.equal(bounds.text,label);assert.match(bounds.font,/Arial/);assert.equal(bounds.weight,'700');assert.equal(bounds.fontSize,vertexFont);
    assert.ok(bounds.width>0&&bounds.height>0&&bounds.corner<=bounds.r,'Glyph must be inscribed: '+JSON.stringify(bounds));
+ }
+ // Every Lot uses the same wheel selection and nearest-corner Vocab label.
+ for(const id of Object.keys(glyphs)){
+   const host=placement(id);
+   await host.scrollIntoViewIfNeeded();
+   const expectedCorner=await host.evaluate(n=>{const b=n.getBoundingClientRect(),w=n.closest('svg').getBoundingClientRect();return ((b.top+b.bottom)/2<w.top+w.height/2?'top':'bottom')+'-'+((b.left+b.right)/2<w.left+w.width/2?'left':'right')});
+   await act(host);
+   const label=page.locator('#skyFoundationWheelMount > .sky-wheel-sector-description');
+   await label.waitFor({state:'visible'});
+   assert.equal(await label.locator('strong').textContent(),await page.evaluate(id=>window.RelphiGlyphRegistry.get(id).name,id));
+   assert.equal(await label.getAttribute('data-corner'),expectedCorner);
+   assert.ok((await label.locator('span').textContent()).length>0);
+   await act(host);
+   await label.waitFor({state:'hidden'});
  }
  const order=await card.locator('.sky-foundation-ledger').evaluate(n=>[...n.children].sort((a,b)=>Number(getComputedStyle(a).order)-Number(getComputedStyle(b).order)).map(x=>x.dataset.placementSection||x.dataset.canonicalLedgerIdentity));
  assert.ok(order.indexOf('hermetic-lots')>order.indexOf('ic'));

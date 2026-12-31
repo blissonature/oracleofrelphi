@@ -9,6 +9,11 @@ on:
       - 'relphi-glyph-registry-v1.js'
       - 'relphi-glyph-component-v1.js'
       - 'tests/sky-chart-hermetic-lots.mjs'
+      - 'tests/relphi-glyph-canon-review.mjs'
+      - 'relphi-glyph-canon-v1.css'
+      - 'relphi-glyph-canon-view-v1.js'
+      - 'relphi-placement-vocab-v1.js'
+      - 'glyphs-unified-preview.html'
       - 'sky-chart-slot-card-controls-v1.js'
       - 'sky-chart-card-hits-drawer-v3.js'
       - 'sky-chart-foundation-interactions-v1.css'
@@ -32,3 +37,4 @@ jobs:
           python3 -m http.server 4173 >/tmp/sky-chart-calculations.log 2>&1 &
           node tests/sky-chart-comparison-menu.mjs
           node tests/sky-chart-hermetic-lots.mjs
+          node tests/relphi-glyph-canon-review.mjs
