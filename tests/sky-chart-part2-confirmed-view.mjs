@@ -68,12 +68,12 @@ await editor.locator('button[type="submit"]').click();
 
 const jump = page.locator('#skyFoundationA .sky-ph-jump');
 await jump.waitFor({timeout:15000});
-await page.waitForFunction(() => document.querySelector('#skyFoundationA .sky-ph-heptagram')?.dataset.canonicalHeptagramV1 === 'true');
+await page.waitForFunction(() => document.querySelector('#skyFoundationA .sky-ph-heptagram')?.dataset.canonicalHeptagramReady === 'true');
 assert.equal(await jump.evaluate(node => node.tagName), 'A');
 assert.equal(await jump.locator('a').count(), 0);
 assert.equal((await jump.locator('.sky-ph-jump-title').textContent()).trim(), 'Jump to this time in Planetary Calendar');
 assert.equal(await jump.locator('.sky-ph-planet').count(), 7);
-assert.equal(await jump.locator('.sky-ph-canonical-bubble').count(), 7);
+assert.equal(await jump.locator('[data-heptagram-circled-glyph="true"]').count(), 7);
 assert.equal(await jump.locator('.sky-ph-jump-title').count(), 1);
 assert.equal((await jump.textContent()).includes('Check the PH'), false);
 assert.ok((await page.locator('#skyFoundationA').boundingBox()).height < 760);
