@@ -531,7 +531,15 @@
           }
         }else if(method==='lots'){
           output.value=engine.sect(points)==='day'?'Day formula · Paulus':'Night formula · Paulus';
-          engine.lots(points).forEach(p=>row(p.name,coordinate(p.longitude),p.planet));
+          engine.lots(points).forEach(p=>row(p.name,coordinate(p.longitude),p.id));
+          if(origin.calcProfile?.showHermeticLots!==true){
+            const show=document.createElement('button');show.type='button';show.textContent='Show on wheel';
+            show.onclick=()=>{
+              if(!window.RelphiSkyExtraPoints.setHermeticLots('A',true))return;
+              originRaw=window.RelphiSkyWorkingStorage.getItem(SKY_A_KEY);origin=JSON.parse(originRaw);show.remove();
+            };
+            results.append(show);
+          }
         }else if(method==='antiscia'){
           output.value='Antiscia · Contra-antiscia';
           points.forEach(p=>row(p.name,coordinate(engine.antiscia(p.longitude))+' / '+coordinate(engine.contraAntiscia(p.longitude)),p.id));

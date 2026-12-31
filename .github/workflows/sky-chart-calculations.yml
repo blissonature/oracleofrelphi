@@ -3,6 +3,12 @@ on:
   pull_request:
     paths:
       - 'sky-chart-calculations-v1.js'
+      - 'sky-chart-extra-points-v3.js'
+      - 'sky-chart-angle-placements-v1.js'
+      - 'sky-chart-foundation-v2.js'
+      - 'relphi-glyph-registry-v1.js'
+      - 'relphi-glyph-component-v1.js'
+      - 'tests/sky-chart-hermetic-lots.mjs'
       - 'sky-chart-slot-card-controls-v1.js'
       - 'sky-chart-card-hits-drawer-v3.js'
       - 'sky-chart-foundation-interactions-v1.css'
@@ -25,3 +31,4 @@ jobs:
       - run: |
           python3 -m http.server 4173 >/tmp/sky-chart-calculations.log 2>&1 &
           node tests/sky-chart-comparison-menu.mjs
+          node tests/sky-chart-hermetic-lots.mjs

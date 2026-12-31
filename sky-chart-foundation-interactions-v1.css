@@ -698,3 +698,5 @@ html:not([data-sky-last-mode="learn"]) [data-core-house-geometry],html[data-sky-
 @media(max-width:620px){#skyFoundationFocus > .sky-chart-filter-bar{flex:1 1 100%}#skyFoundationFocus > .sky-chart-filter-bar > :is(.sky-chart-aspect-filter,.sky-chart-placement-filter,.sky-chart-house-filter,.sky-chart-zodiac-filter,label:has([data-house-system-filter])){flex-grow:1}}
 
 
+
+.sky-hermetic-lots-toggle{display:flex;align-items:center;gap:6px;cursor:pointer}

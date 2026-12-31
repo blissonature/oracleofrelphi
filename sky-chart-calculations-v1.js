@@ -2,6 +2,7 @@
 // and the existing working sky remains immutable.
 (function(root){
 'use strict';
+const lotIds=Object.freeze(['part-of-fortune','part-of-spirit','part-of-eros','part-of-necessity','part-of-courage','part-of-victory','part-of-nemesis']);
 const signs=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
 const rulers=['Mars','Venus','Mercury','Moon','Sun','Mercury','Venus','Mars','Jupiter','Saturn','Saturn','Jupiter'];
 const norm=x=>((x%360)+360)%360;
@@ -32,7 +33,7 @@ function lots(points){
     optional('Courage','Mars',p('mars'),fortune),
     optional('Victory','Jupiter',spirit,p('jupiter')),
     optional('Nemesis','Saturn',p('saturn'),fortune)
-  ].filter(Boolean);
+  ].filter(Boolean).map(lot=>({...lot,id:'part-of-'+lot.name.toLowerCase()}));
 }
 const cycle=['Sun','Venus','Mercury','Moon','Saturn','Jupiter','Mars'];
 const years={Sun:10,Venus:8,Mercury:13,Moon:9,Saturn:11,Jupiter:12,Mars:7,'North Node':3,'South Node':2};
@@ -102,5 +103,5 @@ function midpoints(a,b){
   const arc=norm(b-a+180)-180,near=norm(a+arc/2),far=norm(near+180);
   return {near,far,ambiguous:Math.abs(Math.abs(arc)-180)<1e-9};
 }
-root.RelphiSkyCalculations=Object.freeze({sign,ruler,sect,lots,firdaria,decennials,releasing,antiscia,contraAntiscia,twelfth,midpoints});
+root.RelphiSkyCalculations=Object.freeze({lotIds,sign,ruler,sect,lots,firdaria,decennials,releasing,antiscia,contraAntiscia,twelfth,midpoints});
 })(typeof window==='undefined'?globalThis:window);
