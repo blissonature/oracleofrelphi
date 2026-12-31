@@ -561,9 +561,9 @@ html[data-sky-last-mode="comparison"] #skyFoundationFocus > .sky-chart-filter-ba
 .sky-foundation-wheel [data-learn-angle]{cursor:grab;touch-action:none;pointer-events:all}
 .sky-foundation-wheel [data-learn-angle]:active{cursor:grabbing}
 #skyFoundationLearnCore [data-core-invitation]{width:100%;box-sizing:border-box;margin:0 0 12px}
-#skyFoundationA [data-compare-invitation]{padding:4px 10px 8px}
-#skyFoundationA [data-compare-invitation] summary::-webkit-details-marker{display:none}
-#skyFoundationA [data-compare-invitation][open] summary svg{transform:rotate(90deg)}
+#skyFoundationA :is([data-compare-invitation],[data-calculate-invitation]){padding:4px 10px 8px}
+#skyFoundationA :is([data-compare-invitation],[data-calculate-invitation]) summary::-webkit-details-marker{display:none}
+#skyFoundationA :is([data-compare-invitation],[data-calculate-invitation])[open] summary svg{transform:rotate(90deg)}
 #skyFoundationA .sky-comparison-methods{display:grid;gap:5px;margin-top:5px;min-width:0}
 #skyFoundationA .sky-comparison-methods button{flex-direction:column;align-items:start;font-weight:750}
 #skyFoundationA .sky-comparison-methods small{font-weight:450;font-size:.8rem}
@@ -572,6 +572,12 @@ html[data-sky-last-mode="comparison"] #skyFoundationFocus > .sky-chart-filter-ba
 #skyFoundationA .sky-comparison-methods button[type=submit]{align-items:center}
 #skyFoundationA .sky-comparison-methods output{white-space:pre-line;line-height:1.55}
 #skyFoundationA .sky-comparison-methods output:empty{display:none}
+#skyFoundationA [data-calc-results]{display:grid;gap:5px;min-width:0}
+#skyFoundationA [data-calc-results]:empty{display:none}
+#skyFoundationA .sky-calculation-row{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid #e7ded4;overflow-wrap:anywhere}
+#skyFoundationA .sky-calculation-row>span:first-child{display:flex;align-items:center;gap:4px}
+#skyFoundationA [data-calc-results] [data-calc-lord]{flex-direction:row;align-items:center;justify-content:start}
+#skyFoundationA [data-calc-lord][aria-pressed="true"]{background:#f5e4da;border-color:#b47b64}
 @media(max-width:620px){
   #skyChartBrandPanel .sky-chart-page-brand h1{font-size:1rem}
   #skyChartBrandPanel .sky-chart-page-brand p{font-size:.65rem}

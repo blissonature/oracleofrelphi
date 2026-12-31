@@ -45,14 +45,56 @@ try{
   await act(page.locator('[data-sky-experience="learn"]'));
   await menu.waitFor({state:'hidden'});
   await act(page.locator('[data-sky-experience="single"]'));
-  await launch('profection');
+  const calc=page.locator('[data-calculate-invitation]');
+  assert.equal(await menu.locator('[data-method="profection"]').count(),0);
+  await act(calc.locator('summary'));
+  const selectCalc=async method=>{await act(calc.locator('[data-method="'+method+'"]'));};
+  const submitCalc=()=>act(calc.locator('[type=submit]'));
+  const aBefore=await page.evaluate(()=>sessionStorage.relphiSkyChartA);
+  await selectCalc('profection');
   for(const [date,expected] of [['2020-10-07','Age 29 · House 6 · Aquarius'],['2020-10-08','Age 30 · House 7 · Pisces']]){
-    await menu.locator('input').fill(date);
-    await calculate();
-    const output=await menu.locator('output').textContent();
+    await calc.locator('input[type=date]').fill(date);
+    await submitCalc();
+    const output=await calc.locator('output').textContent();
     assert.ok(output.includes(expected));
-    assert.ok(output.includes(expected.includes('Pisces')?'Jupiter':'Saturn'));
+    assert.equal(await calc.locator('[data-calc-lord]').getAttribute('data-calc-lord'),expected.includes('Pisces')?'Jupiter':'Saturn');
   }
+  const lord=calc.locator('[data-calc-lord="Jupiter"]');
+  await act(lord);
+  await page.waitForFunction(()=>document.documentElement.dataset.skyCardRulerFocus==='Jupiter');
+  assert.equal(await lord.getAttribute('aria-pressed'),'true');
+  assert.ok(await page.locator('#skyFoundationWheelMount [data-placement="jupiter"].sky-card-ruler-kept').count()>0);
+  await act(lord);
+  await page.waitForFunction(()=>!document.documentElement.dataset.skyCardRulerFocus);
+  await selectCalc('firdaria');
+  await calc.locator('input[type=date]').fill('2020-10-08');
+  await submitCalc();
+  assert.match(await calc.locator('output').textContent(),/Age 30 · Night chart/);
+  assert.equal(await calc.locator('[data-calc-lord]').first().getAttribute('data-calc-lord'),'Jupiter');
+  assert.equal(await calc.locator('[data-calc-lord]').count(),2);
+  await selectCalc('decennials');
+  await calc.locator('input[type=date]').fill('2020-10-08');await submitCalc();
+  assert.equal(await calc.locator('[data-calc-lord]').count(),2);
+  await selectCalc('releasing');
+  await calc.locator('input[type=date]').fill('2020-10-08');
+  await submitCalc();
+  assert.match(await calc.locator('output').textContent(),/Level 1 · Spirit/);
+  assert.equal(await calc.locator('[data-calc-lord]').count(),2);
+  await selectCalc('lots');await submitCalc();
+  assert.equal(await calc.locator('.sky-calculation-row').count(),7);
+  assert.match(await calc.locator('output').textContent(),/Night formula/);
+  for(const method of ['antiscia','twelfth']){
+    await selectCalc(method);await submitCalc();
+    assert.ok(await calc.locator('.sky-calculation-row').count()>=7);
+  }
+  await selectCalc('midpoints');await submitCalc();
+  assert.equal(await calc.locator('.sky-calculation-row').count(),2);
+  assert.equal(await page.evaluate(()=>sessionStorage.relphiSkyChartA),aBefore);
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem('relphiSkyChartB')),null);
+  assert.equal(await page.locator('#skyFoundationWheelMount svg[data-outer-sky="B"]').count(),0);
+  const dims=await calc.locator('form').evaluate(n=>({width:n.clientWidth,scroll:n.scrollWidth}));
+  assert.ok(dims.scroll<=dims.width+1,JSON.stringify(dims));
+  await act(calc.locator('summary'));
   for(const method of ['progression','davison']){
     await launch(method);
     if(method==='progression')await menu.locator('input').fill('2020-10-08');

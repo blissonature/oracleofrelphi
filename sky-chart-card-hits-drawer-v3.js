@@ -38,6 +38,22 @@ function thumb(c,w=48,h=null,q=60){if(!c)return'';const id=encodeURIComponent(c.
 function fingerprintCardSrc(c){if(!c)return'';const id=encodeURIComponent(c.card_id||c.stable_symbol_id||'');return new URL(`assets/tarot/rws/${id}.webp`,document.baseURI).href}
 function asc(list){return list.find(r=>['ascendant','asc','rising'].includes(r.canonical))||null}
 function planetRecord(list,p){return list.find(r=>r.canonical===canonical(p))||null}
+function calculationPoints(sky){
+  const seen=new Set();
+  return records(sky).filter(r=>{
+    if(seen.has(r.canonical)||!window.RelphiGlyphRegistry?.resolve?.(r.body))return false;
+    if((r.item.longitude==null||r.item.longitude==='')&&!String(r.item.sign||r.item.zodiac||'').trim())return false;
+    seen.add(r.canonical);return true;
+  }).map(r=>({id:r.canonical,name:r.body,longitude:r.value,source:r.item.source,house:r.house}));
+}
+function calculationHouse(sky,value){
+  if(profile(sky).timeUnknown===true)return null;
+  const pr=profile(sky);
+  for(const raw of[pr.houseCusps,pr.cusps,sky?.houseCusps,sky?.cusps,sky?.houses]){
+    const c=numericCusps(raw);if(c)return houseFor(value,c);
+  }
+  return null;
+}
 function annualProfection(sky,age){
   const rising=asc(records(sky));
   if(!rising || sky.calcProfile?.timeUnknown)throw new Error('Annual profections require a known Ascendant.');
@@ -290,7 +306,7 @@ function relationSlots(row){const mode=row.dataset.relationshipMode||document.do
 function clearFocusVisual(){document.documentElement.removeAttribute('data-sky-card-ruler-focus');document.documentElement.removeAttribute('data-sky-card-ruler-slot');document.querySelectorAll('.sky-card-ruler-dim,.sky-card-ruler-kept,.sky-card-ruler-sign,.sky-card-ruler-hidden').forEach(n=>n.classList.remove('sky-card-ruler-dim','sky-card-ruler-kept','sky-card-ruler-sign','sky-card-ruler-hidden'));window.dispatchEvent(new CustomEvent('relphi:sky-card-ruler-focus-changed',{detail:{active:false}}))}
 function clearFocus(){state.A.focus=null;state.B.focus=null;clearFocusVisual()}
 function countRelationships(){requestAnimationFrame(()=>{const rows=Array.from(document.querySelectorAll('.sky-foundation-relationship-row')).filter(r=>!r.classList.contains('sky-foundation-single-sky-cross-hidden')),shown=rows.filter(r=>!r.hidden&&!Array.from(r.classList).some(n=>/hidden$/.test(n))).length,count=document.getElementById('skyFoundationRelationshipCount');if(count)count.textContent=`${shown}/${rows.length}`})}
-function applyFocus(slot,focus){clearFocusVisual();if(!focus){countRelationships();return}const p=read(slot),base=records(p),c=profile(p).timeUnknown===true?null:cusps(p,base),listRecords=housed(base,c),chain=focus.chain?dispositorModel(listRecords).chains.find(x=>x.id===focus.chain):null,ruler=focus.ruler||chain?.name||'',ids=new Set(chain?chain.ids:ruledPlacements(ruler,listRecords).map(r=>r.canonical)),signs=new Set(chain?[]:(RULER_SIGNS[ruler]||[]).map(s=>String(SIGNS.indexOf(s)))),houses=new Set(chain?[]:ruledHouses(ruler,c).map(x=>String(x.house)));document.documentElement.dataset.skyCardRulerFocus=ruler;document.documentElement.dataset.skyCardRulerSlot=slot;document.querySelectorAll('#skyFoundationWheelMount [data-layer="placements"] [data-sky][data-placement],#skyFoundationWheelMount [data-layer="leaders"] [data-sky][data-placement]').forEach(n=>{if(n.dataset.sky!==slot)return;const keep=ids.has(canonical(n.dataset.placement));n.classList.toggle('sky-card-ruler-kept',keep);n.classList.toggle('sky-card-ruler-dim',!keep)});document.querySelectorAll('#skyFoundationWheelMount [data-interactive="sign"]').forEach(n=>n.classList.toggle('sky-card-ruler-sign',signs.has(String(n.dataset.sign??n.dataset.signIndex??''))));const kept=new Set();document.querySelectorAll('.sky-foundation-relationship-row').forEach(row=>{const [ls,rs]=relationSlots(row),keep=(ls===slot&&ids.has(canonical(row.dataset.leftPlacement)))||(rs===slot&&ids.has(canonical(row.dataset.rightPlacement)));row.classList.toggle('sky-card-ruler-hidden',!keep);if(keep&&row.dataset.relationIndex!=null)kept.add(String(row.dataset.relationIndex))});document.querySelectorAll('#skyFoundationWheelMount [data-layer="aspects"] [data-relation-index]').forEach(n=>n.classList.toggle('sky-card-ruler-hidden',!kept.has(String(n.dataset.relationIndex||''))));document.querySelectorAll('#skyFoundationWheelMount [data-focus-piece="house"],#skyFoundationWheelMount [data-interactive="house"]').forEach(n=>{if(n.dataset.sky&&n.dataset.sky!==slot)return;n.classList.toggle('sky-card-ruler-sign',houses.has(String(n.dataset.house??n.dataset.houseNumber??'')))});countRelationships();window.dispatchEvent(new CustomEvent('relphi:sky-card-ruler-focus-changed',{detail:{active:true,slot,ruler,mode:chain?'dispositor':'ruler',placements:Array.from(ids),signs:Array.from(signs,Number),houses:Array.from(houses,Number)}}))}
+function applyFocus(slot,focus){clearFocusVisual();if(!focus){countRelationships();return}const p=read(slot),base=records(p),c=profile(p).timeUnknown===true?null:cusps(p,base),listRecords=housed(base,c),chain=focus.chain?dispositorModel(listRecords).chains.find(x=>x.id===focus.chain):null,ruler=focus.ruler||chain?.name||'',ids=new Set(chain?chain.ids:ruledPlacements(ruler,listRecords).map(r=>r.canonical)),signs=new Set(chain?[]:(RULER_SIGNS[ruler]||[]).map(s=>String(SIGNS.indexOf(s)))),houses=new Set(chain?[]:ruledHouses(ruler,c).map(x=>String(x.house)));if(focus.calculation){const lord=planetRecord(listRecords,ruler);if(lord){ids.add(lord.canonical);signs.add(String(lord.signIndex));if(lord.house)houses.add(String(lord.house))}}document.documentElement.dataset.skyCardRulerFocus=ruler;document.documentElement.dataset.skyCardRulerSlot=slot;document.querySelectorAll('#skyFoundationWheelMount [data-layer="placements"] [data-sky][data-placement],#skyFoundationWheelMount [data-layer="leaders"] [data-sky][data-placement]').forEach(n=>{if(n.dataset.sky!==slot)return;const keep=ids.has(canonical(n.dataset.placement));n.classList.toggle('sky-card-ruler-kept',keep);n.classList.toggle('sky-card-ruler-dim',!keep)});document.querySelectorAll('#skyFoundationWheelMount [data-interactive="sign"]').forEach(n=>n.classList.toggle('sky-card-ruler-sign',signs.has(String(n.dataset.sign??n.dataset.signIndex??''))));const kept=new Set();document.querySelectorAll('.sky-foundation-relationship-row').forEach(row=>{const [ls,rs]=relationSlots(row),keep=(ls===slot&&ids.has(canonical(row.dataset.leftPlacement)))||(rs===slot&&ids.has(canonical(row.dataset.rightPlacement)));row.classList.toggle('sky-card-ruler-hidden',!keep);if(keep&&row.dataset.relationIndex!=null)kept.add(String(row.dataset.relationIndex))});document.querySelectorAll('#skyFoundationWheelMount [data-layer="aspects"] [data-relation-index]').forEach(n=>n.classList.toggle('sky-card-ruler-hidden',!kept.has(String(n.dataset.relationIndex||''))));document.querySelectorAll('#skyFoundationWheelMount [data-focus-piece="house"],#skyFoundationWheelMount [data-interactive="house"]').forEach(n=>{if(n.dataset.sky&&n.dataset.sky!==slot)return;n.classList.toggle('sky-card-ruler-sign',houses.has(String(n.dataset.house??n.dataset.houseNumber??'')))});countRelationships();window.dispatchEvent(new CustomEvent('relphi:sky-card-ruler-focus-changed',{detail:{active:true,slot,ruler,mode:chain?'dispositor':'ruler',placements:Array.from(ids),signs:Array.from(signs,Number),houses:Array.from(houses,Number)}}))}
 function fingerprint(p){
   const info=chartRulerInfo(p);if(!info?.card)return null;
   const root=document.createElement('span');
@@ -349,6 +365,15 @@ function dismissRulerFocus(slot,{restore=true,rerender=true}={}){
   if(restore)restorePriorFoundationFocus();
 }
 function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;refreshOpen();patchCurrent();patchSaved();const f=activeFocus();if(f)applyFocus(f.slot,f)})}
+function toggleCalculatedLord(slot,ruler){
+  if(!KEYS[slot]||![...RULERS,'North Node','South Node'].includes(ruler))return false;
+  const current=activeFocus();
+  if(current?.slot===slot&&current?.ruler===ruler&&current.calculation){dismissRulerFocus(slot,{restore:true});return false}
+  if(!current)capturePriorFoundationFocus();
+  state.A.focus=null;state.B.focus=null;state[slot].focus={ruler,calculation:true};
+  applyFocus(slot,state[slot].focus);return true;
+}
+function clearCalculatedLord(){const focus=activeFocus();if(focus?.calculation)dismissRulerFocus(focus.slot,{restore:true})}
 function click(e){
   const tab=e.target.closest?.('[data-card-hits-view]');
   if(tab){
@@ -403,7 +428,7 @@ function click(e){
 function dismissRulerFocusOnPointerDown(e){
   const focus=activeFocus();if(!focus)return;
   // Clipboard commands preserve focus; the tab click handler owns tab changes and focus dismissal.
-  if(e.target.closest?.('[data-card-ruler],[data-card-ruler-detail],.sky-card-dispositor-network,[data-card-dispositor],[data-card-ruler-clear],[data-copy-card-hits-view],[data-card-hits-view]'))return;
+  if(e.target.closest?.('[data-calc-lord],[data-card-ruler],[data-card-ruler-detail],.sky-card-dispositor-network,[data-card-dispositor],[data-card-ruler-clear],[data-copy-card-hits-view],[data-card-hits-view]'))return;
 
   // A new wheel or relationship selection is intentional and should replace
   // the prior focus rather than restoring it after this pointer action.
@@ -419,6 +444,6 @@ function renderTemplate(target,asc,ruler,tab,selectedSign=null){
   const clear=target.querySelector('[data-card-ruler-clear]');if(clear){delete clear.dataset.cardRulerClear;clear.dataset.coreClearRuler='true'}
   hydrateCanonicalGlyphs(target);hydrateHouseMedallions(target);hydrateHouseGlyphs(target);
 }
-window.RelphiSkyCardHitsStructure=Object.freeze({render:schedule,annualProfection,chartRulerInfo,fingerprint,houseDecans,signRuler,rulerSnapshot,dispositorModel,dispositorLabel,clearRulerFocus:clearFocus,renderTemplate,glyphMarkup,glyphHost,hydrateHouseGlyphs,houseMedallionMarkup,hydrateCanonicalGlyphs,hydrateHouseMedallions,templateRulerSigns:ruler=>(RULER_SIGNS[ruler]||[]).map(name=>SIGNS.indexOf(name))});
+window.RelphiSkyCardHitsStructure=Object.freeze({render:schedule,annualProfection,calculationPoints,calculationHouse,toggleCalculatedLord,clearCalculatedLord,chartRulerInfo,fingerprint,houseDecans,signRuler,rulerSnapshot,dispositorModel,dispositorLabel,clearRulerFocus:clearFocus,renderTemplate,glyphMarkup,glyphHost,hydrateHouseGlyphs,houseMedallionMarkup,hydrateCanonicalGlyphs,hydrateHouseMedallions,templateRulerSigns:ruler=>(RULER_SIGNS[ruler]||[]).map(name=>SIGNS.indexOf(name))});
 document.readyState==='loading'?document.addEventListener('DOMContentLoaded',start,{once:true}):start();
 })();
