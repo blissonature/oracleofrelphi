@@ -1,6 +1,32 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import path from 'node:path';
+async function assertInscribedPlanets(page,selector,count){
+  await page.waitForFunction(({selector,count})=>document.querySelectorAll(selector+' .relphi-glyph-bubble [data-static-master]').length===count,{selector,count});
+  const checks=await page.locator(selector).evaluateAll(async hosts=>{
+    const masters=new Map();
+    const signature=svg=>Array.from(svg.querySelectorAll('path,circle,ellipse,line,polygon,polyline'),e=>[e.tagName,...['d','points','cx','cy','r','rx','ry','x1','x2','y1','y2','stroke-width'].map(a=>e.getAttribute(a))]);
+    for(const host of hosts){
+      const key=host.dataset.planetDisk;
+      if(!masters.has(key)){
+        const asset=window.RelphiGlyphRegistry.get(key).asset;
+        const xml=await (await fetch(asset)).text();
+        masters.set(key,signature(new DOMParser().parseFromString(xml,'image/svg+xml')));
+      }
+      const disk=host.querySelector('.relphi-glyph-bubble');
+      const art=disk.querySelector('[data-static-master]');
+      const actual=signature(art);
+      if(!actual.length||disk.dataset.glyphId!==key||JSON.stringify(actual)!==JSON.stringify(masters.get(key)))return key;
+      const inverted=host.closest('.is-hour-ruler');
+      const circle=disk.querySelector(':scope > circle');
+      const ink=inverted?circle.getAttribute('stroke'):'#ffffff';
+      if(circle.getAttribute('fill')!==(inverted?'#ffffff':circle.getAttribute('stroke')))return key;
+      if([...art.querySelectorAll('[stroke]:not([stroke="none"])')].some(e=>e.getAttribute('stroke')!==ink))return key;
+    }
+    return masters.size;
+  });
+  assert.equal(checks,7);
+}
 const assertSolidUniform=async locator=>{
  const strokes=await locator.evaluate(svg=>Array.from(svg.querySelectorAll('line'),e=>{const s=getComputedStyle(e);return {stroke:s.stroke,width:s.strokeWidth,dash:s.strokeDasharray,filter:s.filter}}));
  assert.ok(strokes.length>=21);
@@ -36,7 +62,7 @@ try {
   ]) await context.route(url,route=>route.fulfill({path:path.resolve(file),contentType:'application/javascript'}));
   const page=await context.newPage();
   await page.clock.setFixedTime(new Date('2026-12-15T19:00:00Z'));
-  await page.goto('http://127.0.0.1:4173/planetaryhours.html#phShare=1&lat=40.7608&lon=-111.8910&tz=America%2FDenver&loc=Salt%20Lake%20City&dt=2026-12-14T19%3A00%3A00.000Z',{waitUntil:'domcontentloaded'});
+  await page.goto('http://127.0.0.1:4173/planetary-calendar.html#phShare=1&lat=40.7608&lon=-111.8910&tz=America%2FDenver&loc=Salt%20Lake%20City&dt=2026-12-14T19%3A00%3A00.000Z',{waitUntil:'domcontentloaded'});
   const section=page.locator('#tableSection');
   await section.locator('.ph-calendar-hour').nth(23).waitFor({timeout:45000});
   assert.equal(await section.locator('.ph-calendar-hour').count(),24);
@@ -61,7 +87,11 @@ try {
   assert.match(await page.locator('#calendarDayTitle').innerText(),/December 16/);
   assert.equal(await settings.getAttribute('open'),null);
   await time.fill('14:15');
-  assert.match(await page.locator('#settingsSummary').innerText(),/2026-12-16 14:15/);
+  assert.equal(await page.locator('#settingsSummary').innerText(),initialLocation);
+  assert.match(initialLocation,/Salt Lake City.*America\/Denver/);
+  const where=await settings.boundingBox(),record=await page.locator('.ph-calendar-record').boundingBox();
+  assert.ok(Math.abs(where.y-record.y)<2 && where.x>record.x,'Where shares the top row with Record');
+  assert.equal(await page.locator('#settingsSummary').evaluate(e=>e.scrollWidth<=e.clientWidth+1),true);
   await settings.locator('summary').first().click();
   await page.locator('#cancelWhereWhen').click();
   assert.equal(await date.inputValue(),'2026-12-16');
@@ -78,6 +108,9 @@ try {
   assert.equal(await hour.getAttribute('aria-pressed'),'true');
   assert.equal(await day.getAttribute('aria-pressed'),'false');
   assert.equal(await station.isVisible(),true);
+  assert.equal(await page.locator('#calendarDayTitle').isVisible(),false);
+  assert.ok(await station.locator('#dayCalendarDate').isVisible());
+  assert.equal(await settings.locator('summary').first().evaluate(e=>getComputedStyle(e,'::after').content),'""');
   assert.equal(await page.locator('#calendarDayView').isVisible(),false);
   assert.equal(await page.locator('#calendarMonthView').isVisible(),false);
   assert.equal(await page.locator('#calendarSecondaryControls').isVisible(),false);
@@ -87,8 +120,41 @@ try {
   assert.equal(await page.locator('#calendarPrevDay').isVisible(),false);
   assert.equal(await station.locator('#heptagramSvg').count(),1);
   assert.ok(await station.locator('#heptagramSvg line').count()>0);
+  await assertInscribedPlanets(page,'#heptagramSvg [data-planet-disk]',7);
   await assertSolidUniform(station.locator('#heptagramSvg')); await assertSolarTimeline(page);
-  assert.ok(await station.locator('#wandererGrid').innerText().then(t=>t.length>20));
+  const wanderers=station.locator('#wandererGrid [data-sky-body]');
+  assert.equal(await wanderers.count(),10);
+  assert.equal(await station.locator('.ph-top-day-frame #phCurrentWheel').count(),1);
+  assert.equal(await station.locator('.ph-wanderer-sect').count(),0);
+  const moon=station.locator('#wandererGrid [data-sky-body="Moon"]');
+  assert.ok(await moon.locator('#moonDisc').isVisible());
+  assert.equal(await moon.locator('#moonDisc path.ph-moon-litshape').count(),1);
+  assert.equal(await moon.locator('#moonDisc clipPath').count(),0);
+  const houses=()=>wanderers.evaluateAll(cards=>cards.map(card=>Number(card.querySelector('.ph-wanderer-placement [data-house]')?.dataset.house)));
+  const initialHouses=await houses();
+  assert.ok(initialHouses.every(n=>n>=1 && n<=12));
+  await moon.click();
+  assert.equal(await moon.locator('.ph-wanderer-selected-guide').count(),1);
+  assert.ok(await moon.locator('.ph-wanderer-sect').isVisible());
+  await moon.click();
+  assert.equal(await moon.locator('.ph-wanderer-sect').count(),0);
+  assert.ok(await station.locator('.ph-main-time-controls button').evaluateAll(buttons=>
+    buttons.length===5 && new Set(buttons.map(b=>b.offsetTop)).size===1 && buttons.every(b=>b.scrollWidth<=b.clientWidth+1)));
+  assert.match(await station.locator('#phSectLine').textContent(),/^(Day|Night) Sect$/);
+  assert.ok(await wanderers.evaluateAll(cards=>cards.every(card=>{
+    const planet=card.querySelector('.ph-wanderer-title-main > .ph-direct-canonical-glyph');
+    const sign=card.querySelector('.ph-wanderer-sign-glyph');
+    const registered=(node,id)=>node&&getComputedStyle(node).maskImage.includes(window.RelphiGlyphRegistry.get(id).asset);
+    return registered(planet,card.dataset.skyBody.toLowerCase())&&registered(sign,sign.getAttribute('aria-label').toLowerCase());
+  })));
+  const mercury=station.locator('#wandererGrid [data-sky-body="Mercury"]');
+  await mercury.click();
+  assert.equal(await mercury.getAttribute('aria-expanded'),'true');
+  for(const selector of ['#skyObserveTitle','#skyCurrentBodyChip']){
+    assert.match(await page.locator(selector+' > .ph-direct-canonical-glyph').evaluate(e=>getComputedStyle(e).maskImage),/mercury\.svg/);
+  }
+  await mercury.click();
+  assert.equal(await mercury.getAttribute('aria-expanded'),'false');
   assert.ok(await station.locator('#moonDisc').innerHTML().then(t=>t.length>20));
   assert.ok(await station.locator('#phCurrentWheel svg').count()>0);
   assert.ok(await station.evaluate(e=>e.scrollWidth<=e.clientWidth+2),'Hour station fits viewport');
@@ -99,7 +165,15 @@ try {
   assert.notEqual(Number(await page.locator('#heptagramHour').inputValue()),startHour);
   await page.locator('#heptagramPrev').click();
   await page.locator('#heptagramHour').evaluate(e=>{e.value='8.5';e.dispatchEvent(new Event('input',{bubbles:true}));});
-  assert.match(await page.locator('#heptagramHourLabel').innerText(),/hour 8/i);
+  const summary=station.locator('#heptagramHourLabel');
+  assert.match(await summary.innerText(),/Hour 8 of 24 · Bright hour 8 of 12/);
+  await page.locator('#heptagramHour').evaluate(e=>{e.value='13.5';e.dispatchEvent(new Event('input',{bubbles:true}));});
+  assert.match(await summary.innerText(),/Hour 13 of 24 · Dark hour 1 of 12/);
+  assert.equal(await station.locator('#hourMeta').count(),0);
+  const eveningHouses=await houses();
+  assert.ok(eveningHouses.every(n=>n>=1 && n<=12));
+  assert.notDeepEqual(eveningHouses,initialHouses);
+  await page.locator('#heptagramHour').evaluate(e=>{e.value='8.5';e.dispatchEvent(new Event('input',{bubbles:true}));});
   await day.click();
   assert.equal(await station.isVisible(),false);
   assert.equal(await page.locator('#calendarDayView').isVisible(),true);
@@ -114,14 +188,18 @@ try {
   assert.equal(await page.locator('#heptagramHour').inputValue(),'8.5');
   await day.click();
   console.log('PASS exclusive Month/Day/Hour views, shared Where and When, existing heptagram navigation, responsive station',width);
+  await assertInscribedPlanets(page,'#planetaryDayTimeline [data-planet-disk]',24);
   const row=section.locator('.ph-calendar-hour').first();
-  await row.locator('.ph-calendar-hour-reading summary').click();
-  assert.equal(await row.locator('details.ph-calendar-hour-reading').getAttribute('open'),'');
+  assert.equal(await row.locator('.ph-calendar-hour-reading').isVisible(),false);
+  await row.locator('.ph-calendar-hour-card > summary').click();
+  assert.equal(await row.locator('.ph-calendar-hour-reading').isVisible(),true);
+  assert.equal(await row.locator('details.ph-calendar-hour-card').getAttribute('open'),'');
   await row.locator('[data-calendar-note-add]').click();
   await row.locator('textarea').fill('Chromium calendar regression');
   await row.locator('[data-calendar-note-save]').click();
   assert.match(await row.locator('.ph-calendar-notes').innerText(),/Chromium calendar regression/);
   await page.reload({waitUntil:'domcontentloaded'});
+  await row.locator('.ph-calendar-hour-card > summary').click();
   await row.locator('.ph-calendar-notes').waitFor();
   assert.match(await row.locator('.ph-calendar-notes').innerText(),/Chromium calendar regression/);
   await page.locator('#calendarDisplay summary').click();
@@ -147,7 +225,7 @@ try {
   await page.locator('#calendarDisplayNames').uncheck();
   assert.equal(await section.getAttribute('data-calendar-names'),'false');
   await page.locator('#calendarDisplayNames').check();
-  await page.locator('#calendarSkyCalendars summary').click();
+  await page.locator('#calendarSkyCalendars > summary').click();
   assert.equal(await page.locator('#calendarSkyCalendars').getAttribute('open'),'');
   await month.click();
   await section.locator('.ph-calendar-month-day').first().waitFor({timeout:45000});
@@ -168,7 +246,11 @@ try {
   await page.locator('#calendarDisplayReferents').uncheck();
   console.log('PASS compact event identities, full tooltip, and past/today/future hierarchy',width);
   const monthEvents=section.locator('.ph-calendar-month-event');
-  assert.equal(await page.locator('#calendarSkyOverlayList input:checked').count(),0);
+  const connector=page.locator('#calendarConnectorSlot .relphi-sky-connector');
+  await connector.locator('.connector-picker > summary').click();
+  assert.equal(await connector.locator('[data-sky-find]').isVisible(),true);
+  assert.equal(await connector.locator('[data-remove-sky]').count(),0);
+  await connector.locator('.connector-picker > summary').click();
   assert.equal(await page.locator('#calendarSkyCount').innerText(),'Moving sky');
   assert.ok(await monthEvents.locator('.ph-calendar-aspect-glyph[data-calendar-glyph-id="square"]').count()>0);
   assert.ok(await monthEvents.locator('.ph-calendar-aspect-glyph[data-calendar-glyph-id="sextile"],.ph-calendar-aspect-glyph[data-calendar-glyph-id="trine"],.ph-calendar-aspect-glyph[data-calendar-glyph-id="opposition"]').count()>0);

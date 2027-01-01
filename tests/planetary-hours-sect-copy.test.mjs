@@ -6,7 +6,7 @@ const source=fs.readFileSync('planetary-hours-sect-v1.js','utf8');
 const sandbox={
   window:{},
   document:{readyState:'loading',addEventListener(){}},
-  location:{pathname:'/planetaryhours.html'},
+  location:{pathname:'/planetary-calendar.html'},
   Intl,
   Date,
   Map,

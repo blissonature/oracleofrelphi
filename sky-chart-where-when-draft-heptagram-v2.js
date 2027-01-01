@@ -125,7 +125,7 @@ function planetaryHoursHref(p){
   const params=new URLSearchParams();
   params.set('phShare','1');params.set('lat',String(p.latitude));params.set('lon',String(p.longitude));params.set('tz',p.timeZone);
   if(p.location)params.set('loc',p.location);if(p.instantIso)params.set('dt',p.instantIso);
-  return 'planetaryhours.html#'+params.toString();
+  return 'planetary-calendar.html#'+params.toString();
 }
 function renderNow(slot){
   timers[slot]=0;

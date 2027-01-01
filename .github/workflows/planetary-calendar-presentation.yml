@@ -5,6 +5,8 @@ on:
   pull_request:
     paths:
       - planetaryhours.html
+      - planetary-calendar.html
+      - tests/planetary-calendar-explore.mjs
       - relphi-design-system.css
       - tests/planetary-calendar-presentation.mjs
 jobs:
@@ -20,3 +22,4 @@ jobs:
       - run: |
           python3 -m http.server 4173 >/tmp/relphi-calendar-http.log 2>&1 &
           node tests/planetary-calendar-presentation.mjs
+          node tests/planetary-calendar-explore.mjs

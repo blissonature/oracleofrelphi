@@ -33,7 +33,7 @@
     const params = new URLSearchParams(location.search);
     const dateTime = params.get('datetime') || (params.get('date') ? params.get('date') + 'T12:00' : '');
     if (!dateTime) return null;
-    const requestedName = params.get('name') || (params.get('source') === 'planetary-hours' ? 'Planetary Hours sky' : 'Date sky');
+    const requestedName = params.get('name') || (params.get('source') === 'planetary-hours' ? 'Planetary Calendar sky' : 'Date sky');
     return {
       dateTime,
       latitude:params.get('lat') || '',
@@ -405,7 +405,7 @@
     ['datetime','date','lat','lon','tz','loc','name','calc','source'].forEach(function (key) { cleanUrl.searchParams.delete(key); });
     history.replaceState(history.state, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
     if (calculateImmediately) {
-      status(replacingExisting ? 'Updating the comparison sky from Planetary Hours…' : 'Creating the Planetary Hours sky…');
+      status(replacingExisting ? 'Updating the comparison sky from Planetary Calendar…' : 'Creating the Planetary Calendar sky…');
       setTimeout(function () { byId('skyCalcRun')?.click(); }, 0);
       return;
     }

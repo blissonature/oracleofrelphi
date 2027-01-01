@@ -2,8 +2,8 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const page = fs.readFileSync(path.resolve(__dirname, '..', 'planetaryhours.html'), 'utf8');
-const inline = fs.readFileSync(path.resolve(__dirname, '..', 'planetaryhours.html.inline.js'), 'utf8');
+const page = fs.readFileSync(path.resolve(__dirname, '..', 'planetary-calendar.html'), 'utf8');
+const inline = fs.readFileSync(path.resolve(__dirname, '..', 'planetary-calendar.html.inline.js'), 'utf8');
 
 assert.ok(Buffer.byteLength(page, 'utf8') > 150000,
   'Planetary Hours HTML is unexpectedly short and may have been truncated.');

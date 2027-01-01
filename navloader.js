@@ -31,7 +31,7 @@
   }
 
   function isPlanetaryHoursContext() {
-    return /(^|\/)planetaryhours\.html$/.test(location.pathname);
+    return /(^|\/)planetary-calendar\.html$/.test(location.pathname);
   }
 
   function initAnalytics() {
@@ -74,7 +74,7 @@
   }
 
   function fallbackNav() {
-    injectNav('<div class="menu-container" id="menuContainer"><button class="logo-btn" id="menuButton" type="button" aria-label="Open navigation menu" aria-controls="dropdownMenu" aria-expanded="false"><img src="logo.png" alt="Oracle of Relphi logo"></button><nav class="dropdown-menu" id="dropdownMenu" aria-label="Main navigation"><a href="index.html">Home</a><a href="tarot.html">Tarot Ledger</a><a href="sky-chart.html">Sky Chart</a><a href="planetaryhours.html">Planetary Hours</a><a href="glyphs.html">Glyph Trainer</a><details class="nav-tool-group"><summary>Study</summary><a href="astrology-foundations.html">Astrology Foundations</a><a href="constellations.html">Constellation Trainer</a><a href="mythic-atlas.html">Mythic Atlas</a><a href="ancient-measures.html">Ancient Measures</a><a href="rainbow-brand.html">Rainbow Brand</a></details><a href="guide.html">Guide</a><a href="about.html">About</a><a href="services.html">Services</a><a href="forsacreduseonly.html">For Sacred Use Only</a><a href="https://ko-fi.com/oracleofrelphi" target="_blank" rel="noopener">Support</a></nav></div>');
+    injectNav('<div class="menu-container" id="menuContainer"><button class="logo-btn" id="menuButton" type="button" aria-label="Open navigation menu" aria-controls="dropdownMenu" aria-expanded="false"><img src="logo.png" alt="Oracle of Relphi logo"></button><nav class="dropdown-menu" id="dropdownMenu" aria-label="Main navigation"><a href="index.html">Home</a><a href="tarot.html">Tarot Ledger</a><a href="sky-chart.html">Sky Chart</a><a href="planetary-calendar.html">Planetary Calendar</a><a href="glyphs.html">Glyph Trainer</a><details class="nav-tool-group"><summary>Study</summary><a href="astrology-foundations.html">Astrology Foundations</a><a href="constellations.html">Constellation Trainer</a><a href="mythic-atlas.html">Mythic Atlas</a><a href="ancient-measures.html">Ancient Measures</a><a href="rainbow-brand.html">Rainbow Brand</a></details><a href="guide.html">Guide</a><a href="about.html">About</a><a href="services.html">Services</a><a href="forsacreduseonly.html">For Sacred Use Only</a><a href="https://ko-fi.com/oracleofrelphi" target="_blank" rel="noopener">Support</a></nav></div>');
   }
 
   function showPreviewLoadFailure() {
@@ -163,6 +163,7 @@
     if (isTarotContext()) {
       loadCanonicalGlyphRuntime();
       refreshDrawingBoardControlAssets();
+      appendScript('standardize-zodiac-wheels.js?v=2');
       appendScript('tarot-date-sky-bridge-v1.js?v=3');
       appendScript('tarot-search-list-v1.js?v=1');
       appendScript('tarot-reversed-copy-v1.js?v=1');
@@ -177,13 +178,12 @@
       loadCanonicalGlyphRuntime(function () {
         appendScript('standardize-zodiac-wheels.js?v=7');
         appendScript('relphi-inline-glyph-consumer-v1.js?v=2');
-        appendScript('planetary-hours-sect-v1.js?v=4');
       });
       appendScript('planetary-hours-location-prompt.js?v=4');
-      appendScript('planetary-hours-moon-position-v1.js?v=2');
       appendScript('planetary-hours-active-time-integrity-v1.js?v=3');
     }
     if (/(^|\/)astrology-foundations\.html$/.test(location.pathname)) {
+      appendScript('astrology-foundations-live-fix-v2.js?v=2');
       loadCanonicalGlyphRuntime(function () {
         appendScript('astrology-foundations-canonical-glyphs-v1.js?v=2');
         appendScript('relphi-inline-glyph-consumer-v1.js?v=2');
@@ -209,7 +209,7 @@
     ensureNavStyles();
     loadEnhancements();
     if (document.querySelector('.menu-container')) return initMenu();
-    fetch('nav.html?v=14').then(function (response) { if (!response.ok) throw new Error('Could not load nav.html'); return response.text(); }).then(injectNav).catch(fallbackNav);
+    fetch('nav.html?v=15').then(function (response) { if (!response.ok) throw new Error('Could not load nav.html'); return response.text(); }).then(injectNav).catch(fallbackNav);
   }
 
   if (isTarotContext()) refreshDrawingBoardControlAssets();
