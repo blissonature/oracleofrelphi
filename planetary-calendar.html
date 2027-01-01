@@ -2335,7 +2335,7 @@
       </div>
       <div class="ph-hour-frame ph-hour-frame-merged ph-living-heptagram-frame">
         <p class="eyebrow">Living planetary hour</p>
-        <h2>Current time and planetary hour</h2>
+        <h2 id="phTimeHeading">Current time and planetary hour</h2>
         <div class="ph-time-display-row"><div class="ph-panel-current-time" id="phPanelCurrentTime">--:--</div><button class="ph-time-format-toggle" id="timeFormatToggle" type="button" aria-pressed="false">12h</button></div>
         <div class="ph-hidden-hour-summary" hidden>
           <div id="topHourRuler">—</div>
@@ -5666,6 +5666,7 @@
     const {selectedPosition,selectedHour,row,hourFraction,selectedNow,preview} = moment;
     if (el.heptagramHour) el.heptagramHour.value = String(Math.min(24.99,selectedPosition));
     const day = byKey[dayKey];
+    document.getElementById("phTimeHeading").textContent=preview?"Previewed time and planetary hour":state.useSystem?"Current time and planetary hour":"Selected time and planetary hour";
     if (el.panelCurrentTime) el.panelCurrentTime.textContent = fmtHM(selectedNow);
     if (row && el.minuteCountdown) {
       const minutesLeft = Math.max(0, minutesBetween(selectedNow, row.end));
