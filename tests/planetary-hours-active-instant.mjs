@@ -45,7 +45,7 @@ try {
   assert.ok(Number(await slider.inputValue())>=24);
   await slider.evaluate(el=>{el.value='24.5';el.dispatchEvent(new Event('input',{bubbles:true}));});
   assert.match(await page.locator('#heptagramHourLabel').textContent(),/^Previewing.*hour 24 of 24/i);
-  await page.locator('#timePick').fill('05:37');await page.locator('#applyDT').click();
+  await page.locator('#timePick').fill('05:37');await page.locator('#timePick').dispatchEvent('change');
   await check('1983-11-16','05:37','5:37 AM');
   await page.locator('#timeFormatToggle').click();await check('1983-11-16','05:37','05:37');
   await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.RelphiPlanetaryHoursMoment?.read()?.instant);
