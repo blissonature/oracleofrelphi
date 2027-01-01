@@ -270,7 +270,7 @@ for(const width of [1280,390,320]){
  assert.ok(await hitRows.count()>0,'decan direct hits must precede aspects');
  assert.equal(await page.locator('.book-sky-aspect-disclosure,.book-sky-aspect-tile').count(),0,'Book must not enumerate relationships');
  assert.deepEqual(await page.locator('.book-decan-ingredients dt').allTextContents(),['Sign','Sign ruler','Face ruler','Tarot']);
- assert.ok(await page.locator('.book-decan-ingredients dd').nth(1).locator('a').count(),'sign ruler links to its entry');
+ assert.equal(await page.locator('.book-decan-ingredients dd').nth(1).locator('a').evaluate(a=>new URL(a.href).href),await page.evaluate(()=>new URL(RelphiSymbolCatalog.href('planet:mars'),location.href).href),'Aries sign ruler links to canonical Mars entry');
  assert.ok(await page.locator('.book-decan-art img').evaluate(img=>img.complete&&img.naturalWidth>0),'card thumbnail loads');
  const aspectLink=hitRows.first().locator('.book-sky-chart-link');
  assert.equal(await aspectLink.getAttribute('target'),'_blank');
