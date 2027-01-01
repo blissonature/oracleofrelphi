@@ -15,7 +15,7 @@ assert.doesNotMatch(navloader, /width:calc\(100% \+ 1\.2rem\).*margin-left:-\.6r
 assert.doesNotMatch(navloader, /relphi-drawing-board-mobile-canvas-width/, 'stale mobile canvas widening injection must stay removed');
 const tarotPage = read('tarot.html');
 const skyPage = read('sky-chart.html');
-const hoursPage = read('planetaryhours.html');
+const hoursPage = read('planetary-calendar.html');
 const sharedStyle = read('style.css');
 const chromeOwner = read('drawing-board-chrome-ownership-v1.js');
 

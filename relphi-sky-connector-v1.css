@@ -1,0 +1,29 @@
+.relphi-sky-connector{display:flex;justify-content:flex-end;align-items:center;gap:var(--relphi-space-1);position:relative;min-width:0;max-width:100%;text-align:left;font:400 1rem/1.4 Montserrat,Arial,sans-serif;color:var(--relphi-board-ink)}
+.relphi-sky-connector .connector-picker,.relphi-sky-connector .connector-settings{margin:0;min-width:0}
+.relphi-sky-connector .connector-picker>summary,.relphi-sky-connector .connector-settings>summary{list-style:none;cursor:pointer;min-height:40px;border-radius:999px;white-space:nowrap}
+.relphi-sky-connector .connector-picker>summary{display:flex;align-items:center;gap:.5rem;max-width:min(14rem,100%)}
+.relphi-sky-connector .connector-picker>summary span{overflow:hidden;text-overflow:ellipsis}
+.relphi-sky-connector .connector-picker>summary::after{content:"";width:.42rem;height:.42rem;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin-bottom:.22rem;flex:none}
+.relphi-sky-connector .connector-picker>summary::-webkit-details-marker,.relphi-sky-connector .connector-settings>summary::-webkit-details-marker{display:none}
+.relphi-sky-connector .connector-settings>summary{width:40px;min-width:40px}
+.relphi-sky-connector .connector-popover{display:none;position:absolute;z-index:20;right:0;top:calc(100% + .35rem);width:min(20rem,calc(100vw - 2rem));max-height:min(65vh,28rem);overflow-y:auto;background:var(--relphi-board-paper);box-shadow:0 6px 18px rgba(23,20,18,.12);gap:var(--relphi-space-3)}
+.relphi-sky-connector details[open]>.connector-popover{display:grid}
+/* On narrow screens, keep the expanded disclosure in document flow. The search
+   and picker must never overlap or occupy separate scrolling paint layers. */
+@media(max-width:720px){
+ .relphi-sky-connector:has(details[open]){display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:start;justify-items:end}
+ .relphi-sky-connector .connector-picker{grid-area:1/1}
+ .relphi-sky-connector .connector-settings{grid-area:1/2}
+ .relphi-sky-connector>details[open]{grid-area:1/1/2/3;width:100%;min-width:0}
+ .relphi-sky-connector>details:not([open]){position:relative;z-index:1}
+ .relphi-sky-connector .connector-picker[open]>summary{width:max-content;max-width:calc(100% - 40px - var(--relphi-space-1));margin-inline-start:auto;margin-inline-end:calc(40px + var(--relphi-space-1))}
+ .relphi-sky-connector .connector-settings[open]>summary{margin-inline-start:auto}
+ .relphi-sky-connector .connector-popover{position:static;width:100%;max-height:none;overflow:visible;margin-top:.35rem;box-shadow:none}
+}
+.relphi-sky-connector .connector-summary,.relphi-sky-connector [data-sky-options]{display:flex;align-items:center;flex-wrap:wrap;gap:var(--relphi-space-2)}
+.relphi-sky-connector .connector-summary button{border-radius:999px}
+.relphi-sky-connector .connector-popover select,.relphi-sky-connector .connector-popover input{max-width:100%}
+.relphi-sky-connector .connector-popover fieldset{margin:0;min-width:0}
+.relphi-sky-connector .connector-popover button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.relphi-sky-connector .connector-popover p[data-sky-status]:empty{display:none}
+.relphi-sky-connector .connector-popover p[data-sky-status]{margin:0;font-size:.8rem}
