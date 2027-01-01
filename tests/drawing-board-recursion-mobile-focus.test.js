@@ -1,12 +1,12 @@
 const assert=require('node:assert/strict');
 const { chromium }=require('playwright');
 
-const base='http://127.0.0.1:8000/tarot.html?board=workflow-v2#tarot';
+const base='http://127.0.0.1:8000/drawing-board.html';
 
 (async()=>{
   const browser=await chromium.launch({headless:true});
   try{
-    const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+    const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:"reduce"});
     const page=await context.newPage();
     page.setDefaultTimeout(20000);
     const errors=[];
@@ -21,7 +21,7 @@ const base='http://127.0.0.1:8000/tarot.html?board=workflow-v2#tarot';
     await page.locator('[data-reading-method="bespoke"]').tap();
     await page.locator('[data-referent-path="templates"]').tap();
     await page.waitForSelector('.relphi-template-grid',{state:'visible'});
-    await page.locator('[data-template-id="relphi-recursion-22"]').click();
+    await page.locator('[data-template-id="relphi-recursion-13"]').click();
     await page.locator('#relphiApplyOptions').tap();
 
     await page.waitForFunction(()=>document.querySelector('#shortListPanel')?.classList.contains('relphi-recursion-reading'));
@@ -34,6 +34,11 @@ const base='http://127.0.0.1:8000/tarot.html?board=workflow-v2#tarot';
 
     await page.waitForSelector('.relphi-attune-reader',{state:'visible'});
     await page.locator('[data-attune-random]').tap();
+    await page.locator('[data-prepare="use"]').click();
+    await page.locator('[data-fan-index="0"]').press('Enter');
+    await page.locator('.relphi-deck-fan-dialog .primary').click();
+    await page.locator('[data-row-face-down=true]').first().press('Enter');
+    await page.locator('[data-summary-focus]').first().click();
     await page.waitForSelector('.relphi-focus-reader',{state:'visible'});
 
     const focus=await page.evaluate(()=>{

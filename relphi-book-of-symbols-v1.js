@@ -86,8 +86,9 @@ function decanMembers(n){
 }
 function decanReference(n){
  const {sign,ruler,card}=decanMembers(n);
+ const signRuler=sign&&C.get('planet:'+sign.data.host.toLowerCase());
  // These are astrological relationships first; the card is a correspondence.
- return '<section class="book-decan-reference" aria-label="Correspondences"><dl class="book-decan-ingredients">'+(sign?'<dt>Sign</dt><dd>'+symbolLink(sign)+'</dd>':'')+(ruler?'<dt>Face ruler</dt><dd>'+symbolLink(ruler)+'</dd>':'')+(card?'<dt>Tarot</dt><dd><a class="book-symbol-link" href="'+e(C.href(card.id))+'">'+e(card.name)+'</a></dd>':'')+'</dl>'+(card?'<a class="book-decan-art" href="'+e(C.href(card.id))+'" aria-label="'+e(card.name)+'">'+C.tarotThumb(card,78,134)+'</a>':'')+'</section>';
+ return '<section class="book-decan-reference" aria-label="Correspondences"><dl class="book-decan-ingredients">'+(sign?'<dt>Sign</dt><dd>'+symbolLink(sign)+'</dd>':'')+(signRuler?'<dt>Sign ruler</dt><dd>'+symbolLink(signRuler)+'</dd>':'')+(ruler?'<dt>Face ruler</dt><dd>'+symbolLink(ruler)+'</dd>':'')+(card?'<dt>Tarot</dt><dd><a class="book-symbol-link" href="'+e(C.href(card.id))+'">'+e(card.name)+'</a></dd>':'')+'</dl>'+(card?'<a class="book-decan-art" href="'+e(C.href(card.id))+'" aria-label="'+e(card.name)+'">'+C.tarotThumb(card,78,134)+'</a>':'')+'</section>';
 }
 function symbolReference(n){
  if(n.group==='planet')return planetaryReference(n);
@@ -123,6 +124,22 @@ if(showTarot){
 }else path.innerHTML=breadcrumbMarkup(scope,n?.name||(q?'Search results':''));
 if(showTarot){out.hidden=true}
 else if(n){const list=C.list(n.group),i=list.findIndex(x=>x.id===id);out.innerHTML='<article class="relphi-panel book-entry"><h2>'+glyph(n)+e(n.name)+'</h2>'+symbolReference(n)+(n.group==='decan'?'':C.relatedMarkup(id,{excludeGroups:n.group==='planet'?['sign']:[]}))+(n.group==='planet'?'<p class="book-tool-link"><a class="relphi-button relphi-button--quiet" href="'+e(location.origin)+'/planetaryhours.html?body='+encodeURIComponent(n.name)+'">'+glyph(n,22)+'Where’s the Wanderer · '+e(n.name)+'</a></p>':'')+'<nav class="book-collections" aria-label="Adjacent symbols">'+(i>0?'<a href="'+e(C.href(list[i-1].id))+'">← '+glyph(list[i-1],22)+e(list[i-1].name)+'</a>':'')+(i+1<list.length?'<a href="'+e(C.href(list[i+1].id))+'">'+glyph(list[i+1],22)+e(list[i+1].name)+' →</a>':'')+'</nav></article>'}
+else if(scope==='tarot'){
+ const packs=bridge.bookSubpacks();
+ const active=packs.find(pack=>pack.key===p.get('subpack'));
+ const items=q?C.search(q).filter(item=>item.group===scope):C.list(scope);
+ const href=key=>e(C.bookHref({collection:scope,...q&&{q},...key&&{subpack:key}}));
+ const quick=['majors','aces','courts','pips','wands','cups','swords','pentacles'];
+ const link=(key,label)=>'<a href="'+href(key)+'"'+((active?.key||'')===key?' aria-current="true"':'')+'>'+e(label)+'</a>';
+ const filters=document.createElement('nav');
+ filters.className='book-subpacks';
+ filters.setAttribute('aria-label','Tarot subpacks');
+ filters.innerHTML=link('','All')+packs.filter(pack=>quick.includes(pack.key)).map(pack=>link(pack.key,pack.label)).join('')+
+  '<select aria-label="More subpacks"><option value="">More…</option>'+packs.filter(pack=>!quick.includes(pack.key)).map(pack=>'<option value="'+href(pack.key)+'"'+(pack===active?' selected':'')+'>'+e(pack.label)+'</option>').join('')+'</select>';
+ filters.querySelector('select').onchange=event=>{if(event.target.value)location.href=event.target.value};
+ path.append(filters);
+ out.innerHTML=(q?'<h2>Results for '+e(q)+'</h2>':'')+browserMarkup(active?items.filter(item=>active.test(item.data)):items,scope);
+}
 else if(q){const found=C.search(q).filter(item=>!scope||item.group===scope);out.innerHTML='<h2>Results for '+e(q)+'</h2>'+browserMarkup(found,scope)}
 else out.innerHTML=scope?browserMarkup(C.list(scope),scope):directoryMarkup();
 function refreshSkyEvidence(){

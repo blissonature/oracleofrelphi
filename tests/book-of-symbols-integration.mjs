@@ -63,6 +63,21 @@ for(const width of [1280,390,320]){
  assert.equal(await tarotGallery.locator('img.book-tarot-thumb').count(),78);
  assert.equal(await tarotGallery.locator('.book-tarot-tile[aria-label]').count(),78);
  assert.ok(await tarotGallery.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Tarot gallery overflow');
+ for(const [label,total] of [['Majors',22],['Cups',14],['All',78]]){
+  await page.locator('.book-subpacks').getByRole('link',{name:label,exact:true}).click();
+  await page.locator('.book-subpacks a[aria-current]').filter({hasText:label}).waitFor();
+  assert.equal(await page.locator('.book-tarot-tile').count(),total);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ }
+ await tarotGallery.locator('.book-tarot-tile').last().scrollIntoViewIfNeeded();
+ await page.waitForFunction(()=>[...document.querySelectorAll('.book-tarot-tile>img')].every(img=>img.naturalWidth>0));
+ assert.ok(await tarotGallery.evaluate(el=>{
+  const cards=[...el.querySelectorAll('img.book-tarot-thumb')].map(img=>img.getBoundingClientRect());
+  const columns=cards.findIndex(r=>r.top>cards[0].top+1);
+  return columns>1&&cards.every((r,i)=>
+   (i%columns===0||Math.abs(r.left-cards[i-1].right)<.1)&&
+   (i<columns||Math.abs(r.top-cards[i-columns].bottom)<.1));
+ }),'Tarot art meets edge to edge in every row and column');
  const artBounds=await tarotGallery.locator('.book-tarot-tile').evaluateAll(tiles=>tiles.slice(0,2).map(t=>{const r=t.getBoundingClientRect();return {top:r.top,width:r.width}}));
  assert.ok(Math.abs(artBounds[0].top-artBounds[1].top)<2&&artBounds[0].width<130,'gallery should fit multiple thumbnails per row');
  assert.ok(await tarotGallery.evaluate(el=>{const cards=[...el.querySelectorAll('.book-tarot-tile')].map(t=>t.getBoundingClientRect()),first=cards[0],next=cards.find(r=>r.top>first.top+2);return next&&next.top>=first.bottom-1&&cards.every(r=>r.height>=r.width*1.65)}),'gallery rows must fit complete, non-overlapping tarot art');
@@ -254,7 +269,8 @@ for(const width of [1280,390,320]){
  const hitRows=page.locator('.book-sky-hit');
  assert.ok(await hitRows.count()>0,'decan direct hits must precede aspects');
  assert.equal(await page.locator('.book-sky-aspect-disclosure,.book-sky-aspect-tile').count(),0,'Book must not enumerate relationships');
- assert.deepEqual(await page.locator('.book-decan-ingredients dt').allTextContents(),['Sign','Face ruler','Tarot']);
+ assert.deepEqual(await page.locator('.book-decan-ingredients dt').allTextContents(),['Sign','Sign ruler','Face ruler','Tarot']);
+ assert.equal(await page.locator('.book-decan-ingredients dd').nth(1).locator('a').evaluate(a=>new URL(a.href).href),await page.evaluate(()=>new URL(RelphiSymbolCatalog.href('planet:mars'),location.href).href),'Aries sign ruler links to canonical Mars entry');
  assert.ok(await page.locator('.book-decan-art img').evaluate(img=>img.complete&&img.naturalWidth>0),'card thumbnail loads');
  const aspectLink=hitRows.first().locator('.book-sky-chart-link');
  assert.equal(await aspectLink.getAttribute('target'),'_blank');
@@ -320,6 +336,8 @@ for(const width of [1280,390,320]){
  assert.equal(await detail.isVisible(),false,'new search retained selected entry');
  await selectCard('seven_of_pentacles');
  await page.locator('#cardDetail').filter({hasText:/Seven of Pentacles/i}).waitFor();
+ assert.equal(await detail.locator('.zodiac-range-graphic').count(),1);
+ assert.ok(await detail.locator('.tarot-card-art--corner').evaluate(el=>{const art=el.querySelector('img').getBoundingClientRect(),range=el.querySelector('.zodiac-range-graphic svg').getBoundingClientRect();return range.top>=art.bottom&&range.width>=art.width*.85;}),'range stacked below art at comparable scale');
  await field.fill('Five of Swords');await search.getByRole('button',{name:'Search',exact:true}).click();
  assert.equal(await detail.isVisible(),false);
  await selectCard('five_of_swords');

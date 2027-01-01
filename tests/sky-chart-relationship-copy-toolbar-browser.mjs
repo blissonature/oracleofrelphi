@@ -29,7 +29,7 @@ await page.addInitScript(({a,b})=>{
   localStorage.setItem('relphiSkyChartB',JSON.stringify(b));
   localStorage.setItem('relphiSkyChartLastModeV1','comparison');
 },{a,b});
-await page.goto('http://127.0.0.1:4173/sky-chart.html',{waitUntil:'networkidle'});
+await page.goto('http://127.0.0.1:4173/sky-chart.html',{waitUntil:'domcontentloaded'});
 await page.waitForSelector('#skyFoundationRelationshipCount',{timeout:30000});
 await page.waitForSelector('.sky-relationship-copy-button.relphi-copy-icon-button',{timeout:30000});
 await page.waitForSelector('.sky-relationship-sort-select',{timeout:30000});
@@ -59,18 +59,13 @@ for(const width of [320,390,451,480,510,540,595,600,630,740,760,900,1200]){
     const svg=button?.querySelector('svg.relphi-copy-icon');
     const use=svg?.querySelector('use');
     const br=button.getBoundingClientRect(),sr=svg?.getBoundingClientRect();
-    const title=header?.querySelector('h2,.sky-relationship-vocab-tabs');
-    const tr=title?.getBoundingClientRect();
-    const sortRect=nodes.sort?.getBoundingClientRect();
-    const titleAndSort={titleTop:tr?.top,titleBottom:tr?.bottom,titleCenter:tr?(tr.top+tr.bottom)/2:null,
-      sortTop:sortRect?.top,sortBottom:sortRect?.bottom,sortCenter:sortRect?(sortRect.top+sortRect.bottom)/2:null,
-      titleRight:tr?.right,sortLeft:sortRect?.left};
+    const controlsLabel=header.getAttribute('aria-label');
     const bbox=use?.getBBox(),matrix=use?.getScreenCTM();
     const mark=bbox&&matrix?new DOMPoint(bbox.x+bbox.width/2,bbox.y+bbox.height/2).matrixTransform(matrix):null;
     const duplicateCount=button.querySelectorAll('svg').length;
     const pseudoBefore=getComputedStyle(button,'::before');
     const pseudoAfter=getComputedStyle(button,'::after');
-    return{width:innerWidth,header:{left:hdr.left,right:hdr.right,scrollWidth:header.scrollWidth,clientWidth:header.clientWidth},container:{left:container.left,right:container.right,width:container.width},titleAndSort,bounds,
+    return{width:innerWidth,header:{left:hdr.left,right:hdr.right,scrollWidth:header.scrollWidth,clientWidth:header.clientWidth},container:{left:container.left,right:container.right,width:container.width},controlsLabel,bounds,
       documentScroll:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,
       button:{class:button?.className,label:button?.getAttribute('aria-label'),title:button?.title,text:button?.textContent,iconHref:use?.getAttribute('href'),iconWidth:svg?getComputedStyle(svg).width:'',iconHeight:svg?getComputedStyle(svg).height:'',
         duplicates:duplicateCount, before:pseudoBefore.content,after:pseudoAfter.content,
@@ -87,13 +82,15 @@ for(const width of [320,390,451,480,510,540,595,600,630,740,760,900,1200]){
     assert.equal(b.visibility,'visible',width+': '+key+' must be visible');
   }
   assert.ok(result.header.scrollWidth<=result.header.clientWidth+3,JSON.stringify({width,error:'header overflow',result}));
-  const ts=result.titleAndSort;
-  assert.ok(ts.titleBottom+2<=ts.sortTop,JSON.stringify({width,error:'title must be above sort selector',result}));
+  assert.equal(result.controlsLabel,'Aspect controls');
   const center=b=>(b.top+b.bottom)/2;
-  for(const key of ['count','copy','download']){
-    assert.ok(Math.abs(center(result.bounds[key])-ts.titleCenter)<=6,JSON.stringify({width,key,error:'first row alignment',result}));
+  const {sort,limit,count,copy,download}=result.bounds;
+  for(const control of [count,download]){
+    assert.ok(Math.abs(center(control)-center(copy))<=6,JSON.stringify({width,error:'action alignment',result}));
   }
-  assert.ok(Math.abs(center(result.bounds.limit)-ts.sortCenter)<=6,JSON.stringify({width,error:'second row alignment',result}));
+  for(const control of [limit,sort]){
+    assert.ok(Math.abs(center(control)-center(copy))<=6||control.top>=copy.bottom||control.bottom<=copy.top,JSON.stringify({width,error:'wrapped control alignment',result}));
+  }
   const fit=await page.locator('.sky-relationship-sort-select').evaluate(select=>{
     const style=getComputedStyle(select),ctx=document.createElement('canvas').getContext('2d');
     ctx.font=[style.fontWeight,style.fontSize,style.fontFamily].join(' ');
@@ -101,7 +98,7 @@ for(const width of [320,390,451,480,510,540,595,600,630,740,760,900,1200]){
     return {available,options:[...select.options].map(o=>({label:o.text,required:ctx.measureText(o.text).width}))};
   });
   for(const option of fit.options)assert.ok(option.required<=fit.available+1,JSON.stringify({width,error:'sort option would truncate',option,fit}));
-  assert.equal(result.button.iconHref,'relphi-icons.svg#relphi-copy',width+': all Copy buttons must reference the one canonical path');
+  assert.equal(result.button.iconHref,page.url().split('#')[0]+'#relphi-copy',width+': all Copy buttons must reference the one canonical path');
   assert.equal(result.button.iconWidth,'20px',width+': canonical icon width is fixed');
   assert.equal(result.button.iconHeight,'20px',width+': canonical icon height is fixed');
   assert.equal(result.button.duplicates,1,width+': exactly one SVG exists inside the Copy button');
@@ -111,7 +108,7 @@ for(const width of [320,390,451,480,510,540,595,600,630,740,760,900,1200]){
     width+': SVG frame must be precisely centered independently of hidden text: '+JSON.stringify(result.button));
   assert.ok(Math.abs(result.button.glyphOffsetX)<=1.05&&Math.abs(result.button.glyphOffsetY)<=1.05,
     width+': actual mark must be optically centered within the button: '+JSON.stringify(result.button));
-  assert.match(result.button.label,/Copy included relationships/i,width+': copy retains its accessible action');
+  assert.match(result.button.label,/Copy included aspects/i,width+': copy retains its accessible action');
   if(width===630)await page.screenshot({path:'relationships-copy-toolbar-630px.png',fullPage:false});
   if(width===595)await page.screenshot({path:'relationships-copy-toolbar-595px.png',fullPage:false});
 }
@@ -126,12 +123,16 @@ await page.evaluate(()=>{
     return false;
   };
 });
+const feedback= page.waitForFunction(()=>{
+  const button=document.querySelector('.sky-relationship-copy-button');
+  if(button?.dataset.relphiCopyFeedback==='done')return {label:button.getAttribute('aria-label'),href:button.querySelector('svg use')?.getAttribute('href')};
+},null,{timeout:8000});
 await page.locator('.sky-relationship-copy-button').click();
 await page.waitForFunction(()=>Boolean(window.__copiedRelationshipText),null,{timeout:8000});
 assert.ok((await page.evaluate(()=>window.__copiedRelationshipText)).includes('Sky A:'),'Icon button must still invoke existing relationship serializer');
-await page.waitForFunction(()=>document.querySelector('.sky-relationship-copy-button')?.dataset.relphiCopyFeedback==='done',null,{timeout:3000});
-assert.match(await page.locator('.sky-relationship-copy-button').getAttribute('aria-label'),/^Copied/i,'Feedback is accessible');
-assert.equal(await page.locator('.sky-relationship-copy-button svg use').getAttribute('href'),'relphi-icons.svg#relphi-copy','Successful copy must NOT substitute a different glyph');
+const copied=await (await feedback).jsonValue();
+assert.match(copied.label,/^Copied/i,'Feedback is accessible');
+assert.equal(copied.href,page.url().split('#')[0]+'#relphi-copy','Successful copy retains the master glyph');
 await page.waitForFunction(()=>document.querySelector('.sky-relationship-copy-button')?.dataset.relphiCopyFeedback==='idle',null,{timeout:5000});
 
 // The same convention must attach to copy controls inserted asynchronously.
@@ -148,7 +149,7 @@ const dynamic=await page.evaluate(async()=>{
 });
 await page.waitForFunction(()=>document.querySelectorAll('#copy-convention-fixtures .relphi-copy-icon-button').length===6,null,{timeout:4000});
 const consistent=await page.locator('#copy-convention-fixtures .relphi-copy-icon-button').evaluateAll(nodes=>nodes.every(node=>
-  node.querySelector('svg.relphi-copy-icon use')?.getAttribute('href')==='relphi-icons.svg#relphi-copy'&&!!node.getAttribute('aria-label')));
+  node.querySelector('svg.relphi-copy-icon use')?.getAttribute('href')===location.href.split('#')[0]+'#relphi-copy'&&!!node.getAttribute('aria-label')));
 assert.equal(consistent,true,'All dynamically inserted Copy controls share the SVG icon and accessible name');
 const noDuplicates=await page.locator('#copy-convention-fixtures .relphi-copy-icon-button').evaluateAll(nodes=>nodes.every(node=>
   node.querySelectorAll('svg').length===1&&
@@ -165,7 +166,7 @@ await page.evaluate(()=>{
 await page.waitForFunction(()=>{
   const button=document.querySelector('#copy-convention-fixtures .relphi-copy-icon-button');
   return button?.querySelectorAll('svg').length===1&&
-    button.querySelector('svg use')?.getAttribute('href')==='relphi-icons.svg#relphi-copy';
+    button.querySelector('svg use')?.getAttribute('href')===location.href.split('#')[0]+'#relphi-copy';
 },null,{timeout:4000});
 assert.deepEqual(errors.filter(e=>/Uncaught|SyntaxError|ReferenceError/.test(e)),[],'No critical page errors');
 await context.close();

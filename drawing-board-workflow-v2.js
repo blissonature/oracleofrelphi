@@ -72,7 +72,7 @@
   function canDraw(){return !configuringCrafted()&&sacredResumeGateHandled;}
   const READING_METHOD_TITLES=Object.freeze({free:'Free Reading',bespoke:'Bespoke Reading',templates:'Template Reading',blocks:'Building Blocks Reading',surface:'See What Surfaces',astro:'Astrological Tarot Reading'});
   // Native bridge persists the method. This workflow owns transitions and permissions.
-  window.RelphiDrawingBoardFlow=Object.freeze({canDraw,drawNext:(selection='preferred')=>drawNextLogical(panel(),selection),clearCards:clearCardsOnly,fit:zoomExtents,viewportGesturesAllowed,openFocus,turnCard:turnDealtCard,conclude:concludeSacredReading,onRestore(){sacredResumeGateHandled=false;}});
+  window.RelphiDrawingBoardFlow=Object.freeze({canDraw,cardArea:()=>measureDeckSpace(panel())?.area,drawNext:(selection='preferred')=>drawNextLogical(panel(),selection),clearCards:clearCardsOnly,fit:zoomExtents,viewportGesturesAllowed,openFocus,turnCard:turnDealtCard,conclude:concludeSacredReading,onRestore(){sacredResumeGateHandled=false;}});
   function zoomToolbarVisibleForState(root=panel()) {
     if(!root)return true;
     if(configuringCrafted()){
@@ -1682,9 +1682,8 @@
     dock.querySelector('#relphiFanDeck').disabled=complete||draw.disabled||!!(meta.allowRepeats??snapshot.rowAllowRepeats);
     const remaining=snapshot.rowDrawAudit?(snapshot.rowDrawDeck?.length||0):Math.max(1,78-currentCardCount(root));
     dock.style.setProperty('--deck-thickness',Math.max(3,Math.min(18,remaining/78*18))+'px');
-    dock.hidden=!!workspace.querySelector('.relphi-deck-fan-dialog,.relphi-felt-prompt');
   }
-  function layoutDeckSpace(root=panel()){
+  function measureDeckSpace(root){
     const workspace=root?.querySelector('.card-row-workspace');if(!workspace)return null;
     const dock=workspace.querySelector('.relphi-deck-control'),stage=workspace.querySelector('[data-deck-stage]');
     const W=workspace.clientWidth,H=workspace.clientHeight,g=START_EDGE_GUTTER+4;
@@ -1696,6 +1695,12 @@
     const instrument=narrow?{x:g,y:g+usableH-extent,w:area.w,h:extent}:{x:W-g-extent,y:g,w:extent,h:usableH};
     if(narrow)area.h=Math.max(1,usableH-extent-g);
     else{area.w=Math.max(1,instrument.x-g-area.x);}
+    return {area,dock,stage,instrument,key:[W,H,visibleToolbarHeight(root),stage?'stage':'deck',area.x,area.y,area.w,area.h].join('|')};
+  }
+  function layoutDeckSpace(root=panel()){
+    const layout=measureDeckSpace(root);
+    if(!layout)return null;
+    const {dock,stage,instrument}=layout;
     if(dock){
       const width=Math.min(78,Math.max(52,(instrument.h-44)*500/866),instrument.w-44);
       const height=width*866/500;
@@ -1703,12 +1708,11 @@
       dock.style.setProperty('--deck-face-height',height+'px');
       dock.style.left=(instrument.x+instrument.w/2-width/2-44)+'px';
       dock.style.top=(instrument.y+(instrument.h-height-44)/2)+'px';
-      dock.hidden=!!workspace.querySelector('.relphi-deck-fan-dialog,.relphi-felt-prompt');
     }
     if(stage){
       Object.assign(stage.style,{inset:'auto',left:instrument.x+'px',top:instrument.y+'px',width:instrument.w+'px',height:instrument.h+'px'});
     }
-    return {area,key:[W,H,visibleToolbarHeight(root),stage?'stage':'deck',area.x,area.y,area.w,area.h].join('|')};
+    return layout;
   }
   function syncDeckSpace(root=panel(),motion=false){
     const layout=layoutDeckSpace(root);if(!layout||layout.key===deckSpaceKey)return Promise.resolve();
@@ -5576,7 +5580,7 @@
     const surface=dock.querySelector('#drawRandomRowCard'),back=surface?.querySelector('img');
     if(!back)return true;
     try{await back.decode();}catch(_){return true;}
-    if(!dock.isConnected||dock.hidden||!back.naturalWidth)return true;
+    if(!dock.isConnected||!dock.getClientRects().length||!back.naturalWidth)return true;
     const felt=workspace.getBoundingClientRect(),face=surface.getBoundingClientRect();
     const W=workspace.clientWidth,H=workspace.clientHeight,w=face.width,h=face.height;
     if(!w||!h)return true;

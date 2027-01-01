@@ -21,13 +21,13 @@ const downloadStroke=Number(downloadSource.match(/const ICON=.*?stroke-width="([
 assert.equal(downloadStroke,1.9,'Download remains the 1.9-unit reference at 17px');
 assert.ok(Math.abs(copyStroke*20/24-downloadStroke*17/24)<0.03,
   'Copy at 20px must match the visible stroke weight of Download at 17px');
-assert.doesNotMatch(sprite,/<rect\b|<circle\b|<polygon\b|<polyline\b/i,'No second primitive in master icon');
+assert.doesNotMatch(copyMaster,/<rect\b|<circle\b|<polygon\b|<polyline\b/i,'No second primitive in master icon');
 assert.doesNotMatch(css,/data:image\/svg|mask:url\(/i,'No duplicate CSS-drawn Copy icon');
 assert.doesNotMatch(js,/createElementNS\([^\n]*['"]path['"]/i,'Consumers must never author new Copy path geometry');
 
 const browser=await chromium.launch({headless:true});
 const urls=['sky-chart.html','tarot.html?board=workflow-v2#tarot','planetaryhours.html','index.html','tools.html'];
-const SOURCE='relphi-icons.svg#relphi-copy';
+
 for(const url of urls){
   const page=await browser.newPage({viewport:{width:630,height:840}});
   const errors=[];
@@ -50,6 +50,9 @@ for(const url of urls){
   }
   await page.goto('http://127.0.0.1:4173/'+url,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>!!window.RelphiCopyIcon&&!!document.querySelector('link[href*="relphi-copy-icon-convention-v1.css"]'),null,{timeout:20000});
+  const SOURCE=page.url().split('#')[0]+'#relphi-copy';
+  await page.waitForFunction(()=>document.querySelector('#relphi-master-icon-sprite #relphi-copy path'));
+  assert.equal(await page.locator('#relphi-master-icon-sprite #relphi-copy path').getAttribute('d'),copyMaster.match(/ d="([^"]+)"/)[1]);
   // Detect every present Copy button, not just a hand-curated selector list.
   await page.evaluate(()=>{
     const root=document.createElement('section');
@@ -100,7 +103,7 @@ for(const url of urls){
   await page.evaluate(()=>{
     document.querySelector('#copy-canon-fixture button').textContent='Copied';
   });
-  await page.waitForFunction(()=>document.querySelector('#copy-canon-fixture button svg use')?.getAttribute('href')==='relphi-icons.svg#relphi-copy',null,{timeout:5000});
+  await page.waitForFunction(()=>document.querySelector('#copy-canon-fixture button svg use')?.getAttribute('href')===location.href.split('#')[0]+'#relphi-copy',null,{timeout:5000});
   await page.waitForFunction(()=>document.querySelector('#copy-canon-fixture button')?.dataset.relphiCopyFeedback==='done',null,{timeout:4000});
   assert.equal(await page.locator('#copy-canon-fixture button').first().getAttribute('data-relphi-copy-feedback'),'done');
   assert.equal(await page.locator('#copy-canon-fixture button').first().getAttribute('aria-label'),'Copied');
@@ -136,7 +139,9 @@ for(const url of urls){
   if(url.startsWith('sky-chart'))assert.ok(existing>=1,url+': actual Sky Chart toolbar uses master glyph');
   if(url.startsWith('planetaryhours'))assert.ok(existing>=1,url+': Copy link uses master glyph');
   if(url.startsWith('index.html')){
-    await page.waitForFunction(()=>[...document.querySelectorAll('.question-card .copy-icon')].every(n=>n.querySelector('svg.relphi-copy-icon use')?.getAttribute('href')==='relphi-icons.svg#relphi-copy'),null,{timeout:6000});
+    // The landing page retired Invocation Cards. Exercise nested Copy ownership with the original control structure.
+    await page.evaluate(()=>{for(let i=0;i<4;i++){const card=document.createElement('button');card.className='question-card';card.setAttribute('aria-label','Copy question');card.innerHTML='<span class="copy-icon"></span>';document.body.append(card);}});
+    await page.waitForFunction(()=>[...document.querySelectorAll('.question-card .copy-icon')].every(n=>n.querySelector('svg.relphi-copy-icon use')?.getAttribute('href')===location.href.split('#')[0]+'#relphi-copy'),null,{timeout:6000});
     assert.equal(await page.locator('.question-card .copy-icon svg use').count(),4,'Every Invocation Card uses the same mark');
     const cardAudit=await page.locator('.question-card').evaluateAll(cards=>cards.map(card=>({
       hasParentIcon:card.classList.contains('relphi-copy-icon-button'),
