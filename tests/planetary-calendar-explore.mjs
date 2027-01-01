@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import path from 'node:path';
+const browser=await chromium.launch({headless:true});
+try{
+ for(const width of [1440,390]){
+  const context=await browser.newContext({viewport:{width,height:900},timezoneId:'America/Denver'});
+  for(const [url,file] of [
+   ['https://unpkg.com/suncalc@1.9.0/suncalc.js','node_modules/suncalc/suncalc.js'],
+   ['https://cdn.jsdelivr.net/npm/luxon@3/build/global/luxon.min.js','node_modules/luxon/build/global/luxon.min.js'],
+   ['https://cdn.jsdelivr.net/gh/cosinekitty/astronomy@master/source/js/astronomy.browser.min.js','vendor/astronomy-engine/astronomy.browser.min.js']
+  ])await context.route(url,route=>route.fulfill({path:path.resolve(file),contentType:'application/javascript'}));
+  const page=await context.newPage(),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.clock.setFixedTime(new Date('2027-01-01T19:00:00Z'));
+  await page.addInitScript(()=>localStorage.setItem('relphiSkyLibraryV1',JSON.stringify([{id:'test-return',name:'Reference fixture',pinned:true,placements:{Saturn:{name:'Saturn',longitude:225},Sun:{name:'Sun',longitude:195}}}])));
+  await page.goto('http://127.0.0.1:4173/planetary-calendar.html',{waitUntil:'domcontentloaded'});
+  const explore=page.locator('#calendarExploreView');
+  await explore.waitFor();
+  assert.equal(await explore.locator('[data-explore]').count(),17);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await explore.locator('[data-explore="return"][data-body="Saturn"]').click();
+  await page.waitForFunction(()=>document.querySelector('#celestialStatus').textContent.includes('Connect a sky'));
+  const connector=page.locator('#celestialConnector');
+  const picker=connector.locator('details.connector-picker');
+  if(await picker.count()&&!(await picker.getAttribute('open')!==null))await picker.locator('summary').click();
+  await connector.locator('[data-add-sky="test-return"]').click();
+  await page.locator('#celestialResults a').first().waitFor({timeout:60000});
+  assert.match(await page.locator('#celestialResults').innerText(),/Saturn return · Reference fixture/);
+  const instant=await page.locator('#celestialResults time').first().getAttribute('datetime');
+  const difference=await page.evaluate(iso=>Math.abs(Astronomy.Ecliptic(Astronomy.GeoVector('Saturn',new Date(iso),true)).elon-225),instant);
+  assert.ok(difference<0.001,'Return at the reference longitude');
+  assert.match(await page.locator('#celestialResults a').first().getAttribute('href'),/sky-chart\.html/);
+  for(const mode of ['conjunction','ingress','station','lunation','eclipse','transit','eclipse-contact','rare']){
+    await page.locator('#calendarExploreViewButton').click();
+    await explore.locator('[data-explore="'+mode+'"]').click();
+    await page.locator('#celestialResults a').first().waitFor({timeout:90000});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),mode+' layout');
+  }
+  await page.locator('#calendarHourViewButton').click();
+  await page.locator('#heptagramSvg').waitFor();
+  assert.deepEqual(errors,[]);
+  console.log('PASS unlocked exploration cards, real Sky Connector selection, exact Saturn return, event searches and responsive layout',width);
+  await context.close();
+ }
+}finally{await browser.close()}

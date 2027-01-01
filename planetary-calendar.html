@@ -2118,6 +2118,13 @@
 <style>
 #calendarEventsView {text-align:left; min-width:0; margin-block:var(--relphi-space-4)}
 #calendarEventsView :is(fieldset,label,.relphi-stack,.relphi-drawer__body,select,input) {min-width:0;max-width:100%}
+#calendarEventsView [hidden]{display:none}
+.calendar-explore-group + .calendar-explore-group{margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--relphi-board-line)}
+.calendar-explore-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:var(--relphi-space-3)}
+.calendar-explore-card.relphi-button{display:grid;grid-template-columns:minmax(0,1fr);text-align:left;align-items:center;gap:.35rem .6rem;white-space:normal;min-height:5rem;padding:.85rem;line-height:1.4}
+.calendar-explore-card strong{grid-column:1;font-size:1.05rem;color:var(--relphi-board-ink,#111)}
+.calendar-explore-card span:first-of-type{grid-column:1;font-size:.84rem;font-weight:400;color:var(--relphi-board-muted)}
+.ph-calendar-view-toggle{flex-wrap:wrap;max-width:100%}
 .event-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));align-items:end;gap:var(--relphi-space-4);margin-block:var(--relphi-space-3)}
 #celestialQueryForm {grid-template-columns:minmax(0,1fr) auto auto}
 #eventAdvanced {overflow:visible}
@@ -2214,6 +2221,7 @@
       </div>
       <div class="ph-calendar-nav" aria-label="Planetary calendar navigation">
         <div class="ph-calendar-view-toggle" role="group" aria-label="Calendar view">
+          <button id="calendarExploreViewButton" type="button" aria-pressed="false">Explore</button>
           <button id="calendarMonthViewButton" type="button" aria-pressed="false">Month</button>
           <button id="calendarDayViewButton" class="is-active" type="button" aria-pressed="true">Day</button>
           <button id="calendarHourViewButton" type="button" aria-pressed="false">Hour</button>
@@ -2462,12 +2470,46 @@
       </section>
   </section>
 
+  <section id="calendarExploreView" class="relphi-ui relphi-panel" hidden aria-label="Explore Planetary Calendar">
+    <div class="calendar-explore-group"><h2 class="relphi-heading">Explore the sky</h2>
+      <div class="calendar-explore-grid">
+        <button type="button" class="relphi-button calendar-explore-card" data-explore="hour"><strong>Planetary hours</strong><span>Follow the living heptagram and the rhythm of your day.</span></button>
+        <button type="button" class="relphi-button calendar-explore-card" data-explore="rare"><strong>Rare celestial events</strong><span>Find exact aspects separated by years or decades.</span></button>
+        <button type="button" class="relphi-button calendar-explore-card" data-explore="conjunction"><strong>Planetary conjunctions</strong><span>Find moments when wanderers share a longitude.</span></button>
+        <button type="button" class="relphi-button calendar-explore-card" data-explore="ingress"><strong>Sign ingresses</strong><span>Follow a planet as it changes zodiac signs.</span></button>
+        <button type="button" class="relphi-button calendar-explore-card" data-explore="station"><strong>Retrograde cycles</strong><span>Find direct and retrograde stations.</span></button>
+        <button type="button" class="relphi-button calendar-explore-card" data-explore="lunation"><strong>Lunations</strong><span>Find new, full and quarter Moons.</span></button>
+        <button type="button" class="relphi-button calendar-explore-card" data-explore="eclipse"><strong>Eclipses</strong><span>Find solar and lunar eclipse peaks.</span></button>
+      </div>
+    </div>
+    <div class="calendar-explore-group"><h2 class="relphi-heading">Explore a connected sky</h2><p>Use Sky Connector to choose any saved sky as your reference.</p>
+      <div class="calendar-explore-grid">
+        <button type="button" class="relphi-button calendar-explore-card" data-explore="return" data-body="Saturn"><strong>Saturn Return</strong><span>Major cycles of responsibility and maturation.</span></button>
+        <button type="button" class="relphi-button calendar-explore-card" data-explore="return" data-body="Jupiter"><strong>Jupiter Return</strong><span>Cycles of growth and expansion.</span></button>
+        <button type="button" class="relphi-button calendar-explore-card" data-explore="return" data-body="Sun"><strong>Solar Return</strong><span>The beginning of a new solar year.</span></button>
+        <button type="button" class="relphi-button calendar-explore-card" data-explore="return" data-body="Moon"><strong>Lunar Return</strong><span>The recurring rhythm of the Moon.</span></button>
+        <button type="button" class="relphi-button calendar-explore-card" data-explore="return" data-body="North Node"><strong>Nodal Return</strong><span>Explore the mean nodal cycle.</span></button>
+        <button type="button" class="relphi-button calendar-explore-card" data-explore="return" data-body="Venus"><strong>Venus Return</strong><span>Explore recurring Venus returns.</span></button>
+        <button type="button" class="relphi-button calendar-explore-card" data-explore="return" data-body="Mars"><strong>Mars Return</strong><span>Explore recurring Mars returns.</span></button>
+        <button type="button" class="relphi-button calendar-explore-card" data-explore="return" data-body="Mercury"><strong>Mercury Return</strong><span>Explore recurring Mercury returns.</span></button>
+        <button type="button" class="relphi-button calendar-explore-card" data-explore="transit"><strong>Transit activations</strong><span>Find exact aspects to a placement in your reference sky.</span></button>
+        <button type="button" class="relphi-button calendar-explore-card" data-explore="eclipse-contact"><strong>Eclipse contacts</strong><span>Find eclipses near a reference placement.</span></button>
+      </div>
+    </div>
+  </section>
   <section id="calendarEventsView" class="relphi-ui relphi-panel" hidden aria-label="Event Look-Up">
     <h2 class="relphi-heading">Event Look-Up</h2>
     <form class="event-fields" id="celestialQueryForm"><label class="relphi-field">Ask about an aspect or sign entry <input class="relphi-input" id="celestialQuery" placeholder="When was Saturn last in Gemini?"></label> <button class="relphi-button relphi-button--primary" type="submit">Search</button><button type="reset" class="relphi-button">Reset</button></form>
     <fieldset class="relphi-fieldset"><legend>Focus</legend>
+      <label class="relphi-field">Exploration <select id="celestialMode" class="relphi-select"><option value="aspect">Moving-sky aspects</option><option value="ingress">Sign ingresses</option><option value="station">Retrograde and direct stations</option><option value="lunation">Lunations</option><option value="eclipse">Eclipses</option><option value="return">Planetary return</option><option value="transit">Reference-sky transit</option><option value="eclipse-contact">Reference-sky eclipse contact</option></select></label>
+      <div id="celestialSpecialFields" class="event-fields" hidden>
+        <label class="relphi-field" id="celestialBodyField">Moving placement <select id="celestialBody" class="relphi-select"><option value="Sun">Sun</option><option value="Moon">Moon</option><option value="Mercury">Mercury</option><option value="Venus">Venus</option><option value="Mars">Mars</option><option value="Jupiter">Jupiter</option><option value="Saturn">Saturn</option><option value="Uranus">Uranus</option><option value="Neptune">Neptune</option><option value="Pluto">Pluto</option><option value="North Node">Mean North Node</option></select></label>
+        <label class="relphi-field" id="celestialReferenceField">Reference sky <select id="celestialReference" class="relphi-select"></select></label>
+        <label class="relphi-field" id="celestialTargetField">Reference placement <select id="celestialTarget" class="relphi-select"></select></label>
+        <label class="relphi-field" id="celestialTransitAspectField">Aspect <select id="celestialTransitAspect" class="relphi-select"><option>conjunction</option><option>sextile</option><option>square</option><option>trine</option><option>opposition</option></select></label>
+      </div>
       <div class="event-fields"><label class="relphi-field">Direction <select class="relphi-select" id="celestialDirection"><option value="year">In year</option><option value="last">Previous</option><option value="next">Next</option></select></label><label class="relphi-field">Year (1800–2300) <input type="number" class="relphi-input" id="celestialYear" value="2027" min="1800" max="2300"></label><label class="relphi-field">Results (1–50) <input class="relphi-input" type="number" id="celestialCount" value="5" min="1" max="50" disabled></label> <label class="relphi-field">Minimum observed interval <select class="relphi-select" id="celestialRarity"><option value="0">Any</option><option value="1">1 year</option><option value="5">5 years</option><option value="10">10 years</option></select></label></div>
-      <div class="event-fields"><label class="relphi-field">Placements (any selected pair) <select class="relphi-select" id="celestialPlacements" multiple size="4" aria-label="Placements"></select></label> <label class="relphi-field">Aspect <select class="relphi-select" id="celestialAspect"><option value="">Any</option></select></label> <label class="relphi-field">Sign (both placements) <select class="relphi-select" id="celestialSign"><option value="">Any</option></select></label><label class="relphi-field">House (calendar location, Porphyry) <select class="relphi-select" id="celestialHouse"><option value="">Any</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label></div>
+      <div class="event-fields" id="celestialPairFields"><label class="relphi-field">Placements (any selected pair) <select class="relphi-select" id="celestialPlacements" multiple size="4" aria-label="Placements"></select></label> <label class="relphi-field">Aspect <select class="relphi-select" id="celestialAspect"><option value="">Any</option></select></label> <label class="relphi-field">Sign (both placements) <select class="relphi-select" id="celestialSign"><option value="">Any</option></select></label><label class="relphi-field">House (calendar location, Porphyry) <select class="relphi-select" id="celestialHouse"><option value="">Any</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label></div>
     </fieldset>
     <details class="relphi-drawer relphi-fingerprint" id="eventAdvanced"><summary>Sky Connector &amp; simultaneous conditions</summary>
       <div class="relphi-drawer__body relphi-stack"><div id="eventConnectorSlot"><div id="celestialConnector"></div></div>
@@ -2531,7 +2573,7 @@
     saturn: 'https://commons.wikimedia.org/wiki/Special:FilePath/Chronos_MET_DP-932-001.jpg?width=640'
   };
   const browserTimeZone = (Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
-  const state = { tz: browserTimeZone, lat: 51.4769, lon: -0.0005, useSystem: true, now: new Date(), locationName: 'Greenwich demo', moonOrientation: 'auto', skyBody: 'Saturn', skyHasRun: false, wandererExpandedBody: null, heptagramHourOverride: null, timeFormat: '12h', calendarEditingHourKey: null, calendarDrafts: {}, calendarEvents: [], calendarView: 'day' };
+  const state = { tz: browserTimeZone, lat: 51.4769, lon: -0.0005, useSystem: true, now: new Date(), locationName: 'Greenwich demo', moonOrientation: 'auto', skyBody: 'Saturn', skyHasRun: false, wandererExpandedBody: null, heptagramHourOverride: null, timeFormat: '12h', calendarEditingHourKey: null, calendarDrafts: {}, calendarEvents: [], calendarView: /(?:^#|&)(?:phShare|lat|lon|tz|loc|dt)=/.test(location.hash) ? 'day' : 'explore' };
   const locationPresets = [
     {name:'Greenwich, London, UK', lat:51.4769, lon:-0.0005, tz:'Europe/London'},
     {name:'Boston, Massachusetts, USA', lat:42.3601, lon:-71.0589, tz:'America/New_York'},
@@ -2610,6 +2652,8 @@
     calendarViewEyebrow: document.getElementById('calendarViewEyebrow'),
     calendarFrameNote: document.getElementById('calendarFrameNote'),
     calendarDayTitle: document.getElementById('calendarDayTitle'),
+    calendarExploreView: document.getElementById('calendarExploreView'),
+    calendarExploreViewButton: document.getElementById('calendarExploreViewButton'),
     calendarMonthViewButton: document.getElementById('calendarMonthViewButton'),
     calendarDayViewButton: document.getElementById('calendarDayViewButton'),
     calendarHourViewButton: document.getElementById('calendarHourViewButton'),
@@ -5085,6 +5129,122 @@
     eventYearCache.set(cacheKey,rows);
     return rows;
   }
+  // Featured searches use the existing event lookup controller, exact root solver and Sky Connector.
+  const specialReferenceModes=new Set(['return','transit','eclipse-contact']);
+  function syncExplorationFields(){
+    const mode=celestialField('celestialMode').value,personal=specialReferenceModes.has(mode),bodyField=celestialField('celestialBody');
+    celestialField('celestialSpecialFields').hidden=mode==='aspect';
+    celestialField('celestialPairFields').hidden=mode!=='aspect';
+    celestialField('celestialRarity').closest('label').hidden=mode!=='aspect';
+    celestialField('celestialBodyField').hidden=['aspect','lunation','eclipse','eclipse-contact'].includes(mode);
+    celestialField('celestialReferenceField').hidden=!personal;
+    celestialField('celestialTargetField').hidden=!['transit','eclipse-contact'].includes(mode);
+    celestialField('celestialTransitAspectField').hidden=mode!=='transit';
+    for(const option of bodyField.options)option.disabled=(mode==='station'&&['Sun','Moon','North Node'].includes(option.value))||(mode==='ingress'&&option.value==='North Node');
+    if(bodyField.selectedOptions[0]?.disabled)bodyField.value='Mercury';
+    const entries=window.RelphiSkyConnector?.connectedEntries?.()||[],reference=celestialField('celestialReference'),selected=reference.value;
+    reference.replaceChildren();
+    for(const entry of entries)reference.add(new Option(entry.sky.name||'Connected sky',entry.id));
+    if(entries.some(e=>e.id===selected))reference.value=selected;
+    const entry=entries.find(e=>e.id===reference.value),target=celestialField('celestialTarget'),previous=target.value;
+    target.replaceChildren();
+    for(const placement of referenceSkyTargets(entry?.sky))target.add(new Option(placement.name,placement.name));
+    if(Array.from(target.options).some(o=>o.value===previous))target.value=previous;
+  }
+  function specialEclipsePeaks(start,end){
+    const rows=[];
+    for(const [label,search,next] of [['Solar eclipse','SearchGlobalSolarEclipse','NextGlobalSolarEclipse'],['Lunar eclipse','SearchLunarEclipse','NextLunarEclipse']]){
+      let eclipse=Astronomy[search](new Date(+start-86400000));
+      while(eclipse&&eclipse.peak.date<end){
+        const time=eclipse.peak.date;
+        if(time>=start)rows.push({time,label:label+' · '+eclipse.kind,longitude:eventLongitude(label==='Solar eclipse'?'Sun':'Moon',time)});
+        eclipse=Astronomy[next](eclipse.peak);
+      }
+    }
+    return rows;
+  }
+  async function renderSpecialEvents(q){
+    const {mode,body,reference,target,transitAspect,first,last,step,limit,now,direction,conditions,tolerance,key,status,results,locationLabel}=q;
+    const entry=(window.RelphiSkyConnector?.connectedEntries?.()||[]).find(e=>e.id===reference),referenceName=entry?.sky?.name||'Connected sky';
+    const placementName=mode==='return'?body:target;
+    const placement=referenceSkyTargets(entry?.sky).find(p=>p.name===placementName);
+    if(specialReferenceModes.has(mode)&&!entry){
+      celestialField('eventAdvanced').open=true;status.textContent='Connect a sky with Sky Connector to begin this exploration.';return;
+    }
+    if(specialReferenceModes.has(mode)&&!placement){
+      status.textContent='The chosen reference sky does not contain '+placementName+'. Choose another placement or sky.';return;
+    }
+    const rows=[];
+    const labelBody=body==='North Node'?'Mean North Node':body;
+    const position=v=>{v=phNormDeg(v);return (v%30).toFixed(3)+'° '+phSigns[Math.floor(v/30)];};
+    let through=first;
+    for(let y=first;(last-y)*step>=0;y+=step){
+      through=y;status.textContent='Searching '+y+' · '+rows.length+' events found';
+      const start=new Date(Date.UTC(y,0,1)),end=new Date(Date.UTC(y+1,0,1));
+      let batch=[];
+      if(mode==='ingress')batch=phMonthIngressEvents(start,end).filter(r=>r.body===body);
+      if(mode==='station')batch=phMonthStationEvents(start,end).filter(r=>r.body===body);
+      if(mode==='lunation'){
+        for(const [angle,label] of [[0,'New Moon'],[90,'First quarter Moon'],[180,'Full Moon'],[270,'Last quarter Moon']]){
+          for(const time of phFindRootsInRange(d=>phSignedAngle(eventLongitude('Moon',d)-eventLongitude('Sun',d)-angle),start,end,6,90))batch.push({time,label});
+        }
+      }
+      if(mode==='eclipse'||mode==='eclipse-contact'){
+        batch=specialEclipsePeaks(start,end);
+        if(mode==='eclipse-contact')batch=batch.filter(r=>Math.min(Math.abs(phSignedAngle(r.longitude-placement.longitude)),Math.abs(180-Math.abs(phSignedAngle(r.longitude-placement.longitude))))<=tolerance).map(r=>({...r,label:r.label+' · '+referenceName+' '+placement.name,detail:'Eclipse '+position(r.longitude)+' · Reference '+position(placement.longitude)+' · conjunction or opposition within '+tolerance+'°'}));
+      }
+      if(mode==='return'||mode==='transit'){
+        const angle=mode==='return'?0:celestialAngles[transitAspect];
+        for(const offset of (angle===0||angle===180?[angle]:[angle,-angle])){
+          const longitude=phNormDeg(placement.longitude+offset);
+          for(const time of phFindRootsInRange(d=>phSignedAngle(eventLongitude(body,d)-longitude),start,end,body==='Moon'?3:['Mercury','Venus','Mars'].includes(body)?6:18,90)){
+            const label=mode==='return'?labelBody+' return · '+referenceName:labelBody+' '+transitAspect+' '+referenceName+' '+placement.name;
+            batch.push({time,label,detail:'Moving '+position(eventLongitude(body,time))+' · Reference '+position(placement.longitude)});
+          }
+        }
+      }
+      batch.sort((a,b)=>step*(a.time-b.time));
+      for(const r of batch){
+        if(direction==='last'&&r.time>now||direction==='next'&&r.time<now)continue;
+        if(!conditions.every(c=>celestialMatchesCondition(c,r.time,tolerance)))continue;
+        rows.push(r);if(rows.length>=limit)break;
+      }
+      if(rows.length>=limit||direction==='year')break;
+      await eventPause();if(key!==celestialRenderKey)return;
+    }
+    if(key!==celestialRenderKey)return;
+    status.textContent=rows.length+' '+(rows.length===1?'event':'events')+' · '+first+(through===first?'':' → '+through)+locationLabel;
+    if(!rows.length){results.textContent='No matching events in the searched range.';return;}
+    for(const r of rows){
+      const row=document.createElement('div'),copy=document.createElement('div'),title=document.createElement('strong'),time=document.createElement('time');
+      row.className='relphi-card event-result';copy.className='relphi-stack';title.textContent=r.label;
+      time.dateTime=r.time.toISOString();time.textContent=time.dateTime.slice(0,19).replace('T',' ')+' UTC';
+      copy.append(title,time);
+      if(r.detail){const detail=document.createElement('p');detail.textContent=r.detail;copy.append(detail);}
+      row.append(copy,exactSkyLink(r.time,r.label));results.append(row);
+    }
+  }
+  for(const id of ['celestialMode','celestialBody','celestialReference','celestialTarget','celestialTransitAspect'])celestialField(id).addEventListener('change',()=>{
+    celestialIngress=null;syncExplorationFields();celestialRenderKey=null;renderCelestialEvents();
+  });
+  celestialField('calendarExploreView').addEventListener('click',event=>{
+    const card=event.target.closest('[data-explore]');if(!card)return;
+    const preset=card.dataset.explore;
+    if(preset==='hour'){el.calendarHourViewButton.click();return;}
+    const mode=['rare','conjunction'].includes(preset)?'aspect':preset;
+    celestialField('celestialMode').value=mode;
+    celestialField('celestialBody').value=card.dataset.body||(['ingress','station'].includes(mode)?'Mercury':'Saturn');
+    celestialField('celestialDirection').value='next';celestialField('celestialCount').value='5';celestialField('celestialYear').value=String(new Date().getUTCFullYear());
+    celestialField('celestialRarity').value=preset==='rare'?'10':'0';
+    celestialField('celestialQuery').value='';celestialField('celestialConditions').replaceChildren();celestialIngress=null;
+    for(const id of ['celestialPlacements','celestialAspect','celestialSign','celestialHouse'])for(const o of celestialField(id).options)o.selected=false;
+    celestialField('celestialAspect').value=preset==='conjunction'?'conjunction':'';
+    // Populate the aspect options before the first preset search without running a broad default search.
+    if(preset==='conjunction'&&!celestialField('celestialAspect').value)celestialField('celestialAspect').add(new Option('conjunction','conjunction',false,true));
+    syncExplorationFields();
+    celestialField('eventAdvanced').open=specialReferenceModes.has(mode);
+    celestialRenderKey=null;el.calendarEventsViewButton.click();
+  });
   celestialField('eventStop').onclick=()=>{
     celestialRenderKey=null;
     celestialField('eventStop').hidden=true;
@@ -5095,10 +5255,11 @@
     const placements=document.getElementById('celestialPlacements'),aspect=document.getElementById('celestialAspect'),sign=document.getElementById('celestialSign');
     const selected=Array.from(placements.selectedOptions,o=>o.value);
     const direction=celestialField('celestialDirection').value,house=celestialField('celestialHouse').value,conditions=celestialConditions(),tolerance=Number(celestialField('celestialTolerance').value);
+    const mode=celestialField('celestialMode').value,body=celestialField('celestialBody').value,reference=celestialField('celestialReference').value,target=celestialField('celestialTarget').value,transitAspect=celestialField('celestialTransitAspect').value;
     const inYear=direction==='year',limit=inYear?Infinity:Number(celestialField('celestialCount').value);
     celestialField('celestialYear').disabled=!inYear;
     celestialField('celestialCount').disabled=inYear;
-    const signature=JSON.stringify([limit,year,minimum,selected,aspect.value,sign.value,direction,house,conditions,tolerance,celestialIngress,state.lat,state.lon,state.tz,state.locationName]),status=document.getElementById('celestialStatus'),results=document.getElementById('celestialResults');
+    const signature=JSON.stringify([limit,year,minimum,selected,aspect.value,sign.value,direction,house,conditions,tolerance,celestialIngress,mode,body,reference,target,transitAspect,state.lat,state.lon,state.tz,state.locationName]),status=document.getElementById('celestialStatus'),results=document.getElementById('celestialResults');
     if(celestialRenderKey?.signature===signature)return;
     const key=celestialRenderKey={signature};
     results.replaceChildren();
@@ -5112,6 +5273,9 @@
     stop.hidden=false;
     status.textContent='Loading events…';
     try{
+      if(mode!=='aspect'){
+        await renderSpecialEvents({mode,body,reference,target,transitAspect,first,last,step,limit,minimum,now,direction,conditions,tolerance,key,status,results,locationLabel});return;
+      }
       if(!celestialData){
         const ref=new URLSearchParams(location.search).get('ref');
         const base=location.pathname.includes('-preview/') && /^[a-f0-9]{40}$/i.test(ref) ? 'https://raw.githubusercontent.com/blissonature/oracleofrelphi/'+ref+'/' : '';
@@ -5122,7 +5286,7 @@
       if(!placements.options.length){
         const parts=celestialData.map(r=>r[1].split(' · '));
         for(const name of [...new Set(parts.flatMap(p=>p.slice(0,2)))].sort()) placements.add(new Option(name,name));
-        for(const name of [...new Set(parts.map(p=>p[2]))].sort()) aspect.add(new Option(name,name));
+        for(const name of [...new Set(parts.map(p=>p[2]))].sort())if(!Array.from(aspect.options).some(o=>o.value===name))aspect.add(new Option(name,name));
         ['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'].forEach((name,i)=>sign.add(new Option(name,String(i))));
       }
       if(celestialIngress){
@@ -5256,7 +5420,7 @@
   ['celestialPlacements','celestialAspect','celestialSign','celestialDirection','celestialHouse','celestialTolerance'].forEach(id=>celestialField(id).addEventListener('change',()=>{if(['celestialPlacements','celestialAspect','celestialSign','celestialHouse','celestialRarity'].includes(id))celestialIngress=null;renderCelestialEvents();}));
   window.addEventListener('relphi:sky-context-change',()=>{
     personalTransitEventCache.clear();
-    syncCalendarConnector();
+    syncCalendarConnector();syncExplorationFields();
     for(const row of celestialField('celestialConditions').children){
       const f=row.querySelector('select[name="Target"]'),value=f.value;
       f.replaceChildren();
@@ -5272,6 +5436,7 @@
   celestialField('celestialAddCondition').onclick=()=>{celestialAddCondition();renderCelestialEvents();};
   celestialField('celestialQueryForm').addEventListener('reset',()=>{
     celestialIngress=null;
+    celestialField('celestialMode').value='aspect';syncExplorationFields();
     for(const f of celestialField('calendarEventsView').querySelectorAll('fieldset select'))for(const o of f.options)o.selected=o.defaultSelected;
     celestialField('celestialConditions').replaceChildren();
     celestialField('celestialYear').value='2027';celestialField('celestialCount').value='5';
@@ -5280,6 +5445,7 @@
   });
   celestialField('celestialQueryForm').addEventListener('submit',async e=>{
     e.preventDefault();
+    celestialField('celestialMode').value='aspect';syncExplorationFields();
     if(!celestialData){await renderCelestialEvents();if(!celestialData)return;}
     const q=celestialField('celestialQuery').value.toLowerCase(),body=celestialBodies.find(x=>q.includes(x.toLowerCase())),sign=phSigns.find(x=>q.includes(x.toLowerCase()));
     const requestedYear=q.match(/\b\d{4}\b/);
@@ -5313,7 +5479,7 @@
     if(view!=='events'&&!celestialField('eventStop').hidden)celestialField('eventStop').click();
     const month = view === 'month';
     const hour = view === 'hour';
-    [[el.calendarMonthView,el.calendarMonthViewButton,'month'],
+    [[el.calendarExploreView,el.calendarExploreViewButton,'explore'],[el.calendarMonthView,el.calendarMonthViewButton,'month'],
       [el.calendarDayView,el.calendarDayViewButton,'day'],
       [el.calendarHourView,el.calendarHourViewButton,'hour'],[el.calendarEventsView,el.calendarEventsViewButton,'events']].forEach(function (entry) {
       const active = view === entry[2];
@@ -5323,8 +5489,9 @@
         entry[1].setAttribute('aria-pressed',String(active));
       }
     });
-    if (el.calendarDateNavigation) { el.calendarDateNavigation.dataset.view = view; el.calendarDateNavigation.hidden = view === 'events'; }
+    if (el.calendarDateNavigation) { el.calendarDateNavigation.dataset.view = view; el.calendarDateNavigation.hidden = view === 'events' || view === 'explore'; }
     el.calendarDayTitle.hidden = hour;
+    if(view === 'explore'){el.calendarSecondaryControls.hidden=true;el.calendarViewEyebrow.textContent='Planetary calendar · Explore';el.calendarDayTitle.textContent='Discover the cycles of time';el.calendarFrameNote.textContent='Choose an exploration or open a calendar view.';return;}
     if(view === 'events'){ el.calendarSecondaryControls.hidden=true; el.calendarViewEyebrow.textContent='Planetary calendar · Event Look-Up'; el.calendarDayTitle.textContent='Celestial event index'; el.calendarFrameNote.textContent='Explore recurrence and specificity.'; renderCelestialEvents(); return; }
     [el.calendarPrevDay, el.calendarNextDay, el.calendarToday].forEach(function (control) { if (control) control.hidden = hour; });
     if (el.calendarSecondaryControls) el.calendarSecondaryControls.hidden = hour;
@@ -5677,6 +5844,10 @@
     }
 
     const instant = localNow();
+    if(state.calendarView==='explore'||state.calendarView==='events'){
+      document.getElementById('planetaryTimeUnavailable').hidden=true;
+      syncCalendarConnector();syncCalendarView(instant,null,null);return;
+    }
     const frame = computeDayFrame(instant, state.lat, state.lon, state.tz);
     document.getElementById('planetaryTimeUnavailable').hidden = !!frame;
     if (!frame) {
@@ -6017,7 +6188,7 @@
       setCalendarDisplayState(next);
       if (input.matches('[data-calendar-event-type]') || state.calendarView === 'month' && input === el.calendarDisplayReferents) rebuild();
     });
-    [[el.calendarMonthViewButton,'month'],[el.calendarDayViewButton,'day'],[el.calendarHourViewButton,'hour'],[el.calendarEventsViewButton,'events']].forEach(function (entry) {
+    [[el.calendarExploreViewButton,'explore'],[el.calendarMonthViewButton,'month'],[el.calendarDayViewButton,'day'],[el.calendarHourViewButton,'hour'],[el.calendarEventsViewButton,'events']].forEach(function (entry) {
       if (entry[0]) entry[0].addEventListener('click', function () { if (state.calendarView !== entry[1]) { state.calendarView = entry[1]; rebuild(); } });
     });
     if (el.calendarPrevDay) el.calendarPrevDay.addEventListener('click', function () { if (state.calendarView === 'month') shiftCalendarMonth(-1); else shiftManualDay(-1); });
@@ -6093,6 +6264,7 @@
     el.timePick.value = timeInputValueFor(now, state.tz);
 
     populateCalendarAlertBuilder();
+    syncExplorationFields();
     bindEvents();
     bindCalendarCopySerializer();
     tickLocalClock();
