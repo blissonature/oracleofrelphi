@@ -61,10 +61,10 @@
     const dynamicTarget = currentRoles.chart === 'dynamic' ? 'chart' : (currentRoles.currentSky === 'dynamic' ? 'currentSky' : null);
     if (!dynamicTarget) return null;
 
-    // Planetary Hours explicitly seeds the primary sky. When Sky A is Dynamic,
+    // Planetary Calendar explicitly seeds the primary sky. When Sky A is Dynamic,
     // this label is the most reliable source of the duration-setting body.
     if (dynamicTarget === 'chart') {
-      const ph = text.match(/Planetary Hours date(?:'s|’s)\s+(Moon|Mercury|Venus|Sun|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto)/i);
+      const ph = text.match(/Planetary (?:Calendar|Hours) date(?:'s|’s)\s+(Moon|Mercury|Venus|Sun|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto)/i);
       if (ph) return ph[1];
     }
 

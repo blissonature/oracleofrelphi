@@ -1,5 +1,5 @@
 // Live Where and When moment preview. Renders the form's draft moment before commit
-// and links that exact draft moment into Planetary Hours without mutating the Sky.
+// and links that exact draft moment into Planetary Calendar without mutating the Sky.
 (function(){
 'use strict';
 if(!/(^|\/)sky-chart\.html$/.test(location.pathname)||window.__relphiSkyWhereWhenDraftHeptagramV2)return;
@@ -125,7 +125,7 @@ function planetaryHoursHref(p){
   const params=new URLSearchParams();
   params.set('phShare','1');params.set('lat',String(p.latitude));params.set('lon',String(p.longitude));params.set('tz',p.timeZone);
   if(p.location)params.set('loc',p.location);if(p.instantIso)params.set('dt',p.instantIso);
-  return 'planetaryhours.html#'+params.toString();
+  return 'planetary-calendar.html?view=hour#'+params.toString();
 }
 function renderNow(slot){
   timers[slot]=0;
@@ -135,7 +135,7 @@ function renderNow(slot){
   if(!p){target.hidden=true;target.removeAttribute('data-draft-heptagram-ready');return}
   try{
     const preview=buildPreview(p);if(!preview){target.hidden=true;target.removeAttribute('data-draft-heptagram-ready');return}
-    const jump=document.createElement('a');jump.className='sky-where-when-ph-jump';jump.href=planetaryHoursHref(p);jump.textContent='Jump to this moment in Planetary Hours';
+    const jump=document.createElement('a');jump.className='sky-where-when-ph-jump';jump.href=planetaryHoursHref(p);jump.textContent='Jump to this moment in Planetary Calendar';
     target.append(preview,jump);target.hidden=false;target.dataset.draftHeptagramReady='true';
   }catch(error){
     target.hidden=true;target.removeAttribute('data-draft-heptagram-ready');console.error('Where/When moment preview failed:',error);

@@ -72,7 +72,7 @@ function mount(host){
  if(!host||host.querySelector(':scope > .relphi-sky-connector'))return;
  const node=document.createElement('section');node.className='relphi-sky-connector';node.setAttribute('aria-label','Sky Connector');host.append(node);
  function render(){
-  const s=state(),ids=currentIds(s),old=node.querySelector('[data-sky-find]')?.value||'',compact=host.id==='bookContext',wasOpen=!!node.querySelector('.connector-picker')?.open;
+  const s=state(),ids=currentIds(s),old=node.querySelector('[data-sky-find]')?.value||'',compact=host.id==='bookContext'||host.dataset.skyConnectorLayout==='compact',wasOpen=!!node.querySelector('.connector-picker')?.open;
   const settings=(s.enabled&&s.source==='rising'?'<select class="relphi-select" data-sky-ascendant aria-label="Ascendant">'+signOptions(s.ascendantSign)+'</select>':'')+(s.enabled?'<select class="relphi-select" data-sky-house-system aria-label="House system">'+systemOptions(s)+'</select>':'')+'<p data-sky-status role="status">'+esc(liveError||(s.moment?'Last calculated '+new Date(s.moment.updatedAt).toLocaleString():''))+'</p>';
   const wasSettingsOpen=!!node.querySelector('.connector-settings')?.open;
   const names=ids.map(id=>nameOf(id==='__moment__'?s.moment?.sky:library().find(r=>ref(r)===id)));

@@ -485,7 +485,7 @@ async function submitCalculated(slot,form,options={}){
   if(form.dataset.timeMode==='utc'&&!timeUnknown&&date&&time&&cardState[slot].selected?.timezone){const m=window.luxon?.DateTime?.fromISO(date+'T'+time,{zone:'UTC',setZone:true})?.setZone(cardState[slot].selected.timezone);if(m?.isValid){date=m.toFormat('yyyy-MM-dd');time=m.toFormat(time.length===8?'HH:mm:ss':'HH:mm')}}
   if(!selected)return status(slot,'Choose a canonical location first.',true);
   if(!date||(!timeUnknown&&!time))return status(slot,timeUnknown?'Enter the local date.':'Enter both the local date and local time.',true);
-  setBusy(slot,true);status(slot,'Calculating placements and Planetary Hours…');
+  setBusy(slot,true);status(slot,'Calculating placements and Planetary Calendar…');
   try{
     const isNow=modeValue(form,'now');
     const effectiveOptions=isNow?{...options,timeUnknown:false,liveOrigin:'',instant:form.dataset.nowInstant,snapshotNow:true,replaceExisting:options.quickCreate===true}:{...options,timeUnknown};
@@ -602,7 +602,7 @@ async function drawHeptagram(svg,p){
   window.dispatchEvent(new CustomEvent('relphi:sky-heptagram-source-ready',{detail:{svg}}));
   return model;
 }
-function planetaryHoursHref(p){const params=new URLSearchParams();params.set('phShare','1');params.set('lat',String(p.latitude));params.set('lon',String(p.longitude));params.set('tz',String(p.timeZone||''));if(p.location)params.set('loc',String(p.location));let instant='';if(p.instant){const date=new Date(p.instant);if(Number.isFinite(date.getTime()))instant=date.toISOString()}if(!instant&&p.dateTime&&window.luxon?.DateTime){const dt=window.luxon.DateTime.fromISO(String(p.dateTime),{zone:String(p.timeZone||'UTC'),setZone:true});if(dt.isValid)instant=dt.toUTC().toISO()}if(instant)params.set('dt',instant);return new URL('/planetaryhours.html#'+params.toString(),window.location.origin).href}
+function planetaryHoursHref(p){const params=new URLSearchParams();params.set('phShare','1');params.set('lat',String(p.latitude));params.set('lon',String(p.longitude));params.set('tz',String(p.timeZone||''));if(p.location)params.set('loc',String(p.location));let instant='';if(p.instant){const date=new Date(p.instant);if(Number.isFinite(date.getTime()))instant=date.toISOString()}if(!instant&&p.dateTime&&window.luxon?.DateTime){const dt=window.luxon.DateTime.fromISO(String(p.dateTime),{zone:String(p.timeZone||'UTC'),setZone:true});if(dt.isValid)instant=dt.toUTC().toISO()}if(instant)params.set('dt',instant);return new URL('/planetary-calendar.html?view=hour#'+params.toString(),window.location.origin).href}
 function summarySignature(p){return[p.instant||p.dateTime,p.latitude,p.longitude,p.timeZone,p.location].join('|')}
 async function renderSummary(slot,force=false){
   const state=cardState[slot];if(state.rendering){state.rerender=true;return}state.rendering=true;
@@ -717,7 +717,7 @@ document.querySelector('.sky-ph-handoff-dialog')?.remove();
 const dialog=document.createElement('dialog');
 dialog.className='sky-ph-handoff-dialog';
 dialog.setAttribute('aria-labelledby','skyPhHandoffTitle');
-dialog.innerHTML=`<div class="sky-ph-handoff-inner"><h2 id="skyPhHandoffTitle">${bFilled?'Sky Chart slots filled':'Sky Chart already has a sky'}</h2><p>Where should this Planetary Hours moment go?</p><div class="sky-ph-handoff-slots">${planetaryHoursSlotMarkup('A',true)}${planetaryHoursSlotMarkup('B',bFilled)}</div><div class="sky-ph-handoff-actions">${bFilled?'<button class="sky-ph-handoff-clear" type="button" data-ph-handoff-clear>Clear both and open this moment</button>':''}<button class="sky-ph-handoff-cancel" type="button" data-ph-handoff-cancel>Cancel</button></div></div>`;
+dialog.innerHTML=`<div class="sky-ph-handoff-inner"><h2 id="skyPhHandoffTitle">${bFilled?'Sky Chart slots filled':'Sky Chart already has a sky'}</h2><p>Where should this Planetary Calendar moment go?</p><div class="sky-ph-handoff-slots">${planetaryHoursSlotMarkup('A',true)}${planetaryHoursSlotMarkup('B',bFilled)}</div><div class="sky-ph-handoff-actions">${bFilled?'<button class="sky-ph-handoff-clear" type="button" data-ph-handoff-clear>Clear both and open this moment</button>':''}<button class="sky-ph-handoff-cancel" type="button" data-ph-handoff-cancel>Cancel</button></div></div>`;
 const finish=choice=>{try{dialog.close()}catch(_){}dialog.remove();resolve(choice)};
 dialog.addEventListener('click',event=>{
 const slotButton=event.target.closest?.('[data-ph-handoff-slot]');
@@ -769,7 +769,7 @@ cleanPlanetaryHoursHandoffUrl();
 console.error(error);
 planetaryHoursHandoffConsumed=false;
 const refs=shell(slot);
-if(refs)status(slot,error.message||'The Planetary Hours sky could not be built.',true);
+if(refs)status(slot,error.message||'The Planetary Calendar sky could not be built.',true);
 }
 }
 function schedulePlanetaryHoursHandoff(){

@@ -6,7 +6,7 @@ window.__relphiSkyCardShellV2=true;
 window.__relphiSkyCardShellV1=true;
 
 // The live page uses document-local fragments so history.replaceState (such as
-// a Planetary Hours handoff) cannot strand a persistent control on its old URL.
+// a Planetary Calendar handoff) cannot strand a persistent control on its old URL.
 // Exact previews have a remote <base>; their local sprite needs an absolute
 // document reference instead of resolving a fragment against the asset CDN.
 const iconDocumentHref=()=>document.querySelector('base[href]')?location.href.split('#')[0].replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'):'';
@@ -81,7 +81,7 @@ function markup(slot,hasProfile){
           <div class="sky-loaded-row"><label class="sky-loaded-search"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="${iconDocumentHref()}#relphi-browse"/></svg><input type="search" data-sky-loaded-name data-sky-quick-search data-slot="${slot}" placeholder="Load a sky…" aria-label="Search Sky Library" autocomplete="off" aria-expanded="false"></label><div class="sky-loaded-actions"><button type="button" class="sky-library-icon-button sky-library-save-warning" data-sky-library-save data-slot="${slot}" title="Unsaved sky — Save to Library" aria-label="Save Sky ${slot} to Library" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 22 20H2Z"/><path d="M12 9v5m0 3v.5"/></svg></button><button type="button" class="sky-library-icon-button" data-sky-loaded-detach data-slot="${slot}" title="Detach sky without deleting it" aria-label="Detach loaded sky from Sky ${slot}" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="${iconDocumentHref()}#relphi-close"/></svg></button></div></div>
           <div class="sky-where-reference" data-sky-where-reference hidden><div class="sky-where-reference-row"><button type="button" class="sky-where-reference-value" data-sky-where-reference-value data-sky-where-edit data-slot="${slot}" title="Edit Where and When" aria-label="Edit Where and When"></button><div class="sky-where-reference-actions"><button type="button" class="sky-quick-copy-button sky-library-icon-button" data-copy-where-when aria-label="Copy Where and When" title="Copy Where and When">Copy</button></div></div></div>
         </div>
-        <section class="sky-where-when-summary" data-sky-where-summary="${slot}"${hasProfile?'':' hidden'}><a class="sky-ph-jump" aria-label="Open this time in Planetary Hours" data-sky-heptagram-frame="${slot}"><svg class="sky-ph-heptagram" data-sky-heptagram="${slot}" data-canonical-source-ready="pending" viewBox="8 8 344 344" role="img" aria-label="Planetary Hours heptagram for Sky ${slot}"></svg></a></section>
+        <section class="sky-where-when-summary" data-sky-where-summary="${slot}"${hasProfile?'':' hidden'}><a class="sky-ph-jump" aria-label="Open this time in Planetary Calendar" data-sky-heptagram-frame="${slot}"><svg class="sky-ph-heptagram" data-sky-heptagram="${slot}" data-canonical-source-ready="pending" viewBox="8 8 344 344" role="img" aria-label="Planetary Calendar heptagram for Sky ${slot}"></svg></a></section>
         <div class="sky-where-when-editor-mount" id="skyWhereWhenEditor${slot}" data-ww-editor-mount="${slot}" hidden></div>
       </div>
     </details>

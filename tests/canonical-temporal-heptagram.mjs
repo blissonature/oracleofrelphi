@@ -48,7 +48,7 @@ try {
   },{a,b});
   const page=await ctx.newPage();
   page.on('pageerror',e=>console.log('PAGEERROR',e.message));
-  const href=origin+'/planetaryhours.html#phShare=1&lat=40.7608&lon=-111.891&tz=America%2FDenver&loc=Salt%20Lake%20City&dt='+encodeURIComponent(a.calcProfile.instant);
+  const href=origin+'/planetary-calendar.html?view=hour#phShare=1&lat=40.7608&lon=-111.891&tz=America%2FDenver&loc=Salt%20Lake%20City&dt='+encodeURIComponent(a.calcProfile.instant);
   await page.goto(href,{waitUntil:'domcontentloaded'});
   const full=page.locator('#heptagramSvg[data-temporal-heptagram="v1"]');
   await full.waitFor({timeout:45000});
@@ -119,7 +119,7 @@ try {
   assert.equal(await page.evaluate(()=>window.RelphiPlanetaryHoursMoment.read().instant),previewInstant);
   // Direct entry from the previous fixed moment: same place but actual present clock.
   await page.goto('about:blank');
-  await page.goto(origin+'/planetaryhours.html',{waitUntil:'domcontentloaded'});
+  await page.goto(origin+'/planetary-calendar.html?view=hour',{waitUntil:'domcontentloaded'});
   await full.waitFor({timeout:30000});
   const active=()=>page.evaluate(()=>window.RelphiPlanetaryHoursMoment.read());
   assert.equal((await active()).instant,'2026-12-17T22:29:00.000Z');
