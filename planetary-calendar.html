@@ -2145,6 +2145,7 @@
 
 
 #calendarEventsView .event-fields label {font-size:var(--relphi-control-font-size)}
+.event-return-scope {display:flex;align-items:center;gap:var(--relphi-space-2);min-height:44px;font-weight:700;color:var(--relphi-board-ink);cursor:pointer}
 /* Event Look-Up uses the same restrained outlines as Relphi cards and disclosures. */
 #calendarEventsView :is(.relphi-input,.relphi-select):not(.relphi-sky-connector *) {border:1px solid var(--relphi-board-line-strong)}
 #calendarEventsView .event-fields select {padding-inline:.35rem}
@@ -2526,6 +2527,7 @@
         <label class="relphi-field" id="celestialReferenceField">Reference sky <select id="celestialReference" class="relphi-select"></select></label>
         <label class="relphi-field" id="celestialTargetField">Reference placement <select id="celestialTarget" class="relphi-select"></select></label>
         <label class="relphi-field" id="celestialTransitAspectField">Aspect <select id="celestialTransitAspect" class="relphi-select"><option>conjunction</option><option>sextile</option><option>square</option><option>trine</option><option>opposition</option></select></label>
+        <label class="event-return-scope" id="celestialReturnScope" hidden><input type="checkbox" id="celestialIncludeEarlier"><span>Include occurrences before reference sky</span></label>
       </div>
       <div class="event-fields"><label class="relphi-field">Direction <select class="relphi-select" id="celestialDirection"><option value="year">In year</option><option value="range">In year range</option><option value="last">Previous</option><option value="next">Next</option></select></label><div class="relphi-field"><label for="celestialYear" id="celestialYearLabel">Year (1–2300)</label><div class="event-year-navigation"><button class="relphi-button relphi-button--quiet" id="celestialPrevYear" type="button" aria-label="Previous year" title="Previous year">←</button><input type="number" class="relphi-input" id="celestialYear" value="2027" min="1" max="2300" step="1"><button class="relphi-button relphi-button--quiet" id="celestialNextYear" type="button" aria-label="Next year" title="Next year">→</button></div></div><label class="relphi-field" id="celestialEndYearField" hidden>Through year (inclusive) <input type="number" class="relphi-input" id="celestialEndYear" value="2027" min="1" max="2300" step="1"></label><label class="relphi-field" id="celestialCountField">Results (1–50) <input class="relphi-input" type="number" id="celestialCount" value="5" min="1" max="50" disabled></label></div>
       <div class="event-fields" id="celestialIntervalFields"><label class="relphi-field">Minimum observed interval <select class="relphi-select" id="celestialRarity"><option value="0">Any</option><option value="0.08213552361396304">30 days</option><option value="0.2464065708418891">90 days</option><option value="0.4928131416837782">180 days</option><option value="1">1 year</option><option value="2">2 years</option><option value="3">3 years</option><option value="5">5 years</option><option value="10">10 years</option><option value="15">15 years</option><option value="20">20 years</option><option value="25">25 years</option><option value="30">30 years</option><option value="40">40 years</option><option value="50">50 years</option><option value="75">75 years</option><option value="100">100 years</option><option value="150">150 years</option><option value="200">200 years</option><option value="300">300 years</option><option value="400">400 years</option><option value="500">500 years</option></select></label><label class="relphi-field">Maximum observed interval <select class="relphi-select" id="celestialMaxRarity"><option value="0">Any</option><option value="0.08213552361396304">30 days</option><option value="0.2464065708418891">90 days</option><option value="0.4928131416837782">180 days</option><option value="1">1 year</option><option value="2">2 years</option><option value="3">3 years</option><option value="5">5 years</option><option value="10">10 years</option><option value="15">15 years</option><option value="20">20 years</option><option value="25">25 years</option><option value="30">30 years</option><option value="40">40 years</option><option value="50">50 years</option><option value="75">75 years</option><option value="100">100 years</option><option value="150">150 years</option><option value="200">200 years</option><option value="300">300 years</option><option value="400">400 years</option><option value="500">500 years</option></select></label><label class="relphi-field">Order within year <select class="relphi-select" id="celestialOrder"><option value="date">Chronological</option><option value="longest">Longest intervals first</option><option value="shortest">Shortest intervals first</option></select></label></div>
@@ -2553,7 +2555,7 @@
       <p><b>Sunrise-to-sunrise frame.</b> The planetary day begins at local sunrise and ends at the next local sunrise.</p>
       <p><b>Bright and dark.</b> Bright hours run from sunrise to sunset. Dark hours run from sunset to the following sunrise.</p>
       <p><b>Location packets.</b> Manual Location Mode pairs a named place with latitude, longitude, and timezone so historical dates and birth times are not mixed with the wrong local frame.</p>
-      <p><b>Planetary calendar.</b> Hour view contains the living heptagram, day ruler, Moon, current placements, and wanderer visibility. Month view shows Astronomy Engine ingresses, stations, conjunctions, lunations, exact major transits to connected skies, saved alerts, and journal activity at a glance. Use Calendars to connect one or more skies. Expand an hour to read it, add notes or open Sky Chart. Event Look-Up accepts years 1–2300 C.E. Choose In year range to include every year from the start through the end. Historical dates use the proleptic Gregorian calendar; early event times and local sky positions are astronomical estimates, not documented historical observations. Next and Previous count individual passes from now, including retrograde returns. Moving-sky aspect intervals measure time since the previous exact pass of the same pair and aspect, whether or not that pass matches the current sign, house, or simultaneous conditions. Set minimum and maximum intervals or rank a year or range by longest interval first. The arrows shift the year or both ends of the range by one year, keeping the same focus. Tap a date to drill into the sunrise-to-sunrise Day view with its planetary hours and notes.</p>
+      <p><b>Planetary calendar.</b> Hour view contains the living heptagram, day ruler, Moon, current placements, and wanderer visibility. Month view shows Astronomy Engine ingresses, stations, conjunctions, lunations, exact major transits to connected skies, saved alerts, and journal activity at a glance. Use Calendars to connect one or more skies. Expand an hour to read it, add notes or open Sky Chart. Event Look-Up accepts years 1–2300 C.E. Choose In year range to include every year from the start through the end. Historical dates use the proleptic Gregorian calendar; early event times and local sky positions are astronomical estimates, not documented historical observations. Next and Previous count individual passes from now, including retrograde returns. Planetary returns default to occurrences after the reference sky; enable earlier occurrences for historical research. The original alignment is excluded within one minute of its recorded instant, or throughout the reference date when its time is unknown. Undated reference skies show longitude matches only. Moving-sky aspect intervals measure time since the previous exact pass of the same pair and aspect, whether or not that pass matches the current sign, house, or simultaneous conditions. Set minimum and maximum intervals or rank a year or range by longest interval first. The arrows shift the year or both ends of the range by one year, keeping the same focus. Tap a date to drill into the sunrise-to-sunrise Day view with its planetary hours and notes.</p>
       <p><b>Statements.</b> Each focus statement combines the day ruler as the broad field, the hour ruler as the method, and the ruler's ordinal appearance in the planetary day. The page says “Moon hour,” “Jupiter day,” and so on to keep timing conditions distinct from planets as bodies.</p>
       <p><b>Animated heptagram.</b> The ring keeps the Chaldean order. The hour ruler glows inside the current day. The heptagram advances one day-ruler step per sunrise-to-sunrise day, so the full star is drawn over seven planetary days.</p>
     </details>
@@ -4546,22 +4548,23 @@
     return phNormDeg(signIndex * 30 + Number(item.degree) + (Number(item.minute) || 0) / 60 + (Number(item.second) || 0) / 3600);
   }
 
-  function referenceSkyInstant(record) {
-    const profile = record && record.calcProfile && typeof record.calcProfile === 'object' ? record.calcProfile : {};
-    const direct = String(profile.instant || record && record.instant || '').trim();
-    if (direct) {
-      const date = new Date(direct);
-      if (!Number.isNaN(date.getTime())) return date;
-    }
-    const local = String(profile.dateTime || record && record.dateTime || '').trim();
-    const zone = String(profile.timeZone || record && record.timeZone || '').trim();
-    if (local && zone && window.luxon && window.luxon.DateTime) {
-      const dt = window.luxon.DateTime.fromISO(local, {zone:zone,setZone:true});
-      if (dt && dt.isValid) return dt.toUTC().toJSDate();
-    }
-    if (local) {
-      const date = new Date(local);
-      if (!Number.isNaN(date.getTime())) return date;
+  function referenceSkyInstant(record,requireKnownTime=false) {
+    if(!record)return null;
+    const profile=record.calcProfile||record.profile||{};
+    if(requireKnownTime&&(profile.timeUnknown===true||record.timeUnknown===true||profile.timePrecision==='unknown'))return null;
+    const direct=String(profile.instant||record.instant||'').trim(),local=String(profile.dateTime||record.dateTime||'').trim(),zone=String(profile.timeZone||record.timeZone||'').trim();
+    for(const value of [direct,local]){
+      if(!value||requireKnownTime&&!/[T ]\d{2}:\d{2}/.test(value))continue;
+      if(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(value)){
+        const date=new Date(value);if(!Number.isNaN(date.getTime()))return date;
+      }
+      if(zone&&window.luxon?.DateTime){
+        const dt=window.luxon.DateTime.fromISO(value,{zone,setZone:true});
+        if(dt.isValid)return dt.toUTC().toJSDate();
+      }
+      if(!requireKnownTime){
+        const date=new Date(value);if(!Number.isNaN(date.getTime()))return date;
+      }
     }
     return null;
   }
@@ -5147,6 +5150,27 @@
   }
   // Featured searches use the existing event lookup controller, exact root solver and Sky Connector.
   const specialReferenceModes=new Set(['return','transit','eclipse-contact']);
+  // A saved reference may contain an exact instant, a local date/time, or only a date.
+  // Do not infer an undated sky from its save date or the browser time zone.
+  function referenceReturnWindow(record){
+    if(!record)return null;
+    const profile=record.calcProfile||record.profile||{},DateTime=window.luxon?.DateTime;
+    if(!DateTime)return null;
+    const zone=String(profile.timeZone||record.timeZone||'').trim(),local=String(profile.dateTime||record.dateTime||'').trim();
+    const instant=referenceSkyInstant(record,true);
+    if(instant){
+      const ms=+instant,dt=DateTime.fromJSDate(instant,{zone:zone||'UTC'});
+      // One minute covers a minute-precision saved sky and the exact solver's subsecond error.
+      const radius=60000;
+      return {start:ms-radius,end:ms+radius,date:dt.toISODate()||instant.toISOString().slice(0,10),dateOnly:false};
+    }
+    const date=local.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
+    if(date&&zone){
+      const day=DateTime.fromISO(date,{zone});
+      if(day.isValid)return {start:day.startOf('day').toMillis(),end:day.plus({days:1}).startOf('day').toMillis()-1,date,dateOnly:true};
+    }
+    return null;
+  }
   function syncExplorationFields(){
     const mode=celestialField('celestialMode').value,personal=specialReferenceModes.has(mode),bodyField=celestialField('celestialBody');
     celestialField('celestialSpecialFields').hidden=mode==='aspect';
@@ -5155,6 +5179,7 @@
     celestialField('celestialReferenceField').hidden=!personal;
     celestialField('celestialTargetField').hidden=!['transit','eclipse-contact'].includes(mode);
     celestialField('celestialTransitAspectField').hidden=mode!=='transit';
+    celestialField('celestialReturnScope').hidden=mode!=='return';
     for(const option of bodyField.options)option.disabled=(mode==='station'&&['Sun','Moon','North Node'].includes(option.value))||(mode==='ingress'&&option.value==='North Node');
     if(bodyField.selectedOptions[0]?.disabled)bodyField.value='Mercury';
     const entries=window.RelphiSkyConnector?.connectedEntries?.()||[],reference=celestialField('celestialReference'),selected=reference.value;
@@ -5162,6 +5187,7 @@
     for(const entry of entries)reference.add(new Option(entry.sky.name||'Connected sky',entry.id));
     if(entries.some(e=>e.id===selected))reference.value=selected;
     const entry=entries.find(e=>e.id===reference.value),target=celestialField('celestialTarget'),previous=target.value;
+    celestialField('celestialIncludeEarlier').disabled=mode!=='return'||!referenceReturnWindow(entry?.sky);
     target.replaceChildren();
     for(const placement of referenceSkyTargets(entry?.sky))target.add(new Option(placement.name,placement.name));
     if(Array.from(target.options).some(o=>o.value===previous))target.value=previous;
@@ -5194,7 +5220,7 @@
     more.onclick=page;page();
   }
   async function renderSpecialEvents(q){
-    const {mode,body,reference,target,transitAspect,first,last,step,limit,now,direction,conditions,tolerance,key,status,results,locationLabel}=q;
+    const {mode,body,reference,target,transitAspect,first,last,step,limit,now,direction,conditions,tolerance,key,status,results,locationLabel,includeEarlier}=q;
     const entry=(window.RelphiSkyConnector?.connectedEntries?.()||[]).find(e=>e.id===reference),referenceName=entry?.sky?.name||'Connected sky';
     const placementName=mode==='return'?body:target;
     const placement=referenceSkyTargets(entry?.sky).find(p=>p.name===placementName);
@@ -5204,11 +5230,18 @@
     if(specialReferenceModes.has(mode)&&!placement){
       status.textContent='The chosen reference sky does not contain '+placementName+'. Choose another placement or sky.';return;
     }
+    const returnWindow=mode==='return'?referenceReturnWindow(entry?.sky):null;
+    const scopeLabel=mode!=='return'?'':!returnWindow?' · Reference date/time unavailable; longitude matches only':(includeEarlier?' · Earlier occurrences included':' · After reference sky')+' · '+returnWindow.date+(returnWindow.dateOnly?' (time unknown; reference day excluded)':' (original alignment excluded)');
+    let searchFirst=first,searchLast=last;
+    if(returnWindow&&!includeEarlier){
+      const earliestYear=new Date(returnWindow.end+1).getUTCFullYear();
+      if(step>0)searchFirst=Math.max(first,earliestYear);else searchLast=Math.max(last,earliestYear);
+    }
     const rows=[];
     const labelBody=body==='North Node'?'Mean North Node':body;
     const position=v=>{v=phNormDeg(v);return (v%30).toFixed(3)+'° '+phSigns[Math.floor(v/30)];};
-    let through=first;
-    for(let y=first;(last-y)*step>=0;y+=step){
+    let through=direction==='range'?last:first;
+    for(let y=searchFirst;(searchLast-y)*step>=0;y+=step){
       through=y;status.textContent='Searching '+y+' · '+rows.length+' events found';
       const start=new Date(celestialYearStart(y)),end=new Date(celestialYearStart(y+1));
       let batch=[];
@@ -5228,7 +5261,13 @@
         for(const offset of (angle===0||angle===180?[angle]:[angle,-angle])){
           const longitude=phNormDeg(placement.longitude+offset);
           for(const time of phFindRootsInRange(d=>phSignedAngle(eventLongitude(body,d)-longitude),start,end,body==='Moon'?3:['Mercury','Venus','Mars'].includes(body)?6:18,90)){
-            const label=mode==='return'?labelBody+' return · '+referenceName:labelBody+' '+transitAspect+' '+referenceName+' '+placement.name;
+            if(returnWindow){
+              const ms=+time;
+              // The reference alignment is never a return. Earlier passes are opt-in.
+              if(ms>=returnWindow.start&&ms<=returnWindow.end||!includeEarlier&&ms<returnWindow.start)continue;
+            }
+            const returnType=!returnWindow?'longitude match':+time<returnWindow.start?'prior occurrence':'return';
+            const label=mode==='return'?labelBody+' '+returnType+' · '+referenceName:labelBody+' '+transitAspect+' '+referenceName+' '+placement.name;
             batch.push({time,label,detail:'Moving '+position(eventLongitude(body,time))+' · Reference '+position(placement.longitude)});
           }
         }
@@ -5243,7 +5282,7 @@
       await eventPause();if(key!==celestialRenderKey)return;
     }
     if(key!==celestialRenderKey)return;
-    status.textContent=rows.length+' '+(rows.length===1?'event':'events')+' · '+first+(through===first?'':' → '+through)+historicalEstimate(Math.min(first,through))+locationLabel;
+    status.textContent=rows.length+' '+(rows.length===1?'event':'events')+' · '+first+(through===first?'':' → '+through)+scopeLabel+historicalEstimate(Math.min(first,through))+locationLabel;
     if(!rows.length){results.textContent='No matching events in the searched range.';return;}
     renderCelestialPages(rows,results,r=>{
       const row=document.createElement('div'),copy=document.createElement('div'),title=document.createElement('strong'),time=document.createElement('time');
@@ -5254,6 +5293,7 @@
       row.append(copy,exactSkyLink(r.time,r.label));return row;
     });
   }
+  celestialField('celestialIncludeEarlier').addEventListener('change',renderCelestialEvents);
   for(const id of ['celestialMode','celestialBody','celestialReference','celestialTarget','celestialTransitAspect'])celestialField(id).addEventListener('change',()=>{
     celestialIngress=null;syncExplorationFields();celestialRenderKey=null;renderCelestialEvents();
   });
@@ -5286,7 +5326,7 @@
     const selected=Array.from(placements.selectedOptions,o=>o.value);
     const direction=celestialField('celestialDirection').value,house=celestialField('celestialHouse').value,conditions=celestialConditions(),tolerance=Number(celestialField('celestialTolerance').value);
     const mode=celestialField('celestialMode').value,body=celestialField('celestialBody').value,reference=celestialField('celestialReference').value,target=celestialField('celestialTarget').value,transitAspect=celestialField('celestialTransitAspect').value;
-    const inRange=direction==='range',inYear=direction==='year'||inRange,rangeEnd=inRange?endYear:year,limit=inYear?Infinity:Number(celestialField('celestialCount').value);
+    const inRange=direction==='range',inYear=direction==='year'||inRange,rangeEnd=inRange?endYear:year,limit=inYear?Infinity:Number(celestialField('celestialCount').value),includeEarlier=mode==='return'&&celestialField('celestialIncludeEarlier').checked;
     celestialField('celestialIntervalFields').hidden=mode!=='aspect'||!!celestialIngress;
     celestialField('celestialYearLabel').textContent=inRange?'From year (1–2300)':'Year (1–2300)';
     celestialField('celestialEndYearField').hidden=!inRange;
@@ -5298,7 +5338,7 @@
     celestialField('celestialOrder').disabled=!inYear;
     celestialField('celestialCountField').hidden=inYear;
     celestialField('celestialCount').disabled=inYear;
-    const signature=JSON.stringify([limit,year,rangeEnd,minimum,maximum,order,selected,aspect.value,sign.value,direction,house,conditions,tolerance,celestialIngress,mode,body,reference,target,transitAspect,state.lat,state.lon,state.tz,state.locationName]),status=document.getElementById('celestialStatus'),results=document.getElementById('celestialResults');
+    const signature=JSON.stringify([limit,year,rangeEnd,minimum,maximum,order,selected,aspect.value,sign.value,direction,house,conditions,tolerance,celestialIngress,mode,body,reference,target,transitAspect,includeEarlier,state.lat,state.lon,state.tz,state.locationName]),status=document.getElementById('celestialStatus'),results=document.getElementById('celestialResults');
     if(celestialRenderKey?.signature===signature)return;
     const key=celestialRenderKey={signature};
     results.replaceChildren();
@@ -5315,7 +5355,7 @@
     status.textContent='Loading events…';
     try{
       if(mode!=='aspect'){
-        await renderSpecialEvents({mode,body,reference,target,transitAspect,first,last,step,limit,minimum,now,direction,conditions,tolerance,key,status,results,locationLabel});return;
+        await renderSpecialEvents({mode,body,reference,target,transitAspect,first,last,step,limit,minimum,now,direction,conditions,tolerance,key,status,results,locationLabel,includeEarlier});return;
       }
       if(!celestialData){
         const ref=new URLSearchParams(location.search).get('ref');
@@ -5498,6 +5538,7 @@
   celestialField('celestialAddCondition').onclick=()=>{celestialAddCondition();renderCelestialEvents();};
   celestialField('celestialQueryForm').addEventListener('reset',()=>{
     celestialIngress=null;
+    celestialField('celestialIncludeEarlier').checked=false;
     celestialField('celestialMode').value='aspect';syncExplorationFields();
     for(const f of celestialField('calendarEventsView').querySelectorAll('fieldset select'))for(const o of f.options)o.selected=o.defaultSelected;
     celestialField('celestialConditions').replaceChildren();

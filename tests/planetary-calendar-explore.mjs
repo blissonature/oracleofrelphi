@@ -13,7 +13,7 @@ try{
   const page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.clock.setFixedTime(new Date('2027-01-01T19:00:00Z'));
-  await page.addInitScript(()=>localStorage.setItem('relphiSkyLibraryV1',JSON.stringify([{id:'test-return',name:'Reference fixture',pinned:true,placements:{Saturn:{name:'Saturn',longitude:225},Sun:{name:'Sun',longitude:195}}}])));
+  await page.addInitScript(()=>localStorage.setItem('relphiSkyLibraryV1',JSON.stringify([{id:'test-return',name:'Reference fixture',pinned:true,calcProfile:{instant:'1990-01-01T12:00:00Z',dateTime:'1990-01-01T05:00',timeZone:'America/Denver'},placements:{Saturn:{name:'Saturn',longitude:285.6573660017122},Sun:{name:'Sun',longitude:195}}}])));
   await page.goto('http://127.0.0.1:4173/planetary-calendar.html',{waitUntil:'domcontentloaded'});
   const explore=page.locator('#calendarExploreView');
   await explore.waitFor();
@@ -42,7 +42,7 @@ try{
   await page.locator('#celestialResults a').first().waitFor({timeout:60000});
   assert.match(await page.locator('#celestialResults').innerText(),/Saturn return · Reference fixture/);
   const instant=await page.locator('#celestialResults time').first().getAttribute('datetime');
-  const difference=await page.evaluate(iso=>Math.abs(Astronomy.Ecliptic(Astronomy.GeoVector('Saturn',new Date(iso),true)).elon-225),instant);
+  const difference=await page.evaluate(iso=>Math.abs(Astronomy.Ecliptic(Astronomy.GeoVector('Saturn',new Date(iso),true)).elon-285.6573660017122),instant);
   assert.ok(difference<0.001,'Return at the reference longitude');
   assert.match(await page.locator('#celestialResults a').first().getAttribute('href'),/sky-chart\.html/);
   for(const mode of ['conjunction','ingress','station','lunation','eclipse','transit','eclipse-contact','rare']){

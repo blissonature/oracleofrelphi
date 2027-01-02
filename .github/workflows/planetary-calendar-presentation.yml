@@ -7,6 +7,7 @@ on:
       - planetaryhours.html
       - planetary-calendar.html
       - tests/planetary-calendar-explore.mjs
+      - tests/planetary-calendar-return-boundary.mjs
       - tests/planetary-calendar-year-range.mjs
       - tests/planetary-calendar-cutover.mjs
       - nav.html
@@ -28,6 +29,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: |
           python3 -m http.server 4173 >/tmp/relphi-calendar-http.log 2>&1 &
+          node tests/planetary-calendar-return-boundary.mjs
           node tests/planetary-calendar-year-range.mjs
           node tests/planetary-calendar-cutover.mjs
           node tests/planetary-calendar-presentation.mjs
