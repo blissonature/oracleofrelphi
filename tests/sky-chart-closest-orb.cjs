@@ -24,3 +24,14 @@ test('moon','asc',66,'quintile')
 }
 console.log(mode,solar,'pass')
 }
+// Sextile and quintile overlap by one degree. Neither may expand past 66°.
+for(const quintile of [3,1]){
+ const window={addEventListener(){},RelphiSkyWorkingStorage:{getItem:key=>key==='relphiToleranceV1'?JSON.stringify({mode:'custom',overrides:{sextile:10,quintile}}):null}}
+ vm.runInNewContext(fs.readFileSync('sky-chart-harmonic-orb-v1.js','utf8'),{window,location:{pathname:'/sky-chart.html'},document:{addEventListener(){}}})
+ const m=window.RelphiHarmonicOrb
+ const matches=d=>Array.from(m.aspects).filter(a=>m.relation({id:'mars'},{id:'venus'},a,d,m.getWindow())).map(a=>a.id)
+ assert.deepEqual(matches(51),['sextile'])
+ assert.deepEqual(matches(66),['sextile'])
+ assert.deepEqual(matches(67),quintile===3?[]:['sextile'])
+ assert.deepEqual(matches(69),quintile===3?['quintile']:['sextile'])
+}

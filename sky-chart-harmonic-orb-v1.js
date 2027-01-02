@@ -19,9 +19,38 @@ function orbFor(a,left='',right='',master=activeWindow){
   if(!pair.every(x=>planet.test(x)))return rules.other;
   return rules.overrides[a.id]??rules[[0,60,90,120,180].includes(a.angle)?'major':'minor'];
 }
+// Only overlapping custom windows share a midpoint. Each side is independent.
+const customRanges=new Map();
+function rangeFor(a,left,right,master=activeWindow){
+  if(rules.mode!=='custom'){
+    const max=orbFor(a,left,right,master);
+    return {lower:max,upper:max};
+  }
+  const key=left+'|'+right;
+  if(!customRanges.has(key)){
+    const caps=ASPECTS.map(target=>orbFor(target,left,right));
+    const ranges=new Map();
+    ASPECTS.forEach((target,i)=>{
+      const max=caps[i],range={lower:max,upper:max};
+      ASPECTS.forEach((other,j)=>{
+        const gap=Math.abs(other.angle-target.angle);
+        if(!gap||max+caps[j]<=gap)return;
+        const side=other.angle<target.angle?'lower':'upper';
+        range[side]=Math.min(range[side],gap/2);
+      });
+      ranges.set(target.id,range);
+    });
+    customRanges.set(key,ranges);
+  }
+  return customRanges.get(key).get(a.id);
+}
+function effectiveOrb(a,left,right,distance,master){
+  const range=rangeFor(a,left,right,master);
+  return distance<a.angle?range.lower:range.upper;
+}
 function phaseLimit(node,master=activeWindow){
   const d=node.dataset,a=BY_ID.get(d.aspect);
-  return a?orbFor(a,d.leftPlacement,d.rightPlacement,master)*a.harmonic:master;
+  return a?effectiveOrb(a,d.leftPlacement,d.rightPlacement,Number(d.aspectDistance),master)*a.harmonic:master;
 }
 // Resolve before display filters so hiding a winner cannot promote a competing aspect.
 // The stable candidate pool remains intact for edits to individual aspect limits.
@@ -30,7 +59,7 @@ function closestEligible(distance,left,right,master=activeWindow){
   for(const aspect of ASPECTS){
     const error=Math.abs(distance-aspect.angle);
     if(!Number.isFinite(error)||error>17||error>best+1e-9)continue;
-    if(error>orbFor(aspect,left,right,master)+1e-9)continue;
+    if(error>effectiveOrb(aspect,left,right,distance,master)+1e-9)continue;
     if(winner&&Math.abs(error-best)<=1e-9&&aspect.harmonic>=winner.harmonic)continue;
     winner=aspect;
     best=error;
@@ -85,9 +114,18 @@ function mount(host,fixed,onOrb){
     const near=ASPECTS.filter(x=>x!==aspect).sort((x,y)=>Math.abs(x.angle-aspect.angle)-Math.abs(y.angle-aspect.angle))[0];
     const gap=Math.abs(near.angle-aspect.angle);
     find('small').textContent=orb>gap/2?'Beyond '+gap/2+'°, overlapping matches go to the closest eligible aspect, including '+near.id+' ('+near.angle+'°).':'';
-    onOrb?.(orb);
+    const range=rangeFor(aspect,pair.value,'venus');
+    if(rules.mode==='custom'){
+      const low=Math.max(0,aspect.angle-range.lower),high=Math.min(180,aspect.angle+range.upper);
+      const clipped=range.lower<orb||range.upper<orb;
+      find('small').textContent='Effective separation '+low+'°–'+high+'°.'+
+        (clipped?' Overlapping orbs stop at the midpoint between aspects.':'');
+      if(clipped)find('output').textContent='Configured maximum '+find('output').textContent;
+    }
+    onOrb?.(orb,range);
   }
   function change(master=activeWindow){
+    customRanges.clear();
     revision++;
     if(!sandbox)try{window.RelphiSkyWorkingStorage.setItem(storageKey,JSON.stringify(rules))}catch{}
     if(master!==activeWindow)setWindow(master);
@@ -241,7 +279,7 @@ function relationshipIdentity(node){
 function metrics(distance,aspectLike,windowValue,left,right){
   const aspect=typeof aspectLike==='string'?BY_ID.get(aspectLike):aspectLike;
   if(!aspect)return null;
-  const masterWindow=left&&right?orbFor(aspect,left.id,right.id,clampWindow(windowValue))*aspect.harmonic:clampWindow(windowValue);
+  const masterWindow=left&&right?effectiveOrb(aspect,left.id,right.id,distance,clampWindow(windowValue))*aspect.harmonic:clampWindow(windowValue);
   const signedOrdinaryOrb=Number(distance)-aspect.angle;
   const ordinaryOrb=Math.abs(signedOrdinaryOrb);
   // Fundamental-harmonic rule: local error from THIS aspect target is multiplied by n.
