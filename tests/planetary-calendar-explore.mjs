@@ -18,9 +18,16 @@ try{
   const explore=page.locator('#calendarExploreView');
   await explore.waitFor();
   assert.equal(await explore.locator('[data-explore]').count(),17);
+  const card=explore.locator('[data-explore]').first();
+  const cardStyle=await card.evaluate(el=>{const s=getComputedStyle(el);const panel=getComputedStyle(el.closest('.relphi-panel'));return [s.borderTopWidth,s.borderTopColor,panel.borderTopColor,s.borderTopLeftRadius]});
+  assert.deepEqual(cardStyle,['1px',cardStyle[2],cardStyle[2],'12px'],'Explore tiles use canonical Relphi card outlines');
+  await card.focus();
+  assert.notEqual(await card.evaluate(el=>getComputedStyle(el).boxShadow),'none','Keyboard focus remains visible');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await explore.locator('[data-explore="return"][data-body="Saturn"]').click();
   await page.waitForFunction(()=>document.querySelector('#celestialStatus').textContent.includes('Connect a sky'));
+  const queryStyle=await page.locator('#celestialQuery').evaluate(el=>{const s=getComputedStyle(el);const compare=document.createElement('span');compare.style.color='var(--relphi-board-line-strong)';el.parentNode.append(compare);const expected=getComputedStyle(compare).color;compare.remove();return [s.borderTopWidth,s.borderTopColor,expected]});
+  assert.deepEqual(queryStyle,['1px',queryStyle[2],queryStyle[2]],'Event fields use the Relphi line token');
   const connector=page.locator('#celestialConnector');
   const picker=connector.locator('details.connector-picker');
   if(await picker.count()&&!(await picker.getAttribute('open')!==null))await picker.locator('summary').click();

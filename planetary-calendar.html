@@ -2134,6 +2134,8 @@
 
 
 #calendarEventsView .event-fields label {font-size:var(--relphi-control-font-size)}
+/* Event Look-Up uses the same restrained outlines as Relphi cards and disclosures. */
+#calendarEventsView :is(.relphi-input,.relphi-select):not(.relphi-sky-connector *) {border:1px solid var(--relphi-board-line-strong)}
 #calendarEventsView .event-fields select {padding-inline:.35rem}
 #celestialResults .relphi-drawer__body {padding-inline-start:1.3rem}
 
@@ -2474,33 +2476,33 @@
   <section id="calendarExploreView" class="relphi-ui relphi-panel" hidden aria-label="Explore Planetary Calendar">
     <div class="calendar-explore-group"><h2 class="relphi-heading">Explore the sky</h2>
       <div class="calendar-explore-grid">
-        <button type="button" class="relphi-button calendar-explore-card" data-explore="hour"><strong>Planetary hours</strong><span>Follow the living heptagram and the rhythm of your day.</span></button>
-        <button type="button" class="relphi-button calendar-explore-card" data-explore="rare"><strong>Rare celestial events</strong><span>Find exact aspects separated by years or decades.</span></button>
-        <button type="button" class="relphi-button calendar-explore-card" data-explore="conjunction"><strong>Planetary conjunctions</strong><span>Find moments when wanderers share a longitude.</span></button>
-        <button type="button" class="relphi-button calendar-explore-card" data-explore="ingress"><strong>Sign ingresses</strong><span>Follow a planet as it changes zodiac signs.</span></button>
-        <button type="button" class="relphi-button calendar-explore-card" data-explore="station"><strong>Retrograde cycles</strong><span>Find direct and retrograde stations.</span></button>
-        <button type="button" class="relphi-button calendar-explore-card" data-explore="lunation"><strong>Lunations</strong><span>Find new, full and quarter Moons.</span></button>
-        <button type="button" class="relphi-button calendar-explore-card" data-explore="eclipse"><strong>Eclipses</strong><span>Find solar and lunar eclipse peaks.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="hour"><strong>Planetary hours</strong><span>Follow the living heptagram and the rhythm of your day.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="rare"><strong>Rare celestial events</strong><span>Find exact aspects separated by years or decades.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="conjunction"><strong>Planetary conjunctions</strong><span>Find moments when wanderers share a longitude.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="ingress"><strong>Sign ingresses</strong><span>Follow a planet as it changes zodiac signs.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="station"><strong>Retrograde cycles</strong><span>Find direct and retrograde stations.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="lunation"><strong>Lunations</strong><span>Find new, full and quarter Moons.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="eclipse"><strong>Eclipses</strong><span>Find solar and lunar eclipse peaks.</span></button>
       </div>
     </div>
     <div class="calendar-explore-group"><h2 class="relphi-heading">Explore a connected sky</h2><p>Use Sky Connector to choose any saved sky as your reference.</p>
       <div class="calendar-explore-grid">
-        <button type="button" class="relphi-button calendar-explore-card" data-explore="return" data-body="Saturn"><strong>Saturn Return</strong><span>Major cycles of responsibility and maturation.</span></button>
-        <button type="button" class="relphi-button calendar-explore-card" data-explore="return" data-body="Jupiter"><strong>Jupiter Return</strong><span>Cycles of growth and expansion.</span></button>
-        <button type="button" class="relphi-button calendar-explore-card" data-explore="return" data-body="Sun"><strong>Solar Return</strong><span>The beginning of a new solar year.</span></button>
-        <button type="button" class="relphi-button calendar-explore-card" data-explore="return" data-body="Moon"><strong>Lunar Return</strong><span>The recurring rhythm of the Moon.</span></button>
-        <button type="button" class="relphi-button calendar-explore-card" data-explore="return" data-body="North Node"><strong>Nodal Return</strong><span>Explore the mean nodal cycle.</span></button>
-        <button type="button" class="relphi-button calendar-explore-card" data-explore="return" data-body="Venus"><strong>Venus Return</strong><span>Explore recurring Venus returns.</span></button>
-        <button type="button" class="relphi-button calendar-explore-card" data-explore="return" data-body="Mars"><strong>Mars Return</strong><span>Explore recurring Mars returns.</span></button>
-        <button type="button" class="relphi-button calendar-explore-card" data-explore="return" data-body="Mercury"><strong>Mercury Return</strong><span>Explore recurring Mercury returns.</span></button>
-        <button type="button" class="relphi-button calendar-explore-card" data-explore="transit"><strong>Transit activations</strong><span>Find exact aspects to a placement in your reference sky.</span></button>
-        <button type="button" class="relphi-button calendar-explore-card" data-explore="eclipse-contact"><strong>Eclipse contacts</strong><span>Find eclipses near a reference placement.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="return" data-body="Saturn"><strong>Saturn Return</strong><span>Major cycles of responsibility and maturation.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="return" data-body="Jupiter"><strong>Jupiter Return</strong><span>Cycles of growth and expansion.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="return" data-body="Sun"><strong>Solar Return</strong><span>The beginning of a new solar year.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="return" data-body="Moon"><strong>Lunar Return</strong><span>The recurring rhythm of the Moon.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="return" data-body="North Node"><strong>Nodal Return</strong><span>Explore the mean nodal cycle.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="return" data-body="Venus"><strong>Venus Return</strong><span>Explore recurring Venus returns.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="return" data-body="Mars"><strong>Mars Return</strong><span>Explore recurring Mars returns.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="return" data-body="Mercury"><strong>Mercury Return</strong><span>Explore recurring Mercury returns.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="transit"><strong>Transit activations</strong><span>Find exact aspects to a placement in your reference sky.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="eclipse-contact"><strong>Eclipse contacts</strong><span>Find eclipses near a reference placement.</span></button>
       </div>
     </div>
   </section>
   <section id="calendarEventsView" class="relphi-ui relphi-panel" hidden aria-label="Event Look-Up">
     <h2 class="relphi-heading">Event Look-Up</h2>
-    <form class="event-fields" id="celestialQueryForm"><label class="relphi-field">Ask about an aspect or sign entry <input class="relphi-input" id="celestialQuery" placeholder="When was Saturn last in Gemini?"></label> <button class="relphi-button relphi-button--primary" type="submit">Search</button><button type="reset" class="relphi-button">Reset</button></form>
+    <form class="event-fields" id="celestialQueryForm"><label class="relphi-field">Ask about an aspect or sign entry <input class="relphi-input" id="celestialQuery" placeholder="When was Saturn last in Gemini?"></label> <button class="relphi-button relphi-button--primary" type="submit">Search</button><button type="reset" class="relphi-button relphi-button--quiet">Reset</button></form>
     <fieldset class="relphi-fieldset"><legend>Focus</legend>
       <label class="relphi-field">Exploration <select id="celestialMode" class="relphi-select"><option value="aspect">Moving-sky aspects</option><option value="ingress">Sign ingresses</option><option value="station">Retrograde and direct stations</option><option value="lunation">Lunations</option><option value="eclipse">Eclipses</option><option value="return">Planetary return</option><option value="transit">Reference-sky transit</option><option value="eclipse-contact">Reference-sky eclipse contact</option></select></label>
       <div id="celestialSpecialFields" class="event-fields" hidden>
@@ -2515,9 +2517,9 @@
     <details class="relphi-drawer relphi-fingerprint" id="eventAdvanced"><summary>Sky Connector &amp; simultaneous conditions</summary>
       <div class="relphi-drawer__body relphi-stack"><div id="eventConnectorSlot"><div id="celestialConnector"></div></div>
       <p class="ph-tiny">Every condition must hold at the exact event time. Eclipse peaks use a one-hour window.</p>
-      <label class="relphi-field">Angular tolerance (degrees) <input class="relphi-input" id="celestialTolerance" type="number" min="0" max="12" step="0.1" value="1"></label><div id="celestialConditions"></div><button class="relphi-button" id="celestialAddCondition" type="button">Add condition</button></div>
+      <label class="relphi-field">Angular tolerance (degrees) <input class="relphi-input" id="celestialTolerance" type="number" min="0" max="12" step="0.1" value="1"></label><div id="celestialConditions"></div><button class="relphi-button relphi-button--quiet" id="celestialAddCondition" type="button">Add condition</button></div>
     </details>
-    <div class="relphi-toolbar"><button type="button" class="relphi-button" id="eventLocation">My current location</button><button type="button" class="relphi-button" id="eventStop" hidden>Stop search</button></div>
+    <div class="relphi-toolbar"><button type="button" class="relphi-button relphi-button--quiet" id="eventLocation">My current location</button><button type="button" class="relphi-button relphi-button--quiet" id="eventStop" hidden>Stop search</button></div>
     <p id="celestialStatus" role="status" class="ph-tiny"></p>
     <div id="celestialResults" class="relphi-stack"></div>
   </section>
@@ -5047,7 +5049,7 @@
       for(const p of referenceSkyTargets(entry.sky))targets.push(['fixed:'+JSON.stringify([entry.id,p.name]), String(entry.sky.name||'Connected sky')+' · '+p.name]);
     }
     add('Target',targets);
-    const remove=document.createElement('button');remove.className='relphi-button';remove.type='button';remove.textContent='Remove';remove.onclick=()=>{row.remove();renderCelestialEvents();};
+    const remove=document.createElement('button');remove.className='relphi-button relphi-button--quiet';remove.type='button';remove.textContent='Remove';remove.onclick=()=>{row.remove();renderCelestialEvents();};
     row.querySelector('[name="Target"]').value='moving:Moon';
     row.append(remove);
     row.addEventListener('change',()=>{
@@ -5373,7 +5375,7 @@
       status.textContent=rows.length+' exact '+(rows.length===1?'pass':'passes')+' · '+first+(through===first?'':' → '+through)+' · Red marks gaps of five years or more. Unknown gaps are excluded by interval filters.'+locationLabel;
       let cursor=0;
       const more=document.createElement('button');
-      more.type='button';more.className='relphi-button';more.textContent='Show more events';
+      more.type='button';more.className='relphi-button relphi-button--quiet';more.textContent='Show more events';
       function page(){
         more.remove();
         const frag=document.createDocumentFragment();
