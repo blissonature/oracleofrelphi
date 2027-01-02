@@ -175,7 +175,7 @@ body.sky-chart-page.sky-foundation-active #chartPanel > :not(#skyFoundationRoot)
    turn ordinary lines into fully saturated ink. Intentional direct isolation
    retains the existing full-strength emphasis. */
 .sky-foundation-aspect { opacity:.62; }
-.sky-foundation-wheel:not([data-sky-experience="learn"]) [data-wheel-aspect-ink] { opacity:.80; }
+.sky-foundation-wheel:not([data-sky-experience="learn"]) [data-wheel-aspect-ink] { opacity:.92; }
 :where(.sky-foundation-wheel:not([data-sky-experience="learn"]) [data-wheel-aspect-ink]) .sky-foundation-aspect { opacity:1; }
 .sky-foundation-wheel:not([data-sky-experience="learn"]):is(.has-isolation,.has-configuration-result-focus) [data-wheel-aspect-ink] { opacity:1; }
 
@@ -219,7 +219,6 @@ body.sky-chart-page.sky-foundation-active #chartPanel > :not(#skyFoundationRoot)
 }
 
 @media(max-width:620px) {
-  .sky-foundation-wheel:not([data-sky-experience="learn"]):not(.has-isolation):not(.has-configuration-result-focus) [data-wheel-aspect-ink] { opacity:.76; }
   #skyFoundationRoot {
     grid-template-columns:1fr;
     grid-template-areas:"a" "b" "comparison";
@@ -246,10 +245,13 @@ body.sky-chart-page.sky-foundation-active #chartPanel > :not(#skyFoundationRoot)
 .sky-placement-referent[data-referent-kind="placement"] > strong{grid-column:1;grid-row:2}
 .sky-placement-referent[data-referent-kind="placement"] > span{grid-column:1/-1;grid-row:3}
 .sky-placement-referent[data-referent-kind="placement"] > .sky-placement-copy-one{grid-column:2;grid-row:1/3;justify-self:end;align-self:start}
-.sky-placement-referent small{color:#65564b;text-transform:uppercase;letter-spacing:.02em;font:850 .57rem/1.1 system-ui,sans-serif}
+.sky-placement-referent small{color:#65564b;letter-spacing:.02em;font:850 .57rem/1.1 system-ui,sans-serif}
 .sky-placement-referent strong{max-width:100%;overflow-wrap:anywhere;color:#27201c;font:850 .65rem/1.2 system-ui,sans-serif}
 .sky-placement-referent span{max-width:100%;overflow-wrap:anywhere;color:#554940;font:600 .59rem/1.35 system-ui,sans-serif}
 .sky-placement-card-link.inline-rel-card{display:block;min-width:0;width:100%;max-width:100%;margin:0;padding:0;border:0;border-radius:0;background:transparent;color:#302721;text-decoration:none}
 .sky-placement-card-link.inline-rel-card .inline-rel-card-art{display:block;width:100%;max-width:100%;box-sizing:border-box;margin:0;padding:0;border:var(--sky-core-tile-border,1px solid rgba(31,27,24,.15));border-radius:0;background:transparent;line-height:0}
 .sky-placement-card-link.inline-rel-card img{display:block;width:100%;max-width:100%;height:auto;max-height:none;aspect-ratio:auto;object-fit:contain;margin:0;padding:0;border:0;outline:0;border-radius:0;box-shadow:none}
+.sky-placement-art-column{display:grid;gap:6px;min-width:0}
+.sky-placement-art-column .sky-placement-sect{color:inherit;text-decoration:none;overflow-wrap:anywhere}
+.sky-placement-sect:hover span,.sky-placement-sect:focus-visible span{text-decoration:underline}
 .sky-placement-card-link:focus-visible{outline:2px solid #53483f;outline-offset:3px}

@@ -54,8 +54,8 @@ function surface(node){
   if(!node?.isConnected)return;
   const {placements,leaders}=layers();if(!placements||node.parentElement!==placements)return;
   const leader=leaderFor(node,leaders);
-  if(leader&&leaders){leaders.appendChild(leader);leader.dataset.placementForeground='true'}
-  placements.appendChild(node);
+  if(leader&&leaders){if(leaders.lastElementChild!==leader)leaders.appendChild(leader);leader.dataset.placementForeground='true'}
+  if(placements.lastElementChild!==node)placements.appendChild(node);
   node.dataset.placementForeground='true';
 }
 function refreshSurface(){

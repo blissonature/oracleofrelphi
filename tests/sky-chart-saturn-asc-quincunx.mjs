@@ -29,7 +29,7 @@ try{
  await page.addInitScript(fixture=>{
   localStorage.setItem('relphiSkyChartA',JSON.stringify(fixture));
   localStorage.removeItem('relphiSkyChartB');
-  localStorage.setItem('relphiSkyChartLastModeV1','standalone');
+  sessionStorage.setItem('relphiSkyChartLastModeV1','single');
   localStorage.setItem('relphiSkyHarmonicWindowV1','1');
  },sky);
  page.on('pageerror',e=>console.log('PAGE ERROR',e.message));
@@ -56,6 +56,9 @@ try{
   });
   console.log('DIAGNOSTIC '+stage+' '+JSON.stringify(out));
  }
+ await page.locator('[data-aspect-filter-toggle]').click();
+ await page.locator('#skyChartAspectPopover [data-aspect-matrix-aspect="quincunx"]').first().check();
+ await page.locator('[data-aspect-filter-toggle]').click();
  await inspect('before');
  // Reproduce the real gesture: pointer lands on the visible, near-exact
  // Saturn/Ascendant aspect line. Dispatching a fake click without coordinates
@@ -118,15 +121,14 @@ try{
  console.log('TRANSITION comparison -> standalone');
  await page.evaluate(fixture=>{
   const b=JSON.parse(JSON.stringify(fixture));b.name='Sky B';for(const item of Object.values(b.placements))item.longitude=(Number(item.longitude)+1)%360;
-  localStorage.setItem('relphiSkyChartB',JSON.stringify(b));
-  window.dispatchEvent(new Event('storage'));
+  window.RelphiSkyWorkingStorage.setItem('relphiSkyChartB',JSON.stringify(b));
+  window.RelphiSkySlotControls.addSkyB();
  },sky);
- await page.waitForTimeout(900);
+ await page.waitForFunction(()=>window.RelphiSkyStartupMode.hasComparisonSky());
+ await page.waitForSelector('#skyFoundationWheelMount svg[data-outer-sky="B"]');
  await inspect('in comparison');
  await page.evaluate(()=>{
-   localStorage.removeItem('relphiSkyChartB');
-   window.dispatchEvent(new Event('relphi:sky-b-removed'));
-   window.dispatchEvent(new Event('storage'));
+   window.RelphiSkySlotControls.removeSkyB();
  });
  await page.waitForTimeout(1200);
  await inspect('after removing Sky B');
@@ -144,7 +146,7 @@ try{
   await mobile.addInitScript(fixture=>{
    localStorage.setItem('relphiSkyChartA',JSON.stringify(fixture));
    localStorage.removeItem('relphiSkyChartB');
-   localStorage.setItem('relphiSkyChartLastModeV1','standalone');
+   sessionStorage.setItem('relphiSkyChartLastModeV1','single');
    localStorage.setItem('relphiSkyHarmonicWindowV1','1');
   },sky);
   const screen=await mobile.newPage();
@@ -152,6 +154,9 @@ try{
   await screen.waitForSelector('#skyFoundationRoot[aria-busy="false"]',{timeout:30000});
   await screen.waitForFunction(()=>
    document.querySelector('#skyFoundationRelationshipList > .sky-foundation-relationship-row[data-aspect="quincunx"][data-relationship-mode="A-A"]'),null,{timeout:20000});
+  await screen.locator('[data-aspect-filter-toggle]').click();
+  await screen.locator('#skyChartAspectPopover [data-aspect-matrix-aspect="quincunx"]').first().check();
+  await screen.locator('[data-aspect-filter-toggle]').click();
   await screen.locator('#skyFoundationWheelMount').scrollIntoViewIfNeeded();
   const point=await screen.evaluate(()=>{
    const line=[...document.querySelectorAll('#skyFoundationWheelMount [data-layer="aspects"] > line.sky-foundation-aspect:not(.sky-foundation-aspect-hit)')]

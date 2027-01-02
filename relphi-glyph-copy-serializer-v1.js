@@ -31,7 +31,7 @@
     const entry = entryFor(identity);
     if (!entry) return String(identity || '');
     const selectedMode = mode || document.documentElement.dataset.glyphCopyMode || 'unicode-name';
-    const unicode = entry.copyUnicode || entry.canonicalUnicode || UNICODE[entry.id] || '';
+    const unicode = entry.copyUnicode || entry.canonicalUnicode || UNICODE[entry.id] || (entry.id.startsWith('part-of-') && entry.fitMode==='letter' ? entry.fallback : '');
     if (selectedMode === 'name' || !unicode) return entry.name;
     if (selectedMode === 'unicode') return unicode;
     return `${unicode} ${entry.name}`;
@@ -133,7 +133,7 @@
     serializeFragment,
     unicodeFor:identity => {
       const entry = entryFor(identity);
-      return entry ? (entry.copyUnicode || entry.canonicalUnicode || UNICODE[entry.id] || '') : '';
+      return entry ? (entry.copyUnicode || entry.canonicalUnicode || UNICODE[entry.id] || (entry.id.startsWith('part-of-') && entry.fitMode==='letter' ? entry.fallback : '')) : '';
     }
   });
 })();

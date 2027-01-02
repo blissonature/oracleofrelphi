@@ -2,9 +2,6 @@
 // Planet glyphs are rendered only through the canonical Relphi glyph component.
 (function () {
   'use strict';
-  if (!/(^|\/)planetaryhours\.html$/.test(location.pathname) || window.__relphiPlanetaryHoursSectV1) return;
-  window.__relphiPlanetaryHoursSectV1 = true;
-
   const PLANETS = Object.freeze([
     Object.freeze({ id:'sun', body:'Sun', sect:'diurnal', gender:'masculine' }),
     Object.freeze({ id:'moon', body:'Moon', sect:'nocturnal', gender:'feminine' }),
@@ -103,6 +100,11 @@
 
     return { chartSect, sunAbove, sectLight, sectBenefic, sectMalefic, mercury, positions };
   }
+
+  // Sky Chart uses the same calculation without starting the Hours UI.
+  window.RelphiSect = Object.freeze({ calculate });
+  if (!/(^|\/)planetaryhours\.html$/.test(location.pathname) || window.__relphiPlanetaryHoursSectV1) return;
+  window.__relphiPlanetaryHoursSectV1 = true;
 
   function ensureStyle() {
     if (document.getElementById('ph-sect-style-v1')) return;

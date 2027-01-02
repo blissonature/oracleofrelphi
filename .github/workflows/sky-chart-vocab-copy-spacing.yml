@@ -4,6 +4,10 @@ on:
   pull_request:
     paths:
       - 'sky-chart-vocab-copy-v1.js'
+      - 'sky-chart-vocab-tab-v1.js'
+      - 'sky-chart-card-hits-house-parity-v1.js'
+      - 'sky-chart-card-drawers-v1.css'
+      - 'tests/sky-chart-progression-vocab-house-layout.mjs'
       - 'sky-chart.html'
       - 'tests/sky-chart-vocab-copy-browser.mjs'
       - '.github/workflows/sky-chart-vocab-copy-spacing.yml'
@@ -28,4 +32,5 @@ jobs:
       - name: Verify Vocab copied text
         run: |
           python3 -m http.server 4173 >/tmp/sky-chart-vocab-copy-server.log 2>&1 &
+          node tests/sky-chart-progression-vocab-house-layout.mjs
           node tests/sky-chart-vocab-copy-browser.mjs

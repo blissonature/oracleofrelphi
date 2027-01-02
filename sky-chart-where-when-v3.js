@@ -328,7 +328,7 @@ function calculateSky(slot,selected,date,time,options={}){
   BODIES.forEach(name=>{placements[name]=placementObject(name,astronomyLongitude(name,instant))});
   const asc=ascendantLongitude(instant,selected.latitude,selected.longitude),mc=midheavenLongitude(instant,selected.longitude);
   placements.Ascendant=placementObject('Ascendant',asc);placements.Midheaven=placementObject('Midheaven',mc);
-  const storedHouseSystem=String(profileFor(slot).houseSystem||'').trim();
+  const storedHouseSystem=String(options.houseSystem||profileFor(slot).houseSystem||'').trim();
   const houseSystem=window.RelphiSkyWorkingStorage.getItem(SHARED_HOUSE_KEY)||(storedHouseSystem&&storedHouseSystem!=='none'?storedHouseSystem:'whole-sign');
   const houses=window.RelphiHouseSystems.calculateCusps({system:houseSystem,ascendant:asc,midheaven:mc,siderealDegrees:siderealDegrees(instant,selected.longitude),obliquityDegrees:obliquity(instant),latitude:selected.latitude});
   const existing=options.replaceExisting?{}:(payload(slot)||{}),metadata=existing.metadata&&typeof existing.metadata==='object'?{...existing.metadata}:{},priorProfile=existing.calcProfile&&typeof existing.calcProfile==='object'?{...existing.calcProfile}:{},liveOrigin=String(options.liveOrigin||'');
@@ -627,7 +627,14 @@ function freezeLegacyLiveSky(slot){
   writeJson(SLOT_KEYS[slot],{...value,metadata,calcProfile});
   try{window.RelphiSkyWorkingStorage.removeItem(`relphiSkyLiveAgeAnchor${slot}`)}catch(_){}
 }
+async function calculateComparison(selected,instant,name,houseSystem){
+  const next=calculateSky('B',selected,null,null,{instant,replaceExisting:true,houseSystem});
+  Object.assign(next,{name,title:name,displayName:name,skyName:name});
+  await window.RelphiChironEphemeris?.completePayload(next);
+  return next;
+}
 window.RelphiSkyWhereWhen=Object.freeze({
+  calculateComparison,
   form:formFor,
   selectPacket:(slot,packet)=>selectLocation(slot,packet),
   finishExternalCommit:(slot,detail)=>finishCommitted(slot,detail),

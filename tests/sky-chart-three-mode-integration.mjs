@@ -15,7 +15,13 @@ try{
  await page.addInitScript(({a,b,coreNoteOnly,brandingOnly,initialMode})=>{if(!coreNoteOnly&&(!brandingOnly||initialMode!=='learn')){sessionStorage.setItem('relphiSkyChartA',JSON.stringify(a));if(!brandingOnly||initialMode==='comparison')sessionStorage.setItem('relphiSkyChartB',JSON.stringify(b));}sessionStorage.setItem('relphiSkyChartLastModeV1',initialMode)},{a:sky('A',0),b:sky('B',17),coreNoteOnly,brandingOnly,initialMode});
  await page.goto('http://127.0.0.1:4173/sky-chart.html',{waitUntil:'domcontentloaded'});
  await page.waitForSelector('#skyFoundationRoot[aria-busy="false"]',{timeout:30000});
- const mode=async value=>{await page.locator('[data-sky-experience="'+value+'"]').click();await page.waitForFunction(value=>window.RelphiSkyStartupMode?.readMode()===value&&document.querySelector('#skyFoundationRoot')?.getAttribute('aria-busy')==='false',value);};
+ const mode=async value=>{
+   await page.locator('[data-sky-experience="'+(value==='comparison'?'single':value)+'"]').click();
+   if(value==='comparison'){
+     await page.locator('[data-compare-invitation] summary').click();
+     await page.locator('[data-card-compare-moment]').click();
+   }
+   await page.waitForFunction(value=>window.RelphiSkyStartupMode?.readMode()===value&&document.querySelector('#skyFoundationRoot')?.getAttribute('aria-busy')==='false',value);};
  if(brandingOnly){
    const brand=page.locator('#skyChartBrandPanel'),focus=page.locator('#skyFoundationFocus'),workspace=page.locator('#chartPanel'),wheel=page.locator('#skyFoundationWheelMount svg.sky-foundation-wheel'),display=focus.locator('[data-relationship-display-value]');
    const activate=async locator=>mobile?locator.tap():locator.click();
@@ -26,19 +32,17 @@ try{
      assert.equal(await brand.getByRole('heading',{name:'Sky Chart'}).count(),1);
      assert.match(await brand.innerText(),/by Oracle of Relphi/);
      const nav=brand.locator('.sky-mode-icons'),buttons=nav.locator('[data-sky-experience]');
-     await nav.waitFor({state:'visible'});assert.equal(await buttons.count(),3);
+     await nav.waitFor({state:'visible'});assert.equal(await buttons.count(),2);
      assert.equal(await brand.locator('button:not([data-sky-experience]),input,select,a').count(),0,'No account controls');
      assert.equal(await focus.locator('[data-sky-experience]').count(),0,'Mode navigation is outside Focus');
-     assert.equal(await nav.locator('[aria-pressed="true"]').getAttribute('data-sky-experience'),initialMode);
+     assert.equal(await nav.locator('[aria-pressed="true"]').getAttribute('data-sky-experience'),initialMode==='comparison'?'single':initialMode);
      const names=await buttons.evaluateAll(nodes=>nodes.map(n=>({label:n.getAttribute('aria-label'),text:n.textContent.trim(),icons:n.querySelectorAll('svg use').length,rect:n.getBoundingClientRect().toJSON()})));
-     assert.deepEqual(names.map(n=>n.label),['Learn','Standalone Intrasky','Comparison']);
+     assert.deepEqual(names.map(n=>n.label),['Learn','Explore Real Moments']);
      assert.ok(names.every(n=>n.text===''&&n.icons===1&&n.rect.width>=44&&n.rect.height>=44),'Icon-only touch controls');
      const brandBox=await brand.locator('.sky-chart-page-brand').boundingBox(),navBox=await nav.boundingBox();
      assert.ok(Math.abs(brandBox.y+brandBox.height/2-navBox.y-navBox.height/2)<2&&brandBox.x+brandBox.width<=navBox.x+1,'Brand and mode icons share one row');
-     await page.waitForFunction(()=>['learn','single','comparison'].every(id=>document.getElementById('relphi-sky-'+id)&&document.querySelector('[data-sky-experience="'+id+'"] svg use')?.getBBox().width>0));
-     assert.equal(await page.locator('#relphi-sky-comparison path').count(),3,'Comparison master contains A, bidirectional arrow and B');
-     assert.equal(await page.locator('#relphi-sky-comparison circle').count(),0,'No old double-circle mark');
-     assert.equal(await nav.locator('[data-sky-experience="comparison"] svg').getAttribute('viewBox'),'0 0 34 24');
+     await page.waitForFunction(()=>['learn','single'].every(id=>document.getElementById('relphi-sky-'+id)&&document.querySelector('[data-sky-experience="'+id+'"] svg use')?.getBBox().width>0));
+     assert.equal(await nav.locator('[data-sky-experience="comparison"]').count(),0);
      assert.equal(await focus.locator('.sky-chart-page-brand').count(),0);
      assert.equal(await brand.evaluate(el=>el.parentElement.matches('main.tarot-app-shell')&&el.nextElementSibling?.id==='chartPanel'),true,'Brand panel precedes the workspace as its own sibling');
      assert.equal(await focus.locator('.sky-chart-filter-bar').count(),1);
@@ -146,16 +150,17 @@ try{
        await assertStructure();
      };
      await cancelWithLearn();
-     await activate(brand.locator('[data-sky-experience="comparison"]'));
+     await activate(brand.locator('[data-sky-experience="single"]'));
      await editor.waitFor({state:'visible'});
      assert.notEqual(await editor.locator('[data-ww-field="location-query"]').inputValue(),'Uncommitted draft');
      await cancelWithLearn();
      // Both mode buttons remain usable after backing out.
      await activate(brand.locator('[data-sky-experience="single"]'));await editor.waitFor({state:'visible'});await cancelWithLearn();
-     console.log('PASS Learn cancels Explore and Compare Build or Load drafts',viewport.width);
+     console.log('PASS Learn cancels Explore Build or Load drafts',viewport.width);
    }else{
      const nav=brand.locator('.sky-mode-icons');await activate(nav.locator('[data-sky-experience="learn"]'));await page.waitForFunction(()=>window.RelphiSkyStartupMode.readMode()==='learn');await page.locator('#skyFoundationLearnCore').waitFor({state:'visible'});
-     await activate(nav.locator('[data-sky-experience="'+initialMode+'"]'));await page.waitForFunction(mode=>window.RelphiSkyStartupMode.readMode()===mode,initialMode);await page.waitForFunction(mode=>document.querySelector('#skyChartBrandPanel [aria-pressed="true"]')?.dataset.skyExperience===mode,initialMode);
+     await mode(initialMode);
+     await page.waitForFunction(()=>document.querySelector('#skyChartBrandPanel [aria-pressed="true"]')?.dataset.skyExperience==='single');
    }
    assert.deepEqual(errors,[]);
    console.log('PASS standalone branding, Focus display interaction and mode layout',initialMode,viewport.width);

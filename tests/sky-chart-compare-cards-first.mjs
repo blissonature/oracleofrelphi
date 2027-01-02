@@ -36,7 +36,9 @@ try{
  const nav=page.locator('#skyChartBrandPanel');
  await nav.locator('[data-sky-experience="learn"]').click();
  await page.locator('#skyFoundationLearnCore').waitFor({state:'visible'});
- await nav.locator('[data-sky-experience="comparison"]').click();
+ await nav.locator('[data-sky-experience="single"]').click();
+ await page.locator('[data-compare-invitation] summary').click();
+ await page.locator('[data-card-compare-moment]').click();
  await check();
  const swap=page.locator('#skyComparisonSwap');
  await swap.waitFor({state:'visible'});
