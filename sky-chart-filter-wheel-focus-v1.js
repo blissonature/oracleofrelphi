@@ -151,7 +151,7 @@
       !row.classList.contains('sky-chart-orb-hidden')&&
       !row.classList.contains('sky-orb-filter-hidden')&&
       Number.isFinite(phase(row))&&
-      phase(row)<=window.RelphiHarmonicOrb.phaseLimit(row)+1e-8
+      window.RelphiHarmonicOrb.qualifies(row)
     );
     if(visibleMatch){
       marker.classList.remove('is-filter-intermediate');

@@ -80,7 +80,7 @@
     const visibleIndexes=new Set(),lineVisibleKeys=new Set(),rows=[...document.querySelectorAll('.sky-foundation-relationship-row[data-relation-index]')],identity=relationshipKey,rowsByIndex=new Map(rows.map(row=>[identity(row),row]));
     let hiddenByHarmonicWindow=0;
     rows.forEach(row=>{
-      const limit=model().phaseLimit(row),phase=phaseFromRow(row),hiddenByOrb=row.dataset.bySignOnly==='true'||!Number.isFinite(phase)||phase>limit+1e-7,hiddenByWheel=wheelIndexes&&!wheelIndexes.has(String(row.dataset.relationIndex));
+      const limit=model().phaseLimit(row),phase=phaseFromRow(row),hiddenByOrb=!model().qualifies(row),hiddenByWheel=wheelIndexes&&!wheelIndexes.has(String(row.dataset.relationIndex));
       const hiddenByOther=row.classList.contains('sky-chart-filter-hidden')||row.classList.contains('sky-chart-multiselect-hidden')||row.classList.contains('sky-chart-house-multiselect-hidden')||row.classList.contains('sky-chart-sign-filter-hidden')||row.classList.contains('sky-foundation-single-sky-cross-hidden');
       const aspectHidden=row.classList.contains('sky-chart-aspect-multiselect-hidden');
       if(hiddenByOrb&&!hiddenByWheel&&!hiddenByOther&&!aspectHidden)hiddenByHarmonicWindow+=1;
@@ -120,7 +120,7 @@
           'sky-chart-aspect-multiselect-hidden','sky-chart-sign-filter-hidden','sky-foundation-single-sky-cross-hidden']
           .some(name=>line.classList.contains(name)) &&
         (line.dataset.bySignOnly!=='true'&&Number.isFinite(Number(line.dataset.phaseError))&&
-          Number(line.dataset.phaseError)<=model().phaseLimit(line)+1e-7);
+          model().qualifies(line));
       setSvgVisibility(line,eligible);
       const row=index?rowsByIndex.get(key):null;
       if(row){line.dataset.harmonicWindow=row.dataset.harmonicWindow||'';line.dataset.harmonicCoherence=row.dataset.harmonicCoherence||''}

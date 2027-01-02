@@ -23,6 +23,26 @@ function phaseLimit(node,master=activeWindow){
   const d=node.dataset,a=BY_ID.get(d.aspect);
   return a?orbFor(a,d.leftPlacement,d.rightPlacement,master)*a.harmonic:master;
 }
+// Resolve before display filters so hiding a winner cannot promote a competing aspect.
+// The stable candidate pool remains intact for edits to individual aspect limits.
+function closestEligible(distance,left,right,master=activeWindow){
+  let winner=null,best=Infinity;
+  for(const aspect of ASPECTS){
+    const error=Math.abs(distance-aspect.angle);
+    if(!Number.isFinite(error)||error>17||error>best+1e-9)continue;
+    if(error>orbFor(aspect,left,right,master)+1e-9)continue;
+    if(winner&&Math.abs(error-best)<=1e-9&&aspect.harmonic>=winner.harmonic)continue;
+    winner=aspect;
+    best=error;
+  }
+  return winner;
+}
+function qualifies(node,master=activeWindow){
+  const d=node.dataset;
+  if(d.bySignOnly==='true')return false;
+  const winner=closestEligible(Number(d.aspectDistance),d.leftPlacement,d.rightPlacement,master);
+  return !!winner&&winner.id===d.aspect;
+}
 function description(){
   return modes[rules.mode]+(rules.mode==='custom'?'': ' '+(rules.mode==='straight'?rules.straight:activeWindow)+'°')+(rules.solar?' · ☉ ☌ 17°':'');
 }
@@ -64,7 +84,7 @@ function mount(host,fixed,onOrb){
     find('output').textContent='±'+Number(orb.toFixed(3))+'° × '+aspect.harmonic+' = '+Number((orb*aspect.harmonic).toFixed(3))+'° harmonic window';
     const near=ASPECTS.filter(x=>x!==aspect).sort((x,y)=>Math.abs(x.angle-aspect.angle)-Math.abs(y.angle-aspect.angle))[0];
     const gap=Math.abs(near.angle-aspect.angle);
-    find('small').textContent=orb>gap/2?'Beyond '+gap/2+'°, some matches are closer to '+near.id+' ('+near.angle+'°).':'';
+    find('small').textContent=orb>gap/2?'Beyond '+gap/2+'°, overlapping matches go to the closest eligible aspect, including '+near.id+' ('+near.angle+'°).':'';
     onOrb?.(orb);
   }
   function change(master=activeWindow){
@@ -231,7 +251,7 @@ function metrics(distance,aspectLike,windowValue,left,right){
   const phaseError=Math.abs(signedPhaseError);
   const fraction=masterWindow>0?phaseError/masterWindow:(phaseError===0?0:Infinity);
   const coherence=phaseError===0&&masterWindow===0?1:(masterWindow>0&&phaseError<=masterWindow?Math.cos(Math.min(1,fraction)*Math.PI/2)**2:0);
-  return Object.freeze({ordinaryOrb,signedOrdinaryOrb,harmonicOrder:aspect.harmonic,harmonicNumerator:aspect.numerator,signedPhaseError,phaseError,masterWindow,windowFraction:fraction,coherence,coherencePercent:coherence*100,active:phaseError<=masterWindow});
+  return Object.freeze({ordinaryOrb,signedOrdinaryOrb,harmonicOrder:aspect.harmonic,harmonicNumerator:aspect.numerator,signedPhaseError,phaseError,masterWindow,windowFraction:fraction,coherence,coherencePercent:coherence*100,active:left&&right?closestEligible(Number(distance),left.id,right.id,clampWindow(windowValue))?.id===aspect.id:phaseError<=masterWindow});
 }
 function motion(metricsLike,leftVelocity,rightVelocity){
   const lv=Number(leftVelocity),rv=Number(rightVelocity);
@@ -245,6 +265,7 @@ function motion(metricsLike,leftVelocity,rightVelocity){
   return Object.freeze({available:true,relativeVelocity,harmonicVelocity,applying,timeToExactitudeDays});
 }
 function relation(left,right,aspect,distance,windowValue,candidate=false){
+  if(candidate&&Math.abs(distance-aspect.angle)>17)return null;
   const m=metrics(distance,aspect,windowValue,left,right);
   if(!m||(!candidate&&!m.active))return null;
   // Retain all potential direct orbs for live edits without rebuilding the wheel.
@@ -252,5 +273,5 @@ function relation(left,right,aspect,distance,windowValue,candidate=false){
   if(candidate&&m.ordinaryOrb>(solar?17:MAX_WINDOW))return null;
   const temporal=motion(m,left?.angularVelocity??left?.velocity??left?.item?.angularVelocity??left?.item?.velocity??left?.item?.speed,right?.angularVelocity??right?.velocity??right?.item?.angularVelocity??right?.item?.velocity??right?.item?.speed);return{left,right,aspect,distance,orb:m.ordinaryOrb,...m,temporal}}
 window.addEventListener('relphi:sky-orb-limit-changed',event=>{const value=event.detail?.harmonicWindow??event.detail?.orb;if(value!=null)setWindow(value)});
-window.RelphiHarmonicOrb=Object.freeze({mount,phaseLimit,description,get revision(){return revision},get mode(){return rules.mode},theorem:'ordinary orb × fundamental harmonic order = harmonic phase error',defaultWindow:DEFAULT_WINDOW,maxWindow:MAX_WINDOW,windowStep:WINDOW_STEP,aspects:ASPECTS,byId:id=>BY_ID.get(String(id||''))||null,clampWindow,setWindow,getWindow,nextRevealWindow,stepWindow,syncVisibleControls,windowFromControl,relationshipIdentity,metrics,motion,relation,candidate:(left,right,a,d)=>relation(left,right,a,d,activeWindow,true)});
+window.RelphiHarmonicOrb=Object.freeze({mount,qualifies,phaseLimit,description,get revision(){return revision},get mode(){return rules.mode},theorem:'ordinary orb × fundamental harmonic order = harmonic phase error',defaultWindow:DEFAULT_WINDOW,maxWindow:MAX_WINDOW,windowStep:WINDOW_STEP,aspects:ASPECTS,byId:id=>BY_ID.get(String(id||''))||null,clampWindow,setWindow,getWindow,nextRevealWindow,stepWindow,syncVisibleControls,windowFromControl,relationshipIdentity,metrics,motion,relation,candidate:(left,right,a,d)=>relation(left,right,a,d,activeWindow,true)});
 })();
