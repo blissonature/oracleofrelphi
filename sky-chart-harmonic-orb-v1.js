@@ -91,7 +91,7 @@ function mount(host,fixed,onOrb){
     <output></output><small role="status"></small>
     <details><summary>How it’s calculated</summary>Equivalent harmonic window = orb × fundamental harmonic order. Divide the window by the order to recover the orb. Direct orbs can give equivalents above 12°.</details>
     <label>Preset <select name="preset"></select></label>
-    <div>${['Save','Save as','Rename','Duplicate','Delete','Reset'].map(x=>`<button type="button">${x}</button>`).join(' ')}</div>
+    <div class="tolerance-actions">${['Save','Save as','Rename','Duplicate','Delete','Reset'].map(x=>`<button type="button">${x}</button>`).join(' ')}</div>
     </section>`;
   const find=s=>host.querySelector(s),amount=find('[name=amount]'),slider=find('[type=range]'),pair=find('[name=pair]'),preset=find('[name=preset]');
   function paint(){

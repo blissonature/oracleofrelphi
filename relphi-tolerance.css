@@ -1,14 +1,154 @@
-dialog.tolerance-panel{color:#172b47;background:#fffdf6;border:1px solid #b59956;border-radius:16px;width:min(24rem,92vw);max-height:85dvh;box-sizing:border-box;padding:1rem;overflow:auto}
-.tolerance-panel::backdrop{background:#10234066}
-.relphi-tolerance{display:grid;grid-template-columns:minmax(0,1fr);gap:.55rem;text-align:left;font:normal .91rem/1.45 system-ui;color:#172b47;background:#fffdf6;border-radius:12px;padding:.6rem;min-width:0}
-.relphi-tolerance label:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:.35rem;flex-wrap:wrap;margin:.2rem 0}
-.relphi-tolerance :is(select,input[type=number],button),.tolerance-panel>button,button.tolerance-launch{font:inherit;color:#172b47;background:white;border:1px solid #b4aa91;border-radius:8px;padding:.35rem .5rem;min-width:0;max-width:100%;box-sizing:border-box}
-.relphi-tolerance input[type=number]{width:5rem}
-.relphi-tolerance input[type=range]{width:100%;accent-color:#947323;margin:0;touch-action:pan-y}
-.relphi-tolerance :is(button,summary),button.tolerance-launch,.tolerance-panel>button{cursor:pointer}
-.relphi-tolerance button{margin:.12rem 0}
-.relphi-tolerance button:disabled{opacity:.5}
-.relphi-tolerance small{color:#873f06}
-.relphi-tolerance small:empty{display:none}
-.relphi-tolerance output{font-weight:600}
-button.tolerance-launch{font-size:.8rem}
+/* One editor in both tools. Theme values come from the Relphi surface system. */
+.relphi-tolerance, dialog.tolerance-panel, button.tolerance-launch {
+  --control-radius: calc(var(--relphi-surface-radius) * .75);
+  color: var(--relphi-sticker-color);
+  font-family: inherit;
+  font-size: .85rem;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+  letter-spacing: normal;
+  text-transform: none;
+  min-width: 0;
+}
+dialog.tolerance-panel {
+  width: min(26rem, 94vw);
+  max-height: 88dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0;
+  background: var(--relphi-card-bg-final);
+  border: 1px solid var(--relphi-layer-border);
+  border-radius: var(--relphi-surface-radius);
+  box-shadow: var(--relphi-card-shadow-final);
+}
+.tolerance-panel::backdrop {
+  background: color-mix(in srgb, var(--relphi-sticker-color) 36%, transparent);
+}
+.tolerance-panel .tolerance-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: .55rem .85rem;
+  background: var(--relphi-card-bg-final);
+  border-bottom: 1px solid var(--relphi-red-line);
+}
+.relphi-tolerance {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  container: tolerance / inline-size;
+  gap: .6rem;
+  background: var(--relphi-layer-bg);
+  border-radius: var(--relphi-surface-radius);
+  padding: .85rem;
+  box-shadow: var(--relphi-layer-shadow);
+}
+.relphi-tolerance label:not([hidden]) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin: 0;
+  font: inherit;
+}
+.relphi-tolerance > label:first-child, .relphi-tolerance summary {
+  font-weight: 700;
+}
+.relphi-tolerance label:has([name=solar]) {
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  gap: .5rem;
+  cursor: pointer;
+}
+.relphi-tolerance :is(select,input[type=number],button), .tolerance-heading button, button.tolerance-launch {
+  color: var(--relphi-sticker-color);
+  background: var(--relphi-sticker-bg);
+  border: 1px solid var(--relphi-layer-border);
+  border-radius: var(--control-radius);
+  padding: .4rem .55rem;
+  min-height: 2.15rem;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: 1.25;
+}
+.relphi-tolerance input[type=number] {
+  width: 5rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.relphi-tolerance input[type=range] {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--relphi-red);
+  touch-action: pan-y;
+}
+.relphi-tolerance :is(button,select,summary), .tolerance-heading button, button.tolerance-launch { cursor: pointer; }
+.relphi-tolerance :is(button,select):enabled:hover, button.tolerance-launch:hover {
+  border-color: var(--relphi-red);
+  background: var(--relphi-red-wash);
+}
+.relphi-tolerance :focus-visible, .tolerance-heading button:focus-visible, button.tolerance-launch:focus-visible {
+  outline: 2px solid var(--relphi-focus);
+  outline-offset: 2px;
+}
+.relphi-tolerance :disabled { opacity: .55; cursor: default; }
+.relphi-tolerance [data-custom]:not([hidden]), .relphi-tolerance details[open] {
+  display: grid;
+  gap: .45rem;
+}
+.relphi-tolerance details {
+  padding-block: .5rem;
+  border-block: 1px solid var(--relphi-envelope-border);
+  font-size: .8rem;
+}
+.relphi-tolerance summary { display: list-item; }
+.relphi-tolerance summary::marker { color: var(--relphi-red); }
+.relphi-tolerance output {
+  display: block;
+  padding: .6rem;
+  background: var(--relphi-red-wash);
+  border-radius: var(--control-radius);
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.relphi-tolerance small { font-size: .78rem; }
+.relphi-tolerance small:empty { display: none; }
+.relphi-tolerance .tolerance-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: .35rem;
+}
+.relphi-tolerance .tolerance-actions button { padding-inline: .2rem; font-size: .77rem; }
+.relphi-tolerance .tolerance-actions button:first-child, .tolerance-heading button {
+  background: var(--relphi-red);
+  border-color: var(--relphi-red);
+  color: var(--relphi-card-bg-final);
+  font-weight: 700;
+}
+button.tolerance-launch {
+  border-radius: 2rem;
+  border-color: var(--relphi-red-line-strong);
+  font-size: .78rem;
+  font-weight: 700;
+  text-align: center;
+}
+@container tolerance (max-width: 17rem) {
+  .relphi-tolerance .tolerance-actions { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .relphi-tolerance select { width: 100%; }
+}
+@media (pointer: coarse), (max-width: 600px) {
+  .relphi-tolerance :is(select,input[type=number]) { font-size: 1rem; }
+  .relphi-tolerance :is(select,input[type=number],button,summary), .tolerance-heading button {
+    min-height: 2.5rem;
+  }
+}

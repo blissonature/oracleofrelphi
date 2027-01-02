@@ -182,10 +182,10 @@
     launch.textContent=model().description();
     panel.className='tolerance-panel';
     panel.setAttribute('aria-label','Live aspect tolerance');
-    panel.innerHTML='<button type="button">Done</button> Changes apply live<div></div>';
+    panel.innerHTML='<div class="tolerance-heading"><span>Changes apply live</span><button type="button">Done</button></div><div data-editor></div>';
     panel.querySelector('button').onclick=()=>panel.close();
     field.append(launch,panel);
-    const editor=model().mount(panel.querySelector('div'));
+    const editor=model().mount(panel.querySelector('[data-editor]'));
     launch.onclick=()=>{editor.refresh();panel.showModal()};
     slot.insertBefore(field,anchor);
     schedule();return true;
