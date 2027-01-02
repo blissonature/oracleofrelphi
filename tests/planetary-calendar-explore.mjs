@@ -29,8 +29,11 @@ try{
   const queryStyle=await page.locator('#celestialQuery').evaluate(el=>{const s=getComputedStyle(el);const compare=document.createElement('span');compare.style.color='var(--relphi-board-line-strong)';el.parentNode.append(compare);const expected=getComputedStyle(compare).color;compare.remove();return [s.borderTopWidth,s.borderTopColor,expected]});
   assert.deepEqual(queryStyle,['1px',queryStyle[2],queryStyle[2]],'Event fields use the Relphi line token');
   const connector=page.locator('#celestialConnector');
+  assert.equal(await connector.locator('.connector-picker > summary.relphi-button--quiet').count(),1,'Calendar shares the Book of Symbols connector disclosure');
+  assert.ok(await connector.evaluate(el=>{const b=el.getBoundingClientRect();return [...el.querySelectorAll('summary')].every(s=>{const r=s.getBoundingClientRect();return r.left>=b.left-1&&r.right<=b.right+1})}),'Closed connector stays inside its card');
   const picker=connector.locator('details.connector-picker');
   if(await picker.count()&&!(await picker.getAttribute('open')!==null))await picker.locator('summary').click();
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Expanded Sky Connector fits viewport');
   await connector.locator('[data-add-sky="test-return"]').click();
   await page.locator('#celestialResults a').first().waitFor({timeout:60000});
   assert.match(await page.locator('#celestialResults').innerText(),/Saturn return · Reference fixture/);

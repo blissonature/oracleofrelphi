@@ -2515,7 +2515,7 @@
       <div class="event-fields" id="celestialPairFields"><label class="relphi-field">Placements (any selected pair) <select class="relphi-select" id="celestialPlacements" multiple size="4" aria-label="Placements"></select></label> <label class="relphi-field">Aspect <select class="relphi-select" id="celestialAspect"><option value="">Any</option></select></label> <label class="relphi-field">Sign (both placements) <select class="relphi-select" id="celestialSign"><option value="">Any</option></select></label><label class="relphi-field">House (calendar location, Porphyry) <select class="relphi-select" id="celestialHouse"><option value="">Any</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label></div>
     </fieldset>
     <details class="relphi-drawer relphi-fingerprint" id="eventAdvanced"><summary>Sky Connector &amp; simultaneous conditions</summary>
-      <div class="relphi-drawer__body relphi-stack"><div id="eventConnectorSlot"><div id="celestialConnector"></div></div>
+      <div class="relphi-drawer__body relphi-stack"><div id="eventConnectorSlot"><div id="celestialConnector" data-sky-connector-layout="compact"></div></div>
       <p class="ph-tiny">Every condition must hold at the exact event time. Eclipse peaks use a one-hour window.</p>
       <label class="relphi-field">Angular tolerance (degrees) <input class="relphi-input" id="celestialTolerance" type="number" min="0" max="12" step="0.1" value="1"></label><div id="celestialConditions"></div><button class="relphi-button relphi-button--quiet" id="celestialAddCondition" type="button">Add condition</button></div>
     </details>
@@ -2549,7 +2549,7 @@
 <script src="relphi-house-systems.js"></script>
 <script src="relphi-sky-calculation-v1.js"></script>
 <script src="planetary-hours-sect-v1.js?v=5"></script>
-<script src="relphi-sky-connector-v1.js?v=15"></script>
+<script src="relphi-sky-connector-v1.js?v=16"></script>
 <script>
 (function () {
   const planets = [
