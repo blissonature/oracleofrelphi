@@ -39,7 +39,7 @@ try {
   });
   await page.waitForTimeout(1200);
   const initial=await read();
-  const cap=mode==='learn'?1:width===390?.76:.80;
+  const cap=mode==='learn'?1:.92;
   console.log('ASPECT_INK',JSON.stringify({mode,width,initial}));
   assert.equal(initial.learn,mode==='learn');
   assert.equal(initial.opacity,cap,'Ordinary aspect ink uses the calibrated opacity budget');

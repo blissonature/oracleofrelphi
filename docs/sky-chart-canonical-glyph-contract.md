@@ -56,7 +56,7 @@ This contract applies to every glyph-bearing Sky Chart surface, including:
 - transit duration displays;
 - Chart Hits;
 - inspector dialogs;
-- Planetary Hours heptagrams;
+- Planetary Calendar heptagrams;
 - filters, helper text, and mobile layouts.
 
 ## Change policy

@@ -189,6 +189,27 @@
       );
     }
 
+    // Additional Hermetic Lots share the Calculate engine. Only the working
+    // sky's explicit preference can materialize them as placements.
+    const calculator=window.RelphiSkyCalculations;
+    if(calculator){
+      const extraIds=new Set(calculator.lotIds.slice(1));
+      for(const [key,item] of Object.entries(placements)){
+        const id=window.RelphiGlyphRegistry?.resolve?.(item?.glyphId||item?.name||key)?.id;
+        if(extraIds.has(id))delete placements[key];
+      }
+      if(!timeUnknown&&profile.showHermeticLots===true){
+        const points=hermeticInputs(placements);
+        try{
+          for(const lot of calculator.lots(points)){
+            if(lot.id==='part-of-fortune')continue;
+            const name='Part of '+lot.name;
+            placements[name]={...placement(name,lot.longitude,'hermetic-lot-paulus'),glyphId:lot.id};
+          }
+        }catch(_){}
+      }
+    }
+
     const cusps=profile.houseCusps||profile.cusps||payload.houseCusps;
     if(Array.isArray(cusps)&&cusps.length===12){
       Object.values(placements).forEach(item=>{if(Number.isFinite(Number(item?.longitude)))item.house=houseFor(Number(item.longitude),cusps)});
@@ -207,6 +228,23 @@
     };
     payload.calcProfile=profile;
     return before!==JSON.stringify(payload);
+  }
+
+  function hermeticInputs(placements){
+    return ['Ascendant','Sun','Moon','Mercury','Venus','Mars','Jupiter','Saturn','Part of Fortune'].flatMap(name=>{
+      const item=find(placements,name==='Ascendant'?['Ascendant','ASC','Rising']:[name]);
+      const value=item?.longitude;
+      if(value==null||value===''||!Number.isFinite(Number(value)))return [];
+      return [{id:name.toLowerCase().replace(/ /g,'-'),longitude:Number(value),source:item.source}];
+    });
+  }
+  function setHermeticLots(slot,visible){
+    const key=KEYS[slot],payload=key&&read(key);
+    if(!payload||payload.calcProfile?.timeUnknown===true)return false;
+    payload.calcProfile={...payload.calcProfile,showHermeticLots:visible===true};
+    enrich(payload);write(key,payload);
+    window.dispatchEvent(new StorageEvent('storage',{key,newValue:JSON.stringify(payload)}));
+    return true;
   }
 
   function run(){
@@ -233,7 +271,7 @@
     run();
     window.addEventListener('storage',storageChanged);
   }
-  window.RelphiSkyExtraPoints=Object.freeze({enrich,run});
+  window.RelphiSkyExtraPoints=Object.freeze({enrich,run,setHermeticLots});
   if(!/(^|\/)sky-chart\.html$/.test(location.pathname))return;
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();

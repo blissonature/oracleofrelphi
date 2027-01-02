@@ -7,7 +7,7 @@ on:
       - 'relphi-copy-icon-convention-v1.css'
       - 'relphi-copy-icon-convention-v1.js'
       - 'tarot.html'
-      - 'planetaryhours.html'
+      - 'planetary-calendar.html'
       - 'tests/sky-chart-relationship-copy-toolbar-browser.mjs'
       - '.github/workflows/sky-chart-copy-toolbar.yml'
   push:

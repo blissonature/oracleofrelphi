@@ -18,7 +18,8 @@
     {id:'luminaries',label:'Luminaries',members:['sun','moon']},
     {id:'planets',label:'Planets',members:['mercury','venus','mars','jupiter','saturn','uranus','neptune','pluto']},
     {id:'chart-angles',label:'Chart Angles',members:['asc','dsc','mc','ic']},
-    {id:'points',label:'Points',members:['north-node','south-node','chiron','lilith','part-of-fortune','vertex']}
+    {id:'hermetic-lots',label:'Hermetic Lots',members:window.RelphiSkyCalculations.lotIds},
+    {id:'points',label:'Points',members:['north-node','south-node','chiron','lilith','vertex']}
   ]);
   const LABELS=Object.freeze({
     sun:'Sun',moon:'Moon',mercury:'Mercury',venus:'Venus',mars:'Mars',jupiter:'Jupiter',saturn:'Saturn',

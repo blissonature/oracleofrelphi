@@ -5,7 +5,7 @@ on:
   pull_request:
     paths:
       - relphi-planetary-time-v1.js
-      - planetaryhours.html
+      - planetary-calendar.html
       - sky-chart-where-when-v3.js
       - sky-chart-where-when-draft-heptagram-v4.js
       - tests/canonical-temporal-heptagram.mjs

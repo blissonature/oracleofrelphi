@@ -2,7 +2,7 @@ name: Planetary Hours exact active instant
 on:
   pull_request:
     paths:
-      - 'planetaryhours.html'
+      - 'planetary-calendar.html'
       - 'planetary-hours*.js'
       - 'navloader.js'
       - 'tests/planetary-hours-active-instant.mjs'

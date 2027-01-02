@@ -29,7 +29,7 @@ try{
      assert.ok(W.width>=300&&W.height>=250&&R.width>=320&&L.height>=100,'Useful wheel and results dimensions');
      assert.ok(L.scrollHeight>L.clientHeight&&L.overflowY==='auto','Independent scrollable relationships');
      assert.ok(L.scrollWidth<=L.clientWidth+1,'No horizontal relationship-list overflow');
-   }else if(mobile){assert.ok(W.bottom<=R.y+1&&R.bottom<=A.y+1&&A.bottom<=B.y+1,'Existing mobile stack preserved')}
+   }else if(mobile){assert.ok(A.bottom<=B.y+1&&B.bottom<=F.y+1&&F.bottom<=W.y+1&&W.bottom<=R.y+1,'Mobile sky cards precede shared focus, wheel and results')}
    else{assert.ok(W.bottom<=R.y+1&&R.bottom<=A.y+1&&Math.abs(A.y-B.y)<1&&A.right<=B.x,'Tablet: comparison then paired cards')}
    return m;
  };
@@ -38,14 +38,15 @@ try{
  await act(tabs.getByRole('tab',{name:'Configurations'}));await loc('skyFoundationConfigurations').waitFor({state:'visible'});
  assert.equal(await loc('skyFoundationRelationships').isVisible(),false);
  if(wide){const after=await results.boundingBox();assert.ok(Math.abs(after.y-m.skyFoundationResults.y)<1&&Math.abs(after.height-m.skyFoundationResults.height)<1,'Results height stable switching tabs')}
- await act(tabs.getByRole('tab',{name:'Relationships'}));await list.waitFor({state:'visible'});
+ await act(tabs.getByRole('tab',{name:'Aspects',exact:true}));await list.waitFor({state:'visible'});
  if(wide){await list.evaluate(n=>{n.scrollTop=150});assert.ok(await list.evaluate(n=>n.scrollTop)>0,'Results scroll independently');await list.evaluate(n=>{n.scrollTop=0})}
  // A real placement click drives the same shared wheel; no duplicate cards.
  const row=a.locator('.sky-foundation-row[data-placement]').first();await row.waitFor({state:'visible'});await act(row);
  assert.equal(await a.count(),1);assert.equal(await b.count(),1);assert.equal(await results.count(),1);
  await act(page.locator('[data-sky-experience="single"]'));await page.waitForFunction(()=>window.RelphiSkyStartupMode.readMode()==='single');
  await b.waitFor({state:'hidden'});
- await act(page.locator('[data-sky-experience="comparison"]'));await page.waitForFunction(()=>window.RelphiSkyStartupMode.readMode()==='comparison'&&document.querySelector('#skyFoundationRoot')?.getAttribute('aria-busy')==='false');
+ await act(page.locator('[data-compare-invitation] summary'));
+ await act(page.locator('[data-card-compare-moment]'));await page.waitForFunction(()=>window.RelphiSkyStartupMode.readMode()==='comparison'&&document.querySelector('#skyFoundationRoot')?.getAttribute('aria-busy')==='false');
  await b.waitFor({state:'visible'});assert.equal(await page.evaluate(()=>window.RelphiSkyStartupMode.hasStoredSkyB()),true);
  assert.deepEqual(errors,[]);
  console.log('PASS Comparison layout and interactions',viewport.width,viewport.height);

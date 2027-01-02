@@ -10,7 +10,7 @@ on:
       - 'index.html'
       - 'sky-chart.html'
       - 'tarot.html'
-      - 'planetaryhours.html'
+      - 'planetary-calendar.html'
       - 'tests/relphi-copy-canon-browser.mjs'
       - '.github/workflows/relphi-copy-canon.yml'
   push:
@@ -18,7 +18,7 @@ on:
       - main
 jobs:
   audit:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

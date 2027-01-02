@@ -87,12 +87,12 @@ function installStyles(){
     .sky-card-house-decan-art>img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;border-radius:4px!important}
     .sky-card-house-decan-meta{display:block!important;color:#403a35!important;font:850 .68rem/1.26 system-ui,sans-serif!important;white-space:normal!important}
     .sky-card-house-decan-placements{display:grid;gap:.14rem;width:100%;min-width:0}
-    .sky-card-house-decan-placement{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.25rem;min-width:0;color:#27221f;font:780 .68rem/1.25 system-ui,sans-serif}
-    .sky-card-house-decan-placement-name{min-width:0;overflow-wrap:normal;word-break:normal}
+    .sky-card-house-decan-placement{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.15rem .25rem;min-width:0;color:#27221f;font:780 .68rem/1.25 system-ui,sans-serif}
+    .sky-card-house-decan-placement-name{min-width:0;overflow-wrap:anywhere;word-break:normal}
     .sky-card-house-decan>.sky-card-house-decan-placements .sky-card-house-decan-placement{grid-template-columns:auto minmax(0,1fr);gap:.15rem .2rem;align-items:center}
     .sky-card-house-decan>.sky-card-house-decan-placements .sky-card-house-decan-placement-name{grid-column:1/-1;grid-row:2;text-align:center}
     .sky-card-house-decan>.sky-card-house-decan-placements .sky-card-house-decan-placement-coordinate{grid-column:2;grid-row:1;justify-self:end}
-    .sky-card-house-decan-placement-coordinate{font-variant-numeric:tabular-nums;white-space:nowrap;color:#655d56;font-weight:650}
+    .sky-card-house-decan-placement-coordinate{grid-column:2;justify-self:start;font-variant-numeric:tabular-nums;white-space:nowrap;color:#655d56;font-weight:650}
     .sky-card-house-face{display:grid!important;gap:.22rem!important;min-width:0!important;margin-top:.12rem!important}
     .sky-card-house-face-line{display:flex!important;align-items:center!important;flex-wrap:wrap!important;gap:.34rem!important;min-width:0!important}
     .sky-card-house-face-label{color:#655d56!important;font:820 .61rem/1.15 system-ui,sans-serif!important;white-space:nowrap!important}

@@ -26,7 +26,7 @@ assert.doesNotMatch(css,/data:image\/svg|mask:url\(/i,'No duplicate CSS-drawn Co
 assert.doesNotMatch(js,/createElementNS\([^\n]*['"]path['"]/i,'Consumers must never author new Copy path geometry');
 
 const browser=await chromium.launch({headless:true});
-const urls=['sky-chart.html','tarot.html?board=workflow-v2#tarot','planetaryhours.html','index.html','tools.html'];
+const urls=['sky-chart.html','tarot.html?board=workflow-v2#tarot','planetary-calendar.html?view=hour','index.html','tools.html'];
 const SOURCE='relphi-icons.svg#relphi-copy';
 for(const url of urls){
   const page=await browser.newPage({viewport:{width:630,height:840}});

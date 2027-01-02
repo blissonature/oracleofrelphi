@@ -89,7 +89,7 @@
     const terms=q.toLowerCase().split(/\s+/);
     const tools=[...links.querySelectorAll('a')].filter(a=>terms.every(t=>a.textContent.toLowerCase().includes(t))).map(a=>({href:a.href,name:a.querySelector('span')?.textContent||a.textContent.trim()}));
     group('Tools and learning',tools);
-    if(/^(now|here\s*(?:&|and)\s*now)$/i.test(q))group('Current moment',[{href:'sky-chart.html',name:'Sky Chart · Here & Now'},{href:'planetary-calendar.html',name:'Planetary Calendar · Now'}]);
+    if(/^(now|here\s*(?:&|and)\s*now)$/i.test(q))group('Current moment',[{href:'sky-chart.html',name:'Sky Chart · Here & Now'},{href:'planetary-calendar.html?view=hour',name:'Planetary Calendar · Now'}]);
     try{
       const C=await window.RelphiLoadSymbolCatalog();if(epoch!==searchEpoch)return;
       const found=C.search(q);

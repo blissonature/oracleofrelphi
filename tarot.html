@@ -151,7 +151,7 @@
           </div>
           <div class="sky-mode-card-row sky-wizard-mode-grid" role="group" aria-label="Sky Chart working mode">
             <button type="button" class="sky-mode-card is-active" data-sky-chart-mode="single" aria-pressed="true"><span class="sky-mode-card-kicker">One sky</span><strong>Build one chart</strong><span>Natal, event, current sky, or manual sky.</span></button>
-            <button type="button" class="sky-mode-card" data-sky-chart-mode="transit" aria-pressed="false"><span class="sky-mode-card-kicker">Transits</span><strong>Base + moving sky</strong><span>Compare a chart with now, a date, or Planetary Hours.</span></button>
+            <button type="button" class="sky-mode-card" data-sky-chart-mode="transit" aria-pressed="false"><span class="sky-mode-card-kicker">Transits</span><strong>Base + moving sky</strong><span>Compare a chart with now, a date, or Planetary Calendar.</span></button>
             <button type="button" class="sky-mode-card" data-sky-chart-mode="synastry" aria-pressed="false"><span class="sky-mode-card-kicker">Synastry</span><strong>Two peer charts</strong><span>For two people or two equal symbolic subjects.</span></button>
             <button type="button" class="sky-mode-card" data-sky-chart-mode="compare" aria-pressed="false"><span class="sky-mode-card-kicker">Compare</span><strong>Two neutral skies</strong><span>Event-to-event or chart-to-chart without relationship language.</span></button>
           </div>
@@ -170,7 +170,7 @@
           </div>
           <div class="sky-wizard-action-grid" aria-label="Sky entry methods">
             <button type="button" class="sky-wizard-action sky-wizard-action-primary" data-open-sky-calc><span>Calculate placements</span><small>Date · time · place · house system</small></button>
-            <button type="button" class="sky-wizard-action" data-use-ph-settings><span>Use Planetary Hours settings</span><small>Bring over current Where and When</small></button>
+            <button type="button" class="sky-wizard-action" data-use-ph-settings><span>Use Planetary Calendar settings</span><small>Bring over current Where and When</small></button>
             <button type="button" class="sky-wizard-action" data-focus-sky-paste><span>Paste placements</span><small>Astro-Seek, saved text, or copied chart rows</small></button>
             <button type="button" class="sky-wizard-action" data-focus-sky-manual><span>Add manually</span><small>One placement at a time</small></button>
           </div>
@@ -276,7 +276,7 @@
             <div class="sky-calc-shared-actions">
               <label class="sky-ph-settings-toggle">
                 <input id="skyCalcUsePlanetaryHours" type="checkbox">
-                Use Planetary Hours settings
+                Use Planetary Calendar settings
               </label>
               <button id="skyCalcSeed" type="button">Use editing sky metadata</button>
               <button id="skyCalcReverseSolve" type="button">Infer date/place from placements</button>
@@ -394,16 +394,17 @@ function copyQuestionCard(card) {
   <script src="vendor/astronomy-engine/astronomy.browser.min.js"></script>
   <script src="relphi-house-systems.js?v=317"></script>
   <script src="sky-chart-wheel-spec-v1.js?v=7"></script>
-  <script src="relphi-placement-vocab-v1.js?v=art-house-groups"></script>
+  <script src="relphi-placement-vocab-v1.js?v=20261231-lot-tracking"></script>
   <script src="relphi-tarot-search-v1.js?v=traditional-order"></script>
-  <script src="relphi-glyph-registry-v1.js?v=30"></script>
-  <script src="relphi-glyph-component-v1.js?v=36"></script>
+  <script src="relphi-glyph-registry-v1.js?v=20261231-lot-tracking"></script>
+  <script src="relphi-glyph-component-v1.js?v=20261231-lot-tracking"></script>
   <script src="sky-chart-house-medallion-v1.js?v=11"></script>
   <script src="sky-chart-harmonic-orb-v1.js"></script>
   <script src="relphi-symbol-catalog-v1.js?v=book-commands-gallery"></script>
   <script src="relphi-chiron-ephemeris-data-v1.js?v=2"></script>
   <script src="relphi-chiron-ephemeris-v1.js?v=7"></script>
-  <script src="sky-chart-extra-points-v3.js?v=shared-reading"></script>
+  <script src="sky-chart-calculations-v1.js?v=20261231-lots"></script>
+  <script src="sky-chart-extra-points-v3.js?v=20261231-lots"></script>
   <script src="relphi-sky-calculation-v1.js?v=shared-reading"></script>
   <script src="tarot-app.js?v=sky-wheel-count-1"></script>
   <script src="relphi-sky-connector-v1.js?v=art-house-groups"></script>

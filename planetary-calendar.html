@@ -2560,8 +2560,8 @@
   </section>
 </main>
 
-<script src="relphi-glyph-registry-v1.js?v=28"></script>
-<script src="relphi-glyph-component-v1.js?v=32"></script>
+<script src="relphi-glyph-registry-v1.js?v=20261231-lot-tracking"></script>
+<script src="relphi-glyph-component-v1.js?v=20261231-lot-tracking"></script>
 <script src="sky-chart-wheel-spec-v1.js?v=6"></script>
 <script src="relphi-house-systems.js"></script>
 <script src="relphi-sky-calculation-v1.js"></script>
@@ -6355,6 +6355,14 @@
   }
 
   function init() {
+    const requestedBody = new URLSearchParams(location.search).get('body');
+    const selectedBody = requestedBody && skyBodies.find(body => body.toLowerCase() === requestedBody.toLowerCase());
+    if (selectedBody) {
+      state.calendarView = 'hour';
+      state.skyBody = selectedBody;
+      state.wandererExpandedBody = selectedBody;
+      if (el.skyQuery) el.skyQuery.value = 'Where is ' + selectedBody + ' right now?';
+    }
     const storedWhereWhenLoaded = loadStoredWhereWhen();
     if (hasWhereWhenHash()) {
       if (storedWhereWhenLoaded && isStaleGreenwichHash()) clearLocationHash();
@@ -6377,12 +6385,13 @@
     bindEvents();
     bindCalendarCopySerializer();
     rebuild();
+    if (selectedBody) requestAnimationFrame(() => el.wandererGrid?.querySelector('[data-sky-body="' + selectedBody + '"]')?.scrollIntoView({block:'center'}));
     setInterval(tickLocalClock, 1000);
   }
 
   init();
 })();
 </script>
-<script src="navloader.js?v=50"></script>
+<script src="navloader.js?v=51"></script>
 </body>
 </html>

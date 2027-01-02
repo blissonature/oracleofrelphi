@@ -159,13 +159,18 @@
       ['A','B'].forEach(slot => {
         const ledger = document.querySelector(`#skyFoundation${slot} .sky-foundation-ledger`);
         if (!ledger) return;
-        let heading = ledger.querySelector(':scope > .sky-foundation-ledger-angle-heading');
+        let heading = ledger.querySelector(':scope > .sky-foundation-ledger-angle-heading[data-placement-section="chart-angles"]');
         const rows = Array.from(ledger.querySelectorAll('.sky-foundation-row'));
         let found = false;
 
         rows.forEach(row => {
           const angle = renderedAngle(row);
-          if (!angle) {if(row.style.order!=='0')row.style.order='0';return;}
+          if (!angle) {
+            const id=row.dataset.canonicalLedgerIdentity,lotIndex=window.RelphiSkyCalculations?.lotIds.indexOf(id)??-1;
+            const hasLots=!!ledger.querySelector('[data-placement-section="hermetic-lots"]');
+            const order=lotIndex>=0&&hasLots?String(1101+lotIndex):'0';
+            if(row.style.order!==order)row.style.order=order;return;
+          }
           found = true;
           const position = ANGLES.findIndex(entry => entry.id === angle.id);
           if(row.style.order!==String(1001 + position)) row.style.order = String(1001 + position);

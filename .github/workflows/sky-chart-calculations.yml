@@ -1,0 +1,51 @@
+name: Sky Chart Compare and Calculate
+on:
+  pull_request:
+    paths:
+      - 'sky-chart-calculations-v1.js'
+      - 'sky-chart-extra-points-v3.js'
+      - 'sky-chart-angle-placements-v1.js'
+      - 'sky-chart-foundation-v2.js'
+      - 'relphi-glyph-registry-v1.js'
+      - 'relphi-glyph-component-v1.js'
+      - 'tests/sky-chart-hermetic-lots.mjs'
+      - 'tests/sky-chart-lots-comparison-performance.mjs'
+      - 'tests/sky-chart-configuration-graph-pruning.mjs'
+      - 'sky-chart-aspect-configurations-v1.js'
+      - 'sky-chart-foundation-interactions-v2.js'
+      - 'sky-chart-vocab-tab-v1.js'
+      - 'sky-chart-intrasky-a-v1.js'
+      - 'sky-chart-relationship-list-layout-v2.js'
+      - 'sky-chart-angle-placement-visibility-v1.js'
+      - 'sky-chart-placement-foreground-v1.js'
+      - 'tests/relphi-glyph-canon-review.mjs'
+      - 'relphi-glyph-canon-v1.css'
+      - 'relphi-glyph-canon-view-v1.js'
+      - 'relphi-placement-vocab-v1.js'
+      - 'glyphs-unified-preview.html'
+      - 'sky-chart-slot-card-controls-v1.js'
+      - 'sky-chart-card-hits-drawer-v3.js'
+      - 'sky-chart-foundation-interactions-v1.css'
+      - 'sky-chart.html'
+      - 'tests/sky-chart-calculations-unit.mjs'
+      - 'tests/sky-chart-comparison-menu.mjs'
+      - '.github/workflows/sky-chart-calculations.yml'
+jobs:
+  calculations:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/sky-chart-calculations-unit.mjs
+      - run: node tests/sky-chart-configuration-graph-pruning.mjs
+      - run: npm install --no-save playwright@1.52.0 luxon@3 suncalc@1.9.0
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 4173 >/tmp/sky-chart-calculations.log 2>&1 &
+          node tests/sky-chart-comparison-menu.mjs
+          node tests/sky-chart-hermetic-lots.mjs
+          node tests/sky-chart-lots-comparison-performance.mjs
+          node tests/relphi-glyph-canon-review.mjs

@@ -371,7 +371,7 @@
 .sky-configuration-result-detail{
   display:grid;
   grid-template-columns:minmax(0,1fr);
-  grid-template-areas:"visual" "constituents" "explanation";
+  grid-template-areas:"visual" "nodes" "constituents" "explanation";
   gap:10px;
   min-width:0;
   align-items:start;
@@ -952,11 +952,11 @@
 
 
 /* Configuration geometry composes with the canonical Focus result. */
-#skyFoundationWheelMount>.sky-foundation-wheel.has-filter-focus [data-layer="configurations"].has-focus-composition .sky-chart-configuration-line{
+#skyFoundationWheelMount>.sky-foundation-wheel.has-filter-focus:not(.has-configuration-result-focus) [data-layer="configurations"].has-focus-composition .sky-chart-configuration-line{
   opacity:.08;
   transition:opacity .07s ease-out;
 }
-#skyFoundationWheelMount>.sky-foundation-wheel.has-filter-focus [data-layer="configurations"].has-focus-composition .sky-chart-configuration-line.is-focus-kept{
+#skyFoundationWheelMount>.sky-foundation-wheel.has-filter-focus:not(.has-configuration-result-focus) [data-layer="configurations"].has-focus-composition .sky-chart-configuration-line.is-focus-kept{
   opacity:1;
 }
 
@@ -993,8 +993,31 @@
 .sky-configuration-sign-identity .sky-configuration-match-glyph{width:100%;min-width:0;height:32px;min-height:32px;justify-items:center;align-items:center}
 .sky-configuration-results-panel[data-configuration-mode="signs"] .sky-configuration-match-participant>.relphi-house-medallion{justify-self:center;align-self:center}
 .sky-configuration-results-panel[data-configuration-mode="signs"] .sky-configuration-match-glyph[hidden],.sky-configuration-sign-name[hidden]{display:none}
-.sky-configuration-sign-name{max-width:100%;font:750 .59rem/1.1 system-ui,sans-serif;text-align:center;white-space:normal;overflow-wrap:anywhere}
+/* A name is an indivisible sign identity. Keep glyph-only rows compact;
+   when Names is enabled, budget a larger equal-width column and wrap whole
+   participants, never the letters within a name. */
+.sky-configuration-results-panel[data-configuration-mode="signs"] .sky-configuration-match-placements:has(.sky-configuration-sign-name:not([hidden])){
+  flex-wrap:wrap;
+}
+.sky-configuration-results-panel[data-configuration-mode="signs"] .sky-configuration-match-row .sky-configuration-match-participant:has(.sky-configuration-sign-name:not([hidden])){
+  flex:0 0 3.75rem;
+  min-width:max-content;
+  max-width:none;
+}
+.sky-configuration-sign-name{max-width:100%;font:750 .59rem/1.1 system-ui,sans-serif;text-align:center;white-space:nowrap;overflow-wrap:normal}
 .sky-configuration-sign-lattice-note{grid-column:1/-1;display:block;padding:0 10px 8px;color:#665e57;font:600 .62rem/1.3 system-ui,sans-serif}
 
 .sky-configuration-constituents:has(>[data-configuration-aspect]){display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%;container:relphi-relationships / inline-size;}
 .sky-configuration-constituents>[data-configuration-aspect]{width:100%;min-width:0;box-sizing:border-box;}
+
+
+/* Candidate selection uses the same canonical placement glyphs as match rows. */
+.sky-configuration-node-selectors{grid-area:nodes;display:grid;gap:.35rem;margin:.5rem 0}
+.sky-configuration-node-selectors[hidden]{display:none}
+.sky-configuration-node-row{display:grid;grid-template-columns:1.2rem 2.25rem minmax(0,1fr) auto;align-items:center;gap:.4rem}
+.sky-configuration-node-letter{font-weight:750;text-align:center}
+.sky-configuration-node-row select{width:100%;min-width:0;font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:.35rem;padding:.3rem}
+.sky-configuration-node-name{min-width:0;overflow-wrap:anywhere}
+.sky-configuration-vertex-host[data-node-label]::after{content:attr(data-node-label);position:absolute;inset:auto auto -11px 50%;transform:translateX(-50%);font:700 11px/1 system-ui;color:#222;background:#fffdf8;border-radius:3px;padding:1px 3px}
+.sky-configuration-vertex-host[role="button"]{pointer-events:auto;cursor:pointer}
+.sky-configuration-vertex-host[role="button"]:focus-visible{outline:2px solid currentColor}

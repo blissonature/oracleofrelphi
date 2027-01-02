@@ -30,7 +30,7 @@
       setValue('skyCalcLongitude', params.get('lon'));
       setValue('skyCalcTimeZone', params.get('tz'));
       setValue('skyCalcLocation', params.get('loc'));
-      setValue('skyCalcName', params.get('name') || 'Planetary Hours date');
+      setValue('skyCalcName', params.get('name') || 'Planetary Calendar date');
       document.getElementById('skyCalcDateTime')?.scrollIntoView({ block: 'center' });
       if (params.get('calc') === '1') setTimeout(function(){ document.getElementById('skyCalcRun')?.click(); }, 250);
     }

@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 const fixture=offset=>{
  const houseCusps=Array.from({length:12},(_,i)=>(168+offset+i*30)%360);
  return {name:offset?'Sky B':'Sky A',houseSystem:'porphyry',
- calcProfile:{instant:'2026-10-20T12:00:00.000Z',dateTime:'2026-10-20T06:00:00',timeZone:'America/Denver',latitude:40.76,longitude:-111.89,houseSystem:'porphyry',houseCusps},
+ calcProfile:{instant:'2026-10-20T12:00:00.000Z',dateTime:'2026-10-20T06:00:00',timeZone:'America/Denver',location:'Salt Lake City, Utah, United States',latitude:40.76,longitude:-111.89,houseSystem:'porphyry',houseCusps},
  houseCusps,placements:{
- Moon:{name:'Moon',longitude:279+offset},Sun:{name:'Sun',longitude:170+offset},
+ Moon:{name:'Moon',longitude:279+offset+(offset?0.75:0)},Sun:{name:'Sun',longitude:170+offset},
  Mercury:{name:'Mercury',longitude:195+offset},Venus:{name:'Venus',longitude:215+offset},
  Mars:{name:'Mars',longitude:118+offset},Jupiter:{name:'Jupiter',longitude:142+offset},
  Saturn:{name:'Saturn',longitude:13+offset},Uranus:{name:'Uranus',longitude:65+offset},
@@ -14,6 +14,35 @@ const fixture=offset=>{
  'Medium Coeli':{name:'Medium Coeli',longitude:258+offset},
  'Imum Coeli':{name:'Imum Coeli',longitude:78+offset}}};
 };
+// Find a real pointer hit inside a sector, rather than using the center of
+// its rectangular SVG bounding box (which can fall in another sector).
+async function hitPoint(page,selector){
+ return page.evaluate(selector=>{
+  const target=document.querySelector(selector),rect=target?.getBoundingClientRect();
+  if(!target||!rect)throw new Error('Missing wheel target '+selector);
+  for(let y=Math.max(2,rect.top+2);y<Math.min(innerHeight-2,rect.bottom);y+=3){
+   for(let x=Math.max(2,rect.left+2);x<Math.min(innerWidth-2,rect.right);x+=3){
+    const hit=document.elementFromPoint(x,y)?.closest('[data-interactive]');
+    if(hit===target)return{x,y};
+   }
+  }
+  throw new Error('No real pointer hit for '+selector);
+ },selector);
+}
+const aMoonSelector='#skyFoundationWheelMount [data-layer="placements"] > g[data-sky="A"][data-placement="moon"]';
+const aMoonLeaders='#skyFoundationWheelMount [data-layer="leaders"] > line[data-sky="A"][data-placement="moon"]';
+async function moonVisual(page,lit,locked){
+ await page.waitForFunction(({selector,leaders,lit,locked})=>{
+  const moon=document.querySelector(selector),lines=[...document.querySelectorAll(leaders)];
+  if(!moon||!lines.length)return false;
+  const opacity=Number(getComputedStyle(moon).opacity),expected=lit?1:0.1;
+  return moon.classList.contains('is-selected')===locked&&
+   moon.classList.contains('is-kept')===lit&&Math.abs(opacity-expected)<0.01&&
+   lines.every(line=>line.classList.contains('is-kept')===lit&&
+    Math.abs(Number(getComputedStyle(line).opacity)-opacity)<0.01&&
+    getComputedStyle(line).visibility==='visible'&&getComputedStyle(line).display!=='none');
+ },{selector:aMoonSelector,leaders:aMoonLeaders,lit,locked},{timeout:8000});
+}
 const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage({viewport:{width:1280,height:880}});
@@ -59,6 +88,7 @@ try{
  await page.waitForTimeout(100);
  assert.equal(await moon.evaluate(node=>node.classList.contains('is-selected')),true,'Relationship panel scroll must preserve Sky B Moon lock');
  const ledger=page.locator('#skyFoundationB .sky-foundation-row[data-interactive="placement"][data-placement="moon"]').first();
+ if(!await ledger.isVisible())await page.locator('#skyFoundationB [data-sky-drawer-tab="placements"]').click();
  await ledger.waitFor({timeout:15000});
  // Clear the existing wheel lock and select Moon B from the side panel.
  await page.evaluate(()=>document.getElementById('skyFoundationRoot').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})));
@@ -82,26 +112,27 @@ try{
  // Exercise the actual helper dialog: one Moon B relationship is just outside HR 2.
  await page.evaluate(()=>window.RelphiHarmonicOrb.setWindow(2));
  await page.waitForTimeout(650);
- const setup=await page.evaluate(()=>{
-   const rows=[...document.querySelectorAll('.sky-foundation-relationship-row[data-relation-index]')];
-   const target=rows.find(row=>(row.dataset.leftSky==='B'&&row.dataset.leftPlacement==='moon')||
-     (row.dataset.rightSky==='B'&&row.dataset.rightPlacement==='moon')||
-     (row.dataset.relationshipMode==='B-B'&&(row.dataset.leftPlacement==='moon'||row.dataset.rightPlacement==='moon')));
-   if(!target)return {error:'No Moon B relationship row',count:rows.length};
-   for(const row of rows)row.classList.add('sky-chart-filter-hidden');
-   target.classList.remove('sky-chart-filter-hidden');
-   target.classList.add('sky-chart-orb-hidden');
-   target.dataset.phaseError='2.5';
-   document.getElementById('skyFoundationRoot').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
-   window.dispatchEvent(new Event('relphi:sky-placement-multiselect-changed'));
-   return {count:rows.length,target:target.dataset.relationIndex};
- });
- assert.ok(!setup.error,JSON.stringify(setup));
+ // A Mars at 118° and B Moon at 296.75° are 1.25° from opposition,
+ // yielding harmonic phase 2.5°. Use the real aspect matrix, not synthetic
+ // row classes, so the authoritative visibility controller owns this fixture.
+ await page.evaluate(()=>document.getElementById('skyFoundationRoot').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})));
+ await page.locator('[data-aspect-filter-toggle]').click();
+ const all=page.locator('#skyChartAspectPopover [data-aspect-matrix-aspect="all"][data-aspect-matrix-scope="all"]');
+ await all.evaluate(input=>{input.checked=false;input.dispatchEvent(new Event('change',{bubbles:true}))});
+ const opposition=page.locator('#skyChartAspectPopover [data-aspect-matrix-row="opposition"] [data-aspect-matrix-scope="A-B"]');
+ await opposition.check();
+ await page.locator('[data-aspect-filter-toggle]').click();
  await page.waitForSelector('#skyFoundationWheelMount [data-sky="B"][data-placement="moon"].is-filter-intermediate',{timeout:10000});
  await moon.click({force:true});
  await page.waitForSelector('.sky-focus-hidden-aspect-popover',{timeout:5000});
  await page.getByRole('button',{name:'Increase to 3°'}).click();
  assert.equal(await page.evaluate(()=>window.RelphiHarmonicOrb.getWindow()),3);
+ await page.waitForTimeout(300);
+ assert.equal(await moon.evaluate(node=>node.classList.contains('is-selected')),true,'The advisory helper must preserve the existing Moon B lock when increasing the window');
+ await page.evaluate(()=>document.getElementById('skyFoundationRoot').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})));
+ await page.locator('[data-aspect-filter-toggle]').click();
+ await page.locator('#skyChartAspectPopover [data-aspect-category="major"] [data-aspect-matrix-scope="all"]').check();
+ await page.locator('[data-aspect-filter-toggle]').click();
  await page.waitForTimeout(300);
  // Snapshot DOM identity, exact row order, and aspect geometry *before* selecting.
  // Temporarily narrowing Relationships must not rebuild data or redraw the wheel.
@@ -183,4 +214,47 @@ try{
  console.log('PASS locked Moon B shows matching Relationships only, clear restores all');
   console.log('PASS helper popup -> Increase to HR 3 -> select Moon B -> leave remains selected');
   console.log('PASS Moon B wheel and side-panel clicks persist, including after Harmonic Window 2→3 transition');
+ // The original user case: lock A Moon, then preview an unrelated sector.
+ // Sector membership, not the old locked glyph, owns brightness. Keep the
+ // lock and list unchanged while both the marker and its leader dim.
+ const aMoon=page.locator(aMoonSelector);
+ await aMoon.click({force:true});
+ await page.mouse.move(10,10);
+ await moonVisual(page,true,true);
+ const moonCount=await page.locator('#skyFoundationRelationshipCount').getAttribute('data-match-count');
+ const sectors=[
+  {selector:'#skyFoundationWheelMount [data-interactive="house"][data-sky="A"][data-house="2"]',lit:false},
+  {selector:'#skyFoundationWheelMount [data-interactive="house"][data-sky="B"][data-house="2"]',lit:false},
+  {selector:'#skyFoundationWheelMount [data-interactive="sign"][data-sign="3"]',lit:false},
+  {selector:'#skyFoundationWheelMount [data-interactive="house"][data-sky="A"][data-house="4"]',lit:true},
+  {selector:'#skyFoundationWheelMount [data-interactive="house"][data-sky="B"][data-house="4"]',lit:true},
+  {selector:'#skyFoundationWheelMount [data-interactive="sign"][data-sign="9"]',lit:true}
+ ];
+ for(const sector of sectors){
+  const point=await hitPoint(page,sector.selector);
+  await page.mouse.move(point.x,point.y);
+  await moonVisual(page,sector.lit,true);
+  assert.equal(await page.locator('#skyFoundationRelationshipCount').getAttribute('data-match-count'),moonCount,'Sector hover cannot replace locked list selection');
+  await page.mouse.move(10,10);
+  await moonVisual(page,true,true);
+ }
+ console.log('PASS A Moon and its leader dim together on unrelated A/B house and sign hover, and restore on exit');
+ const mobile=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+ await mobile.addInitScript(({a,b})=>{
+  localStorage.setItem('relphiSkyChartA',JSON.stringify(a));
+  localStorage.setItem('relphiSkyChartB',JSON.stringify(b));
+  localStorage.setItem('relphiSkyChartLastModeV1','comparison');
+ },{a:fixture(0),b:fixture(17)});
+ await mobile.goto('http://127.0.0.1:4173/sky-chart.html',{waitUntil:'domcontentloaded'});
+ await mobile.waitForSelector('#skyFoundationRoot[aria-busy="false"]',{timeout:30000});
+ await mobile.locator('#skyFoundationWheelMount').scrollIntoViewIfNeeded();
+ await mobile.locator(aMoonSelector).tap({force:true});
+ await moonVisual(mobile,true,true);
+ for(const sector of [sectors[0],sectors[5]]){
+  const point=await hitPoint(mobile,sector.selector);
+  await mobile.touchscreen.tap(point.x,point.y);
+  await moonVisual(mobile,sector.lit,false);
+ }
+ console.log('PASS mobile real taps preserve shared marker/leader brightness across sectors');
+ await mobile.close();
 }finally{await browser.close()}

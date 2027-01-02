@@ -29,18 +29,12 @@
 
   function apply() {
     queued = false;
-    ['A','B'].forEach(slot => {
-      ANGLES.forEach(id => {
-        document.querySelectorAll(
-          `#skyFoundation${slot} .sky-foundation-row[data-placement="${id}"],` +
-          `[data-layer="placements"] [data-sky="${slot}"][data-placement="${id}"],` +
-          `[data-layer="leaders"] [data-sky="${slot}"][data-angle="${id}"]`
-        ).forEach(node => {
-          node.classList.remove('sky-chart-angle-placement-hidden');
-          node.removeAttribute('hidden');
-          node.dataset.chartAngleVisibility = 'structural-always-visible';
-        });
-      });
+    // One scoped selection instead of a document-wide scan for each angle
+    // and sky. Structural visibility does not change with placement focus.
+    document.getElementById('skyFoundationRoot')?.querySelectorAll(ANGLE_SELECTOR).forEach(node=>{
+      if(node.classList.contains('sky-chart-angle-placement-hidden'))node.classList.remove('sky-chart-angle-placement-hidden');
+      if(node.hasAttribute('hidden'))node.removeAttribute('hidden');
+      if(node.dataset.chartAngleVisibility!=='structural-always-visible')node.dataset.chartAngleVisibility='structural-always-visible';
     });
     document.documentElement.dataset.skyAnglePlacementVisibility = 'structural-always-visible';
   }

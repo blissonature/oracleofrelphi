@@ -7,7 +7,7 @@ const signs=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio',
 const placement=(name,longitude)=>{const v=((longitude%360)+360)%360,i=Math.floor(v/30),within=v%30;return{name,longitude:v,sign:signs[i],degree:Math.floor(within),minute:Math.floor((within%1)*60)}};
 const makeSky=(name,raw,asc)=>({
   name,houseSystem:'equal-house',houseCusps:Array.from({length:12},(_,i)=>(asc+i*30)%360),
-  calcProfile:{houseCusps:Array.from({length:12},(_,i)=>(asc+i*30)%360),houseSystem:'equal-house',dateTime:'2026-10-25T10:00',instant:'2026-10-25T16:00:00.000Z',timeZone:'America/Denver',latitude:40.76,longitude:-111.89},
+  calcProfile:{houseCusps:Array.from({length:12},(_,i)=>(asc+i*30)%360),houseSystem:'equal-house',dateTime:'2026-10-25T10:00',instant:'2026-10-25T16:00:00.000Z',timeZone:'America/Denver',location:'Salt Lake City, Utah, United States',latitude:40.76,longitude:-111.89},
   placements:Object.fromEntries(Object.entries(raw).map(([name,long])=>[name,placement(name,long)]))
 });
 const a=makeSky('Sky A',{Sun:195,Moon:118,Mercury:206,Venus:169,Mars:167,Jupiter:307,Saturn:235,Uranus:255,Neptune:271,Pluto:213,Ascendant:168,Midheaven:76},168);
@@ -33,12 +33,14 @@ try{
     },{a,b,ids});
     await page.goto('http://127.0.0.1:4173/sky-chart.html',{waitUntil:'domcontentloaded'});
     await page.waitForSelector('#skyFoundationRoot[aria-busy="false"]',{timeout:30000});
-    await page.waitForSelector('#skyFoundationRelationshipList>.sky-intrasky-b-generated',{timeout:30000});
+    await page.waitForSelector('#skyFoundationRelationshipList>.sky-intrasky-b-generated',{state:'attached',timeout:30000});
+    await page.locator('[data-aspect-filter-toggle]').click();
     for(const scope of ['A-A','A-B']){
       const input=page.locator('[data-aspect-matrix-scope="'+scope+'"][data-aspect-matrix-aspect="all"]').first();
       await input.waitFor({state:'attached',timeout:10000});
       await input.evaluate(el=>{el.checked=false;el.dispatchEvent(new Event('change',{bubbles:true}))});
     }
+    await page.locator('[data-aspect-filter-toggle]').click();
     await page.waitForTimeout(250);
     const debug=await page.evaluate(()=>({bPresent:document.documentElement.dataset.skyBPresent,svg:document.querySelector('#skyFoundationWheelMount>svg.sky-foundation-wheel')?.outerHTML.slice(0,420),scriptLoaded:!!window.__relphiComparisonIntraskyLinesV1,rows:[...document.querySelectorAll('#skyFoundationRelationshipList>.sky-intrasky-b-generated')].slice(0,2).map(x=>({index:x.dataset.relationIndex,left:x.dataset.leftLongitude,right:x.dataset.rightLongitude})),lines:document.querySelectorAll('#skyFoundationWheelMount [data-layer="aspects"]>line').length,allBB:[...document.querySelectorAll('#skyFoundationWheelMount [data-layer="aspects"]>line[data-relationship-mode="B-B"]')].slice(0,4).map(x=>({cls:x.getAttribute('class'),hidden:x.hidden,style:x.getAttribute('style'),parentOpacity:getComputedStyle(x.parentElement).opacity,stroke:getComputedStyle(x).stroke})),ours:document.querySelectorAll('#skyFoundationWheelMount [data-layer="aspects"]>line.sky-comparison-intrasky-aspect').length,samples:[...document.querySelectorAll('#skyFoundationWheelMount [data-layer="aspects"]>line')].slice(-5).map(x=>({class:x.getAttribute('class'),mode:x.dataset.relationshipMode,index:x.dataset.relationIndex})),errors:[...document.querySelectorAll('#skyFoundationRelationshipList>.sky-intrasky-b-generated')].filter(x=>!x.dataset.leftLongitude||!x.dataset.rightLongitude).length}));
     console.log('B_B_DEBUG',width,JSON.stringify(debug));

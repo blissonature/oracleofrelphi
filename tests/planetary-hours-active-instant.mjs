@@ -9,7 +9,7 @@ try {
   await context.route('https://cdn.jsdelivr.net/npm/luxon@3/build/global/luxon.min.js',r=>r.fulfill({path:path.resolve('node_modules/luxon/build/global/luxon.min.js'),contentType:'application/javascript'}));
   await context.route('https://unpkg.com/suncalc@1.9.0/suncalc.js',r=>r.fulfill({path:path.resolve('node_modules/suncalc/suncalc.js'),contentType:'application/javascript'}));
   const page=await context.newPage();
-  await page.goto('http://127.0.0.1:4173/planetaryhours.html#phShare=1&lat=40.7608&lon=-111.8910&tz=America%2FDenver&loc=Salt%20Lake%20City&dt=1983-11-16T12%3A37%3A00.000Z',{waitUntil:'domcontentloaded'});
+  await page.goto('http://127.0.0.1:4173/planetary-calendar.html?view=hour#phShare=1&lat=40.7608&lon=-111.8910&tz=America%2FDenver&loc=Salt%20Lake%20City&dt=1983-11-16T12%3A37%3A00.000Z',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.RelphiPlanetaryHoursMoment?.read()?.instant);
   const clock=page.locator('#phPanelCurrentTime'),slider=page.locator('#heptagramHour');
   const check=async(date,time,expected)=>{

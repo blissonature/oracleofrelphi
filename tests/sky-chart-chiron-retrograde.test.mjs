@@ -15,10 +15,13 @@ const environment={
   }
 };
 environment.window=environment;
+environment.RelphiSkyWorkingStorage=environment.localStorage;
 const ctx=vm.createContext(environment);
 for(const path of [
   'relphi-chiron-ephemeris-data-v1.js',
   'relphi-chiron-ephemeris-v1.js',
+  'sky-chart-wheel-spec-v1.js',
+  'sky-chart-coordinate-precision-v1.js',
   'sky-chart-foundation-v2.js'
 ])vm.runInContext(fs.readFileSync(path,'utf8'),ctx,{filename:path});
 const provider=ctx.RelphiChironEphemeris;
@@ -77,13 +80,13 @@ test('Rx is reachable from every Sky Chart output surface',()=>{
   const compact=fs.readFileSync('sky-chart-relationship-scope-sections-v1.js','utf8');
   const semantic=fs.readFileSync('sky-chart-inline-relationship-copy-v1.js','utf8');
   const imageExport=fs.readFileSync('sky-chart-relationship-export-columns-v1.js','utf8');
-  assert.match(foundation,/recordRetrograde\(record,payload\)\?/);
+  assert.match(foundation,/retrograde:recordRetrograde\(record,payload\)/);
   assert.match(expanded,/RelphiSkyRetrograde\?\.forPlacement/);
   assert.match(compact,/RelphiSkyRetrograde\?\.forPlacement/);
   assert.match(semantic,/RelphiSkyRetrograde\?\.forPlacement/);
   assert.match(imageExport,/RelphiSkyRetrograde\?\.forPlacement/);
   assert.ok(html.includes('relphi-chiron-ephemeris-v1.js?v=7'));
-  assert.ok(/sky-chart-foundation-v2\.js\?v=\d+/.test(html));
-  assert.ok(/sky-chart-relationship-export-columns-v1\.js\?v=\d+/.test(html));
+  assert.ok(/sky-chart-foundation-v2\.js\?v=[\w-]+/.test(html));
+  assert.ok(/sky-chart-relationship-export-columns-v1\.js\?v=[\w-]+/.test(html));
 });
 console.log('Chiron 2026 direct',directDate,'retrograde',retroDate);

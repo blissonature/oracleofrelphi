@@ -118,7 +118,8 @@ function ensureStyles(){
 .sky-card-house-toggle:hover,.sky-card-house-toggle:focus-visible{background:#f8f4ee;outline:none}
 .sky-card-house-toggle[aria-expanded="true"]{border-bottom:1px solid rgba(31,27,24,.09)}
 .sky-card-house-toggle-range{display:flex;align-items:center;gap:.24rem;min-width:0;overflow:visible;color:#5f5750;font:780 .57rem/1.15 system-ui,sans-serif;white-space:nowrap}
-.sky-card-house-toggle-range-text{white-space:nowrap}.sky-card-house-toggle-arrow{opacity:.62;margin:0 .02rem}
+/* Reserve the same degree field for 0°00′ through 29°59′ in every cusp row. */
+.sky-card-house-toggle-range-text{white-space:nowrap;flex:0 0 5.2ch;min-width:0;text-align:right;font-variant-numeric:tabular-nums}.sky-card-house-toggle-arrow{opacity:.62;margin:0 .02rem}
 .sky-card-house-hit-count{display:grid;place-items:center;min-width:25px;height:25px;padding:0 5px;border-radius:999px;background:var(--accent);color:#fff;font:900 .65rem/1 system-ui,sans-serif;box-shadow:0 1px 3px rgba(31,27,24,.14)}
 .sky-card-house-hit-count.is-zero{background:#ebe6df;color:#8b8178;box-shadow:none}
 .sky-card-house-detail{display:grid;gap:.72rem;min-width:0;padding:.68rem .65rem .75rem;background:#fffdfa}
@@ -167,7 +168,7 @@ function makeDecanRow(model,sign){
   const meta=document.createElement('span');meta.className='sky-card-house-decan-meta';if(decan>=0)meta.append(`${decan*10}–${decan*10+10}° `);meta.append(glyphHost(sign.toLowerCase(),'sky-card-house-detail-glyph'),' '+signName);if(decan>=0&&hits>1){const chip=document.createElement('span');chip.className='sky-configuration-count-chip';chip.textContent=`×${hits}`;meta.append(' ',chip)}copy.appendChild(meta);
   if(placements.length){
     const list=document.createElement('div');list.className='sky-card-house-decan-placements';list.setAttribute('aria-label','Placements hitting this decan');
-    for(const p of placements){const item=document.createElement('div');item.className='sky-card-house-decan-placement';item.dataset.houseDecanPlacement=p.canonical;const name=document.createElement('span'),coordinate=document.createElement('span');name.className='sky-card-house-decan-placement-name';name.textContent=p.name;coordinate.className='sky-card-house-decan-placement-coordinate';coordinate.textContent=p.coordinate;item.append(glyphHost(p.canonical),name,coordinate);list.appendChild(item)}
+    for(const p of placements){const item=document.createElement('div');item.className='sky-card-house-decan-placement';item.dataset.houseDecanPlacement=p.canonical;const name=document.createElement('span'),coordinate=document.createElement('span');name.className='sky-card-house-decan-placement-name';name.textContent=p.name;coordinate.className='sky-card-house-decan-placement-coordinate';coordinate.textContent=p.coordinate;item.append(glyphHost(p.glyphId),name,coordinate);list.appendChild(item)}
     copy.appendChild(list);
   }
   if(lord){
@@ -237,7 +238,7 @@ function buildHouseModels(houses){
       const sign=leg.sign,signName=titleCase(sign),ruler=signRuler(index===0?h.sign:sign);
       const decans=h.cards.filter(x=>x.count>0&&SIGNS[x.signIndex].toLowerCase()===sign).map(x=>{
         const lord=faceLord(sign,x.decan);
-        return {decan:x.decan,count:x.count,card:x.card,cardLabel:window.RelphiSkyCardHitsDrawer.displayName(x.card),range:`${x.decan*10}–${x.decan*10+10}°`,faceLord:lord,faceMeaning:PLANET_MEANINGS[lord]||'',placements:x.placements.map(p=>({canonical:p.canonical,name:p.body,coordinate:`${p.degree}°${String(p.minute).padStart(2,'0')}′`}))};
+        return {decan:x.decan,count:x.count,card:x.card,cardLabel:window.RelphiSkyCardHitsDrawer.displayName(x.card),range:`${x.decan*10}–${x.decan*10+10}°`,faceLord:lord,faceMeaning:PLANET_MEANINGS[lord]||'',placements:x.placements.map(p=>({canonical:p.canonical,glyphId:p.item?.glyphId||({ascendant:'asc',descendant:'dsc',midheaven:'mc','imum-coeli':'ic',imumcoeli:'ic','medium-coeli':'mc',mediumcoeli:'mc'}[p.canonical])||p.canonical,name:p.body,coordinate:`${p.degree}°${String(p.minute).padStart(2,'0')}′`}))};
       });
       return {...leg,range:`${formatLongitude(leg.start)} to ${formatLongitude(leg.end)}`,ruler:majorModel(index===0?'House ruler':'Sign ruler',ruler,planetCard(ruler),ruler.toLowerCase(),PLANET_MEANINGS[ruler]||''),signDetail:majorModel('Sign',signName,signCard(sign),sign,SIGN_MEANINGS[signName]||''),decans};
     });

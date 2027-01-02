@@ -18,7 +18,7 @@ Every clipboard-copy action uses the **same one-path, optically centered, mirror
 - The `relphi-copy-icon-convention-v1.js` decorator controls presentation only. Copy operations, serialization, and fallback clipboard handling remain with the owning tool; the decorator does not intercept clicks.
 
 ## Coverage and implementation
-- The shared `navloader.js` loads the global presentation controller on every Relphi page, with direct inclusion on Sky Chart, Tarot/Drawing Board, and Planetary Hours where needed.
+- The shared `navloader.js` loads the global presentation controller on every Relphi page, with direct inclusion on Sky Chart, Tarot/Drawing Board, and Planetary Calendar where needed.
 - Invocation Cards are whole-card clipboard actions with **an existing nested `.copy-icon`**. Decorate that existing nested affordance *only*. Do not also decorate the parent `button.question-card`, even if its tooltip begins with “Copy”; doing both previously created duplicated SVGs and repeated observer churn.
 - Existing buttons are discovered by their Copy action, including dynamic buttons and `data-relphi-clipboard-action` opt-ins. Homepage Invocation Cards receive the **same** icon inside their clickable card without changing the whole-card copy behavior.
 - The Relationships heading reflows based on available **panel** width so Copy and Download remain visible. No toolbar may clip an icon outside its container.

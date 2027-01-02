@@ -135,5 +135,6 @@
 
 
   document.addEventListener('copy', copySectSelection, true);
-  window.RelphiPlanetaryHoursSect = Object.freeze({calculate, labels, serializeCopy:serializeSect});
+  // Both tools consume the same calculation; the legacy name remains an API alias.
+  window.RelphiSect = window.RelphiPlanetaryHoursSect = Object.freeze({calculate, labels, serializeCopy:serializeSect});
 })();
