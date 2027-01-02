@@ -115,6 +115,15 @@ function resultHouseFor(sky,id,item){
 function learnMode(){return window.RelphiSkyStartupMode?.usesSignAspects?.()===true}
 function learnAngleMode(){const startup=window.RelphiSkyStartupMode;return startup?.readMode?.()==='learn'&&startup.readLearnRelationshipMode?.()==='angles'}
 function learnVertex(key){return String(key).startsWith('S:')}
+function configurationExactness(pattern){
+  if(signPattern(pattern)||!Number.isFinite(pattern.maxPhase))return '';
+  const model=window.RelphiHarmonicOrb;
+  if(model.mode==='harmonic')return 'max phase '+pattern.maxPhase.toFixed(2)+'°';
+  // Each edge has its own fundamental order. Convert before taking the maximum.
+  const orbs=pattern.edges.map(edge=>edge.phase/model.byId(edge.aspect).harmonic);
+  const minutes=Math.round(Math.max(...orbs)*60);
+  return 'max orb '+Math.floor(minutes/60)+'°'+String(minutes%60).padStart(2,'0')+'′';
+}
 function signPattern(pattern){return pattern.vertices.every(learnVertex)&&!learnAngleMode()}
 function learnSignRecord(id){if(learnAngleMode()){const record=window.RelphiSkyStartupMode.readLearnAngleRecords().find(item=>item.id===id);return record?{...record,sky:'S',label:placementLabel(id)}:null}const sign=CONFIG_SIGN_NAMES.findIndex(name=>name.toLowerCase()===id);if(sign<0)return null;return {sky:'S',id,value:sign*30+15,sign,house:window.RelphiSkyStartupMode.readLearnHouse(sign*30+15),label:placementLabel(id)};}
 function resultVertexRecord(key){
@@ -179,7 +188,7 @@ function configurationRecord(key){
 }
 function learnInterpretation(pattern){
   const records=pattern.vertices.map(resultVertexRecord).filter(Boolean),first=records[0];
-  if(learnAngleMode()){const phase=Number(pattern.maxPhase);return (pattern.type==='grand-cross'?'The Ascendant–Descendant and m.c.–i.c. axes form two oppositions and four squares.':'The four chart angles form this pattern.')+(Number.isFinite(phase)?' It requires a Harmonic Window of at least '+Number(phase.toFixed(4))+'°.':'')+' '+records.map(r=>r.name+' · '+CONFIG_SIGN_NAMES[r.sign]+' (H'+r.house+')').join(' · ')+'.';}
+  if(learnAngleMode()){const phase=Number(pattern.maxPhase);return (pattern.type==='grand-cross'?'The Ascendant–Descendant and m.c.–i.c. axes form two oppositions and four squares.':'The four chart angles form this pattern.')+(window.RelphiHarmonicOrb.mode!=='harmonic'?' '+configurationExactness(pattern)+'.':Number.isFinite(phase)?' It requires a Harmonic Window of at least '+Number(phase.toFixed(4))+'°.':'')+' '+records.map(r=>r.name+' · '+CONFIG_SIGN_NAMES[r.sign]+' (H'+r.house+')').join(' · ')+'.';}
   const elements=['Fire','Earth','Air','Water'],modalities=['Cardinal','Fixed','Mutable'];
   const principle=pattern.type==='grand-trine'?elements[first.sign%4]+' signs form an elemental triangle.':pattern.type==='grand-cross'?modalities[first.sign%3]+' signs form a square of modality.':pattern.type==='grand-sextile'?(first.sign%2===0?'Fire and Air':'Earth and Water')+' signs share a polarity and form two interlocking grand trines.':CONFIG_INTERPRETATION[pattern.type]||'';
   const apex=pattern.apex?resultVertexRecord(pattern.apex):null;
@@ -351,7 +360,7 @@ function nestedConfigurationMarkup(pattern){
   if(!pattern.nested?.length)return'';
   return'<div class="sky-configuration-nested"><strong>Contained configurations</strong><div class="sky-configuration-nested-list">'+pattern.nested.map(child=>{
     const label=TYPE_MAP.get(child.type)?.label||child.type;
-    const exact=Number.isFinite(child.maxPhase)?child.maxPhase.toFixed(2)+'°':'';
+    const exact=configurationExactness(child);
     return'<span class="sky-configuration-nested-item" data-type="'+child.type+'"><b>'+label+'</b><small>'+exact+'</small></span>';
   }).join('')+'</div></div>';
 }
@@ -512,7 +521,7 @@ function configurationMatchRow(pattern,index){
 
   button.append(placements);
   const bySign=signPattern(pattern);
-  const exactText=!bySign&&Number.isFinite(pattern.maxPhase)?pattern.maxPhase.toFixed(2)+'°':'';
+  const exactText=configurationExactness(pattern);
   if(!bySign){
     const meta=document.createElement('span');
     meta.className='sky-configuration-match-meta';
@@ -581,7 +590,7 @@ function renderSelectedConfiguration(tile,pattern){
   }
   tile.dataset.configurationResult=pattern.key;
   const exact=tile.querySelector(':scope>.sky-configuration-result-summary .sky-configuration-result-exactness');
-  if(exact)exact.textContent=signPattern(pattern)?'':Number.isFinite(pattern.maxPhase)?pattern.maxPhase.toFixed(2)+'°':'';
+  if(exact)exact.textContent=configurationExactness(pattern);
   paintConfigurationMiniGlyphs(visual);
   renderNodeSelectors(tile,pattern);
 }
@@ -665,7 +674,7 @@ function resultGroupTile(group,index){
   const name=document.createElement('strong');name.textContent=type?.label||group.type;
   const meta=document.createElement('span');meta.className='sky-configuration-result-meta';
   const countChip=document.createElement('span');countChip.className='sky-configuration-count-chip';countChip.textContent='×'+group.families.length;
-  const exact=document.createElement('span');exact.className='sky-configuration-result-exactness';exact.textContent=signPattern(pattern)?'':Number.isFinite(pattern.maxPhase)?pattern.maxPhase.toFixed(2)+'°':'';
+  const exact=document.createElement('span');exact.className='sky-configuration-result-exactness';exact.textContent=configurationExactness(pattern);
   meta.append(countChip,exact);top.append(name,meta);
   const rail=document.createElement('span');rail.innerHTML=aspectColorRail(pattern);copy.append(top,rail.firstElementChild);
   button.append(thumb,copy);
@@ -721,12 +730,12 @@ function configurationVertexText(key){
 function serializeConfigurationPattern(pattern){
   const type=TYPE_MAP.get(pattern.type)?.label||pattern.type;
   const scope=patternScopeLabel(pattern);
-  const exact=!signPattern(pattern)&&Number.isFinite(pattern.maxPhase)?' · max phase '+pattern.maxPhase.toFixed(2)+'°':'';
+  const exact=configurationExactness(pattern);
   const vertices=pattern.vertices.map(configurationVertexText).join(' · ');
   const recipe=CONFIG_STRUCTURE[pattern.type]||'compound aspect pattern';
   const interpretation=interpretationText(pattern);
-  const nested=pattern.nested?.length?'\nContained: '+pattern.nested.map(child=>(TYPE_MAP.get(child.type)?.label||child.type)+(Number.isFinite(child.maxPhase)?' '+child.maxPhase.toFixed(2)+'°':'')).join(' · '):'';
-  return type+' · '+scope+exact+'\nStructure: '+recipe+'\n'+vertices+'\nInterpretation: '+interpretation+nested;
+  const nested=pattern.nested?.length?'\nContained: '+pattern.nested.map(child=>(TYPE_MAP.get(child.type)?.label||child.type)+(configurationExactness(child)?' · '+configurationExactness(child):'')).join(' · '):'';
+  return type+' · '+scope+(exact?' · '+exact:'')+'\nStructure: '+recipe+'\n'+vertices+'\nInterpretation: '+interpretation+nested;
 }
 function visibleConfigurationRepresentatives(){
   const active=openConfigurationTile?.__configurationSelectedPattern;
