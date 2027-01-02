@@ -18,6 +18,10 @@ try{
   const explore=page.locator('#calendarExploreView');
   await explore.waitFor();
   assert.equal(await explore.locator('[data-explore]').count(),17);
+  assert.equal(await explore.locator('.calendar-explore-art > svg').count(),17,'Every exploration has artwork');
+  await page.waitForFunction(()=>[...document.querySelectorAll('#calendarExploreView [data-relphi-inline-glyph]')].every(svg=>svg.childElementCount>0),null,{timeout:30000});
+  assert.equal(await explore.locator('.calendar-explore-art[data-art="return"] [data-relphi-inline-glyph]').count(),8,'All returns use canonical glyphs');
+  assert.ok(await explore.locator('.calendar-explore-art').evaluateAll(arts=>arts.every(el=>el.getBoundingClientRect().height>0&&el.scrollWidth<=el.clientWidth+1)),'Artwork fits the cards');
   const card=explore.locator('[data-explore]').first();
   const cardStyle=await card.evaluate(el=>{const s=getComputedStyle(el);const panel=getComputedStyle(el.closest('.relphi-panel'));return [s.borderTopWidth,s.borderTopColor,panel.borderTopColor,s.borderTopLeftRadius]});
   assert.deepEqual(cardStyle,['1px',cardStyle[2],cardStyle[2],'12px'],'Explore tiles use canonical Relphi card outlines');

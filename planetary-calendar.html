@@ -2121,10 +2121,21 @@
 #calendarEventsView :is(fieldset,label,.relphi-stack,.relphi-drawer__body,select,input) {min-width:0;max-width:100%}
 #calendarEventsView [hidden]{display:none}
 .calendar-explore-group + .calendar-explore-group{margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--relphi-board-line)}
-.calendar-explore-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:var(--relphi-space-3)}
-.calendar-explore-card.relphi-button{display:grid;grid-template-columns:minmax(0,1fr);text-align:left;align-items:center;gap:.35rem .6rem;white-space:normal;min-height:5rem;padding:.85rem;line-height:1.4}
-.calendar-explore-card strong{grid-column:1;font-size:1.05rem;color:var(--relphi-board-ink,#111)}
-.calendar-explore-card span:first-of-type{grid-column:1;font-size:.84rem;font-weight:400;color:var(--relphi-board-muted)}
+.calendar-explore-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--relphi-space-4);margin-top:var(--relphi-space-4)}
+.calendar-explore-card.relphi-button{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr;text-align:left;align-items:start;gap:.35rem;white-space:normal;padding:0 .85rem .85rem;line-height:1.4;min-width:0}
+.calendar-explore-card strong{grid-column:1;font-size:1.05rem;color:var(--relphi-board-ink)}
+.calendar-explore-card .calendar-explore-description{grid-column:1;font-size:.84rem;font-weight:400;color:var(--relphi-board-muted);overflow-wrap:anywhere}
+.calendar-explore-art{--calendar-art-wash:#f6ebd8;--calendar-art-accent:#a6874c;grid-column:1;display:grid;place-items:center;margin:0 -.85rem .35rem;height:6rem;border-radius:11px 11px 0 0;overflow:hidden;background:radial-gradient(ellipse at center,#ffffffb8,transparent 80%),var(--calendar-art-wash);border-bottom:1px solid #4324010d}
+.calendar-explore-art>svg{display:block;width:min(100%,13rem);height:100%;overflow:visible}
+.calendar-explore-art[data-art=rare],.calendar-explore-art[data-art=transit]{--calendar-art-wash:#edeaf5;--calendar-art-accent:#75649d}
+.calendar-explore-art[data-art=ingress],.calendar-explore-art[data-art=conjunction]{--calendar-art-wash:#f8e6de;--calendar-art-accent:#a85442}
+.calendar-explore-art[data-art=station]{--calendar-art-wash:#e0efec;--calendar-art-accent:#277390}
+.calendar-explore-art[data-art=lunation],.calendar-explore-art[data-art=eclipse],.calendar-explore-art[data-art=eclipse-contact]{--calendar-art-wash:#e9eaf4;--calendar-art-accent:#58628a}
+.calendar-explore-art[data-art=return]{--calendar-art-wash:color-mix(in srgb,var(--calendar-art-accent) 16%,#fffaf5)}
+.calendar-explore-art .explore-orbit{fill:none;stroke:var(--calendar-art-accent);stroke-width:1.35;stroke-opacity:.55}
+.calendar-explore-art .explore-trace{fill:none;stroke:var(--calendar-art-accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:700px){.calendar-explore-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}.calendar-explore-card.relphi-button{padding:0 .55rem .65rem}.calendar-explore-card strong{font-size:.9rem}.calendar-explore-card .calendar-explore-description{font-size:.8rem}.calendar-explore-art{margin:0 -.55rem .2rem;height:5.25rem}}
+@media(max-width:345px){.calendar-explore-grid{grid-template-columns:minmax(0,1fr)}}
 .ph-calendar-view-toggle{flex-wrap:wrap;max-width:100%}
 .event-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));align-items:end;gap:var(--relphi-space-4);margin-block:var(--relphi-space-3)}
 #celestialQueryForm {grid-template-columns:minmax(0,1fr) auto auto}
@@ -2476,27 +2487,27 @@
   <section id="calendarExploreView" class="relphi-ui relphi-panel" hidden aria-label="Explore Planetary Calendar">
     <div class="calendar-explore-group"><h2 class="relphi-heading">Explore the sky</h2>
       <div class="calendar-explore-grid">
-        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="hour"><strong>Planetary hours</strong><span>Follow the living heptagram and the rhythm of your day.</span></button>
-        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="rare"><strong>Rare celestial events</strong><span>Find exact aspects separated by years or decades.</span></button>
-        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="conjunction"><strong>Planetary conjunctions</strong><span>Find moments when wanderers share a longitude.</span></button>
-        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="ingress"><strong>Sign ingresses</strong><span>Follow a planet as it changes zodiac signs.</span></button>
-        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="station"><strong>Retrograde cycles</strong><span>Find direct and retrograde stations.</span></button>
-        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="lunation"><strong>Lunations</strong><span>Find new, full and quarter Moons.</span></button>
-        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="eclipse"><strong>Eclipses</strong><span>Find solar and lunar eclipse peaks.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="hour"><span class="calendar-explore-art" aria-hidden="true"></span><strong>Planetary hours</strong><span class="calendar-explore-description">Follow the living heptagram and the rhythm of your day.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="rare"><span class="calendar-explore-art" aria-hidden="true"></span><strong>Rare celestial events</strong><span class="calendar-explore-description">Find exact aspects separated by years or decades.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="conjunction"><span class="calendar-explore-art" aria-hidden="true"></span><strong>Planetary conjunctions</strong><span class="calendar-explore-description">Find moments when wanderers share a longitude.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="ingress"><span class="calendar-explore-art" aria-hidden="true"></span><strong>Sign ingresses</strong><span class="calendar-explore-description">Follow a planet as it changes zodiac signs.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="station"><span class="calendar-explore-art" aria-hidden="true"></span><strong>Retrograde cycles</strong><span class="calendar-explore-description">Find direct and retrograde stations.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="lunation"><span class="calendar-explore-art" aria-hidden="true"></span><strong>Lunations</strong><span class="calendar-explore-description">Find new, full and quarter Moons.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="eclipse"><span class="calendar-explore-art" aria-hidden="true"></span><strong>Eclipses</strong><span class="calendar-explore-description">Find solar and lunar eclipse peaks.</span></button>
       </div>
     </div>
     <div class="calendar-explore-group"><h2 class="relphi-heading">Explore a connected sky</h2><p>Use Sky Connector to choose any saved sky as your reference.</p>
       <div class="calendar-explore-grid">
-        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="return" data-body="Saturn"><strong>Saturn Return</strong><span>Major cycles of responsibility and maturation.</span></button>
-        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="return" data-body="Jupiter"><strong>Jupiter Return</strong><span>Cycles of growth and expansion.</span></button>
-        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="return" data-body="Sun"><strong>Solar Return</strong><span>The beginning of a new solar year.</span></button>
-        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="return" data-body="Moon"><strong>Lunar Return</strong><span>The recurring rhythm of the Moon.</span></button>
-        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="return" data-body="North Node"><strong>Nodal Return</strong><span>Explore the mean nodal cycle.</span></button>
-        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="return" data-body="Venus"><strong>Venus Return</strong><span>Explore recurring Venus returns.</span></button>
-        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="return" data-body="Mars"><strong>Mars Return</strong><span>Explore recurring Mars returns.</span></button>
-        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="return" data-body="Mercury"><strong>Mercury Return</strong><span>Explore recurring Mercury returns.</span></button>
-        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="transit"><strong>Transit activations</strong><span>Find exact aspects to a placement in your reference sky.</span></button>
-        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="eclipse-contact"><strong>Eclipse contacts</strong><span>Find eclipses near a reference placement.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="return" data-body="Saturn"><span class="calendar-explore-art" aria-hidden="true"></span><strong>Saturn Return</strong><span class="calendar-explore-description">Major cycles of responsibility and maturation.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="return" data-body="Jupiter"><span class="calendar-explore-art" aria-hidden="true"></span><strong>Jupiter Return</strong><span class="calendar-explore-description">Cycles of growth and expansion.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="return" data-body="Sun"><span class="calendar-explore-art" aria-hidden="true"></span><strong>Solar Return</strong><span class="calendar-explore-description">The beginning of a new solar year.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="return" data-body="Moon"><span class="calendar-explore-art" aria-hidden="true"></span><strong>Lunar Return</strong><span class="calendar-explore-description">The recurring rhythm of the Moon.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="return" data-body="North Node"><span class="calendar-explore-art" aria-hidden="true"></span><strong>Nodal Return</strong><span class="calendar-explore-description">Explore the mean nodal cycle.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="return" data-body="Venus"><span class="calendar-explore-art" aria-hidden="true"></span><strong>Venus Return</strong><span class="calendar-explore-description">Explore recurring Venus returns.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="return" data-body="Mars"><span class="calendar-explore-art" aria-hidden="true"></span><strong>Mars Return</strong><span class="calendar-explore-description">Explore recurring Mars returns.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="return" data-body="Mercury"><span class="calendar-explore-art" aria-hidden="true"></span><strong>Mercury Return</strong><span class="calendar-explore-description">Explore recurring Mercury returns.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="transit"><span class="calendar-explore-art" aria-hidden="true"></span><strong>Transit activations</strong><span class="calendar-explore-description">Find exact aspects to a placement in your reference sky.</span></button>
+        <button type="button" class="relphi-button relphi-card calendar-explore-card" data-explore="eclipse-contact"><span class="calendar-explore-art" aria-hidden="true"></span><strong>Eclipse contacts</strong><span class="calendar-explore-description">Find eclipses near a reference placement.</span></button>
       </div>
     </div>
   </section>
@@ -6251,6 +6262,62 @@
     window.addEventListener('resize', rebuild);
   }
 
+  // The landing tiles use Relphi's own glyph renderer; the surrounding diagrams
+  // illustrate the exploration without describing a particular calculated sky.
+  function renderCalendarExploreArt() {
+    const component = window.RelphiGlyphComponent;
+    const wheel = window.RelphiSkyWheelSpec;
+    if (!component) return;
+    const glyph=(id,x,y,size=36)=>'<g transform="translate('+x+' '+y+')">'+component.inlineMarkup(id,size).replace('<svg ','<svg x="'+(-size/2)+'" y="'+(-size/2)+'" ')+'</g>';
+    const orbit=(x,y,r,extra='')=>'<circle class="explore-orbit" cx="'+x+'" cy="'+y+'" r="'+r+'" '+extra+'/>';
+    const trace=d=>'<path class="explore-trace" d="'+d+'"/>';
+    const dot=(x,y,fill,r=3)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'"/>';
+    const accent='var(--calendar-art-accent)';
+    const returnArt=key=>orbit(90,42,34)+orbit(90,42,28,'stroke-dasharray="2 4"')+
+      trace('M 90 8 A 34 34 0 0 1 124 42 M 118 36 L 124 43 L 129 35')+
+      dot(90,8,accent,3.5)+glyph(key,90,42,40);
+    const moonArt=(x,phase)=>{
+      const r=14,y=42,dark='#58628a',light='#fffaf0';
+      const base='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+dark+'" stroke="'+dark+'" stroke-width=".7"/>';
+      if (phase===0) return base;
+      if (phase===1) return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+light+'" stroke="'+dark+'" stroke-width=".8"/>';
+      const half='M '+x+' '+(y-r)+' A '+r+' '+r+' 0 0 '+(phase>0?'1':'0')+' '+x+' '+(y+r)+' L '+x+' '+(y-r)+' Z';
+      return base+'<path d="'+half+'" fill="'+light+'"/>';
+    };
+    const eclipseArt=(x,y,r)=>'<g transform="translate('+x+' '+y+')">'+Array.from({length:12},(_,i)=>{
+      const a=i*Math.PI/6;return '<line x1="'+((r+5)*Math.cos(a))+'" y1="'+((r+5)*Math.sin(a))+'" x2="'+((r+9)*Math.cos(a))+'" y2="'+((r+9)*Math.sin(a))+'" stroke="#d08a00" stroke-width="1.4" stroke-linecap="round"/>';
+    }).join('')+'<circle r="'+(r+2)+'" fill="#e9b64e"/><circle cx="-2" cy="-1" r="'+r+'" fill="#37435f"/></g>';
+    const heptagram=()=>{
+      const keys=planetaryTime.ORDER, week=planetaryTime.WEEK.slice(0,-1);
+      const pts=Object.fromEntries(keys.map((key,i)=>{const a=-Math.PI/2+i*Math.PI*2/7;return [key,[90+32*Math.cos(a),42+32*Math.sin(a)]]}));
+      return orbit(90,42,32)+
+        '<polygon points="'+week.map(key=>pts[key].join(',')).join(' ')+'" fill="none" stroke="#b57850" stroke-width="1.2" stroke-linejoin="round"/>'+
+        '<polygon points="'+keys.map(key=>pts[key].join(',')).join(' ')+'" fill="none" stroke="#8c7a42" stroke-opacity=".45" stroke-width=".9"/>'+
+        keys.map(key=>dot(...pts[key],planetaryTime.COLORS[key],4.5)).join('');
+    };
+    const scenes={
+      hour:heptagram,
+      rare:()=>orbit(90,42,33)+trace('M 62 26 L 104 12 L 115 63 Z')+dot(62,26,'#41752f',3)+dot(104,12,'#b23b79',3)+dot(115,63,'#277390',3)+glyph('quintile',90,42,23),
+      conjunction:()=>orbit(90,42,31,'stroke-dasharray="2 4"')+trace('M 30 56 Q 65 56 89 18 M 150 56 Q 115 56 91 18')+dot(90,18,accent,4)+glyph('venus',40,29,30)+glyph('mars',140,29,30)+glyph('conjunction',90,53,28),
+      ingress:()=>trace('M 29 52 Q 90 -2 151 52 M 141 45 L 151 52 L 141 55')+'<line x1="90" y1="12" x2="90" y2="72" stroke="'+accent+'" stroke-dasharray="3 3" stroke-opacity=".55"/>'+glyph('aries',55,43,36)+glyph('taurus',125,43,36)+dot(90,25,accent,3.5),
+      station:()=>trace('M 23 61 C 48 16 137 10 128 42 C 122 65 70 62 81 37 C 90 18 131 41 157 20 M 147 19 L 157 20 L 152 28')+glyph('mercury',47,43,28)+glyph('retrograde',132,63,27)+dot(128,42,accent,3),
+      lunation:()=>moonArt(24,0)+moonArt(68,.5)+moonArt(112,1)+moonArt(156,-.5),
+      eclipse:()=>orbit(90,42,34,'stroke-dasharray="2 4"')+eclipseArt(90,42,22),
+      transit:()=>orbit(90,42,34)+orbit(90,42,24)+trace('M 60 26 L 110 55 L 108 13')+dot(60,26,'#b23b79',4)+dot(110,55,'#41752f',4)+dot(108,13,'#c9211e',4)+glyph('trine',90,42,23),
+      'eclipse-contact':()=>orbit(90,42,35)+orbit(90,42,25,'stroke-dasharray="2 4"')+trace('M 55 42 H 125')+eclipseArt(63,42,13)+dot(125,42,'#c9211e',5)+glyph('opposition',104,21,21)
+    };
+    document.querySelectorAll('#calendarExploreView [data-explore]').forEach(card=>{
+      const kind=card.dataset.explore, art=card.querySelector('.calendar-explore-art');
+      if(!art)return;
+      art.dataset.art=kind;
+      const key=(card.dataset.body||'').toLowerCase().replaceAll(' ','-');
+      if(kind==='return')art.style.setProperty('--calendar-art-accent',wheel?.PLANET_COLORS[key]||planetaryTime.COLORS[key]||'#a6874c');
+      const diagram=kind==='return'?returnArt(key):scenes[kind]?.();
+      if(diagram)art.innerHTML='<svg viewBox="0 0 180 84" aria-hidden="true" focusable="false">'+diagram+'</svg>';
+    });
+    component.hydrateInline(document.getElementById('calendarExploreView'));
+  }
+
   function init() {
     const storedWhereWhenLoaded = loadStoredWhereWhen();
     if (hasWhereWhenHash()) {
@@ -6269,6 +6336,7 @@
     el.timePick.value = timeInputValueFor(now, state.tz);
 
     populateCalendarAlertBuilder();
+    renderCalendarExploreArt();
     syncExplorationFields();
     bindEvents();
     bindCalendarCopySerializer();
