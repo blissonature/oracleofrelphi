@@ -10,10 +10,6 @@
   let queued=false,wheelIndexes=null,wheelState=null,installQueued=false,filterObserver=null,lastApplied=null;
   const model=()=>window.RelphiHarmonicOrb;
 
-  function initialWindow(){
-    return model()?.getWindow?.()??model()?.defaultWindow??7;
-  }
-
   function phaseFromRow(row){
     const explicit=row.dataset.phaseError==null||row.dataset.phaseError===''?NaN:Number(row.dataset.phaseError);
     if(Number.isFinite(explicit))return explicit;
@@ -84,7 +80,7 @@
     const visibleIndexes=new Set(),lineVisibleKeys=new Set(),rows=[...document.querySelectorAll('.sky-foundation-relationship-row[data-relation-index]')],identity=relationshipKey,rowsByIndex=new Map(rows.map(row=>[identity(row),row]));
     let hiddenByHarmonicWindow=0;
     rows.forEach(row=>{
-      const phase=phaseFromRow(row),hiddenByOrb=row.dataset.bySignOnly==='true'||!Number.isFinite(phase)||phase>limit,hiddenByWheel=wheelIndexes&&!wheelIndexes.has(String(row.dataset.relationIndex));
+      const limit=model().phaseLimit(row),phase=phaseFromRow(row),hiddenByOrb=row.dataset.bySignOnly==='true'||!Number.isFinite(phase)||phase>limit+1e-7,hiddenByWheel=wheelIndexes&&!wheelIndexes.has(String(row.dataset.relationIndex));
       const hiddenByOther=row.classList.contains('sky-chart-filter-hidden')||row.classList.contains('sky-chart-multiselect-hidden')||row.classList.contains('sky-chart-house-multiselect-hidden')||row.classList.contains('sky-chart-sign-filter-hidden')||row.classList.contains('sky-foundation-single-sky-cross-hidden');
       const aspectHidden=row.classList.contains('sky-chart-aspect-multiselect-hidden');
       if(hiddenByOrb&&!hiddenByWheel&&!hiddenByOther&&!aspectHidden)hiddenByHarmonicWindow+=1;
@@ -124,7 +120,7 @@
           'sky-chart-aspect-multiselect-hidden','sky-chart-sign-filter-hidden','sky-foundation-single-sky-cross-hidden']
           .some(name=>line.classList.contains(name)) &&
         (line.dataset.bySignOnly!=='true'&&Number.isFinite(Number(line.dataset.phaseError))&&
-          Number(line.dataset.phaseError)<=limit);
+          Number(line.dataset.phaseError)<=model().phaseLimit(line)+1e-7);
       setSvgVisibility(line,eligible);
       const row=index?rowsByIndex.get(key):null;
       if(row){line.dataset.harmonicWindow=row.dataset.harmonicWindow||'';line.dataset.harmonicCoherence=row.dataset.harmonicCoherence||''}
@@ -156,30 +152,16 @@
     }
     document.documentElement.dataset.skyHarmonicWindow=String(limit);
 
-    if(lastApplied!==limit){
-      lastApplied=limit;
+    const signature=limit+':'+model().revision;
+    if(lastApplied!==signature){
+      const launch=document.querySelector('.tolerance-launch');
+      if(launch)launch.textContent=model().description();
+      lastApplied=signature;
       window.dispatchEvent(new CustomEvent('relphi:sky-harmonic-window-visibility-changed',{detail:{harmonicWindow:limit,visible:visibleIndexes.size,total:rows.length}}));
     }
   }
 
   function schedule(){if(queued)return;queued=true;requestAnimationFrame(apply)}
-
-  function normalizeOnCommit(input){
-    const max=model()?.maxWindow??12,raw=input.value.trim().replace(',','.'),value=Number(raw);
-    if(!Number.isFinite(value))return;
-    input.value=String(Math.max(0,Math.min(max,value)));
-  }
-  function driveFromInput(input,commit=false){
-    if(commit)normalizeOnCommit(input);
-    const max=model()?.maxWindow??12,raw=input.value.trim().replace(',','.'),value=Number(raw);
-    const valid=raw!==''&&Number.isFinite(value)&&value>=0&&value<=max;
-    input.setCustomValidity(valid?'':`Enter a harmonic phase window from 0 to ${max} degrees.`);
-    input.setAttribute('aria-invalid',valid?'false':'true');
-    if(!valid)return;
-    input.setAttribute('aria-valuenow',String(value));
-    model()?.setWindow?.(value,input);
-    schedule();
-  }
 
   function install(){
     const slot=document.querySelector('#skyFoundationFocus .sky-focus-heading-controls');
@@ -193,27 +175,19 @@
       if(field.parentElement!==slot||(anchor&&field.nextElementSibling!==anchor))slot.insertBefore(field,anchor);
       return true;
     }
-    field=document.createElement('div');field.className='sky-orb-number-field';field.dataset.orbField='true';field.hidden=learn;
-    const caption=document.createElement('label');caption.textContent='Harmonic Window';caption.htmlFor='skyHarmonicWindowInput';
-    const input=document.createElement('input'),m=model();
-    input.id='skyHarmonicWindowInput';input.type='text';input.inputMode='decimal';input.autocomplete='off';input.value=String(initialWindow());
-    input.dataset.harmonicWindowInput='true';input.dataset.orbMode='harmonic-phase';
-    input.setAttribute('role','spinbutton');input.setAttribute('aria-valuemin','0');input.setAttribute('aria-valuemax',String(m?.maxWindow??12));input.setAttribute('aria-valuenow',input.value);
-    input.setAttribute('aria-label',`Master harmonic phase window in degrees, maximum ${m?.maxWindow??12}`);
-    const stepper=document.createElement('span');stepper.className='sky-harmonic-stepper';
-    const stepButton=(direction,label)=>{
-      const button=document.createElement('button');button.type='button';button.className='sky-harmonic-step-button';
-      button.setAttribute('aria-label',label);button.title=label;
-      button.innerHTML='<svg viewBox="0 0 8 6" aria-hidden="true" focusable="false"><path d="'+(direction>0?'M0 5 4 0 8 5Z':'M0 1 8 1 4 6Z')+'" fill="currentColor"/></svg>';
-      button.addEventListener('click',()=>model()?.stepWindow?.(input,direction));
-      return button;
-    };
-    stepper.append(input,stepButton(1,'Increase Harmonic Window'),stepButton(-1,'Decrease Harmonic Window'));
-    field.append(caption,stepper);
+    field=document.createElement('div');
+    field.dataset.orbField='true';
+    const launch=document.createElement('button'),panel=document.createElement('dialog');
+    launch.type='button';launch.className='tolerance-launch';
+    launch.textContent=model().description();
+    panel.className='tolerance-panel';
+    panel.setAttribute('aria-label','Live aspect tolerance');
+    panel.innerHTML='<button type="button">Done</button> Changes apply live<div></div>';
+    panel.querySelector('button').onclick=()=>panel.close();
+    field.append(launch,panel);
+    const editor=model().mount(panel.querySelector('div'));
+    launch.onclick=()=>{editor.refresh();panel.showModal()};
     slot.insertBefore(field,anchor);
-    input.addEventListener('input',()=>driveFromInput(input,false));
-    input.addEventListener('change',()=>driveFromInput(input,true));
-    input.addEventListener('blur',()=>driveFromInput(input,true));
     schedule();return true;
   }
 

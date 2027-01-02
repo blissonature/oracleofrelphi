@@ -791,7 +791,7 @@ function bindConfigurationActions(panel){
 // widened. Do not enable Inevitable or relax the configuration selection.
 function configurationRevealPlan(){
   const model=window.RelphiHarmonicOrb,current=harmonicWindow(),max=model.maxWindow;
-  if((learnMode()&&!learnAngleMode())||!configurationFocusActive()||current>=max)return {current,count:0,next:null};
+  if((learnMode()&&!learnAngleMode())||!configurationFocusActive()||model.mode!=="harmonic"||current>=max)return {current,count:0,next:null};
   if(ceilingPatterns===null)ceilingPatterns=detect(undefined,max).patterns;
   const remaining=selectedPatternsForVisibility(ceilingPatterns).filter(pattern=>pattern.maxPhase>current+1e-8&&pattern.maxPhase<=max+1e-8);
   return {current,count:remaining.length,next:model.nextRevealWindow(remaining.map(pattern=>pattern.maxPhase),current,max)};
@@ -874,7 +874,7 @@ function nodeKey(sky,placement){return`${String(sky||'').toUpperCase()}:${String
 function edgeKey(a,b){return a<b?a+'|'+b:b+'|'+a}
 function patternKey(type,vertices){return`${type}:${vertices.slice().sort().join('|')}`}
 function phaseError(row){const rawPhase=row.dataset.phaseError;if(rawPhase!=null&&rawPhase!==''&&Number.isFinite(Number(rawPhase)))return Math.abs(Number(rawPhase));const rawOrb=row.dataset.sourceOrb??row.dataset.orb;const orb=rawOrb==null||rawOrb===''?NaN:Number(rawOrb),harmonic=Number(row.dataset.harmonicOrder)||1;return Number.isFinite(orb)?Math.abs(orb)*harmonic:Number.POSITIVE_INFINITY}
-function eligibleRow(row,windowValue,includeInevitable){if(!window.RelphiSkyAspectEligibility.allows(row,includeInevitable))return false;if(!activeMode(relationshipMode(row)))return false;if(row.classList.contains('sky-foundation-single-sky-cross-hidden'))return false;return phaseError(row)<=windowValue+1e-9}
+function eligibleRow(row,windowValue,includeInevitable){if(!window.RelphiSkyAspectEligibility.allows(row,includeInevitable))return false;if(!activeMode(relationshipMode(row)))return false;if(row.classList.contains('sky-foundation-single-sky-cross-hidden'))return false;return phaseError(row)<=window.RelphiHarmonicOrb.phaseLimit(row,windowValue)+1e-7}
 function endpoint(row,side){const prefix=side==='left'?'left':'right';return{key:nodeKey(row.dataset[`${prefix}Sky`],row.dataset[`${prefix}Placement`]),sky:String(row.dataset[`${prefix}Sky`]||'').toUpperCase(),placement:String(row.dataset[`${prefix}Placement`]||''),sign:Number(row.dataset[`${prefix}Sign`]),house:Number(row.dataset[`${prefix}House`])}}
 function collectLearnGraph(limit){
   const nodes=new Map(),edges=new Map();
@@ -884,7 +884,7 @@ function collectLearnGraph(limit){
   // Use the existing relationship rows and the canonical phase window, never a separate pattern approximation.
   for(const row of document.querySelectorAll('#skyFoundationRelationshipList>.sky-foundation-relationship-row[data-learn-relationship="true"]')){
     const left='S:'+row.dataset.leftPlacement,right='S:'+row.dataset.rightPlacement,aspect=row.dataset.aspect,phase=angular?phaseError(row):0;
-    if(!nodes.has(left)||!nodes.has(right)||left===right||!aspect||(angular&&phase>windowValue+1e-9))continue;
+    if(!nodes.has(left)||!nodes.has(right)||left===right||!aspect||(angular&&phase>window.RelphiHarmonicOrb.phaseLimit(row,windowValue)+1e-7))continue;
     const key=edgeKey(left,right),byAspect=edges.get(key)||new Map();byAspect.set(aspect,{row,aspect,phase,left,right});edges.set(key,byAspect);
   }
   return {windowValue,nodes,edges};

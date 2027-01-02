@@ -191,7 +191,7 @@ function relations(list){
   for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
     const left=list[i],right=list[j],distance=separation(left.value,right.value);
     for(const aspect of aspects){
-      const metrics=model?.metrics?.(distance,aspect,windowValue);if(!metrics?.active)continue;
+      const metrics=model?.metrics?.(distance,aspect,windowValue,left,right);if(!metrics?.active)continue;
       if(aspect.id==='opposition'&&AXIS_PAIRS.has(left.id+'|'+right.id))continue;
       result.push({left,right,aspect,metrics});
     }

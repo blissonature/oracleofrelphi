@@ -118,7 +118,7 @@ function readLearnAngleRelationships(){
   const points=readLearnAngleRecords(),relations=[];
   for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++){
     const left=points[i],right={...points[j],sky:'B'},difference=Math.abs(left.value-right.value),distance=Math.min(difference,360-difference);
-    for(const aspect of model.aspects){const relation=model.relation(left,right,aspect,distance,model.maxWindow);if(relation)relations.push({...relation,learn:true,bySignOnly:false})}
+    for(const aspect of model.aspects){const relation=model.candidate(left,right,aspect,distance,model.maxWindow);if(relation)relations.push({...relation,learn:true,bySignOnly:false})}
   }
   return relations;
 }

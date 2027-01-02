@@ -138,9 +138,9 @@ function updateCount(rows){
     if(!empty.hidden){
       if(wheelSelectionIndexes&&scoped.length){
         const allOutsideWindow=scoped.every(row=>row.classList.contains('sky-chart-orb-hidden'));
-        const windowLabel=harmonicWindowLabel();
+        const windowLabel=window.RelphiHarmonicOrb.description();
         empty.textContent=allOutsideWindow&&windowLabel
-          ?`No relationships involving this selection fall within Harmonic Window ${windowLabel}.`
+          ?`No relationships involving this selection fall within ${windowLabel}.`
           :'No relationships involving this selection match the current filters.';
       }else if(wheelSelectionIndexes){
         empty.textContent='No candidate relationships involve this selection.';

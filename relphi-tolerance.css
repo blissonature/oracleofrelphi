@@ -1,0 +1,14 @@
+dialog.tolerance-panel{color:#172b47;background:#fffdf6;border:1px solid #b59956;border-radius:16px;width:min(24rem,92vw);max-height:85dvh;box-sizing:border-box;padding:1rem;overflow:auto}
+.tolerance-panel::backdrop{background:#10234066}
+.relphi-tolerance{display:grid;grid-template-columns:minmax(0,1fr);gap:.55rem;text-align:left;font:normal .91rem/1.45 system-ui;color:#172b47;background:#fffdf6;border-radius:12px;padding:.6rem;min-width:0}
+.relphi-tolerance label:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:.35rem;flex-wrap:wrap;margin:.2rem 0}
+.relphi-tolerance :is(select,input[type=number],button),.tolerance-panel>button,button.tolerance-launch{font:inherit;color:#172b47;background:white;border:1px solid #b4aa91;border-radius:8px;padding:.35rem .5rem;min-width:0;max-width:100%;box-sizing:border-box}
+.relphi-tolerance input[type=number]{width:5rem}
+.relphi-tolerance input[type=range]{width:100%;accent-color:#947323;margin:0;touch-action:pan-y}
+.relphi-tolerance :is(button,summary),button.tolerance-launch,.tolerance-panel>button{cursor:pointer}
+.relphi-tolerance button{margin:.12rem 0}
+.relphi-tolerance button:disabled{opacity:.5}
+.relphi-tolerance small{color:#873f06}
+.relphi-tolerance small:empty{display:none}
+.relphi-tolerance output{font-weight:600}
+button.tolerance-launch{font-size:.8rem}

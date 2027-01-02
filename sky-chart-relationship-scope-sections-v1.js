@@ -158,7 +158,7 @@ function focusInformation(){
   const displayName=enabled?enabled.length===3?'All':enabled.length?enabled.map(id=>names[id]).join(' · '):'None':value('[data-relationship-display-value-text]');
   const controls=[
     ['Display',displayName],
-    ['Harmonic Window',Number.isFinite(Number(windowValue))?String(windowValue)+'°':document.querySelector('[data-harmonic-window-input]')?.value||''],
+    ['Tolerance',window.RelphiHarmonicOrb.description()],
     ['Aspects',matrix.aspects],
     ['Relationship scopes',matrix.scopes],
     ...(matrix.bySignCount?[['By Sign',matrix.bySignCount+' selected']]:[]),

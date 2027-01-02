@@ -57,7 +57,7 @@
     const result=[],windowValue=HARMONIC?.windowFromControl?.()??10;
     listA.forEach(left=>listB.forEach(right=>{
       const distance=separation(left.value,right.value);
-      ASPECTS.forEach(aspect=>{const relation=HARMONIC?.relation?.(left,right,aspect,distance,windowValue);if(relation)result.push(relation)})
+      ASPECTS.forEach(aspect=>{const relation=HARMONIC?.candidate?.(left,right,aspect,distance,windowValue);if(relation)result.push(relation)})
     }));
     return result.sort((a,b)=>a.phaseError-b.phaseError||a.harmonicOrder-b.harmonicOrder||a.orb-b.orb);
   }

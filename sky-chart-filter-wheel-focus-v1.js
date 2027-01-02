@@ -151,7 +151,7 @@
       !row.classList.contains('sky-chart-orb-hidden')&&
       !row.classList.contains('sky-orb-filter-hidden')&&
       Number.isFinite(phase(row))&&
-      phase(row)<=Number(window.RelphiHarmonicOrb?.getWindow?.()??7)+1e-8
+      phase(row)<=window.RelphiHarmonicOrb.phaseLimit(row)+1e-8
     );
     if(visibleMatch){
       marker.classList.remove('is-filter-intermediate');
@@ -226,7 +226,7 @@
       const shown=!row.classList.contains('sky-chart-orb-hidden')&&
         !row.classList.contains('sky-orb-filter-hidden');
       if(shown)keys.forEach(key=>placements.add(key));
-      else if(Number.isFinite(value)&&value>currentWindow)keys.forEach(key=>{
+      else if(window.RelphiHarmonicOrb.mode==="harmonic"&&Number.isFinite(value)&&value>currentWindow&&value<=12)keys.forEach(key=>{
         hiddenCandidates.set(key,Math.min(value,hiddenCandidates.get(key)??Infinity));
       });
     });
