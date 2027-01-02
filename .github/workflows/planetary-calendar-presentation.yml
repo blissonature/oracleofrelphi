@@ -7,6 +7,12 @@ on:
       - planetaryhours.html
       - planetary-calendar.html
       - tests/planetary-calendar-explore.mjs
+      - tests/planetary-calendar-cutover.mjs
+      - nav.html
+      - navloader.js
+      - menu.js
+      - relphi-book-of-symbols-v1.js
+      - sky-chart-where-when-v3.js
       - relphi-design-system.css
       - tests/planetary-calendar-presentation.mjs
 jobs:
@@ -21,5 +27,6 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: |
           python3 -m http.server 4173 >/tmp/relphi-calendar-http.log 2>&1 &
+          node tests/planetary-calendar-cutover.mjs
           node tests/planetary-calendar-presentation.mjs
           node tests/planetary-calendar-explore.mjs

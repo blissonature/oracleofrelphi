@@ -77,7 +77,7 @@
   };
   function initMenu() {
     if (window.RelphiInitMenu) return window.RelphiInitMenu();
-    appendScript('menu.js?v=8');
+    appendScript('menu.js?v=planetary-calendar-launch');
   }
 
   function injectNav(html) {
