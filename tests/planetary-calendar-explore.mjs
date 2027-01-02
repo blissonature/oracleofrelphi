@@ -51,6 +51,31 @@ try{
     await page.locator('#celestialResults a').first().waitFor({timeout:90000});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),mode+' layout');
   }
+  // Browse annual long-cycle closures without resetting the focus.
+  await page.locator('#celestialDirection').selectOption('year');
+  await page.locator('#celestialYear').fill('2027');
+  await page.locator('#celestialYear').dispatchEvent('change');
+  await page.locator('#celestialRarity').selectOption('10');
+  await page.locator('#celestialMaxRarity').selectOption('100');
+  await page.locator('#celestialOrder').selectOption('longest');
+  const yearly=async year=>{
+    await page.waitForFunction(y=>document.querySelector('#celestialStatus').textContent.includes('exact ')&&document.querySelector('#celestialStatus').textContent.includes(' · '+y+' ·'),String(year),{timeout:180000});
+    const values=await page.locator('#celestialResults [data-interval-years]').evaluateAll(els=>els.map(el=>Number(el.dataset.intervalYears)));
+    assert.ok(values.length>0,'Annual rare events '+year);
+    assert.ok(values.every(n=>n>=10&&n<=100),'Both interval limits applied');
+    assert.ok(values.every((n,i)=>i===0||values[i-1]>=n),'Longest intervals first');
+  };
+  await yearly(2027);
+  await page.locator('#celestialNextYear').click();
+  await yearly(2028);
+  assert.equal(await page.locator('#celestialRarity').inputValue(),'10');
+  assert.equal(await page.locator('#celestialMaxRarity').inputValue(),'100');
+  assert.equal(await page.locator('#celestialOrder').inputValue(),'longest');
+  await page.locator('#celestialPrevYear').click();
+  await yearly(2027);
+  await page.locator('#celestialMaxRarity').selectOption('5');
+  await page.waitForFunction(()=>document.querySelector('#celestialStatus').textContent.includes('must not exceed'));
+  assert.equal(await page.locator('#celestialResults .event-result').count(),0);
   await page.locator('#calendarHourViewButton').click();
   await page.locator('#heptagramSvg').waitFor();
   assert.deepEqual(errors,[]);
